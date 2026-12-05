@@ -11,11 +11,11 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListFilter, type FilterableRow } from "@/components/ui/list-filter";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
+import { TD, TH, TR, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
@@ -67,6 +67,51 @@ export default async function ReviewQueuePage() {
   const correctionsCount = rows.filter((r) => r.item.isCorrection).length;
   const oldestDays = rows.reduce((max, r) => Math.max(max, r.waitingDays), 0);
 
+  const filterRows: FilterableRow[] = rows.map(({ item, work, sites, waitingDays }) => ({
+    id: item.submissionId,
+    searchText: [item.projectName, item.projectCode, work, sites, item.submittedByName].join(" "),
+    filterValue: item.isCorrection ? "correction" : "initial",
+    row: (
+      <TR key={item.submissionId}>
+        <TD>
+          <div className="font-medium text-slate-900">{item.projectName}</div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span>{item.projectCode}</span>
+            <span>·</span>
+            <span className="tabular-nums">
+              {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
+            </span>
+            {item.isCorrection ? (
+              <Badge variant="warning">
+                <RotateCcw aria-hidden="true" />
+                Correction
+              </Badge>
+            ) : null}
+          </div>
+        </TD>
+        <TD className="hidden md:table-cell">{work}</TD>
+        <TD className="hidden lg:table-cell text-slate-500">{sites}</TD>
+        <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
+        <TD className="hidden sm:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
+        <TD className={numeric}>
+          <Badge variant={waitingDays >= 7 ? "warning" : "secondary"}>
+            <Clock aria-hidden="true" />
+            {waitingDays} {waitingDays === 1 ? "day" : "days"}
+          </Badge>
+        </TD>
+        <TD className="text-right">
+          <Link
+            href={`/projects/${item.projectId}/submissions/${item.submissionId}`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            Review
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </TD>
+      </TR>
+    ),
+  }));
+
   return (
     <AppShell user={user} width="wide">
       <PageHeader
@@ -111,67 +156,30 @@ export default async function ReviewQueuePage() {
           }
         />
       ) : (
-        <Card className="overflow-hidden">
-          <CardHeader>
-            <CardTitle>Pending submissions</CardTitle>
-            <CardDescription>Open a submission to verify numbers, evidence, and record your decision.</CardDescription>
-          </CardHeader>
-          <Table caption="Submissions waiting for review">
-            <THead>
-              <tr>
-                <TH>Project</TH>
-                <TH className="hidden md:table-cell">KPI / activity</TH>
-                <TH className="hidden lg:table-cell">Site</TH>
-                <TH className="hidden sm:table-cell">Submitted by</TH>
-                <TH className="hidden sm:table-cell">Submitted on</TH>
-                <TH className={numeric}>Waiting days</TH>
-                <TH className="text-right">Action</TH>
-              </tr>
-            </THead>
-            <TBody>
-              {rows.map(({ item, work, sites, waitingDays }) => (
-                <TR key={item.submissionId}>
-                  <TD>
-                    <div className="font-medium text-slate-900">{item.projectName}</div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span>{item.projectCode}</span>
-                      <span>·</span>
-                      <span className="tabular-nums">
-                        {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
-                      </span>
-                      {item.isCorrection ? (
-                        <Badge variant="warning">
-                          <RotateCcw aria-hidden="true" />
-                          Correction
-                        </Badge>
-                      ) : null}
-                    </div>
-                  </TD>
-                  <TD className="hidden md:table-cell">{work}</TD>
-                  <TD className="hidden lg:table-cell text-slate-500">{sites}</TD>
-                  <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
-                  <TD className="hidden sm:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
-                  <TD className={numeric}>
-                    <Badge variant={waitingDays >= 7 ? "warning" : "secondary"}>
-                      <Clock aria-hidden="true" />
-                      {waitingDays} {waitingDays === 1 ? "day" : "days"}
-                    </Badge>
-                  </TD>
-                  <TD className="text-right">
-                    <Link
-                      href={`/projects/${item.projectId}/submissions/${item.submissionId}`}
-                      className={buttonVariants({ variant: "outline", size: "sm" })}
-                    >
-                      Review
-                      <ArrowRight aria-hidden="true" />
-                    </Link>
-                  </TD>
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-          <div className="h-2" />
-        </Card>
+        <ListFilter
+          title="Pending submissions"
+          description="Open a submission to verify numbers, evidence, and record your decision."
+          caption="Submissions waiting for review"
+          headers={
+            <tr>
+              <TH>Project</TH>
+              <TH className="hidden md:table-cell">KPI / activity</TH>
+              <TH className="hidden lg:table-cell">Site</TH>
+              <TH className="hidden sm:table-cell">Submitted by</TH>
+              <TH className="hidden sm:table-cell">Submitted on</TH>
+              <TH className={numeric}>Waiting days</TH>
+              <TH className="text-right">Action</TH>
+            </tr>
+          }
+          rows={filterRows}
+          itemLabel="submissions"
+          searchLabel="Search review queue"
+          searchPlaceholder="Project name, code, KPI, or submitter..."
+          filterLabel="Submission type"
+          filterAllLabel="All submissions"
+          filterOptions={[{ value: "correction", label: "Corrections only" }]}
+          emptyTitle="No submissions match"
+        />
       )}
     </AppShell>
   );
