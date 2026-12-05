@@ -3,7 +3,7 @@
 Last updated: 2026-12-05 (by: AI)
 
 ## Status snapshot
-Phase: Project setup screens built on draft schema v0.1 (schema still pending Nirman review).
+Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
 
 ## Done
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
@@ -15,23 +15,26 @@ Phase: Project setup screens built on draft schema v0.1 (schema still pending Ni
 - Draft domain schema (`feat/6-domain-schema`): merged `domain.prisma` + User back-relations into `prisma/schema.prisma`, applied `20261205152813_domain_schema` migration with `constraints.sql` (partial KPI unique indexes, `comment_single_target`, append-only triggers), added `docs/ERD.md`, replaced `isProjectMember` placeholder with real `project_member` Postgres query, updated `prisma/seed.ts` with demo project/partner/grant/milestones/KPIs/commitments/members, and added real-Postgres Vitest constraint tests
 - Projects slice (`feat/7-projects`): `/projects` list (members only, admin sees all), `/projects/[id]` with Overview / Milestones / KPIs / Team, create project, add milestone, add KPI (commitment v1), change target (new commitment version with reason, history shown), audit rows, server-side permission checks, real-Postgres tests. No schema migration.
 - Split backend (`refactor/split-backend`): npm workspaces; `apps/api` (Express: Prisma, Better Auth, permissions, storage, projects, audit, health), `apps/web` (screens only, typed fetch client, `/api/*` rewrite), `packages/shared`; one image per app plus migrator; route tests with real sign-in. No feature or schema changes.
+- Submissions slice (`feat/8-submissions`): Progress tab with submit form (period, KPI values per site, activity status, note, photo evidence with consent), history with computed state, detail page, corrections via `supersedesId`, API routes, shared validation including the cumulative-decrease explanation, audit rows, seed data (sites, activities, one approved update). No schema or migration change. `/api/storage/confirm` now refuses blobs already used as evidence.
 
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
-| Split backend | AI (Claude) | `refactor/split-backend` | PR open for review. #1–#4, #6, #7 are merged to `main` |
+| Progress submissions | AI (Claude) | `feat/8-submissions` | PR open for review. #1–#4, #6, #7 and the backend split are merged to `main` |
 
 ## Temporary overrides (pick up before freeze / issue #5)
 - **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
 
 ## Next
 1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
-2. Merge `refactor/split-backend`, then deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
+2. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
 3. Review draft schema against Nirman's real spreadsheet and donor report
-4. Progress submission and review slices
+4. Review slice (approve / request change)
 5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on
+- Upload links allow overwriting a blob for 5 minutes, including after it was verified; tighten before relying on evidence
+- Abandoned uploads are never cleaned up from Blob storage
 - API Docker image is large (about 1.2 GB): the production install pulls in optional peer packages such as `next`; trim before deploying
 - Without a trusted ingress (local Compose), all browsers share one sign-in rate-limit bucket, because the API only sees the web container
 - `docs/BLUEPRINT.md` is referenced by AGENTS.md but is not in the repo

@@ -28,3 +28,8 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | Browser reaches the API only through the web app's `/api/*` rewrite; CORS off; `API_URL` is fixed at web build time | Cookies stay same-origin with no cross-origin setup |
 | 2026-12-05 | One API error shape; protected routes check session, then access, then input; data-changing routes require JSON | Predictable clients; JSON-only blocks cross-site form posts now that server actions are gone |
 | 2026-12-05 | The API overwrites `X-Forwarded-For` with the address it trusts; auth rate limit counts failed attempts only | The Next.js rewrite passes a caller's header through unchanged |
+| 2026-12-05 | Admin and ops members submit and correct progress; every project member can read it | Ops report from the field; partnership reviews rather than enters |
+| 2026-12-05 | Latest approved value of a cumulative KPI is per site, by period end then submission time; a submission stops counting once a correction of it is approved | One clear baseline; an unreviewed correction must not erase verified data |
+| 2026-12-05 | The explanation for a lower cumulative value is appended to `submission.notes` (and recorded in `audit_log`); a dedicated column is a possible later expand-only migration | No schema change in this slice; notes are append-only |
+| 2026-12-05 | Blank KPI boxes mean "not reported"; a submission needs at least one value or activity status. Projects with sites report per site | Forcing zeros would corrupt cumulative figures |
+| 2026-12-05 | Evidence photos reuse the SAS upload, are verified on submit and stored only in `evidence`; a correction does not copy the old photos | `evidence.blobKey` is unique, and old submissions must stay as they were |
