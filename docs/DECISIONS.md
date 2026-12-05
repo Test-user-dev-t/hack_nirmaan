@@ -1,0 +1,19 @@
+# DECISIONS
+
+One line per decision. Newest at the bottom. Do not reverse without a team discussion and a new line here.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-11-30 | Modular monolith on Next.js + Postgres + Docker Compose on one Azure VM | Simple to run and hand over; no need for microservices at NGO scale |
+| 2026-11-30 | Better Auth org roles plus our own `project_members` table, checked on the server | Org roles alone cannot restrict a user to specific projects |
+| 2026-11-30 | Selective append-only: commitments versioned; KPI/finance submissions and reviews append-only | Gives audit trail, change history and reproducible reports without event sourcing |
+| 2026-11-30 | Verification (approve / request change) is P0 | Donor reports must be built from approved data only |
+| 2026-11-30 | Report snapshot stores resolved data JSON plus PDF, not just IDs | Later edits to names or descriptions must not change old reports |
+| 2026-11-30 | Separate Grant entity with `project_funding` join | Supports many donors per project and one grant across projects |
+| 2026-11-30 | Optional `site` on activities and submissions | Supports per-school or per-centre tracking |
+| 2026-11-30 | Budget in P1: sanctioned, received, spent plus documents; no accounting | Donors ask about utilization; accounting is out of scope |
+| 2026-11-30 | Status computed at read time; one small worker only for reminder emails and large reports | Avoids infrastructure we do not need yet |
+| 2026-11-30 | No AI features in the MVP | Does not solve the core problem; rules-based alerts are explainable |
+| 2026-11-30 | Aggregate beneficiary data only; consented photos only | Privacy for children and patients |
+| 2026-11-30 | Expand/contract migrations | Rolling back an image must not break the database |
+| 2026-12-05 | Build and run everything locally first; deploy later to Azure Container Apps instead of a VM | Same Docker image; avoids infrastructure work until there's an app to deploy. Caddy dropped. |
