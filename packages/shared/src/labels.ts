@@ -1,10 +1,11 @@
 import type {
   KpiAggregation,
   KpiType,
+  MilestoneStatus,
   ProjectRole,
   ProjectStatus,
   ReportingFrequency,
-} from "@prisma/client";
+} from "./enums";
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   DRAFT: "Draft",
@@ -33,4 +34,10 @@ export const KPI_AGGREGATION_LABELS: Record<KpiAggregation, string> = {
 export const FREQUENCY_LABELS: Record<ReportingFrequency, string> = {
   MONTHLY: "Monthly",
   QUARTERLY: "Quarterly",
+};
+
+export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {
+  upcoming: "Upcoming",
+  due_soon: "Due soon",
+  overdue: "Overdue",
 };

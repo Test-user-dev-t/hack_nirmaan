@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRole, ROLES, signInSchema } from "@/lib/validation";
+import { parseRole, ROLES, signInSchema } from "../roles";
 
 describe("validation helpers", () => {
   it("recognizes valid roles and rejects unknown roles", () => {

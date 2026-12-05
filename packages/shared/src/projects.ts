@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseDateOnly } from "./dates";
+import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
 
 export const idSchema = z.string().trim().min(1).max(64);
 
@@ -76,12 +77,9 @@ export const addMilestoneSchema = z.object({
 export const addKpiSchema = z.object({
   name: requiredText("KPI name", 200),
   unit: requiredText("Unit", 50),
-  type: z.enum(["ACTIVITY", "OUTPUT", "OUTCOME"], "Choose a type."),
-  aggregation: z.enum(
-    ["CUMULATIVE", "INCREMENTAL"],
-    "Choose how values are combined."
-  ),
-  frequency: z.enum(["MONTHLY", "QUARTERLY"], "Choose how often to report."),
+  type: z.enum(KPI_TYPES, "Choose a type."),
+  aggregation: z.enum(KPI_AGGREGATIONS, "Choose how values are combined."),
+  frequency: z.enum(REPORTING_FREQUENCIES, "Choose how often to report."),
   milestoneId: optionalText(64),
   targetValue: decimalField("Target", 14, 4),
   deadline: dateField("Deadline"),

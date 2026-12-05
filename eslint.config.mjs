@@ -10,10 +10,23 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  { ignores: ["**/.next/**", "**/dist/**", "**/next-env.d.ts", "**/node_modules/**"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    settings: { next: { rootDir: "apps/web" } },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
+      "@next/next/no-html-link-for-pages": "off",
+    },
+  },
+  {
+    // The web app is screens only: no database code.
+    files: ["apps/web/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["@prisma/*", ".prisma/*", "@nirman/api", "@nirman/api/*", "**/apps/api/**"] },
+      ],
     },
   },
 ];

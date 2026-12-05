@@ -2,46 +2,29 @@
   "name": "hack-nirmaan",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "db:migrate": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:generate": "prisma generate"
-  },
-  "dependencies": {
-    "@azure/storage-blob": "^12.34.0",
-    "@prisma/client": "^6.19.3",
-    "better-auth": "^1.7.29",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.511.0",
-    "next": "^15.5.29",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "tailwind-merge": "^3.3.0",
-    "zod": "^4.6.7"
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm run dev -w @nirman/api",
+    "dev:web": "npm run dev -w @nirman/web",
+    "build": "npm run build -w @nirman/api && npm run build -w @nirman/web",
+    "lint": "eslint apps packages",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:migrate": "npm run db:migrate -w @nirman/api",
+    "db:migrate:deploy": "npm run db:migrate:deploy -w @nirman/api",
+    "db:seed": "npm run db:seed -w @nirman/api",
+    "db:generate": "npm run db:generate -w @nirman/api"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
+    "@eslint/eslintrc": "^3.3.1",
     "@types/node": "^22.15.0",
-    "@types/react": "^19.1.0",
-    "@types/react-dom": "^19.1.0",
     "eslint": "^9.27.0",
     "eslint-config-next": "^15.5.29",
-    "prisma": "^6.19.3",
-    "tailwindcss": "^4.3.5",
-    "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vitest": "^3.1.4"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   }
 }
