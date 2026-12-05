@@ -1,4 +1,4 @@
-# Local development services. The app itself is added in issue #2.
+# Local development and full-stack container services.
 services:
   db:
     image: postgres:16
@@ -23,6 +23,23 @@ services:
       - "10000:10000"
     volumes:
       - azurite:/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      azurite:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://nirman:nirman_dev_only@db:5432/nirman?schema=public
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-dev-only-secret-change-in-production-32-chars}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
 
 volumes:
   pgdata:
