@@ -5,6 +5,7 @@ import {
   StorageSharedKeyCredential,
   generateBlobSASQueryParameters,
 } from "@azure/storage-blob";
+import type { StoredBlobMetadata } from "./validation";
 
 const SAS_TTL_MINUTES = 5;
 const DEFAULT_CONTAINER = "nirman-uploads";
@@ -87,11 +88,17 @@ export function getStorageRuntime(
 
 let containerInitialized = false;
 
-/** Ensure the private blob container and configured browser-upload CORS rules exist. */
-export async function ensurePrivateContainer(
+/**
+ * Local-only bootstrap for Azurite: creates the private container and CORS rules.
+ * In production Azure deployments, Bicep provisions the container and CORS instead.
+ */
+export async function ensureLocalContainerAndCors(
   runtime: StorageRuntime
 ): Promise<void> {
-  if (containerInitialized) {
+  if (
+    containerInitialized ||
+    process.env.AZURE_STORAGE_BOOTSTRAP_LOCAL !== "true"
+  ) {
     return;
   }
 
@@ -142,7 +149,7 @@ export async function createUploadSasUrl(
   contentType: string
 ): Promise<SasUrlResult> {
   const runtime = getStorageRuntime();
-  await ensurePrivateContainer(runtime);
+  await ensureLocalContainerAndCors(runtime);
 
   const expiresOn = new Date(Date.now() + SAS_TTL_MINUTES * 60 * 1000);
   const startsOn = new Date(Date.now() - 60 * 1000);
@@ -173,14 +180,59 @@ export async function createUploadSasUrl(
   };
 }
 
-/** Check whether a blob has actually been uploaded into the private container. */
-export async function blobExists(blobName: string): Promise<boolean> {
+async function readStreamPrefix(
+  stream: NodeJS.ReadableStream | undefined,
+  maxBytes: number
+): Promise<Uint8Array> {
+  if (!stream) {
+    return new Uint8Array(0);
+  }
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of stream) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    chunks.push(buf);
+    total += buf.length;
+    if (total >= maxBytes) {
+      break;
+    }
+  }
+  return Buffer.concat(chunks, total).subarray(0, maxBytes);
+}
+
+/** Inspect an uploaded blob's actual size, Content-Type, and magic bytes; null if missing. */
+export async function inspectUploadedBlob(
+  blobName: string
+): Promise<StoredBlobMetadata | null> {
   const runtime = getStorageRuntime();
   const containerClient = runtime.serviceClient.getContainerClient(
     runtime.containerName
   );
   const blobClient = containerClient.getBlobClient(blobName);
-  return blobClient.exists();
+
+  const exists = await blobClient.exists();
+  if (!exists) {
+    return null;
+  }
+
+  const properties = await blobClient.getProperties();
+  const download = await blobClient.download(0, 12);
+  const headerBytes = await readStreamPrefix(download.readableStreamBody, 12);
+
+  return {
+    contentLength: properties.contentLength ?? 0,
+    contentType: properties.contentType,
+    headerBytes,
+  };
+}
+
+/** Delete an invalid or rejected blob from storage. */
+export async function deleteBlob(blobName: string): Promise<void> {
+  const runtime = getStorageRuntime();
+  const containerClient = runtime.serviceClient.getContainerClient(
+    runtime.containerName
+  );
+  await containerClient.getBlobClient(blobName).deleteIfExists();
 }
 
 /** Issue a short-lived read-only SAS URL for an authorized user. */

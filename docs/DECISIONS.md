@@ -17,3 +17,4 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-11-30 | Aggregate beneficiary data only; consented photos only | Privacy for children and patients |
 | 2026-11-30 | Expand/contract migrations | Rolling back an image must not break the database |
 | 2026-12-05 | Build and run everything locally first; deploy later to Azure Container Apps instead of a VM | Same Docker image; avoids infrastructure work until there's an app to deploy. Caddy dropped. |
+| 2026-12-05 | App-level Blob container and CORS creation is local-only (`AZURE_STORAGE_BOOTSTRAP_LOCAL=true`) | Works with Azurite locally without granting account-level storage permissions in production; Bicep creates container and CORS in issue #5 |

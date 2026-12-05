@@ -2,11 +2,17 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { AuthorizationError } from "@/lib/permissions";
 import { getServerSession } from "@/modules/auth/session";
-import { blobExists } from "@/modules/storage/blob";
+import { deleteBlob, inspectUploadedBlob } from "@/modules/storage/blob";
 import { assertOwnedBlobKey } from "@/modules/storage/service";
-import { confirmUploadSchema } from "@/modules/storage/validation";
+import {
+  confirmUploadSchema,
+  validateStoredBlobMetadata,
+} from "@/modules/storage/validation";
 
-/** Persist metadata in Postgres once the browser has uploaded the blob directly. */
+/**
+ * Verify the uploaded blob in storage (existence, size <= 10 MB, MIME & magic bytes)
+ * and persist metadata in Postgres; delete the blob and reject if validation fails.
+ */
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await getServerSession();
   if (!session) {
@@ -46,12 +52,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     throw error;
   }
 
-  const exists = await blobExists(parsed.data.blobName);
-  if (!exists) {
+  const actual = await inspectUploadedBlob(parsed.data.blobName);
+  if (!actual) {
     return NextResponse.json(
       { error: "Uploaded file was not found in storage." },
       { status: 400 }
     );
+  }
+
+  const validation = validateStoredBlobMetadata(actual, parsed.data);
+  if (!validation.ok) {
+    await deleteBlob(parsed.data.blobName);
+    return NextResponse.json({ error: validation.reason }, { status: 400 });
   }
 
   const record = await prisma.uploadedPhoto.upsert({
@@ -60,8 +72,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     create: {
       blobName: parsed.data.blobName,
       fileName: parsed.data.fileName,
-      contentType: parsed.data.contentType,
-      sizeBytes: parsed.data.sizeBytes,
+      contentType: actual.contentType ?? parsed.data.contentType,
+      sizeBytes: actual.contentLength,
       uploadedById: session.user.id,
     },
   });
