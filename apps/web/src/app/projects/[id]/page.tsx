@@ -4,6 +4,8 @@ import {
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
+  EXPENSE_ROLES,
+  RECEIPT_ROLES,
   REPORT_ROLES,
   SUBMITTER_ROLES,
   hasRole,
@@ -18,6 +20,7 @@ import { OverviewSection } from "@/components/projects/overview-section";
 import { TeamSection } from "@/components/projects/team-section";
 import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { DiscussionSection } from "@/components/reviews/discussion-section";
+import { FundsSection } from "@/components/money/funds-section";
 import { ReportsSection } from "@/components/reports/reports-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +34,7 @@ const TAB_LABELS: Record<ProjectTab, string> = {
   milestones: "Milestones",
   kpis: "KPIs",
   progress: "Progress",
+  funds: "Funds",
   reports: "Reports",
   team: "Team",
 };
@@ -52,10 +56,12 @@ interface SectionProps {
   canManage: boolean;
   canSubmit: boolean;
   canReport: boolean;
+  canReceive: boolean;
+  canSpend: boolean;
   corrects: string | undefined;
 }
 
-function Section({ tab, project, canManage, canSubmit, canReport, corrects }: SectionProps) {
+function Section({ tab, project, canManage, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
   switch (tab) {
     case "milestones":
       return (
@@ -68,6 +74,8 @@ function Section({ tab, project, canManage, canSubmit, canReport, corrects }: Se
       return <KpisSection project={project} canManage={canManage} />;
     case "progress":
       return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
+    case "funds":
+      return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} />;
     case "reports":
       return <ReportsSection projectId={project.id} canGenerate={canReport} />;
     case "team":
@@ -136,6 +144,8 @@ export default async function ProjectDetailPage({
           canManage={hasRole(user, MANAGER_ROLES)}
           canSubmit={hasRole(user, SUBMITTER_ROLES)}
           canReport={hasRole(user, REPORT_ROLES)}
+          canReceive={hasRole(user, RECEIPT_ROLES)}
+          canSpend={hasRole(user, EXPENSE_ROLES)}
           corrects={corrects}
         />
       </main>
