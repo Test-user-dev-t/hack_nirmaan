@@ -22,7 +22,7 @@ function Detail({ term, value }: { term: string; value: string }) {
 function VersionHistory({ kpi }: { kpi: KpiDto }) {
   return (
     <details open={kpi.commitments.length > 1}>
-      <summary className="cursor-pointer text-sm font-medium text-teal-800">
+      <summary className="cursor-pointer text-sm font-medium text-indigo-800">
         Target history ({kpi.commitments.length})
       </summary>
       <ol className="mt-2 space-y-2">
@@ -66,7 +66,7 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
         <VersionHistory kpi={kpi} />
         {canManage ? (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-teal-800">Change target</summary>
+            <summary className="cursor-pointer text-sm font-medium text-indigo-800">Change target</summary>
             <div className="mt-3">
               <ChangeTargetForm
                 projectId={projectId}

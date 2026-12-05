@@ -25,7 +25,7 @@ function History({ projectId, submissions }: { projectId: string; submissions: S
       {submissions.map((item) => (
         <li key={item.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
           <div className="min-w-0 text-sm">
-            <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-teal-800 hover:underline">
+            <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-indigo-800 hover:underline">
               {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
             </Link>
             <p className="text-slate-600">
@@ -79,7 +79,7 @@ export async function ProgressSection({
                 {form.context.correcting.photoCount > 0 ? (
                   <p>Its photos stay with it. Add any photos the correction needs again.</p>
                 ) : null}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-teal-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
                   Cancel correction
                 </Link>
               </div>
@@ -89,7 +89,7 @@ export async function ProgressSection({
             ) : (
               <p role="alert" className="text-sm text-red-700">
                 {form.problem}{" "}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-teal-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
                   Back to the form
                 </Link>
               </p>

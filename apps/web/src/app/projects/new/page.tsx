@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MANAGER_ROLES, hasRole, type CreateProjectOptions } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { CreateProjectForm } from "@/components/projects/create-project-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet } from "@/lib/api-server";
@@ -15,10 +15,8 @@ export default async function NewProjectPage() {
   const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-8 sm:px-6">
-        <Link href="/projects" className="text-sm text-teal-800 hover:underline">
+    <AppShell user={user} width="narrow">
+        <Link href="/projects" className="text-sm text-indigo-800 hover:underline">
           Back to projects
         </Link>
         <Card>
@@ -40,7 +38,6 @@ export default async function NewProjectPage() {
             )}
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </AppShell>
   );
 }

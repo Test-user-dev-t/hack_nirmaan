@@ -111,7 +111,7 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
           role={state.ok ? "status" : "alert"}
           className={
             state.ok
-              ? "rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900"
+              ? "rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
               : "rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
           }
         >

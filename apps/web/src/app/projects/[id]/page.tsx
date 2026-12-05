@@ -12,7 +12,7 @@ import {
   type ProjectDetail,
   type ProjectTab,
 } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
@@ -103,10 +103,8 @@ export default async function ProjectDetailPage({
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6">
-        <Link href="/projects" className="text-sm text-teal-800 hover:underline">
+    <AppShell user={user}>
+        <Link href="/projects" className="text-sm text-indigo-800 hover:underline">
           Back to projects
         </Link>
         <div className="space-y-1">
@@ -127,7 +125,7 @@ export default async function ProjectDetailPage({
               className={cn(
                 "border-b-2 px-3 py-2 text-sm font-medium",
                 item === tab
-                  ? "border-teal-700 text-teal-900"
+                  ? "border-indigo-700 text-indigo-900"
                   : "border-transparent text-slate-600 hover:text-slate-900"
               )}
             >
@@ -146,7 +144,6 @@ export default async function ProjectDetailPage({
           canSpend={hasRole(user, EXPENSE_ROLES)}
           corrects={corrects}
         />
-      </main>
-    </div>
+      </AppShell>
   );
 }

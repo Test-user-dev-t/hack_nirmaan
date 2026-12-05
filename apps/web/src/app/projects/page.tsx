@@ -6,7 +6,7 @@ import {
   hasRole,
   type ProjectListItem,
 } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,9 +18,7 @@ export default async function ProjectsPage() {
   const { projects } = await apiGet<{ projects: ProjectListItem[] }>("/api/projects");
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6">
+    <AppShell user={user}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">Projects</h1>
           {hasRole(user, MANAGER_ROLES) ? (
@@ -42,7 +40,7 @@ export default async function ProjectsPage() {
                       <p className="text-xs text-slate-500">{project.code}</p>
                       <Link
                         href={`/projects/${project.id}`}
-                        className="font-medium break-words text-teal-800 underline-offset-2 hover:underline"
+                        className="font-medium break-words text-indigo-800 underline-offset-2 hover:underline"
                       >
                         {project.name}
                       </Link>
@@ -64,7 +62,6 @@ export default async function ProjectsPage() {
             ))}
           </ul>
         )}
-      </main>
-    </div>
+      </AppShell>
   );
 }

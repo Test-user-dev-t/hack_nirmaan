@@ -95,7 +95,7 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                 {(props) => <Textarea {...props} maxLength={2000} />}
               </Field>
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-teal-700" />
+                <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-indigo-700" />
                 This is a blocker (work cannot go ahead until it is resolved)
               </label>
             </>

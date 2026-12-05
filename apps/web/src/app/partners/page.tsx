@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PartnerListItem } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { PartnerForm } from "@/components/partners/partner-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet } from "@/lib/api-server";
@@ -10,9 +10,7 @@ export default async function PartnersPage() {
   const { user } = await requireManagerSession();
   const { partners } = await apiGet<{ partners: PartnerListItem[] }>("/api/partners");
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6">
+    <AppShell user={user}>
         <h1 className="text-2xl font-semibold">Partners</h1>
         <Card>
           <CardHeader>
@@ -26,7 +24,7 @@ export default async function PartnersPage() {
                 {partners.map((partner) => (
                   <li key={partner.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                     <div>
-                      <Link href={`/partners/${partner.id}`} className="font-medium text-teal-800 hover:underline">
+                      <Link href={`/partners/${partner.id}`} className="font-medium text-indigo-800 hover:underline">
                         {partner.name}
                       </Link>
                       <p className="text-slate-600">
@@ -50,7 +48,6 @@ export default async function PartnersPage() {
             <PartnerForm />
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </AppShell>
   );
 }

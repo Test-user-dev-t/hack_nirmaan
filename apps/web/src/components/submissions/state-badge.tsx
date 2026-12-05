@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 
 const STYLES: Record<SubmissionState, string> = {
   submitted: "bg-slate-100 text-slate-800",
-  approved: "bg-teal-100 text-teal-900",
+  approved: "bg-emerald-100 text-emerald-800",
   changes_requested: "bg-amber-100 text-amber-900",
 };
 

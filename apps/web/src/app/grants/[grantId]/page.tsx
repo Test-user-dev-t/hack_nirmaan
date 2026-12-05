@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { GrantDetail } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { Money } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,10 +12,8 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6">
-        <Link href={`/partners/${grant.partnerId}`} className="text-sm text-teal-800 hover:underline">
+    <AppShell user={user}>
+        <Link href={`/partners/${grant.partnerId}`} className="text-sm text-indigo-800 hover:underline">
           Back to {grant.partnerName}
         </Link>
         <div>
@@ -38,7 +36,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
                 {grant.funding.map((row, index) => (
                   <li key={row.projectId ?? `hidden-${index}`} className="flex flex-wrap justify-between gap-2 py-2">
                     {row.projectId ? (
-                      <Link href={`/projects/${row.projectId}`} className="text-teal-800 hover:underline">
+                      <Link href={`/projects/${row.projectId}`} className="text-indigo-800 hover:underline">
                         {row.label}
                       </Link>
                     ) : (
@@ -67,7 +65,6 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
             <GrantForm grant={grant} />
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </AppShell>
   );
 }

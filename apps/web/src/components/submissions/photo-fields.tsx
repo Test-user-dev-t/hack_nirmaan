@@ -68,7 +68,7 @@ export function PhotoFields({ photos, error, onChange, onError }: PhotoFieldsPro
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-teal-700"
+                  className="h-4 w-4 accent-indigo-700"
                   checked={photo.consent}
                   onChange={(event) =>
                     onChange(photos.map((p) => (p.key === photo.key ? { ...p, consent: event.target.checked } : p)))

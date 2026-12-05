@@ -42,7 +42,7 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
                 return (
                   <li key={report.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                     <div>
-                      <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-teal-800 hover:underline">
+                      <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-indigo-800 hover:underline">
                         {period}, version {report.versionNo}
                       </Link>
                       <p className="text-slate-600">

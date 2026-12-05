@@ -8,7 +8,7 @@ import {
   type CommentsResponse,
   type SubmissionDetail,
 } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { CommentsPanel } from "@/components/reviews/comments-panel";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
@@ -54,10 +54,8 @@ export default async function SubmissionPage({
   const link = (target: string) => `/projects/${id}/submissions/${target}`;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
-        <Link href={history} className="text-sm text-teal-800 hover:underline">
+    <AppShell user={user} width="narrow">
+        <Link href={history} className="text-sm text-indigo-800 hover:underline">
           Back to submission history
         </Link>
         <div className="space-y-2">
@@ -72,7 +70,7 @@ export default async function SubmissionPage({
           </p>
           {item.supersedesId ? (
             <p className="text-sm">
-              This corrects an <Link href={link(item.supersedesId)} className="text-teal-800 underline">earlier submission</Link>.
+              This corrects an <Link href={link(item.supersedesId)} className="text-indigo-800 underline">earlier submission</Link>.
             </p>
           ) : null}
           {item.supersededById ? (
@@ -168,7 +166,6 @@ export default async function SubmissionPage({
         <Section title="Comments">
           <CommentsPanel projectId={id} data={comments} />
         </Section>
-      </main>
-    </div>
+      </AppShell>
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatDate, type ReportDetail } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { DownloadLinks } from "@/components/reports/download-links";
 import { ReportView } from "@/components/reports/report-view";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,10 +23,8 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6">
-        <Link href={`/projects/${id}?tab=reports`} className="text-sm text-teal-800 hover:underline">
+    <AppShell user={user}>
+        <Link href={`/projects/${id}?tab=reports`} className="text-sm text-indigo-800 hover:underline">
           Back to report history
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -43,7 +41,6 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <ReportView data={report.data} photos={report.photos} />
           </CardContent>
         </Card>
-      </main>
-    </div>
+      </AppShell>
   );
 }

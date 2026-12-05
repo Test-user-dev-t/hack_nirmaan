@@ -12,11 +12,11 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
           <fieldset className="space-y-2" aria-describedby={state.fieldErrors.decision ? "decision-error" : undefined}>
             <legend className="text-sm font-medium text-slate-800">Decision</legend>
             <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="decision" value="APPROVED" className="h-4 w-4 accent-teal-700" defaultChecked />
+              <input type="radio" name="decision" value="APPROVED" className="h-4 w-4 accent-indigo-700" defaultChecked />
               Approve: the numbers and evidence are correct
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="decision" value="CHANGES_REQUESTED" className="h-4 w-4 accent-teal-700" />
+              <input type="radio" name="decision" value="CHANGES_REQUESTED" className="h-4 w-4 accent-indigo-700" />
               Request changes: ops must send a correction
             </label>
             {state.fieldErrors.decision ? (

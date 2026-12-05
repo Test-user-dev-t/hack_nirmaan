@@ -141,7 +141,7 @@ export function CorrectEntry({
             <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction">
               <ReceiptFields grants={money.grantOptions} values={receipt} prefix={`fix-${id}`} />
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="cancel" className="h-4 w-4 accent-teal-700" />
+                <input type="checkbox" name="cancel" className="h-4 w-4 accent-indigo-700" />
                 Cancel this receipt only (the money was never received)
               </label>
             </StatefulForm>

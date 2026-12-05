@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Role } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireServerSession } from "@/lib/session";
 
@@ -16,9 +16,7 @@ const RULES = [
 export default async function ForbiddenPage() {
   const { user } = await requireServerSession();
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-8 sm:px-6">
+    <AppShell user={user} width="narrow">
         <p className="text-sm font-semibold text-red-700">Error 403</p>
         <h1 className="text-2xl font-semibold">You do not have access to this page</h1>
         <p className="text-sm text-slate-700">
@@ -41,10 +39,9 @@ export default async function ForbiddenPage() {
             </dl>
           </CardContent>
         </Card>
-        <Link href="/dashboard" className="text-sm text-teal-800 underline">
+        <Link href="/dashboard" className="text-sm text-indigo-800 underline">
           Go to your dashboard
         </Link>
-      </main>
-    </div>
+      </AppShell>
   );
 }

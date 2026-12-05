@@ -72,7 +72,7 @@ export function CreateProjectForm({
                     type="checkbox"
                     name="memberIds"
                     value={user.id}
-                    className="mt-0.5 h-4 w-4 accent-teal-700"
+                    className="mt-0.5 h-4 w-4 accent-indigo-700"
                     defaultChecked={locked}
                     disabled={locked}
                   />

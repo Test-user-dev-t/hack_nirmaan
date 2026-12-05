@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatDate, type DashboardSummary, type KpiProgress } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,9 +30,7 @@ export default async function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+    <AppShell user={user} width="wide">
         <div>
           <h1 className="text-2xl font-semibold">Dashboard</h1>
           <p className="text-sm text-slate-600">
@@ -68,7 +66,7 @@ export default async function DashboardPage() {
                       <li key={project.id} className="space-y-1 py-3 text-sm">
                         <div className="flex flex-wrap items-center gap-2">
                           <HealthChip status={project.status} />
-                          <Link href={`/projects/${project.id}`} className="font-medium text-teal-800 hover:underline">
+                          <Link href={`/projects/${project.id}`} className="font-medium text-indigo-800 hover:underline">
                             {project.code} · {project.name}
                           </Link>
                         </div>
@@ -103,7 +101,7 @@ export default async function DashboardPage() {
                       <tr key={project.id} className="border-t border-slate-200">
                         <td className="py-2">{project.code}</td>
                         <td className="py-2">
-                          <Link href={`/projects/${project.id}`} className="font-medium text-teal-800 hover:underline">
+                          <Link href={`/projects/${project.id}`} className="font-medium text-indigo-800 hover:underline">
                             {project.name}
                           </Link>
                         </td>
@@ -133,7 +131,6 @@ export default async function DashboardPage() {
             </section>
           </>
         )}
-      </main>
-    </div>
+      </AppShell>
   );
 }

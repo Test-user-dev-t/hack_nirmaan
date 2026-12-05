@@ -6,7 +6,7 @@ const STYLE: Record<ProjectHealth, { className: string; Icon: typeof Clock }> = 
   overdue: { className: "border-red-300 bg-red-50 text-red-800", Icon: AlertTriangle },
   stale: { className: "border-amber-300 bg-amber-50 text-amber-900", Icon: Clock },
   behind_plan: { className: "border-orange-300 bg-orange-50 text-orange-900", Icon: TrendingDown },
-  on_track: { className: "border-teal-300 bg-teal-50 text-teal-900", Icon: CheckCircle2 },
+  on_track: { className: "border-emerald-300 bg-emerald-50 text-emerald-800", Icon: CheckCircle2 },
 };
 
 /** Status with an icon and a word, so colour is never the only signal. */

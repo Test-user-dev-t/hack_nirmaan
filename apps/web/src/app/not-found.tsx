@@ -6,7 +6,7 @@ export default function NotFound() {
       <p className="text-sm font-semibold text-slate-600">Error 404</p>
       <h1 className="text-2xl font-semibold">Page not found</h1>
       <p className="text-sm text-slate-700">The page may have moved, or the link is wrong.</p>
-      <Link href="/dashboard" className="text-sm text-teal-800 underline">
+      <Link href="/dashboard" className="text-sm text-indigo-800 underline">
         Go to your dashboard
       </Link>
     </main>
