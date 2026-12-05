@@ -101,9 +101,24 @@ async function communityGrant(): Promise<void> {
   await prisma.donorGrant.upsert({ where: { id: COMMUNITY_GRANT_ID }, update: data, create: { id: COMMUNITY_GRANT_ID, ...data } });
 }
 
+/**
+ * Older demo databases linked the two extra projects to the digital grant, beyond its total.
+ * Move those links to the community grant so a re-run fixes them (project_funding is editable).
+ */
+async function moveDemoFunding(projectIds: string[]): Promise<void> {
+  for (const projectId of projectIds) {
+    await prisma.projectFunding.deleteMany({ where: { projectId, grantId: "seed-grant-digital-fy26" } });
+    await prisma.projectFunding.upsert({
+      where: { projectId_grantId: { projectId, grantId: COMMUNITY_GRANT_ID } },
+      update: {},
+      create: { projectId, grantId: COMMUNITY_GRANT_ID, amount: "500000.00" },
+    });
+  }
+}
+
 async function main(): Promise<void> {
-  await communityGrant();
   assertSeedAllowed();
+  await communityGrant();
   const adminId = await userId("admin@nirman.org");
   const partnershipId = await userId("partnership@nirman.org");
   const opsId = await userId("ops@nirman.org");
@@ -207,6 +222,7 @@ async function main(): Promise<void> {
     adminId
   );
 
+  await moveDemoFunding(["demo-project-skilling", "demo-project-health"]);
   console.log("Seeded demo progress: NIR-2026-01 (overdue), NIR-2026-04 (on track), NIR-2026-05 (stale).");
 }
 

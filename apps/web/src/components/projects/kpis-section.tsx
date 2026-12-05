@@ -99,7 +99,7 @@ export function KpisSection({ project, canManage }: { project: ProjectDetail; ca
     </Card>
   ) : null;
   return (
-    <SplitLayout aside={aside}>
+    <SplitLayout aside={aside} jumpLabel="Add a KPI">
       {project.kpis.length === 0 ? (
         <EmptyState icon={Target} title="No KPIs yet" description="KPIs are the numbers this project reports to donors." />
       ) : (

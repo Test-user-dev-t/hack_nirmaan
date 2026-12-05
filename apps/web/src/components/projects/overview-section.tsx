@@ -1,5 +1,6 @@
 import { CalendarRange, Flag, Landmark, Target } from "lucide-react";
 import { formatAmount, formatDate, type ProjectDetail } from "@nirman/shared";
+import { formatCurrencyTotals } from "@/components/partners/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 
@@ -11,10 +12,7 @@ function timeElapsed(project: ProjectDetail): number {
 }
 
 function fundingTotals(project: ProjectDetail): string {
-  const byCurrency = new Map<string, number>();
-  for (const row of project.funding) byCurrency.set(row.currency, (byCurrency.get(row.currency) ?? 0) + Number(row.amount));
-  if (byCurrency.size === 0) return "None";
-  return [...byCurrency].map(([currency, amount]) => `${currency} ${formatAmount(String(amount))}`).join(" + ");
+  return formatCurrencyTotals(project.funding.map((row) => ({ currency: row.currency, amount: row.amount })));
 }
 
 export function OverviewSection({ project }: { project: ProjectDetail }) {
@@ -33,7 +31,7 @@ export function OverviewSection({ project }: { project: ProjectDetail }) {
           <CardTitle>About this project</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-6 text-sm lg:grid-cols-3">
-          <p className="break-words leading-6 text-slate-700 lg:col-span-2">{project.description ?? "No description."}</p>
+          <p className="break-words leading-6 text-slate-700 lg:col-span-2">{project.description ?? <span className="text-slate-500">No description.</span>}</p>
           <dl className="space-y-3">
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Start date</dt>
@@ -46,7 +44,7 @@ export function OverviewSection({ project }: { project: ProjectDetail }) {
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Funding</dt>
               {project.funding.length === 0 ? (
-                <dd>No grant linked.</dd>
+                <dd className="text-slate-500">No grant linked.</dd>
               ) : (
                 project.funding.map((row) => (
                   <dd key={row.grantId} className="break-words">

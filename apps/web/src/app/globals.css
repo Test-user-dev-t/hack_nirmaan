@@ -30,8 +30,3 @@ body {
 [data-panel] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .md\:grid-cols-2, .md\:grid-cols-3) {
   grid-template-columns: minmax(0, 1fr);
 }
-
-/* Forms in a narrow side panel stack into one column, whatever the screen width. */
-[data-panel] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .md\:grid-cols-2, .md\:grid-cols-3) {
-  grid-template-columns: minmax(0, 1fr);
-}

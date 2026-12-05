@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { Avatar } from "@/components/ui/avatar";
 import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
 
 const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
@@ -25,9 +26,6 @@ function Brand() {
   );
 }
 
-function initials(name: string): string {
-  return name.split(/\s+/).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
-}
 
 function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -72,9 +70,7 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
   return (
     <div className="border-t border-white/10 p-3">
       <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-xs font-semibold text-indigo-200" aria-hidden="true">
-          {initials(user.name)}
-        </span>
+        <Avatar name={user.name} tone="dark" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-white">{user.name}</p>
           <p className="truncate text-xs text-slate-400">{user.email}</p>
@@ -100,12 +96,41 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
 export function Sidebar({ user }: { user: AuthenticatedUser }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const openButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+
   useEffect(() => setOpen(false), [pathname]);
+
+  // Focus returns to the menu button when the menu closes.
+  useEffect(() => {
+    if (wasOpen.current && !open) openButton.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
+  // While open: Escape closes, and Tab stays inside the menu.
   useEffect(() => {
     if (!open) return;
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    function onKey(event: KeyboardEvent): void {
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialog.current) return;
+      const items = dialog.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
   const panel = "flex h-full flex-col bg-slate-900";
@@ -122,6 +147,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
       <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-800 bg-slate-900 px-4 lg:hidden">
         <Brand />
         <button
+          ref={openButton}
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={open}
@@ -135,8 +161,8 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" id="mobile-menu">
-          <button type="button" className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-label="Close menu" />
-          <div className={cn(panel, "relative w-72 max-w-[85%]")}>
+          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div ref={dialog} className={cn(panel, "relative w-72 max-w-[85%]")}>
             <div className="flex items-center justify-between px-5 py-4">
               <Brand />
               <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-300 hover:bg-white/10" autoFocus>

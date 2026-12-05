@@ -1,5 +1,6 @@
 "use client";
 
+import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { KpiProgress } from "@nirman/shared";
 
@@ -16,7 +17,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
   return (
-    <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm">
+    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm">
       <p className="font-medium text-slate-900">{row.name}</p>
       <p className="text-slate-700">{row.label}</p>
     </div>
@@ -46,34 +47,33 @@ export function KpiChart({ kpis }: { kpis: KpiProgress[] }) {
           <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24, top: 24, bottom: 8 }} barCategoryGap={10}>
             <CartesianGrid horizontal={false} stroke="#e2e8f0" />
             <XAxis type="number" domain={[0, Math.ceil(max / 25) * 25]} tickFormatter={(v: number) => `${v}%`} stroke={INK} fontSize={12} />
-            <YAxis type="category" dataKey="name" width={150} stroke={INK} fontSize={12} />
+            <YAxis type="category" dataKey="name" width={120} stroke={INK} fontSize={11} />
             <Tooltip content={<ChartTooltip />} cursor={{ fill: "#f1f5f9" }} />
             <ReferenceLine x={100} stroke="#334155" strokeDasharray="4 3" label={{ value: "Target", position: "top", fill: INK, fontSize: 12 }} />
             <Bar dataKey="percent" fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <table className="w-full text-left text-sm tabular-nums">
-        <caption className="sr-only">Achieved against target, per KPI</caption>
-        <thead className="text-xs text-slate-500">
+      <Table caption="Achieved against target, per KPI" className="tabular-nums">
+        <THead>
           <tr>
-            <th scope="col" className="py-1 font-medium">KPI</th>
-            <th scope="col" className="py-1 font-medium">Achieved</th>
-            <th scope="col" className="py-1 font-medium">Target</th>
-            <th scope="col" className="py-1 text-right font-medium">Share</th>
+            <TH>KPI</TH>
+            <TH className={numeric}>Achieved</TH>
+            <TH className={numeric}>Target</TH>
+            <TH className={numeric}>Share</TH>
           </tr>
-        </thead>
-        <tbody>
+        </THead>
+        <TBody>
           {kpis.map((kpi) => (
-            <tr key={kpi.kpiId} className="border-t border-slate-200">
-              <th scope="row" className="py-1 font-normal">{kpi.name}</th>
-              <td className="py-1">{kpi.achieved} {kpi.unit}</td>
-              <td className="py-1">{kpi.target ?? "Not set"}</td>
-              <td className="py-1 text-right">{kpi.percentOfTarget === null ? "–" : `${kpi.percentOfTarget}%`}</td>
-            </tr>
+            <TR key={kpi.kpiId}>
+              <TD className="font-medium text-slate-900">{kpi.name}</TD>
+              <TD className={numeric}>{kpi.achieved} {kpi.unit}</TD>
+              <TD className={numeric}>{kpi.target ?? "Not set"}</TD>
+              <TD className={numeric}>{kpi.percentOfTarget === null ? "–" : `${kpi.percentOfTarget}%`}</TD>
+            </TR>
           ))}
-        </tbody>
-      </table>
+        </TBody>
+      </Table>
     </figure>
   );
 }

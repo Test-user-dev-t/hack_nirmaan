@@ -1,22 +1,12 @@
-import { formatDate, type ProjectMoney } from "@nirman/shared";
+import { formatAmount, formatDate, type ProjectMoney } from "@nirman/shared";
 import { Money } from "@/components/partners/money";
 import { ArrowDownToLine, ArrowUpFromLine, Wallet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SplitLayout } from "@/components/ui/split-layout";
+import { StatCard } from "@/components/ui/stat-card";
+import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { CorrectEntry, ExpenseForm, ReceiptForm } from "./money-forms";
-
-function Total({ label, currency, value, icon: Icon, tone }: { label: string; currency: string; value: string; icon: typeof Wallet; tone: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-card">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${tone}`} aria-hidden="true"><Icon className="h-[18px] w-[18px]" /></span>
-      </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums"><Money currency={currency} value={value} /></p>
-    </div>
-  );
-}
 
 export async function FundsSection({
   projectId,
@@ -62,9 +52,9 @@ export async function FundsSection({
   return (
     <div className="space-y-6">
       <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
-        <Total label="Received" currency={c} value={money.received} icon={ArrowDownToLine} tone="bg-emerald-50 text-emerald-600" />
-        <Total label="Spent" currency={c} value={money.spent} icon={ArrowUpFromLine} tone="bg-amber-50 text-amber-600" />
-        <Total label="Balance (received minus spent)" currency={c} value={money.balance} icon={Wallet} tone="bg-indigo-50 text-indigo-600" />
+        <StatCard label="Received" value={`${c} ${formatAmount(money.received)}`} icon={ArrowDownToLine} tone="emerald" />
+        <StatCard label="Spent" value={`${c} ${formatAmount(money.spent)}`} icon={ArrowUpFromLine} tone="amber" />
+        <StatCard label="Balance (received minus spent)" value={`${c} ${formatAmount(money.balance)}`} icon={Wallet} tone="indigo" />
       </section>
 
       <Card>
@@ -72,35 +62,38 @@ export async function FundsSection({
           <CardTitle>By grant</CardTitle>
           <CardDescription>What each grant committed and how much of it has arrived.</CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto px-0">
-          {money.grants.length === 0 ? (
-            <p className="px-5 text-sm text-slate-500">No grant funds this project yet.</p>
-          ) : (
-            <table className="w-full min-w-[32rem] text-left text-sm">
-              <thead className="border-y border-slate-200 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
+        {money.grants.length === 0 ? (
+          <CardContent>
+            <p className="text-sm text-slate-500">No grant funds this project yet.</p>
+          </CardContent>
+        ) : (
+          <>
+            <Table caption="Funds by grant">
+              <THead>
                 <tr>
-                  <th scope="col" className="py-2.5 pl-5 font-medium">Grant</th>
-                  <th scope="col" className="py-2 text-right font-medium">Allocated</th>
-                  <th scope="col" className="py-2 text-right font-medium">Received</th>
-                  <th scope="col" className="py-2.5 pr-5 text-right font-medium">Not yet received</th>
+                  <TH>Grant</TH>
+                  <TH className={numeric}>Allocated</TH>
+                  <TH className={numeric}>Received</TH>
+                  <TH className={numeric}>Not yet received</TH>
                 </tr>
-              </thead>
-              <tbody>
+              </THead>
+              <TBody>
                 {money.grants.map((grant) => (
-                  <tr key={grant.grantId} className="border-b border-slate-100 last:border-0">
-                    <th scope="row" className="py-3 pl-5 font-medium text-slate-900">{grant.partnerName}: {grant.title}</th>
-                    <td className="py-3 text-right tabular-nums"><Money currency={c} value={grant.allocated} /></td>
-                    <td className="py-3 text-right tabular-nums"><Money currency={c} value={grant.received} /></td>
-                    <td className="py-3 pr-5 text-right tabular-nums"><Money currency={c} value={grant.notYetReceived} /></td>
-                  </tr>
+                  <TR key={grant.grantId}>
+                    <TD className="font-medium text-slate-900">{grant.partnerName}: {grant.title}</TD>
+                    <TD className={numeric}><Money currency={c} value={grant.allocated} /></TD>
+                    <TD className={numeric}><Money currency={c} value={grant.received} /></TD>
+                    <TD className={numeric}><Money currency={c} value={grant.notYetReceived} /></TD>
+                  </TR>
                 ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
+              </TBody>
+            </Table>
+            <div className="h-2" />
+          </>
+        )}
       </Card>
 
-      <SplitLayout aside={aside}>
+      <SplitLayout aside={aside} jumpLabel="Record money received or spent">
       <Card>
         <CardHeader><CardTitle>Funds received</CardTitle><CardDescription>Money that has arrived from donors, newest first.</CardDescription></CardHeader>
         <CardContent className="space-y-4">

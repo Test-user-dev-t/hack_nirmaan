@@ -6,6 +6,7 @@ import {
   formatDate,
   hasRole,
   type CommentsResponse,
+  type ProjectDetail,
   type SubmissionDetail,
 } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
@@ -15,6 +16,7 @@ import { StateBadge } from "@/components/submissions/state-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Alert } from "@/components/ui/alert";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
@@ -50,6 +52,7 @@ export default async function SubmissionPage({
   const comments = await apiGet<CommentsResponse>(
     `/api/projects/${encodeURIComponent(id)}/comments?submissionId=${encodeURIComponent(item.id)}`
   );
+  const project = (await apiGet<{ project: ProjectDetail }>(`/api/projects/${encodeURIComponent(id)}`)).project;
   const latest = item.reviews[0];
   const history = `/projects/${id}?tab=progress`;
   const link = (target: string) => `/projects/${id}/submissions/${target}`;
@@ -57,7 +60,7 @@ export default async function SubmissionPage({
   return (
     <AppShell user={user}>
         <PageHeader
-          crumbs={[{ label: "Projects", href: "/projects" }, { label: "Progress", href: history }, { label: "Update" }]}
+          crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code, href: `/projects/${id}` }, { label: "Progress", href: history }, { label: "Update" }]}
           title={`${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}`}
           meta={<StateBadge state={item.state} />}
           description={
@@ -77,7 +80,6 @@ export default async function SubmissionPage({
           }
           actions={
             <>
-              <Link href={history} className={buttonVariants({ variant: "ghost" })}>Back to submission history</Link>
               {!item.supersededById && hasRole(user, SUBMITTER_ROLES) ? (
                 <Link href={`${history}&corrects=${item.id}#submit`} className={buttonVariants({ variant: "outline" })}>
                   Correct this submission
@@ -88,17 +90,16 @@ export default async function SubmissionPage({
         />
 
         {item.state === "changes_requested" && latest ? (
-          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-semibold">Changes requested by {latest.reviewerName}</p>
-            <p className="whitespace-pre-wrap break-words">{latest.comment}</p>
+          <Alert role="status" variant="warning" title={`Changes requested by ${latest.reviewerName}`}>
+            <p className="whitespace-pre-wrap">{latest.comment}</p>
             {item.supersededById ? null : <p>Use &ldquo;Correct this submission&rdquo; to send a corrected version.</p>}
-          </div>
+          </Alert>
         ) : null}
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-6">
         <Section title="KPI values">
-          {item.values.length === 0 ? <p>No values in this submission.</p> : (
+          {item.values.length === 0 ? <p className="text-slate-500">No values in this submission.</p> : (
             <ul className="divide-y divide-slate-100">
               {item.values.map((row) => (
                 <li key={`${row.kpiName}|${row.siteName}`} className="flex flex-wrap justify-between gap-2 py-2.5">
@@ -111,7 +112,7 @@ export default async function SubmissionPage({
         </Section>
 
         <Section title="Activity status">
-          {item.activities.length === 0 ? <p>No activity updates.</p> : (
+          {item.activities.length === 0 ? <p className="text-slate-500">No activity updates.</p> : (
             <ul className="divide-y divide-slate-100">
               {item.activities.map((row, index) => (
                 <li key={index} className="py-2">
@@ -124,11 +125,11 @@ export default async function SubmissionPage({
         </Section>
 
         <Section title="Notes">
-          <p className="whitespace-pre-wrap break-words">{item.notes ?? "No notes."}</p>
+          <p className="whitespace-pre-wrap break-words">{item.notes ?? <span className="text-slate-500">No notes.</span>}</p>
         </Section>
 
         <Section title="Photo evidence">
-          {item.evidence.length === 0 ? <p>No photos.</p> : (
+          {item.evidence.length === 0 ? <p className="text-slate-500">No photos.</p> : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {item.evidence.map((photo) => (
                 <li key={photo.id} className="overflow-hidden rounded-md border border-slate-200">
@@ -148,7 +149,7 @@ export default async function SubmissionPage({
         </div>
         <div className="space-y-6">
         <Section title="Review">
-          {item.reviews.length === 0 ? <p>Not reviewed yet.</p> : (
+          {item.reviews.length === 0 ? <p className="text-slate-500">Not reviewed yet.</p> : (
             <ol className="space-y-2">
               {item.reviews.map((review, index) => (
                 <li key={review.id} className={index === 0 ? "rounded-lg border border-slate-200 bg-slate-50/70 p-3" : "rounded-lg border border-dashed border-slate-200 p-3 text-slate-500"}>

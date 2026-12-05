@@ -25,7 +25,7 @@ export default async function LoginPage() {
         </div>
         <div className="relative max-w-md space-y-8">
           <div className="space-y-3">
-            <h2 className="text-3xl font-semibold leading-tight tracking-tight">From field activity to a donor report you can trust.</h2>
+            <p className="text-3xl font-semibold leading-tight tracking-tight">From field activity to a donor report you can trust.</p>
             <p className="text-slate-300">Commitments, progress, evidence, verification and reporting for every CSR project, in one place.</p>
           </div>
           <ul className="space-y-5">
@@ -42,7 +42,7 @@ export default async function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">Nirman · CSR programme management</p>
+        <p className="relative text-xs text-slate-400">Nirman · CSR programme management</p>
       </section>
       <main className="flex items-center justify-center px-4 py-12 sm:px-8">
         <LoginForm />

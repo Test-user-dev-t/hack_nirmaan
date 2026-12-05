@@ -1,4 +1,6 @@
+import { TrendingDown } from "lucide-react";
 import { KPI_AGGREGATION_LABELS, type KpiProgress } from "@nirman/shared";
+import { Badge } from "@/components/ui/badge";
 
 function barTone(kpi: KpiProgress): string {
   const planned = kpi.planned === null || kpi.planned === undefined ? null : Number(kpi.planned);
@@ -29,8 +31,13 @@ export function KpiBars({ kpis }: { kpis: KpiProgress[] }) {
             <p className="text-xs text-slate-500">
               {KPI_AGGREGATION_LABELS[kpi.aggregation]}
               {kpi.planned ? ` · planned by now: ${kpi.planned}` : ""}
-              {behind ? " · behind plan" : ""}
             </p>
+            {behind ? (
+              <Badge variant="warning">
+                <TrendingDown aria-hidden="true" />
+                Behind plan
+              </Badge>
+            ) : null}
           </li>
         );
       })}

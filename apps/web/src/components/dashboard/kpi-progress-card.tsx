@@ -12,8 +12,8 @@ export async function KpiProgressCard({ projectId }: { projectId: string }) {
         <CardTitle>KPI progress</CardTitle>
         <CardDescription>Approved data only. Each KPI is compared with its own current target.</CardDescription>
       </CardHeader>
-      <CardContent>
-        {kpis.length === 0 ? <p className="text-sm text-slate-600">No KPIs yet.</p> : <KpiChart kpis={kpis} />}
+      <CardContent className="px-0 [&_figcaption]:px-5 [&_figure>div:first-of-type]:px-5">
+        {kpis.length === 0 ? <p className="px-5 text-sm text-slate-500">No KPIs yet.</p> : <KpiChart kpis={kpis} />}
       </CardContent>
     </Card>
   );

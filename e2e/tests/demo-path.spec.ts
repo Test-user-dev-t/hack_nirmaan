@@ -21,7 +21,9 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   // 1. Ops submits progress for this month.
   await signIn(page, "ops");
   await page.goto(`${PROJECT}?tab=progress`);
-  await page.waitForLoadState("networkidle"); // let the form hydrate before typing
+  // Let the form hydrate before typing; otherwise React can reset the date fields.
+  // These pages do no polling, so the network does go quiet.
+  await page.waitForLoadState("networkidle");
   const periodEnd = page.getByLabel("Period end");
   const today = (await periodEnd.getAttribute("max")) ?? "";
   const monthStart = `${today.slice(0, 8)}01`;

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { AlertOctagon, ArrowRight, CalendarClock, ClipboardCheck, FolderKanban, Hourglass, Plus } from "lucide-react";
+import { AlertOctagon, ArrowRight, CalendarClock, ClipboardCheck, FolderKanban, Hourglass, Plus, Upload } from "lucide-react";
 import {
   MANAGER_ROLES,
   REVIEWER_ROLES,
+  SUBMITTER_ROLES,
   formatDate,
   hasRole,
   type DashboardSummary,
@@ -21,8 +22,11 @@ import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
+/** Greeting by the hour in the organisation's time zone, not the server's. */
 function greeting(): string {
-  const hour = new Date().getHours();
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: process.env.APP_TIME_ZONE || "Asia/Kolkata" }).format(new Date())
+  );
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
@@ -32,6 +36,7 @@ function greeting(): string {
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
   const isReviewer = hasRole(user, REVIEWER_ROLES);
+  const canSubmit = hasRole(user, SUBMITTER_ROLES);
   const [summary, queue] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([]),
@@ -59,7 +64,10 @@ export default async function DashboardPage() {
               <Link href="/reviews" className={buttonVariants({ variant: "outline" })}>
                 <ClipboardCheck aria-hidden="true" />
                 Review queue
-                <span className="rounded-full bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 tabular-nums">{queue.length}</span>
+                <span className="rounded-full bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 tabular-nums">
+                  {queue.length}
+                  <span className="sr-only"> waiting</span>
+                </span>
               </Link>
             ) : null}
             {hasRole(user, MANAGER_ROLES) ? (
@@ -116,6 +124,7 @@ export default async function DashboardPage() {
                     <TH className="hidden md:table-cell">Partner</TH>
                     <TH className="hidden sm:table-cell">Last update</TH>
                     <TH>Status</TH>
+                    {canSubmit ? <TH className="text-right"><span className="sr-only">Actions</span></TH> : null}
                   </tr>
                 </THead>
                 <TBody>
@@ -134,6 +143,18 @@ export default async function DashboardPage() {
                       <TD>
                         <HealthChip status={project.status} />
                       </TD>
+                      {canSubmit ? (
+                        <TD className="text-right">
+                          <Link
+                            href={`/projects/${project.id}?tab=progress#submit`}
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                            aria-label={`Submit progress for ${project.name}`}
+                          >
+                            <Upload aria-hidden="true" />
+                            <span className="hidden md:inline">Submit progress</span>
+                          </Link>
+                        </TD>
+                      ) : null}
                     </TR>
                   ))}
                 </TBody>

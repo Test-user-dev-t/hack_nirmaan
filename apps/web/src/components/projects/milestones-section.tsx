@@ -40,7 +40,7 @@ export function MilestonesSection({
   ) : null;
 
   return (
-    <SplitLayout aside={aside}>
+    <SplitLayout aside={aside} jumpLabel="Add a milestone">
       <Card>
         <CardHeader>
           <CardTitle>Milestones</CardTitle>
