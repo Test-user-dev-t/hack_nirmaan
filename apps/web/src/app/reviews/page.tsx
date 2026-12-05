@@ -48,6 +48,7 @@ export default async function ReviewQueuePage() {
   const { queue } = await apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue");
   const nowMs = Date.now();
 
+  // Fetches per-submission details for KPI/activity and site while the pending queue is small.
   const rows = await Promise.all(
     queue.map(async (item) => {
       const { submission } = await apiGet<{ submission: SubmissionDetail }>(

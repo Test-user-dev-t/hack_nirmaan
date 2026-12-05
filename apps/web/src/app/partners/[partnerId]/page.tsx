@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Building2, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
 import { formatDate, type PartnerDetail } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
-import { Money, formatCurrencyTotals } from "@/components/partners/money";
+import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,8 +21,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
 
   const committed = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.totalAmount })));
   const allocated = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.allocated })));
-  const remaining = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.remaining })));
-  const hasRemaining = partner.grants.some((g) => Number(g.remaining) > 0);
+  const remaining = formatRemainingTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.remaining })));
 
   return (
     <AppShell user={user}>
@@ -66,18 +65,16 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
       <section aria-label="Grant totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard label="Total committed" value={committed} icon={Landmark} tone="indigo" hint={`${partner.grantCount} grant${partner.grantCount === 1 ? "" : "s"}`} />
         <StatCard label="Allocated to projects" value={allocated} icon={FolderKanban} tone="slate" hint={`${partner.projectCount} project${partner.projectCount === 1 ? "" : "s"}`} />
-        <StatCard label="Unallocated remaining" value={remaining} icon={Wallet} tone={hasRemaining ? "emerald" : "slate"} />
+        <StatCard
+          label="Unallocated remaining"
+          value={remaining.label}
+          icon={Wallet}
+          tone={remaining.isOverAllocated ? "red" : remaining.hasRemaining ? "emerald" : "slate"}
+        />
       </section>
 
       <Card className="overflow-hidden">
-        <CardHeader
-          actions={
-            <a href="#add-grant" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <Plus aria-hidden="true" />
-              Add grant
-            </a>
-          }
-        >
+        <CardHeader>
           <CardTitle>Grants</CardTitle>
           <CardDescription>Open a grant to allocate funds to projects or edit dates and amounts.</CardDescription>
         </CardHeader>
@@ -127,8 +124,8 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
                     <TD className={cn(numeric, "hidden md:table-cell")}>
                       <Money currency={grant.currency} value={grant.allocated} />
                     </TD>
-                    <TD className={cn(numeric, "font-medium text-slate-900")}>
-                      <Money currency={grant.currency} value={grant.remaining} />
+                    <TD className={numeric}>
+                      <RemainingMoney currency={grant.currency} value={grant.remaining} />
                     </TD>
                   </TR>
                 ))}

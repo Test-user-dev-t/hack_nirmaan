@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
 import { formatAmount, formatDate, type GrantDetail } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
-import { Money } from "@/components/partners/money";
+import { Money, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,7 +18,9 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
   const { user } = await requireManagerSession();
   const { grantId } = await params;
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
-  const hasRemaining = Number(grant.remaining) > 0;
+  const remainingAmount = Number(grant.remaining);
+  const isOverAllocated = remainingAmount < 0;
+  const hasRemaining = remainingAmount > 0;
 
   return (
     <AppShell user={user}>
@@ -30,9 +32,15 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         ]}
         title={grant.title}
         meta={
-          <Badge variant={hasRemaining ? "info" : "success"}>
-            {hasRemaining ? <Landmark aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
-            {hasRemaining ? "Funds available" : "Fully allocated"}
+          <Badge variant={isOverAllocated ? "danger" : hasRemaining ? "info" : "success"}>
+            {isOverAllocated ? (
+              <AlertTriangle aria-hidden="true" />
+            ) : hasRemaining ? (
+              <Landmark aria-hidden="true" />
+            ) : (
+              <CheckCircle2 aria-hidden="true" />
+            )}
+            {isOverAllocated ? "Over-allocated" : hasRemaining ? "Funds available" : "Fully allocated"}
           </Badge>
         }
         description={
@@ -75,9 +83,9 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         />
         <StatCard
           label="Remaining"
-          value={`${grant.currency} ${formatAmount(grant.remaining)}`}
+          value={formatRemainingAmount(grant.currency, grant.remaining)}
           icon={Wallet}
-          tone={hasRemaining ? "emerald" : "slate"}
+          tone={isOverAllocated ? "red" : hasRemaining ? "emerald" : "slate"}
         />
       </section>
 

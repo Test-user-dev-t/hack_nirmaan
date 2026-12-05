@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 export default async function PartnersPage() {
   const { user } = await requireManagerSession();
   const { partners } = await apiGet<{ partners: PartnerListItem[] }>("/api/partners");
+  // Fetches per-partner details for grant totals while the partner count is small.
   const details = await Promise.all(
     partners.map((partner) =>
       apiGet<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partner.id)}`).then((r) => r.partner)
@@ -46,7 +47,7 @@ export default async function PartnersPage() {
       {details.length > 0 ? (
         <section aria-label="Partner summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <StatCard label="Partners" value={details.length} icon={Handshake} tone="indigo" />
-          <StatCard label="Active grants" value={totalGrants} icon={Landmark} tone="slate" />
+          <StatCard label="Grants" value={totalGrants} icon={Landmark} tone="slate" />
           <StatCard label="Funded projects" value={totalProjects} icon={FolderKanban} tone="slate" />
           <StatCard label="Total committed" value={committedSummary} icon={Building2} tone="emerald" />
         </section>
@@ -75,7 +76,7 @@ export default async function PartnersPage() {
               <tr>
                 <TH>Partner</TH>
                 <TH className="hidden md:table-cell">Contact</TH>
-                <TH className={numeric}>Grants</TH>
+                <TH className={cn(numeric, "hidden sm:table-cell")}>Grants</TH>
                 <TH className={cn(numeric, "hidden sm:table-cell")}>Projects</TH>
                 <TH className={numeric}>Total committed</TH>
               </tr>
@@ -99,7 +100,7 @@ export default async function PartnersPage() {
                     <TD className="hidden md:table-cell">
                       {contact || <span className="text-slate-400">No contact details</span>}
                     </TD>
-                    <TD className={numeric}>
+                    <TD className={cn(numeric, "hidden sm:table-cell")}>
                       <Badge variant="secondary">
                         <Landmark aria-hidden="true" />
                         {partner.grantCount}
