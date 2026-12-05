@@ -60,7 +60,8 @@ Modular monolith. No microservices, Redis, Kafka or Kubernetes.
 - `npm run lint && npm test` pass; PR description says how to try it
 
 ## Commands
-- `docker compose up -d`: start Postgres and Azurite for local dev (full stack added in issue #2)
+- `docker compose up --build`: run Postgres, Azurite, and the Next.js app locally on port 3000
+- `docker compose up -d db azurite`: start only Postgres and Azurite for local `npm run dev`
 - `npm run dev`: start Next.js development server on port 3000
 - `npm run build`: build the Next.js production bundle
 - `npm run lint`: run ESLint across the codebase
