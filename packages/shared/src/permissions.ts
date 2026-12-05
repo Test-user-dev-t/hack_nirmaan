@@ -13,6 +13,9 @@ export const MANAGER_ROLES: readonly Role[] = ["admin", "partnership"];
 /** Roles that may submit and correct progress on a project they can access. */
 export const SUBMITTER_ROLES: readonly Role[] = ["admin", "ops"];
 
+/** Roles that may review (approve or request changes) on a project they can access. */
+export const REVIEWER_ROLES: readonly Role[] = ["admin", "partnership"];
+
 /** Check whether a user has one of the allowed application roles. */
 export function hasRole(
   user: Pick<AuthenticatedUser, "role"> | null | undefined,

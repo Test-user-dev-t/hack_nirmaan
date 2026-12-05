@@ -8,6 +8,7 @@ import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
 import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
+import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
 import { submissionsRouter } from "@/modules/submissions/routes";
 
 /** Build the HTTP app. CORS is deliberately not enabled: browsers reach it through the web proxy. */
@@ -32,7 +33,9 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   });
   app.use("/api/storage", storageRouter);
   app.use("/api/projects/:id/submissions", submissionsRouter);
+  app.use("/api/projects/:id/comments", commentsRouter);
   app.use("/api/projects", projectsRouter);
+  app.use("/api", reviewsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

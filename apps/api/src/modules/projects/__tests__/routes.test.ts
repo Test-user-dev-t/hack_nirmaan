@@ -174,6 +174,34 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await partnership.get(`${path}/missing`)).status).toBe(404);
   });
 
+  it("reviews over HTTP: ops cannot, partnership can, and the queue empties", async () => {
+    const path = `/api/projects/${projectId}/submissions`;
+    const created = await ops.post(path).send({
+      periodStart: "2026-05-01",
+      periodEnd: "2026-05-31",
+      values: [{ kpiId, value: "13" }],
+      activities: [],
+      evidence: [],
+    });
+    const reviewPath = `/api/submissions/${created.body.id}/reviews`;
+    expect((await partnership.get("/api/reviews/queue")).body.queue.length).toBeGreaterThan(0);
+    expect((await ops.post(reviewPath).send({ decision: "APPROVED" })).status).toBe(403);
+    expect((await ops.get("/api/reviews/queue")).status).toBe(403);
+    expect((await outsider.post(reviewPath).send({ decision: "APPROVED" })).status).toBe(403);
+    expect((await partnership.post("/api/submissions/missing/reviews").send({ decision: "APPROVED" })).status).toBe(404);
+    const bad = await partnership.post(reviewPath).send({ decision: "CHANGES_REQUESTED" });
+    expect(bad.body.error.fieldErrors.comment).toBe("Say what needs to change.");
+    expect((await partnership.post(reviewPath).send({ decision: "APPROVED" })).status).toBe(201);
+    const detail = await ops.get(`${path}/${created.body.id}`);
+    expect(detail.body.submission).toMatchObject({ state: "approved", reviews: [{ decision: "APPROVED" }] });
+
+    const comments = `/api/projects/${projectId}/comments`;
+    expect((await outsider.get(comments)).status).toBe(403);
+    const note = await ops.post(comments).send({ body: "Blocked", isBlocker: true, submissionId: created.body.id });
+    expect(note.status).toBe(201);
+    expect((await partnership.post(`${comments}/${note.body.id}/resolve`)).status).toBe(200);
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)

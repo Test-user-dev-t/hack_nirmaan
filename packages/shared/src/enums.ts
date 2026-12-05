@@ -15,6 +15,9 @@ export type KpiAggregation = (typeof KPI_AGGREGATIONS)[number];
 export const REPORTING_FREQUENCIES = ["MONTHLY", "QUARTERLY"] as const;
 export type ReportingFrequency = (typeof REPORTING_FREQUENCIES)[number];
 
+export const REVIEW_DECISIONS = ["APPROVED", "CHANGES_REQUESTED"] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+
 export const ACTIVITY_STATES = ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED"] as const;
 export type ActivityState = (typeof ACTIVITY_STATES)[number];
 
