@@ -19,3 +19,7 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | Build and run everything locally first; deploy later to Azure Container Apps instead of a VM | Same Docker image; avoids infrastructure work until there's an app to deploy. Caddy dropped. |
 | 2026-12-05 | App-level Blob container and CORS creation is local-only (`AZURE_STORAGE_BOOTSTRAP_LOCAL=true`) | Works with Azurite locally without granting account-level storage permissions in production; Bicep creates container and CORS in issue #5 |
 | 2026-12-05 | Supersede demo `uploaded_photo` table with `evidence` (expand-only now; retire `uploaded_photo` in a later contract migration) | Links evidence to submissions and carries `consentForReports`; keeping `uploaded_photo` during transition preserves expand/contract safety |
+| 2026-12-05 | Only admin and partnership may create projects, add milestones and KPIs, and change targets; ops is read-only on project setup | These all set donor commitments or the plan they are measured against |
+| 2026-12-05 | A project's partner is chosen through a donor grant (`project_funding`) with its sanctioned amount; no `partnerId` on `project` | Follows the separate-Grant decision and avoids two sources of truth |
+| 2026-12-05 | Outsiders opening a project get "not found", the same as a missing project | Does not reveal which projects exist |
+| 2026-12-05 | Milestone "due soon" means due within 14 days, today included; "today" uses `APP_TIME_ZONE` (default Asia/Kolkata) | Date-only deadlines should change at local midnight |

@@ -1,5 +1,6 @@
 import { requireServerSession } from "@/modules/auth/session";
 import { listPhotosForUser } from "@/modules/storage/queries";
+import Link from "next/link";
 import type { Role } from "@/lib/validation";
 import { AppHeader } from "@/components/app-header";
 import { PhotoUploadCard } from "@/components/photo-upload-card";
@@ -50,7 +51,9 @@ export default async function DashboardPage() {
               ({session.user.email}).
             </p>
             <p>
-              Project modules will appear here once the data model is finalized.
+              <Link href="/projects" className="font-medium text-teal-800 underline">
+                View your projects
+              </Link>
             </p>
           </CardContent>
         </Card>
