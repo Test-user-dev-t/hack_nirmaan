@@ -1,0 +1,190 @@
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "@/app";
+import { prisma } from "@/lib/db";
+
+const ORIGIN = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+const PASSWORD = "RouteTest123!";
+const app = createApp({ ...process.env, AUTH_RATE_LIMIT_MAX: "3" });
+
+async function truncateAll(): Promise<void> {
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE "partner", "user" RESTART IDENTITY CASCADE`);
+}
+
+async function createUser(role: string, id: string): Promise<void> {
+  await prisma.user.create({
+    data: { id, name: id, email: `${id}@nirman.org`, role, emailVerified: true },
+  });
+  await prisma.account.create({
+    data: {
+      id: randomUUID(),
+      accountId: id,
+      providerId: "credential",
+      userId: id,
+      password: await hashPassword(PASSWORD),
+    },
+  });
+}
+
+/** Sign in through the real auth route and return a client that keeps the cookie. */
+async function signedIn(id: string) {
+  const agent = request.agent(app);
+  const response = await agent
+    .post("/api/auth/sign-in/email")
+    .set("Origin", ORIGIN)
+    .send({ email: `${id}@nirman.org`, password: PASSWORD });
+  expect(response.status).toBe(200);
+  return agent;
+}
+
+type Agent = Awaited<ReturnType<typeof signedIn>>;
+
+describe("API routes (real Postgres, real sign-in)", () => {
+  let partnership: Agent;
+  let outsider: Agent;
+  let ops: Agent;
+  let projectId: string;
+  let kpiId: string;
+
+  beforeAll(async () => {
+    await truncateAll();
+    await createUser("partnership", "rt-part");
+    await createUser("partnership", "rt-outsider");
+    await createUser("ops", "rt-ops");
+    await prisma.partner.create({
+      data: {
+        id: "rt-partner",
+        name: "Route Partner",
+        grants: {
+          create: { id: "rt-grant", title: "Grant", totalAmount: "5000", startDate: new Date("2026-01-01") },
+        },
+      },
+    });
+    partnership = await signedIn("rt-part");
+    outsider = await signedIn("rt-outsider");
+    ops = await signedIn("rt-ops");
+  });
+
+  afterAll(async () => {
+    await truncateAll();
+    await prisma.$disconnect();
+  });
+
+  it("returns the signed-in user from /api/me", async () => {
+    const response = await ops.get("/api/me");
+    expect(response.status).toBe(200);
+    expect(response.body.user).toMatchObject({ id: "rt-ops", role: "ops" });
+  });
+
+  it("answers 401 in the shared error shape without a session", async () => {
+    for (const path of ["/api/me", "/api/projects", "/api/projects/x", "/api/storage/photos"]) {
+      const response = await request(app).get(path);
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe("unauthenticated");
+    }
+  });
+
+  it("creates a project, milestone, KPI and new target", async () => {
+    const options = await partnership.get("/api/projects/options");
+    expect(options.body.grants).toEqual([{ id: "rt-grant", label: "Route Partner: Grant" }]);
+
+    const project = await partnership.post("/api/projects").send({
+      code: "rt-1",
+      name: "Route project",
+      grantId: "rt-grant",
+      fundingAmount: "100",
+      startDate: "2026-01-01",
+      endDate: "2027-01-01",
+      memberIds: ["rt-ops"],
+    });
+    expect(project.status).toBe(201);
+    projectId = project.body.id;
+
+    const milestone = await partnership
+      .post(`/api/projects/${projectId}/milestones`)
+      .send({ title: "Launch", targetDate: "2026-06-01" });
+    expect(milestone.status).toBe(201);
+
+    const kpi = await partnership.post(`/api/projects/${projectId}/kpis`).send({
+      name: "Students",
+      unit: "students",
+      type: "OUTCOME",
+      aggregation: "CUMULATIVE",
+      frequency: "MONTHLY",
+      milestoneId: milestone.body.id,
+      targetValue: "500",
+      deadline: "2026-12-31",
+    });
+    expect(kpi.status).toBe(201);
+    kpiId = kpi.body.id;
+
+    const change = await partnership
+      .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)
+      .send({ targetValue: "650", deadline: "2026-12-31", reason: "Two more schools" });
+    expect(change.body).toEqual({ version: 2 });
+
+    const detail = await ops.get(`/api/projects/${projectId}`);
+    expect(detail.body.project).toMatchObject({
+      code: "RT-1",
+      startDate: "2026-01-01",
+      partners: ["Route Partner"],
+      kpis: [{ milestoneTitle: "Launch", current: { version: 2, targetValue: "650" } }],
+    });
+    expect((await ops.get("/api/projects")).body.projects).toHaveLength(1);
+  });
+
+  it("checks access before it validates input", async () => {
+    const asOutsider = await outsider.post(`/api/projects/${projectId}/milestones`).send({});
+    expect(asOutsider.status).toBe(403);
+    expect((await outsider.get(`/api/projects/${projectId}`)).status).toBe(403);
+    expect((await outsider.get("/api/projects")).body.projects).toEqual([]);
+
+    const asOps = await ops.post(`/api/projects/${projectId}/kpis/${kpiId}/target`).send({});
+    expect(asOps.status).toBe(403);
+    expect((await ops.post("/api/projects").send({})).status).toBe(403);
+    expect((await ops.get("/api/projects/options")).status).toBe(403);
+  });
+
+  it("reports field errors in the shared shape", async () => {
+    const response = await partnership
+      .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)
+      .send({ targetValue: "700", deadline: "2026-12-31", reason: " " });
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: "validation_failed",
+      fieldErrors: { reason: "Reason for the change is required." },
+    });
+  });
+
+  it("rejects bodies that are not JSON, and broken JSON", async () => {
+    const form = await partnership.post("/api/projects").type("form").send("name=x");
+    expect(form.status).toBe(415);
+    const broken = await partnership
+      .post("/api/projects")
+      .set("Content-Type", "application/json")
+      .send("{");
+    expect(broken.body.error.code).toBe("bad_request");
+  });
+
+  it("sets security headers, no CORS headers, and a JSON 404", async () => {
+    const response = await request(app).get("/api/nothing").set("Origin", "https://evil.example");
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("not_found");
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("limits repeated failed sign-ins", async () => {
+    const attempt = () =>
+      request(app)
+        .post("/api/auth/sign-in/email")
+        .set("Origin", ORIGIN)
+        .send({ email: "rt-ops@nirman.org", password: "wrong-password" });
+    for (let i = 0; i < 3; i += 1) expect((await attempt()).status).toBe(401);
+    const blocked = await attempt();
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe("rate_limited");
+  });
+});

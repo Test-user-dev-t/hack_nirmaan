@@ -5,19 +5,17 @@ import {
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
-import { parseRole, type Role } from "@/lib/validation";
-import { toDateOnly } from "./dates";
 import { ProjectInputError } from "./errors";
 import {
+  MANAGER_ROLES,
   addKpiSchema,
   addMilestoneSchema,
   changeTargetSchema,
   createProjectSchema,
   idSchema,
-} from "./validation";
-
-/** Roles that may create projects, plan them and set targets. Ops is read-only here. */
-export const MANAGER_ROLES: readonly Role[] = ["admin", "partnership"];
+  parseRole,
+  toDateOnly,
+} from "@nirman/shared";
 
 export const INITIAL_COMMITMENT_REASON = "Initial commitment";
 

@@ -1,12 +1,7 @@
+import { hasRole, type AuthenticatedUser, type Role } from "@nirman/shared";
 import { prisma } from "./db";
-import type { Role } from "./validation";
 
-export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  name: string;
-  role: Role;
-}
+export { hasRole, type AuthenticatedUser };
 
 /** Error thrown when an unauthenticated or unauthorized user attempts an action. */
 export class AuthorizationError extends Error {
@@ -17,15 +12,6 @@ export class AuthorizationError extends Error {
     this.name = "AuthorizationError";
     this.statusCode = statusCode;
   }
-}
-
-/** Check whether a user has one of the allowed application roles. */
-export function hasRole(
-  user: Pick<AuthenticatedUser, "role"> | null | undefined,
-  allowedRoles: readonly Role[]
-): boolean {
-  if (!user) return false;
-  return allowedRoles.includes(user.role);
 }
 
 /** Enforce authentication and role membership on the server. */

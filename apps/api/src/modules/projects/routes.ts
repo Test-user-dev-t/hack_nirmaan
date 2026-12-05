@@ -1,0 +1,73 @@
+import { Router, type RequestHandler } from "express";
+import { ApiError } from "@/http/errors";
+import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { assertHasRole } from "@/lib/permissions";
+import { MANAGER_ROLES } from "@nirman/shared";
+import { getCreateProjectOptions, getProjectDetail, listProjects } from "./queries";
+import { addKpi, addMilestone, changeKpiTarget, createProject } from "./service";
+
+/*
+ * Order on every route: session, then role and project access, then input validation.
+ * The services repeat the access check, so they stay safe if called from somewhere else.
+ */
+export const projectsRouter = Router();
+
+projectsRouter.use(requireSession);
+
+const requireManager: RequestHandler = (_req, res, next) => {
+  assertHasRole(currentUser(res), MANAGER_ROLES);
+  next();
+};
+
+projectsRouter.get("/", async (_req, res) => {
+  res.json({ projects: await listProjects(currentUser(res)) });
+});
+
+projectsRouter.get("/options", async (_req, res) => {
+  res.json(await getCreateProjectOptions(currentUser(res)));
+});
+
+projectsRouter.post("/", requireManager, jsonBody, async (req, res) => {
+  res.status(201).json(await createProject(currentUser(res), req.body));
+});
+
+projectsRouter.get("/:id", requireProjectAccess, async (req, res) => {
+  const project = await getProjectDetail(currentUser(res), String(req.params.id));
+  if (!project) {
+    throw new ApiError(404, "not_found", "Project not found.");
+  }
+  res.json({ project });
+});
+
+projectsRouter.post(
+  "/:id/milestones",
+  requireProjectAccess,
+  requireManager,
+  jsonBody,
+  async (req, res) => {
+    res.status(201).json(await addMilestone(currentUser(res), String(req.params.id), req.body));
+  }
+);
+
+projectsRouter.post(
+  "/:id/kpis",
+  requireProjectAccess,
+  requireManager,
+  jsonBody,
+  async (req, res) => {
+    res.status(201).json(await addKpi(currentUser(res), String(req.params.id), req.body));
+  }
+);
+
+projectsRouter.post(
+  "/:id/kpis/:kpiId/target",
+  requireProjectAccess,
+  requireManager,
+  jsonBody,
+  async (req, res) => {
+    const { id, kpiId } = req.params;
+    res
+      .status(201)
+      .json(await changeKpiTarget(currentUser(res), String(id), String(kpiId), req.body));
+  }
+);

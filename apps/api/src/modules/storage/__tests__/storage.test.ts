@@ -1,3 +1,5 @@
+import { MAX_PHOTO_SIZE_BYTES, uploadUrlRequestSchema } from "@nirman/shared";
+import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthorizationError, type AuthenticatedUser } from "@/lib/permissions";
 import {
@@ -5,9 +7,7 @@ import {
   assertOwnedBlobKey,
 } from "@/modules/storage/service";
 import {
-  MAX_PHOTO_SIZE_BYTES,
   sanitizeFileName,
-  uploadUrlRequestSchema,
   validateStoredBlobMetadata,
 } from "@/modules/storage/validation";
 
@@ -17,7 +17,7 @@ const mockDeleteBlob = vi.fn();
 const mockUpsertPhoto = vi.fn();
 
 vi.mock("@/modules/auth/session", () => ({
-  getServerSession: () => mockGetServerSession(),
+  resolveSession: async () => ({ session: await mockGetServerSession(), setCookies: [] }),
 }));
 
 vi.mock("@/modules/storage/blob", async (importOriginal) => {
@@ -123,38 +123,20 @@ describe("storage validation and permissions", () => {
   it("rejects logged-out requests on all storage endpoints with 401", async () => {
     mockGetServerSession.mockResolvedValue(null);
 
-    const { POST: uploadUrlPost } = await import(
-      "@/app/api/storage/upload-url/route"
-    );
-    const { POST: confirmPost } = await import(
-      "@/app/api/storage/confirm/route"
-    );
-    const { GET: readUrlGet } = await import(
-      "@/app/api/storage/read-url/route"
-    );
+    const { createApp } = await import("@/app");
+    const app = createApp();
 
-    const res1 = await uploadUrlPost(
-      new Request("http://localhost:3000/api/storage/upload-url", {
-        method: "POST",
-        body: JSON.stringify({}),
-      })
-    );
+    const res1 = await request(app).post("/api/storage/upload-url").send({});
     expect(res1.status).toBe(401);
 
-    const res2 = await confirmPost(
-      new Request("http://localhost:3000/api/storage/confirm", {
-        method: "POST",
-        body: JSON.stringify({}),
-      })
-    );
+    const res2 = await request(app).post("/api/storage/confirm").send({});
     expect(res2.status).toBe(401);
 
-    const res3 = await readUrlGet(
-      new Request(
-        "http://localhost:3000/api/storage/read-url?blobName=uploads/a/b.png"
-      )
-    );
+    const res3 = await request(app).get("/api/storage/read-url?blobName=uploads/a/b.png");
     expect(res3.status).toBe(401);
+    expect(res3.body).toEqual({
+      error: { code: "unauthenticated", message: "Authentication required." },
+    });
   });
 
   it("requires AZURE_STORAGE_CONNECTION_STRING from environment variables", async () => {
@@ -201,27 +183,17 @@ describe("storage validation and permissions", () => {
       user: opsUserA,
     });
 
-    const { POST: confirmPost } = await import(
-      "@/app/api/storage/confirm/route"
-    );
+    const { createApp } = await import("@/app");
+    const app = createApp();
 
-    const makeRequest = (blobName: string) =>
-      new Request("http://localhost:3000/api/storage/confirm", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          blobName,
-          fileName: "photo.png",
-          contentType: "image/png",
-          sizeBytes: 1024,
-        }),
-      });
+    const confirm = (blobName: string) =>
+      request(app)
+        .post("/api/storage/confirm")
+        .send({ blobName, fileName: "photo.png", contentType: "image/png", sizeBytes: 1024 });
 
     // 1. Missing blob
     mockInspectUploadedBlob.mockResolvedValueOnce(null);
-    const missingRes = await confirmPost(
-      makeRequest("uploads/user-ops-a/missing.png")
-    );
+    const missingRes = await confirm("uploads/user-ops-a/missing.png");
     expect(missingRes.status).toBe(400);
     expect(mockDeleteBlob).not.toHaveBeenCalled();
 
@@ -231,9 +203,7 @@ describe("storage validation and permissions", () => {
       contentType: "image/png",
       headerBytes: PNG_MAGIC,
     });
-    const wrongSizeRes = await confirmPost(
-      makeRequest("uploads/user-ops-a/big.png")
-    );
+    const wrongSizeRes = await confirm("uploads/user-ops-a/big.png");
     expect(wrongSizeRes.status).toBe(400);
     expect(mockDeleteBlob).toHaveBeenCalledWith("uploads/user-ops-a/big.png");
 
@@ -244,9 +214,7 @@ describe("storage validation and permissions", () => {
       contentType: "image/png",
       headerBytes: HTML_BYTES,
     });
-    const spoofedRes = await confirmPost(
-      makeRequest("uploads/user-ops-a/spoof.png")
-    );
+    const spoofedRes = await confirm("uploads/user-ops-a/spoof.png");
     expect(spoofedRes.status).toBe(400);
     expect(mockDeleteBlob).toHaveBeenCalledWith(
       "uploads/user-ops-a/spoof.png"
@@ -268,9 +236,7 @@ describe("storage validation and permissions", () => {
       uploadedById: opsUserA.id,
       createdAt: new Date("2026-12-05T12:00:00Z"),
     });
-    const validRes = await confirmPost(
-      makeRequest("uploads/user-ops-a/valid.png")
-    );
+    const validRes = await confirm("uploads/user-ops-a/valid.png");
     expect(validRes.status).toBe(200);
     expect(mockDeleteBlob).not.toHaveBeenCalled();
     expect(mockUpsertPhoto).toHaveBeenCalledTimes(1);

@@ -1,16 +1,10 @@
 /** Milestone status is computed from the target date at read time. It is never stored. */
 
+import type { MilestoneStatus } from "@nirman/shared";
+
 export const DUE_SOON_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-export type MilestoneStatus = "upcoming" | "due_soon" | "overdue";
-
-export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {
-  upcoming: "Upcoming",
-  due_soon: "Due soon",
-  overdue: "Overdue",
-};
 
 /** Both arguments are date-only values (UTC midnight). A milestone due today is "due soon". */
 export function computeMilestoneStatus(

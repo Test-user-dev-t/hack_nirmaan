@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { AuthorizationError, type AuthenticatedUser } from "@/lib/permissions";
-import type { Role } from "@/lib/validation";
+import type { Role } from "@nirman/shared";
 import { ProjectInputError } from "../errors";
 import { getCreateProjectOptions, getProjectDetail, listProjects } from "../queries";
 import { addKpi, addMilestone, changeKpiTarget, createProject } from "../service";

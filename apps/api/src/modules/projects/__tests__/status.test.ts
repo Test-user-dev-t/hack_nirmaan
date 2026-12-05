@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseDateOnly, today } from "../dates";
+import { parseDateOnly } from "@nirman/shared";
 import { computeMilestoneStatus, nextMilestoneDate } from "../status";
+import { today } from "../today";
 
 const now = parseDateOnly("2026-12-05");
 

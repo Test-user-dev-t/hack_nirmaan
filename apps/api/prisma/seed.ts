@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
-import type { Role } from "../src/lib/validation";
+import type { Role } from "@nirman/shared";
 import { assertSeedAllowed } from "../src/modules/auth/seed-guard";
 
 const prisma = new PrismaClient();

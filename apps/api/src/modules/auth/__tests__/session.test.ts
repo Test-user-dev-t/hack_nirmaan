@@ -1,18 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockRedirect = vi.fn((url: string) => {
-  throw new Error(`NEXT_REDIRECT:${url}`);
-});
-
 const mockGetSession = vi.fn();
-
-vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers()),
-}));
-
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => mockRedirect(url),
-}));
 
 vi.mock("@/modules/auth/auth", () => ({
   auth: {
@@ -22,55 +10,39 @@ vi.mock("@/modules/auth/auth", () => ({
   },
 }));
 
-describe("server session guard", () => {
+function answer(response: unknown) {
+  mockGetSession.mockResolvedValueOnce({ headers: new Headers(), response });
+}
+
+describe("API session resolution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("redirects unauthenticated users to /login", async () => {
-    mockGetSession.mockResolvedValueOnce(null);
-    const { requireServerSession } = await import("@/modules/auth/session");
-
-    await expect(requireServerSession()).rejects.toThrow("NEXT_REDIRECT:/login");
-    expect(mockRedirect).toHaveBeenCalledWith("/login");
+  it("has no session for unauthenticated requests", async () => {
+    answer(null);
+    const { resolveSession } = await import("@/modules/auth/session");
+    expect((await resolveSession({})).session).toBeNull();
   });
 
-  it("returns null and redirects when user role is invalid", async () => {
-    mockGetSession.mockResolvedValueOnce({
+  it("has no session when the user role is invalid", async () => {
+    answer({
       session: { id: "sess-1" },
-      user: {
-        id: "user-1",
-        email: "bad@nirman.org",
-        name: "Bad Role",
-        role: "unknown-role",
-      },
+      user: { id: "user-1", email: "bad@nirman.org", name: "Bad Role", role: "unknown-role" },
     });
-    const { requireServerSession } = await import("@/modules/auth/session");
-
-    await expect(requireServerSession()).rejects.toThrow("NEXT_REDIRECT:/login");
+    const { resolveSession } = await import("@/modules/auth/session");
+    expect((await resolveSession({})).session).toBeNull();
   });
 
   it("returns the typed session for valid authenticated roles", async () => {
-    mockGetSession.mockResolvedValueOnce({
-      session: { id: "sess-2" },
-      user: {
-        id: "user-2",
-        email: "partnership@nirman.org",
-        name: "Partnership Lead",
-        role: "partnership",
-      },
-    });
-    const { requireServerSession } = await import("@/modules/auth/session");
-
-    const session = await requireServerSession();
-    expect(session).toEqual({
-      sessionId: "sess-2",
-      user: {
-        id: "user-2",
-        email: "partnership@nirman.org",
-        name: "Partnership Lead",
-        role: "partnership",
-      },
-    });
+    const user = {
+      id: "user-2",
+      email: "partnership@nirman.org",
+      name: "Partnership Lead",
+      role: "partnership",
+    };
+    answer({ session: { id: "sess-2" }, user });
+    const { resolveSession } = await import("@/modules/auth/session");
+    expect((await resolveSession({})).session).toEqual({ sessionId: "sess-2", user });
   });
 });

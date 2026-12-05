@@ -1,3 +1,4 @@
+import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockQueryRaw = vi.fn();
@@ -15,11 +16,11 @@ describe("GET /api/health", () => {
 
   it("returns 200 when Postgres responds", async () => {
     mockQueryRaw.mockResolvedValueOnce([{ "?column?": 1 }]);
-    const { GET } = await import("@/app/api/health/route");
+    const { createApp } = await import("@/app");
 
-    const response = await GET();
+    const response = await request(createApp()).get("/api/health");
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
+    expect(response.body).toEqual({
       status: "ok",
       database: "ok",
     });
@@ -27,11 +28,11 @@ describe("GET /api/health", () => {
 
   it("returns 503 when Postgres is unreachable", async () => {
     mockQueryRaw.mockRejectedValueOnce(new Error("connection refused"));
-    const { GET } = await import("@/app/api/health/route");
+    const { createApp } = await import("@/app");
 
-    const response = await GET();
+    const response = await request(createApp()).get("/api/health");
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
+    expect(response.body).toEqual({
       status: "error",
       database: "unreachable",
     });

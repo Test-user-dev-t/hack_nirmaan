@@ -1,21 +1,19 @@
-import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
-import path from "node:path";
+import { defineConfig } from "vitest/config";
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-  return {
-    test: {
-      environment: "node",
-      include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
-      fileParallelism: false,
-      env,
-    },
-    resolve: {
-      alias: {
-        "@": path.resolve(__dirname, "./src"),
-      },
-    },
-  };
-});
+export default defineConfig(({ mode }) => ({
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+    // The database tests share one Postgres and truncate it.
+    fileParallelism: false,
+    // Real environment variables win over the repo-root .env.
+    env: loadEnv(mode, here("../../"), ""),
+  },
+  resolve: {
+    alias: { "@": here("./src") },
+  },
+}));

@@ -3,10 +3,6 @@ import { assertSeedAllowed } from "@/modules/auth/seed-guard";
 
 const mockFindFirst = vi.fn().mockResolvedValue(null);
 
-vi.mock("better-auth/next-js", () => ({
-  nextCookies: () => ({ id: "next-cookies" }),
-}));
-
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: {

@@ -1,45 +1,33 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import type { IncomingHttpHeaders } from "node:http";
+import { fromNodeHeaders } from "better-auth/node";
+import { parseRole, type MeResponse } from "@nirman/shared";
 import { auth } from "./auth";
-import type { AuthenticatedUser } from "@/lib/permissions";
-import { parseRole } from "@/lib/validation";
 
-export interface ServerSession {
-  user: AuthenticatedUser;
-  sessionId: string;
+export type ServerSession = MeResponse;
+
+export interface ResolvedSession {
+  session: ServerSession | null;
+  /** Set-Cookie values Better Auth wants sent back, for example when it extends a session. */
+  setCookies: string[];
 }
 
-/** Resolve the current authenticated session from request headers, or null. */
-export async function getServerSession(): Promise<ServerSession | null> {
-  const result = await auth.api.getSession({
-    headers: await headers(),
+/** Resolve the signed-in user from request headers. A user with an unknown role has no session. */
+export async function resolveSession(
+  requestHeaders: IncomingHttpHeaders
+): Promise<ResolvedSession> {
+  const { headers, response } = await auth.api.getSession({
+    headers: fromNodeHeaders(requestHeaders),
+    returnHeaders: true,
   });
-
-  if (!result) {
-    return null;
+  const setCookies = headers.getSetCookie();
+  const role = response ? parseRole(response.user.role) : null;
+  if (!response || !role) {
+    return { session: null, setCookies };
   }
 
-  const parsedRole = parseRole(result.user.role);
-  if (!parsedRole) {
-    return null;
-  }
-
+  const { id, email, name } = response.user;
   return {
-    sessionId: result.session.id,
-    user: {
-      id: result.user.id,
-      email: result.user.email,
-      name: result.user.name,
-      role: parsedRole,
-    },
+    session: { sessionId: response.session.id, user: { id, email, name, role } },
+    setCookies,
   };
-}
-
-/** Require an authenticated session in a Server Component, redirecting to /login otherwise. */
-export async function requireServerSession(): Promise<ServerSession> {
-  const session = await getServerSession();
-  if (!session) {
-    redirect("/login");
-  }
-  return session;
 }
