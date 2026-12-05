@@ -9,6 +9,7 @@ import { dashboardRouter } from "@/modules/dashboard/routes";
 import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
+import { reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
 import { submissionsRouter } from "@/modules/submissions/routes";
 
@@ -36,6 +37,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/projects/:id/submissions", submissionsRouter);
   app.use("/api/projects/:id/comments", commentsRouter);
+  app.use("/api/projects/:id/reports", reportsRouter);
   app.use("/api/projects", projectsRouter);
   app.use("/api", reviewsRouter);
 

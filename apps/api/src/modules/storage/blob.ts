@@ -265,3 +265,16 @@ export async function createReadSasUrl(blobName: string): Promise<SasUrlResult> 
     expiresAt: expiresOn.toISOString(),
   };
 }
+
+/** Write a file the server produced (for example a report PDF) to private storage. */
+export async function uploadBlob(blobName: string, body: Buffer, contentType: string): Promise<void> {
+  const runtime = getStorageRuntime();
+  const blob = runtime.serviceClient.getContainerClient(runtime.containerName).getBlockBlobClient(blobName);
+  await blob.uploadData(body, { blobHTTPHeaders: { blobContentType: contentType } });
+}
+
+/** Read a whole blob into memory. Only for small files (report PDFs, evidence photos). */
+export async function downloadBlob(blobName: string): Promise<Buffer> {
+  const runtime = getStorageRuntime();
+  return runtime.serviceClient.getContainerClient(runtime.containerName).getBlobClient(blobName).downloadToBuffer();
+}

@@ -210,6 +210,17 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await ops.get(`/api/dashboard/projects/${projectId}/kpis`)).body.kpis[0]).toMatchObject({ name: "Students" });
   });
 
+  it("guards report routes: ops cannot generate, outsiders cannot read", async () => {
+    const path = `/api/projects/${projectId}/reports`;
+    expect((await outsider.get(path)).status).toBe(403);
+    expect((await ops.get(path)).body.reports).toEqual([]);
+    expect((await ops.post(path).send({ periodStart: "2026-05-01", periodEnd: "2026-05-31" })).status).toBe(403);
+    expect((await ops.get(`${path}/preview?periodStart=2026-05-01&periodEnd=2026-05-31`)).status).toBe(403);
+    const bad = await partnership.get(`${path}/preview?periodStart=2026-05-31&periodEnd=2026-05-01`);
+    expect(bad.body.error.fieldErrors.periodEnd).toBe("Period end must be on or after the start.");
+    expect((await partnership.get(`${path}/missing`)).status).toBe(404);
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)

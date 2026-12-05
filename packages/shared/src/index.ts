@@ -8,3 +8,5 @@ export * from "./roles";
 export * from "./storage";
 export * from "./submissions";
 export * from "./reviews";
+export * from "./reports";
+export * from "./report-tables";

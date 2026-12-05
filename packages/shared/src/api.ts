@@ -14,6 +14,7 @@ import type {
 import type { AuthenticatedUser } from "./permissions";
 import type { Role } from "./roles";
 import type { CommentTargetKind } from "./reviews";
+import type { ReportData } from "./reports";
 import type { Baseline } from "./submissions";
 
 export type ApiErrorCode =
@@ -25,6 +26,7 @@ export type ApiErrorCode =
   | "bad_request"
   | "unsupported_media_type"
   | "payload_too_large"
+  | "conflict"
   | "rate_limited"
   | "internal_error";
 
@@ -234,3 +236,25 @@ export interface KpiProgress {
   /** Achieved as a percentage of this KPI's own target. Never combined across KPIs. */
   percentOfTarget: number | null;
 }
+
+export interface ReportPhoto {
+  evidenceId: string;
+  fileName: string;
+  readUrl: string;
+}
+
+export interface ReportPreview {
+  data: ReportData;
+  photos: ReportPhoto[];
+}
+
+export interface ReportListItem {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  versionNo: number;
+  generatedByName: string;
+  generatedAt: string;
+}
+
+export interface ReportDetail extends ReportListItem, ReportPreview {}
