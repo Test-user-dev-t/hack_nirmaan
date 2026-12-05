@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { formatDate, type ReportDetail } from "@nirman/shared";
 import { AppHeader } from "@/components/app-header";
 import { DownloadLinks } from "@/components/reports/download-links";
 import { ReportView } from "@/components/reports/report-view";
 import { Card, CardContent } from "@/components/ui/card";
-import { ApiRequestError } from "@/lib/api-error";
+import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
@@ -20,8 +19,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       )
     ).report;
   } catch (error) {
-    if (error instanceof ApiRequestError && [403, 404].includes(error.status)) notFound();
-    throw error;
+    handleAccessError(error);
   }
 
   return (
