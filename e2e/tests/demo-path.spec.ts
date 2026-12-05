@@ -21,6 +21,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   // 1. Ops submits progress for this month.
   await signIn(page, "ops");
   await page.goto(`${PROJECT}?tab=progress`);
+  await page.waitForLoadState("networkidle"); // let the form hydrate before typing
   const periodEnd = page.getByLabel("Period end");
   const today = (await periodEnd.getAttribute("max")) ?? "";
   const monthStart = `${today.slice(0, 8)}01`;
@@ -51,6 +52,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
 
   // 4. Generate a donor report for the month and download both files.
   await page.goto(`${PROJECT}?tab=reports`);
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Period start").fill(monthStart);
   await page.getByLabel("Period end").fill(today);
   await page.getByRole("button", { name: "Preview" }).click();
