@@ -43,3 +43,6 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | Report tables are built once in `packages/shared/src/report-tables.ts` and drawn by the screen, the PDF and the Excel file; the PDF is stored in Blob, the Excel file is rebuilt from the snapshot JSON on download | The numbers can never differ between formats |
 | 2026-12-05 | Admin and partnership members preview and generate reports; every project member can read and download them | Reports go to donors; ops can still see what was sent |
 | 2026-12-05 | WebP evidence is listed but not drawn in PDFs (React PDF supports JPEG and PNG only) | Library limit |
+| 2026-12-05 | Partners and grants are organisation-wide and managed by admin and partnership staff; linking a grant to a project also needs project membership; names of projects the user is not a member of are hidden | Grants span projects; project data stays member-only |
+| 2026-12-05 | Allocations across projects can never exceed a grant: checked with the grant row locked, on linking, on changing a grant amount and on creating a project | Two people allocating at once cannot overspend a grant |
+| 2026-12-05 | Edits use `PUT`; `project_funding` amounts can be changed (it is not an append-only table) and every change is audited; unlinking is not offered | Removing a link would change past reports' context |
