@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 
 const ORIGIN = process.env.BETTER_AUTH_URL || "http://localhost:3000";
 const PASSWORD = "RouteTest123!";
-const app = createApp({ ...process.env, AUTH_RATE_LIMIT_MAX: "3" });
+const app = createApp({ ...process.env, TRUST_PROXY: "false", AUTH_RATE_LIMIT_MAX: "3" });
 
 async function truncateAll(): Promise<void> {
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE "partner", "user" RESTART IDENTITY CASCADE`);
@@ -176,11 +176,13 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect(response.headers["access-control-allow-origin"]).toBeUndefined();
   });
 
-  it("limits repeated failed sign-ins", async () => {
+  it("limits repeated failed sign-ins, even with a made-up X-Forwarded-For", async () => {
+    let caller = 0;
     const attempt = () =>
       request(app)
         .post("/api/auth/sign-in/email")
         .set("Origin", ORIGIN)
+        .set("X-Forwarded-For", `203.0.113.${(caller += 1)}`)
         .send({ email: "rt-ops@nirman.org", password: "wrong-password" });
     for (let i = 0; i < 3; i += 1) expect((await attempt()).status).toBe(401);
     const blocked = await attempt();

@@ -26,6 +26,15 @@ export const requireProjectAccess: RequestHandler = async (req, res, next) => {
   next();
 };
 
+/**
+ * Replace any caller-supplied X-Forwarded-For with the address Express trusts (see TRUST_PROXY),
+ * so Better Auth cannot be fed a made-up client address.
+ */
+export const normalizeClientIp: RequestHandler = (req, _res, next) => {
+  if (req.ip) req.headers["x-forwarded-for"] = req.ip;
+  next();
+};
+
 const parseJson = express.json({ limit: "100kb" });
 
 /**

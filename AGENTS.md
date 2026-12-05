@@ -14,31 +14,47 @@ Source of truth for scope: `docs/BLUEPRINT.md`. Decisions: `docs/DECISIONS.md`. 
 - Open a PR. Do not push to `main`.
 
 ## Stack (locked)
-TypeScript everywhere. Next.js App Router + React, Tailwind + shadcn/ui, PostgreSQL + Prisma,
-Better Auth, Zod, Recharts, React PDF, ExcelJS, Azure Blob (Azurite locally), Vitest + Playwright.
-Docker Compose for local development. Deploy target later: Azure Container Apps (not a VM). CI/CD: GitHub Actions.
-Modular monolith. No microservices, Redis, Kafka or Kubernetes.
+TypeScript everywhere. Web: Next.js App Router + React, Tailwind + shadcn/ui. API: Node.js + Express.
+PostgreSQL + Prisma, Better Auth, Zod, Recharts, React PDF, ExcelJS, Azure Blob (Azurite locally),
+Vitest + Playwright. npm workspaces. Docker Compose for local development. Deploy target later:
+Azure Container Apps (not a VM). CI/CD: GitHub Actions.
+Two services (web and API) and one database. No further microservices, Redis, Kafka or Kubernetes.
 
 ## Local-first and portability
 - We build and run everything locally for now. Do not add Azure, Caddy or deployment config until told to.
-- All config comes from environment variables. No hostnames or connection strings in code.
-- The app container is stateless. Nothing important is written to local disk. Uploads go directly to Blob; sessions live in Postgres.
-- Next.js builds with `output: "standalone"`.
-- The worker is a separate entry point (for example `node worker.js`), never a cron inside the web process.
+- All config comes from environment variables. No hostnames or connection strings in code (localhost defaults for local development only).
+- Both app containers are stateless. Nothing important is written to local disk. Uploads go directly to Blob; sessions live in Postgres.
+- Next.js builds with `output: "standalone"`. The API builds to `apps/api/dist/server.js`.
+- The worker is a separate entry point (for example `node worker.js`), never a cron inside the web or API process.
 - Migrations run as a separate command (`prisma migrate deploy`), never on app startup.
-- Proxy headers (`X-Forwarded-*`) are trusted through one setting, so HTTPS detection works behind any proxy.
-- `/api/health` exists and returns 200.
+- Proxy headers (`X-Forwarded-*`) are trusted through one setting, `TRUST_PROXY`, in the API.
+- `/api/health` is served by the API (also reachable through the web proxy) and returns 200.
+
+## Web and API boundary
+- `apps/web` is screens only: **no database code**, no Prisma, no Better Auth server, no business rules.
+- **All business logic lives in `apps/api`.** The web app reaches it only over HTTP.
+- The browser calls `/api/*` on the web origin; a Next.js rewrite forwards it to the API. CORS stays off.
+- Server Components call the API at `API_URL` and forward the visitor's cookie (`src/lib/api-server.ts`).
+- `API_URL` for the rewrite is fixed when the web image is built.
+- Anything both apps need (Zod schemas, API types, labels) goes in `packages/shared`. No secrets or server code there.
+
+## API route rules
+- Order on every protected route: session, then role and project access, then Zod validation of input.
+- Public routes: `/api/health` and `/api/auth/*` only.
+- Errors are `{ "error": { "code", "message", "fieldErrors?" } }`. Better Auth and the health probe keep their own formats.
+- Routes that change data accept JSON only.
 
 ## Folder layout
-- `src/app/`: routes and UI
-- `src/modules/<name>/`: business logic per module (auth, partners, projects, kpis, submissions,
-  reviews, reports, import, budget, notifications, storage)
-- `src/lib/`: shared helpers (db, permissions, validation)
-- `prisma/`: schema and migrations
+- `apps/web/src/app/`: routes and UI. `apps/web/src/components/`, `apps/web/src/lib/` (API client, session guard)
+- `apps/api/src/modules/<name>/`: business logic and routes per module (auth, partners, projects, kpis,
+  submissions, reviews, reports, import, budget, notifications, storage, health)
+- `apps/api/src/lib/`: database and permissions. `apps/api/src/http/`: middleware and errors
+- `apps/api/prisma/`: schema, migrations, seed
+- `packages/shared/src/`: schemas and types used by both apps
 - `docs/`: blueprint, decisions, ADRs
 
 ## Non-negotiable rules
-- **Permissions on the server, every time.** Every query and action must check the user's role AND
+- **Permissions in the API, every time.** Every query and action must check the user's role AND
   membership in the project (`project_members`). Never trust the client.
 - **Append-only business records.** Commitments are versioned. KPI submissions, financial submissions
   and review decisions are never updated in place; a correction is a new row.
@@ -59,15 +75,15 @@ Modular monolith. No microservices, Redis, Kafka or Kubernetes.
 - Mobile layout checked; keyboard navigable; labels on all inputs
 - `npm run lint && npm test` pass; PR description says how to try it
 
-## Commands
-- `docker compose up --build`: run Postgres, Azurite, and the Next.js app locally on port 3000
-- `docker compose up -d db azurite`: start only Postgres and Azurite for local `npm run dev`
-- `npm run dev`: start Next.js development server on port 3000
-- `npm run build`: build the Next.js production bundle
-- `npm run lint`: run ESLint across the codebase
-- `npm run typecheck`: run TypeScript type-checking (`tsc --noEmit`)
-- `npm test`: run Vitest unit tests
-- `npm run db:migrate`: run `prisma migrate dev`
+## Commands (run from the repository root)
+- `docker compose up --build`: Postgres, Azurite, migrations, API and web (open port 3000)
+- `docker compose up -d db azurite`: only Postgres and Azurite, for local `npm run dev`
+- `npm run dev`: API on port 4000 and web on port 3000
+- `npm run build`: build both apps
+- `npm run lint`: ESLint across all workspaces
+- `npm run typecheck`: `tsc --noEmit` in every workspace
+- `npm test`: Vitest in every workspace. API tests **truncate** the database in `DATABASE_URL`
+- `npm run db:migrate`: `prisma migrate dev`
 - `npm run db:seed`: seed demo users (`admin`, `partnership`, `ops`)
 
 ## Style

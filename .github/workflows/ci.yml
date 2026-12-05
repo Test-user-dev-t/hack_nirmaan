@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   ci:
-    name: Lint, Typecheck, Test & Build Image
+    name: Lint, Typecheck, Test & Build Images
     runs-on: ubuntu-latest
 
     services:
@@ -62,7 +62,7 @@ jobs:
         run: npm run db:generate
 
       - name: Apply database migrations
-        run: npx prisma migrate deploy
+        run: npm run db:migrate:deploy
 
       - name: Lint
         run: npm run lint
@@ -73,27 +73,55 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Build Next.js app
+      - name: Build API and web apps
         run: npm run build
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Docker image
+      - name: Build API image
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: apps/api/Dockerfile
+          target: runner
           push: false
           load: true
-          tags: hack-nirmaan:ci-${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: hack-nirmaan-api:ci-${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
 
-      - name: Record built image
+      - name: Build API migrator image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: migrator
+          push: false
+          load: true
+          tags: hack-nirmaan-migrator:ci-${{ github.sha }}
+          cache-from: type=gha,scope=migrator
+          cache-to: type=gha,mode=max,scope=migrator
+
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          target: runner
+          push: false
+          load: true
+          tags: hack-nirmaan-web:ci-${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Record built images
         run: |
-          docker images hack-nirmaan:ci-${{ github.sha }}
+          docker images 'hack-nirmaan-*'
           {
-            echo "### Built Docker Image"
+            echo "### Built Docker images"
             echo ""
-            echo "\`hack-nirmaan:ci-${{ github.sha }}\`"
+            for name in api migrator web; do
+              echo "- \`hack-nirmaan-${name}:ci-${{ github.sha }}\`"
+            done
           } >> "$GITHUB_STEP_SUMMARY"

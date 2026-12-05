@@ -2,7 +2,7 @@ import { toNodeHandler } from "better-auth/node";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "@/http/errors";
-import { requireSession } from "@/http/middleware";
+import { normalizeClientIp, requireSession } from "@/http/middleware";
 import { authRateLimit } from "@/http/rate-limit";
 import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
 import { healthRouter } from "@/modules/health/routes";
@@ -20,7 +20,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use(healthRouter);
 
   // Better Auth reads the raw request, so it is mounted before any body parser.
-  app.all("/api/auth/{*path}", authRateLimit(env), toNodeHandler(auth));
+  app.all("/api/auth/{*path}", authRateLimit(env), normalizeClientIp, toNodeHandler(auth));
 
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "no-store");
