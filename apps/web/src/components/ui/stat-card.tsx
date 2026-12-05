@@ -24,14 +24,14 @@ export function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", TONES[tone])} aria-hidden="true">
+        <p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
+        <span className={cn("hidden h-9 w-9 shrink-0 items-center sm:flex justify-center rounded-lg", TONES[tone])} aria-hidden="true">
           <Icon className="h-[18px] w-[18px]" />
         </span>
       </div>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">{value}</p>
+      <p className="mt-2 text-2xl font-semibold sm:text-3xl tracking-tight text-slate-900 tabular-nums">{value}</p>
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );

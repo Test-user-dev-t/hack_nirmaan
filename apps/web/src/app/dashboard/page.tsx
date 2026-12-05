@@ -72,7 +72,7 @@ export default async function DashboardPage() {
         }
       />
 
-      <section aria-label="Summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Projects" value={summary.counts.projects} icon={FolderKanban} tone="indigo" hint="That you can see" />
         <StatCard label="Milestones due in the next 30 days" value={summary.counts.milestonesDueNext30Days} icon={CalendarClock} tone="slate" />
         <StatCard
