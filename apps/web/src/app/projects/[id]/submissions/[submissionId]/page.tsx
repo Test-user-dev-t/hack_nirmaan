@@ -2,12 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ACTIVITY_STATE_LABELS,
+  REVIEWER_ROLES,
   SUBMITTER_ROLES,
   formatDate,
   hasRole,
+  type CommentsResponse,
   type SubmissionDetail,
 } from "@nirman/shared";
 import { AppHeader } from "@/components/app-header";
+import { CommentsPanel } from "@/components/reviews/comments-panel";
+import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +48,10 @@ export default async function SubmissionPage({
   const { user } = await requireServerSession();
   const { id, submissionId } = await params;
   const item = await loadSubmission(id, submissionId);
+  const comments = await apiGet<CommentsResponse>(
+    `/api/projects/${encodeURIComponent(id)}/comments?submissionId=${encodeURIComponent(item.id)}`
+  );
+  const latest = item.reviews[0];
   const history = `/projects/${id}?tab=progress`;
   const link = (target: string) => `/projects/${id}/submissions/${target}`;
 
@@ -79,6 +87,14 @@ export default async function SubmissionPage({
             </Link>
           ) : null}
         </div>
+
+        {item.state === "changes_requested" && latest ? (
+          <div role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-semibold">Changes requested by {latest.reviewerName}</p>
+            <p className="whitespace-pre-wrap break-words">{latest.comment}</p>
+            {item.supersededById ? null : <p>Use &ldquo;Correct this submission&rdquo; to send a corrected version.</p>}
+          </div>
+        ) : null}
 
         <Section title="KPI values">
           {item.values.length === 0 ? <p>No values in this submission.</p> : (
@@ -127,6 +143,32 @@ export default async function SubmissionPage({
               ))}
             </ul>
           )}
+        </Section>
+        <Section title="Review">
+          {item.reviews.length === 0 ? <p>Not reviewed yet.</p> : (
+            <ol className="space-y-2">
+              {item.reviews.map((review, index) => (
+                <li key={review.id} className="rounded-md border border-slate-200 p-3">
+                  <p className="font-medium">
+                    {review.decision === "APPROVED" ? "Approved" : "Changes requested"}
+                    {index === 0 ? " (current)" : " (earlier decision)"}
+                  </p>
+                  {review.comment ? <p className="whitespace-pre-wrap break-words">{review.comment}</p> : null}
+                  <p className="text-xs text-slate-500">{review.reviewerName}, {formatDate(review.decidedAt)}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          {hasRole(user, REVIEWER_ROLES) && !item.supersededById ? (
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <h3 className="mb-3 font-semibold">{item.reviews.length ? "Change the decision" : "Your decision"}</h3>
+              <ReviewForm submissionId={item.id} />
+            </div>
+          ) : null}
+        </Section>
+
+        <Section title="Comments">
+          <CommentsPanel projectId={id} data={comments} />
         </Section>
       </main>
     </div>
