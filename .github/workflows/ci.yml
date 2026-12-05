@@ -14,6 +14,26 @@ jobs:
     name: Lint, Typecheck, Test & Build Image
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nirman
+          POSTGRES_PASSWORD: nirman_ci_password
+          POSTGRES_DB: nirman
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U nirman"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://nirman:nirman_ci_password@localhost:5432/nirman?schema=public
+      BETTER_AUTH_SECRET: ci-only-secret-at-least-32-characters-long
+      BETTER_AUTH_URL: http://localhost:3000
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,14 +50,20 @@ jobs:
       - name: Generate Prisma Client
         run: npm run db:generate
 
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
       - name: Lint
         run: npm run lint
 
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Run unit tests
+      - name: Run tests
         run: npm test
+
+      - name: Build Next.js app
+        run: npm run build
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
