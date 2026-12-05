@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import type { ReportPreview } from "@nirman/shared";
 import { LabelledField } from "@/components/submissions/labelled-field";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,8 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"" | "preview" | "generate">("");
+  const statusRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const base = `/api/projects/${encodeURIComponent(projectId)}/reports`;
   const previewIsCurrent =
     preview !== null && preview.period.periodStart === period.periodStart && preview.period.periodEnd === period.periodEnd;
@@ -36,6 +39,7 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
     } else {
       setMessage("Something went wrong. Check your connection and try again.");
     }
+    queueMicrotask(() => statusRef.current?.focus());
   }
 
   async function showPreview(): Promise<void> {
@@ -45,6 +49,7 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
     try {
       const query = new URLSearchParams({ periodStart: period.periodStart, periodEnd: period.periodEnd });
       setPreview({ period, report: await apiGet<ReportPreview>(`${base}/preview?${query}`) });
+      queueMicrotask(() => previewRef.current?.focus());
     } catch (error) {
       setPreview(null);
       failed(error);
@@ -92,13 +97,15 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
           {busy === "preview" ? "Loading..." : "Preview"}
         </Button>
       </form>
-      {message ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {message}
-        </p>
-      ) : null}
+      <div ref={statusRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
+        {message ? (
+          <Alert variant="error" role="alert">
+            {message}
+          </Alert>
+        ) : null}
+      </div>
       {preview ? (
-        <div className="space-y-4">
+        <div ref={previewRef} tabIndex={-1} aria-live="polite" className="space-y-4 focus:outline-none">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 print:hidden">
             <Badge variant="info">
               <Eye aria-hidden="true" />
@@ -117,9 +124,9 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
                 </p>
               </div>
             ) : (
-              <p role="status" className="text-sm font-medium text-amber-800">
+              <Alert variant="warning" role="status">
                 The period changed. Preview again before generating.
-              </p>
+              </Alert>
             )}
           </div>
         </div>

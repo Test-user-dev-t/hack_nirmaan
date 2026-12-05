@@ -23,6 +23,7 @@ export function ChangeTargetForm({
     <ActionForm
       action={changeTargetAction.bind(null, projectId, kpiId)}
       submitLabel="Save new target"
+      footer="inline"
     >
       {(state) => (
         <>

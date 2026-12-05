@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ACTIVITY_STATES, ACTIVITY_STATE_LABELS, type ActivityState, type SubmissionFormContext } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -41,9 +42,13 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   const [saving, setSaving] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+    if (failedAttempts === 0) return;
+    const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+    if (invalid) invalid.focus();
+    else errorRef.current?.focus();
   }, [failedAttempts]);
 
   const update = (changes: Partial<SubmissionDraft>) => setDraft((old) => ({ ...old, ...changes }));
@@ -155,9 +160,9 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
           );
         })}
         {errors.activities ? (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <Alert variant="error" role="alert">
             {errors.activities}
-          </p>
+          </Alert>
         ) : null}
       </section>
 
@@ -175,11 +180,13 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
         />
       </section>
 
-      {message ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {message}
-        </p>
-      ) : null}
+      <div ref={errorRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
+        {message ? (
+          <Alert variant="error" role="alert">
+            {message}
+          </Alert>
+        ) : null}
+      </div>
 
       <div className="-mx-5 -mb-5 flex flex-wrap items-center gap-4 rounded-b-xl border-t border-slate-200 bg-slate-50/60 px-5 py-4">
         <Button type="submit" disabled={saving}>

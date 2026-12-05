@@ -17,9 +17,19 @@ function ActionFormFields({ children }: { children: (state: FormState) => ReactN
   const state = useContext(StateContext);
   return state ? <>{children(state)}</> : null;
 }
-function StatefulForm({ action, submitLabel, children }: { action: Parameters<typeof ActionForm>[0]["action"]; submitLabel: string; children: ReactNode }) {
+function StatefulForm({
+  action,
+  submitLabel,
+  footer = "flush",
+  children,
+}: {
+  action: Parameters<typeof ActionForm>[0]["action"];
+  submitLabel: string;
+  footer?: "flush" | "inline";
+  children: ReactNode;
+}) {
   return (
-    <ActionForm action={action} submitLabel={submitLabel}>
+    <ActionForm action={action} submitLabel={submitLabel} footer={footer}>
       {(state) => <StateContext.Provider value={state}>{children}</StateContext.Provider>}
     </ActionForm>
   );
@@ -139,7 +149,7 @@ export function CorrectEntry({
             The original stays in the record. {receipt ? "It is cancelled by a reversal, and the figures below are recorded." : "The new figures replace it in all totals."}
           </p>
           {receipt ? (
-            <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction">
+            <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction" footer="inline">
               <ReceiptFields grants={money.grantOptions} values={receipt} prefix={`fix-${id}`} />
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="cancel" className="h-4 w-4 accent-indigo-600" />
@@ -147,7 +157,7 @@ export function CorrectEntry({
               </label>
             </StatefulForm>
           ) : (
-            <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction">
+            <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction" footer="inline">
               <ExpenseFields milestones={money.milestoneOptions} values={expense} prefix={`fix-${id}`} correcting />
             </StatefulForm>
           )}

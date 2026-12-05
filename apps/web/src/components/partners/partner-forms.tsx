@@ -1,21 +1,9 @@
 "use client";
 
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-import { useRouter } from "next/navigation";
 import type { GrantSummary, PartnerListItem } from "@nirman/shared";
-import { Field, type FormAction } from "@/components/projects/form-parts";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardActionForm, Field } from "@/components/projects/form-parts";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { EMPTY_FORM_STATE, type FormState } from "@/lib/form-state";
 import {
   createGrantAction,
   createPartnerAction,
@@ -25,78 +13,6 @@ import {
 } from "@/lib/partner-actions";
 
 type PartnerValues = Pick<PartnerListItem, "name" | "contactName" | "contactEmail">;
-
-function CardActionForm({
-  id,
-  title,
-  description,
-  action,
-  submitLabel,
-  children,
-}: {
-  id?: string;
-  title: string;
-  description?: string;
-  action: FormAction;
-  submitLabel: string;
-  children: (state: FormState) => ReactNode;
-}) {
-  const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
-  const formRef = useRef<HTMLFormElement>(null);
-  const router = useRouter();
-  const leaving = Boolean(state.redirectTo);
-
-  useEffect(() => {
-    if (state.redirectTo) {
-      router.push(state.redirectTo);
-      router.refresh();
-      return;
-    }
-    if (state.ok) {
-      formRef.current?.reset();
-      router.refresh();
-      return;
-    }
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-  }, [state, router]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
-  }
-
-  return (
-    <Card id={id}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate>
-        <CardContent className="space-y-4">
-          {children(state)}
-          {state.message ? (
-            <p
-              role={state.ok ? "status" : "alert"}
-              className={
-                state.ok
-                  ? "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
-                  : "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-              }
-            >
-              {state.message}
-            </p>
-          ) : null}
-        </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={pending || leaving}>
-            {pending || leaving ? "Saving..." : submitLabel}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
-  );
-}
 
 export function PartnerForm({
   partnerId,
@@ -121,18 +37,18 @@ export function PartnerForm({
       submitLabel={partnerId ? "Save partner" : "Add partner"}
     >
       {(state) => (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Field idPrefix="partner" name="name" label="Partner name" state={state}>
-              {(props) => <Input {...props} required maxLength={200} defaultValue={values?.name} />}
+        <div className="space-y-4">
+          <Field idPrefix="partner" name="name" label="Partner name" state={state}>
+            {(props) => <Input {...props} required maxLength={200} defaultValue={values?.name} />}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field idPrefix="partner" name="contactName" label="Contact person (optional)" state={state}>
+              {(props) => <Input {...props} maxLength={200} defaultValue={values?.contactName ?? ""} />}
+            </Field>
+            <Field idPrefix="partner" name="contactEmail" label="Contact email (optional)" state={state}>
+              {(props) => <Input {...props} type="email" maxLength={254} defaultValue={values?.contactEmail ?? ""} />}
             </Field>
           </div>
-          <Field idPrefix="partner" name="contactName" label="Contact person (optional)" state={state}>
-            {(props) => <Input {...props} maxLength={200} defaultValue={values?.contactName ?? ""} />}
-          </Field>
-          <Field idPrefix="partner" name="contactEmail" label="Contact email (optional)" state={state}>
-            {(props) => <Input {...props} type="email" maxLength={254} defaultValue={values?.contactEmail ?? ""} />}
-          </Field>
         </div>
       )}
     </CardActionForm>

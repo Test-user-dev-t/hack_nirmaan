@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
 import { findBaseline, isLowerValue, type SubmissionFormContext } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { valueKey, type ValueDraft } from "@/lib/submission-form";
@@ -57,11 +57,10 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
                     )}
                   </LabelledField>
                   {lower || errors[`reason:${key}`] ? (
-                    <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                      <p role="alert" className="flex items-start gap-2 text-xs font-medium text-amber-900">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                        <span>Warning: this is lower than the last approved value. Please explain why.</span>
-                      </p>
+                    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+                      <Alert variant="warning" role="alert">
+                        Warning: this is lower than the last approved value. Please explain why.
+                      </Alert>
                       <LabelledField id={`reason-${key}`} label="Why is it lower?" error={errors[`reason:${key}`]}>
                         {(props) => (
                           <Textarea
@@ -81,9 +80,9 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
         </fieldset>
       ))}
       {errors.values ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <Alert variant="error" role="alert">
           {errors.values}
-        </p>
+        </Alert>
       ) : null}
     </div>
   );

@@ -3,6 +3,7 @@
 import type { ChangeEvent } from "react";
 import { Trash2 } from "lucide-react";
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_EVIDENCE_PHOTOS, uploadUrlRequestSchema } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,9 +57,9 @@ export function PhotoFields({ photos, error, onChange, onError }: PhotoFieldsPro
           Only tick consent if the people shown, or their guardians, agreed to donor reports using it.
         </p>
         {error ? (
-          <p id="evidence-error" role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <Alert id="evidence-error" variant="error" role="alert">
             {error}
-          </p>
+          </Alert>
         ) : null}
       </div>
       {photos.length > 0 ? (
