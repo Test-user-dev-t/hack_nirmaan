@@ -4,6 +4,7 @@ import {
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
+  REPORT_ROLES,
   SUBMITTER_ROLES,
   hasRole,
   projectTabSchema,
@@ -17,6 +18,7 @@ import { OverviewSection } from "@/components/projects/overview-section";
 import { TeamSection } from "@/components/projects/team-section";
 import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { DiscussionSection } from "@/components/reviews/discussion-section";
+import { ReportsSection } from "@/components/reports/reports-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
 import { Badge } from "@/components/ui/badge";
 import { ApiRequestError } from "@/lib/api-error";
@@ -29,6 +31,7 @@ const TAB_LABELS: Record<ProjectTab, string> = {
   milestones: "Milestones",
   kpis: "KPIs",
   progress: "Progress",
+  reports: "Reports",
   team: "Team",
 };
 
@@ -48,10 +51,11 @@ interface SectionProps {
   project: ProjectDetail;
   canManage: boolean;
   canSubmit: boolean;
+  canReport: boolean;
   corrects: string | undefined;
 }
 
-function Section({ tab, project, canManage, canSubmit, corrects }: SectionProps) {
+function Section({ tab, project, canManage, canSubmit, canReport, corrects }: SectionProps) {
   switch (tab) {
     case "milestones":
       return (
@@ -64,6 +68,8 @@ function Section({ tab, project, canManage, canSubmit, corrects }: SectionProps)
       return <KpisSection project={project} canManage={canManage} />;
     case "progress":
       return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
+    case "reports":
+      return <ReportsSection projectId={project.id} canGenerate={canReport} />;
     case "team":
       return <TeamSection project={project} />;
     default:
@@ -129,6 +135,7 @@ export default async function ProjectDetailPage({
           project={project}
           canManage={hasRole(user, MANAGER_ROLES)}
           canSubmit={hasRole(user, SUBMITTER_ROLES)}
+          canReport={hasRole(user, REPORT_ROLES)}
           corrects={corrects}
         />
       </main>
