@@ -40,7 +40,7 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
     .join(" ");
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children({
         id,
@@ -54,7 +54,7 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} className="text-xs font-medium text-red-700">
           {error}
         </p>
       ) : null}
@@ -111,8 +111,8 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
           role={state.ok ? "status" : "alert"}
           className={
             state.ok
-              ? "rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
-              : "rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              ? "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
+              : "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
           }
         >
           {state.message}
