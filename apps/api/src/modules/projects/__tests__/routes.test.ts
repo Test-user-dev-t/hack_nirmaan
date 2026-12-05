@@ -232,6 +232,16 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await partnership.get("/api/grants/missing")).status).toBe(404);
   });
 
+  it("guards money routes: outsiders cannot read, ops cannot record receipts", async () => {
+    const path = `/api/projects/${projectId}/money`;
+    expect((await outsider.get(path)).status).toBe(403);
+    expect((await ops.get(path)).body).toMatchObject({ received: "0.00", spent: "0.00" });
+    expect((await ops.post(`${path}/receipts`).send({ grantId: "x", amount: "1", receivedOn: "2026-01-01" })).status).toBe(403);
+    const spend = await ops.post(`${path}/expenses`).send({ category: "Travel", description: "Bus", amount: "12.50", spentOn: "2026-01-02" });
+    expect(spend.status).toBe(201);
+    expect((await ops.get(path)).body.spent).toBe("12.50");
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)

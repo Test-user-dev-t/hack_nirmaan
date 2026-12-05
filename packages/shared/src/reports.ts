@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { KpiAggregation, KpiType } from "./enums";
+import type { MoneyTotals } from "./money";
 import { dateField } from "./projects";
 
 /** Bump when the report layout changes, so old snapshots can be told apart. */
-export const REPORT_TEMPLATE_VERSION = "1";
+export const REPORT_TEMPLATE_VERSION = "2";
 
 export const REPORT_FORMATS = ["pdf", "xlsx"] as const;
 export type ReportFormat = (typeof REPORT_FORMATS)[number];
@@ -66,6 +67,11 @@ export interface ReportData {
   /** Only photos with consent for reports. */
   photos: { evidenceId: string; fileName: string; blobKey: string; contentType: string }[];
   approvedSubmissions: number;
+  /** Funds and spending up to the period end. Missing in template version 1 snapshots. */
+  money?: MoneyTotals & {
+    spentInPeriod: string;
+    byCategory: { category: string; inPeriod: string; toDate: string }[];
+  };
 }
 
 export interface ReportMeta {
