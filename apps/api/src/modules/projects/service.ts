@@ -5,6 +5,7 @@ import {
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { writeAudit } from "@/lib/audit";
+import { assertGrantCovers } from "@/modules/partners/allocation";
 import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
 import {
@@ -85,6 +86,7 @@ export async function createProject(
 
   return onDuplicate(
     prisma.$transaction(async (tx) => {
+      await assertGrantCovers(tx, grant.id, null, data.fundingAmount, "fundingAmount");
       const project = await tx.project.create({
         data: {
           code: data.code,

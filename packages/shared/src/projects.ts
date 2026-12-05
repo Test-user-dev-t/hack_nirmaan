@@ -4,11 +4,11 @@ import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
 
 export const idSchema = z.string().trim().min(1).max(64);
 
-export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "team"] as const;
+export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "reports", "team"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 export const projectTabSchema = z.enum(PROJECT_TABS).catch("overview");
 
-function requiredText(label: string, max: number) {
+export function requiredText(label: string, max: number) {
   return z
     .string(`${label} is required.`)
     .trim()
@@ -16,7 +16,7 @@ function requiredText(label: string, max: number) {
     .max(max, `${label} must be ${max} characters or fewer.`);
 }
 
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()

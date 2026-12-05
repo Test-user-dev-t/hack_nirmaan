@@ -210,6 +210,28 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await ops.get(`/api/dashboard/projects/${projectId}/kpis`)).body.kpis[0]).toMatchObject({ name: "Students" });
   });
 
+  it("guards report routes: ops cannot generate, outsiders cannot read", async () => {
+    const path = `/api/projects/${projectId}/reports`;
+    expect((await outsider.get(path)).status).toBe(403);
+    expect((await ops.get(path)).body.reports).toEqual([]);
+    expect((await ops.post(path).send({ periodStart: "2026-05-01", periodEnd: "2026-05-31" })).status).toBe(403);
+    expect((await ops.get(`${path}/preview?periodStart=2026-05-01&periodEnd=2026-05-31`)).status).toBe(403);
+    const bad = await partnership.get(`${path}/preview?periodStart=2026-05-31&periodEnd=2026-05-01`);
+    expect(bad.body.error.fieldErrors.periodEnd).toBe("Period end must be on or after the start.");
+    expect((await partnership.get(`${path}/missing`)).status).toBe(404);
+  });
+
+  it("guards partner and grant routes by role", async () => {
+    expect((await ops.get("/api/partners")).status).toBe(403);
+    expect((await ops.post("/api/partners").send({ name: "X" })).status).toBe(403);
+    const created = await partnership.post("/api/partners").send({ name: "New partner" });
+    expect(created.status).toBe(201);
+    const bad = await partnership.post(`/api/partners/${created.body.id}/grants`).send({ title: "G", totalAmount: "-1", startDate: "2026-01-01" });
+    expect(bad.body.error.fieldErrors.totalAmount).toMatch(/number of 0 or more/);
+    expect((await partnership.put(`/api/partners/${created.body.id}`).send({ name: "Renamed" })).status).toBe(200);
+    expect((await partnership.get("/api/grants/missing")).status).toBe(404);
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)
