@@ -1,5 +1,9 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertTriangle, CalendarClock, Clock, Flag } from "lucide-react";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SplitLayout } from "@/components/ui/split-layout";
+import { cn } from "@/lib/utils";
 import {
   MILESTONE_STATUS_LABELS,
   formatDate,
@@ -8,53 +12,73 @@ import {
 } from "@nirman/shared";
 import { AddMilestoneForm } from "./add-milestone-form";
 
-const STATUS_STYLES: Record<MilestoneStatus, string> = {
-  upcoming: "bg-slate-100 text-slate-800",
-  due_soon: "bg-amber-100 text-amber-900",
-  overdue: "bg-red-100 text-red-800",
+const STATUS: Record<MilestoneStatus, { variant: BadgeProps["variant"]; Icon: typeof Clock; dot: string }> = {
+  upcoming: { variant: "secondary", Icon: CalendarClock, dot: "bg-slate-300" },
+  due_soon: { variant: "warning", Icon: Clock, dot: "bg-amber-500" },
+  overdue: { variant: "danger", Icon: AlertTriangle, dot: "bg-red-500" },
 };
 
-export function MilestonesSection({ project, canManage }: { project: ProjectDetail; canManage: boolean }) {
+export function MilestonesSection({
+  project,
+  canManage,
+  discussion,
+}: {
+  project: ProjectDetail;
+  canManage: boolean;
+  discussion?: React.ReactNode;
+}) {
+  const aside = canManage ? (
+    <Card>
+      <CardHeader>
+        <CardTitle>Add milestone</CardTitle>
+        <CardDescription>A dated checkpoint the project commits to.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <AddMilestoneForm projectId={project.id} />
+      </CardContent>
+    </Card>
+  ) : null;
+
   return (
-    <div className="space-y-4">
+    <SplitLayout aside={aside}>
       <Card>
         <CardHeader>
           <CardTitle>Milestones</CardTitle>
+          <CardDescription>In date order. Status is worked out from today&rsquo;s date.</CardDescription>
         </CardHeader>
         <CardContent>
           {project.milestones.length === 0 ? (
-            <p className="text-sm text-slate-600">No milestones yet.</p>
+            <EmptyState icon={Flag} title="No milestones yet" description="Add the first checkpoint for this project." />
           ) : (
-            <ul className="divide-y divide-slate-200">
-              {project.milestones.map((milestone) => (
-                <li key={milestone.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
-                  <div className="min-w-0">
-                    <p className="font-medium break-words">{milestone.title}</p>
-                    <p className="text-sm text-slate-600">Due {formatDate(milestone.targetDate)}</p>
-                    {milestone.description ? (
-                      <p className="text-sm text-slate-600 break-words">{milestone.description}</p>
-                    ) : null}
-                  </div>
-                  <Badge className={STATUS_STYLES[milestone.status]}>
-                    {MILESTONE_STATUS_LABELS[milestone.status]}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
+            <ol className="relative space-y-0">
+              {project.milestones.map((milestone, index) => {
+                const { variant, Icon, dot } = STATUS[milestone.status];
+                const last = index === project.milestones.length - 1;
+                return (
+                  <li key={milestone.id} className="relative flex gap-4 pb-6 last:pb-0">
+                    {last ? null : <span className="absolute left-[7px] top-5 h-full w-px bg-slate-200" aria-hidden="true" />}
+                    <span className={cn("relative mt-1.5 h-[15px] w-[15px] shrink-0 rounded-full ring-4 ring-white", dot)} aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="font-medium break-words text-slate-900">{milestone.title}</p>
+                        <Badge variant={variant}>
+                          <Icon aria-hidden="true" />
+                          {MILESTONE_STATUS_LABELS[milestone.status]}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-slate-500 tabular-nums">Due {formatDate(milestone.targetDate)}</p>
+                      {milestone.description ? (
+                        <p className="mt-1 text-sm text-slate-600 break-words">{milestone.description}</p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </CardContent>
       </Card>
-
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add milestone</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AddMilestoneForm projectId={project.id} />
-          </CardContent>
-        </Card>
-      ) : null}
-    </div>
+      {discussion}
+    </SplitLayout>
   );
 }

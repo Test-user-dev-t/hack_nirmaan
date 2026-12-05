@@ -1,3 +1,7 @@
+import { Target } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SplitLayout } from "@/components/ui/split-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   FREQUENCY_LABELS,
@@ -13,8 +17,8 @@ import { ChangeTargetForm } from "./change-target-form";
 function Detail({ term, value }: { term: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{term}</dt>
-      <dd className="text-sm font-medium break-words">{value}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{term}</dt>
+      <dd className="mt-0.5 text-sm font-medium break-words text-slate-900">{value}</dd>
     </div>
   );
 }
@@ -22,12 +26,12 @@ function Detail({ term, value }: { term: string; value: string }) {
 function VersionHistory({ kpi }: { kpi: KpiDto }) {
   return (
     <details open={kpi.commitments.length > 1}>
-      <summary className="cursor-pointer text-sm font-medium text-indigo-800">
+      <summary className="cursor-pointer text-sm font-medium text-indigo-700 hover:text-indigo-900">
         Target history ({kpi.commitments.length})
       </summary>
       <ol className="mt-2 space-y-2">
         {kpi.commitments.map((commitment) => (
-          <li key={commitment.id} className="rounded-md border border-slate-200 p-3 text-sm">
+          <li key={commitment.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-sm">
             <p className="font-medium">
               Version {commitment.version}: {commitment.targetValue} {kpi.unit} by{" "}
               {formatDate(commitment.deadline)}
@@ -47,12 +51,12 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
   const current = kpi.current;
   return (
     <Card>
-      <CardHeader>
+      <CardHeader actions={<Badge variant="secondary">{KPI_TYPE_LABELS[kpi.type]}</Badge>}>
         <CardTitle className="break-words">{kpi.name}</CardTitle>
         {kpi.milestoneTitle ? <CardDescription>Milestone: {kpi.milestoneTitle}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-4">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-100 bg-slate-50/50 p-4 sm:grid-cols-3">
           <Detail
             term="Current target"
             value={current ? `${current.targetValue} ${kpi.unit}` : "Not set"}
@@ -66,7 +70,7 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
         <VersionHistory kpi={kpi} />
         {canManage ? (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-indigo-800">Change target</summary>
+            <summary className="cursor-pointer text-sm font-medium text-indigo-700 hover:text-indigo-900">Change target</summary>
             <div className="mt-3">
               <ChangeTargetForm
                 projectId={projectId}
@@ -83,25 +87,24 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
 }
 
 export function KpisSection({ project, canManage }: { project: ProjectDetail; canManage: boolean }) {
+  const aside = canManage ? (
+    <Card>
+      <CardHeader>
+        <CardTitle>Add KPI</CardTitle>
+        <CardDescription>What will be measured, and the target it is measured against.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <AddKpiForm projectId={project.id} milestones={project.milestones} />
+      </CardContent>
+    </Card>
+  ) : null;
   return (
-    <div className="space-y-4">
+    <SplitLayout aside={aside}>
       {project.kpis.length === 0 ? (
-        <p className="text-sm text-slate-600">No KPIs yet.</p>
+        <EmptyState icon={Target} title="No KPIs yet" description="KPIs are the numbers this project reports to donors." />
       ) : (
-        project.kpis.map((kpi) => (
-          <KpiCard key={kpi.id} projectId={project.id} kpi={kpi} canManage={canManage} />
-        ))
+        project.kpis.map((kpi) => <KpiCard key={kpi.id} projectId={project.id} kpi={kpi} canManage={canManage} />)
       )}
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add KPI</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AddKpiForm projectId={project.id} milestones={project.milestones} />
-          </CardContent>
-        </Card>
-      ) : null}
-    </div>
+    </SplitLayout>
   );
 }

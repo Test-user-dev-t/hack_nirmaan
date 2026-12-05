@@ -14,6 +14,7 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
@@ -54,51 +55,55 @@ export default async function SubmissionPage({
   const link = (target: string) => `/projects/${id}/submissions/${target}`;
 
   return (
-    <AppShell user={user} width="narrow">
-        <Link href={history} className="text-sm text-indigo-800 hover:underline">
-          Back to submission history
-        </Link>
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold">
-              {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
-            </h1>
-            <StateBadge state={item.state} />
-          </div>
-          <p className="text-sm text-slate-600">
-            {item.submittedByName}, sent {formatDate(item.submittedAt)}
-          </p>
-          {item.supersedesId ? (
-            <p className="text-sm">
-              This corrects an <Link href={link(item.supersedesId)} className="text-indigo-800 underline">earlier submission</Link>.
-            </p>
-          ) : null}
-          {item.supersededById ? (
-            <p className="text-sm text-amber-800">
-              This was corrected by a <Link href={link(item.supersededById)} className="underline">newer submission</Link>.
-            </p>
-          ) : hasRole(user, SUBMITTER_ROLES) ? (
-            <Link href={`${history}&corrects=${item.id}#submit`} className={buttonVariants({ variant: "outline" })}>
-              Correct this submission
-            </Link>
-          ) : null}
-        </div>
+    <AppShell user={user}>
+        <PageHeader
+          crumbs={[{ label: "Projects", href: "/projects" }, { label: "Progress", href: history }, { label: "Update" }]}
+          title={`${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}`}
+          meta={<StateBadge state={item.state} />}
+          description={
+            <span className="space-y-1">
+              <span className="block">{item.submittedByName}, sent {formatDate(item.submittedAt)}</span>
+              {item.supersedesId ? (
+                <span className="block">
+                  This corrects an <Link href={link(item.supersedesId)} className="text-indigo-700 underline">earlier submission</Link>.
+                </span>
+              ) : null}
+              {item.supersededById ? (
+                <span className="block text-amber-700">
+                  This was corrected by a <Link href={link(item.supersededById)} className="underline">newer submission</Link>.
+                </span>
+              ) : null}
+            </span>
+          }
+          actions={
+            <>
+              <Link href={history} className={buttonVariants({ variant: "ghost" })}>Back to submission history</Link>
+              {!item.supersededById && hasRole(user, SUBMITTER_ROLES) ? (
+                <Link href={`${history}&corrects=${item.id}#submit`} className={buttonVariants({ variant: "outline" })}>
+                  Correct this submission
+                </Link>
+              ) : null}
+            </>
+          }
+        />
 
         {item.state === "changes_requested" && latest ? (
-          <div role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <p className="font-semibold">Changes requested by {latest.reviewerName}</p>
             <p className="whitespace-pre-wrap break-words">{latest.comment}</p>
             {item.supersededById ? null : <p>Use &ldquo;Correct this submission&rdquo; to send a corrected version.</p>}
           </div>
         ) : null}
 
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-6">
         <Section title="KPI values">
           {item.values.length === 0 ? <p>No values in this submission.</p> : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-100">
               {item.values.map((row) => (
-                <li key={`${row.kpiName}|${row.siteName}`} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span>{row.kpiName}{row.siteName ? `, ${row.siteName}` : ""}</span>
-                  <span className="font-medium">{row.value} {row.unit}</span>
+                <li key={`${row.kpiName}|${row.siteName}`} className="flex flex-wrap justify-between gap-2 py-2.5">
+                  <span className="text-slate-700">{row.kpiName}{row.siteName ? <span className="text-slate-500">, {row.siteName}</span> : ""}</span>
+                  <span className="font-semibold tabular-nums text-slate-900">{row.value} {row.unit}</span>
                 </li>
               ))}
             </ul>
@@ -107,7 +112,7 @@ export default async function SubmissionPage({
 
         <Section title="Activity status">
           {item.activities.length === 0 ? <p>No activity updates.</p> : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-100">
               {item.activities.map((row, index) => (
                 <li key={index} className="py-2">
                   <p><span className="font-medium">{row.title}</span>: {ACTIVITY_STATE_LABELS[row.state]}</p>
@@ -140,11 +145,13 @@ export default async function SubmissionPage({
             </ul>
           )}
         </Section>
+        </div>
+        <div className="space-y-6">
         <Section title="Review">
           {item.reviews.length === 0 ? <p>Not reviewed yet.</p> : (
             <ol className="space-y-2">
               {item.reviews.map((review, index) => (
-                <li key={review.id} className="rounded-md border border-slate-200 p-3">
+                <li key={review.id} className={index === 0 ? "rounded-lg border border-slate-200 bg-slate-50/70 p-3" : "rounded-lg border border-dashed border-slate-200 p-3 text-slate-500"}>
                   <p className="font-medium">
                     {review.decision === "APPROVED" ? "Approved" : "Changes requested"}
                     {index === 0 ? " (current)" : " (earlier decision)"}
@@ -166,6 +173,8 @@ export default async function SubmissionPage({
         <Section title="Comments">
           <CommentsPanel projectId={id} data={comments} />
         </Section>
+        </div>
+        </div>
       </AppShell>
   );
 }

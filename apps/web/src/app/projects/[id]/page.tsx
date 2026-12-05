@@ -83,10 +83,7 @@ function Section({ tab, project, canManage, canSubmit, canReport, canReceive, ca
   switch (tab) {
     case "milestones":
       return (
-        <div className="space-y-4">
-          <MilestonesSection project={project} canManage={canManage} />
-          <DiscussionSection projectId={project.id} />
-        </div>
+        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} />} />
       );
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { formatDate, toDateOnly, type ReportListItem } from "@nirman/shared";
+import { FileText } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet } from "@/lib/api-server";
 import { DownloadLinks } from "./download-links";
@@ -16,7 +18,7 @@ function lastMonth(): { periodStart: string; periodEnd: string } {
 export async function ReportsSection({ projectId, canGenerate }: { projectId: string; canGenerate: boolean }) {
   const { reports } = await apiGet<{ reports: ReportListItem[] }>(`/api/projects/${encodeURIComponent(projectId)}/reports`);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {canGenerate ? (
         <Card>
           <CardHeader>
@@ -31,10 +33,11 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
       <Card>
         <CardHeader>
           <CardTitle>Report history</CardTitle>
+          <CardDescription>Every generated report is kept as a fixed snapshot.</CardDescription>
         </CardHeader>
         <CardContent>
           {reports.length === 0 ? (
-            <p className="text-sm text-slate-600">No reports generated yet.</p>
+            <EmptyState icon={FileText} title="No reports generated yet" description="Choose a period above, preview it, then generate the report." />
           ) : (
             <ul className="divide-y divide-slate-200">
               {reports.map((report) => {
@@ -42,7 +45,7 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
                 return (
                   <li key={report.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                     <div>
-                      <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-indigo-800 hover:underline">
+                      <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
                         {period}, version {report.versionNo}
                       </Link>
                       <p className="text-slate-600">
