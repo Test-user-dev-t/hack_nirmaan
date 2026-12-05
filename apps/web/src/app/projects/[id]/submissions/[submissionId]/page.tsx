@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import {
   ACTIVITY_STATE_LABELS,
   REVIEWER_ROLES,
@@ -15,7 +14,7 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ApiRequestError } from "@/lib/api-error";
+import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
@@ -24,8 +23,7 @@ async function loadSubmission(projectId: string, submissionId: string): Promise<
   try {
     return (await apiGet<{ submission: SubmissionDetail }>(path)).submission;
   } catch (error) {
-    if (error instanceof ApiRequestError && [403, 404].includes(error.status)) notFound();
-    throw error;
+    handleAccessError(error);
   }
 }
 

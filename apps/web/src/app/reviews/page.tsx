@@ -8,7 +8,7 @@ import { requireServerSession } from "@/lib/session";
 
 export default async function ReviewQueuePage() {
   const { user } = await requireServerSession();
-  if (!hasRole(user, REVIEWER_ROLES)) redirect("/projects");
+  if (!hasRole(user, REVIEWER_ROLES)) redirect("/forbidden");
   const { queue } = await apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue");
 
   return (

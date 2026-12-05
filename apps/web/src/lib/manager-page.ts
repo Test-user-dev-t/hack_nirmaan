@@ -7,7 +7,7 @@ import { requireServerSession } from "./session";
 /** Partner and grant pages are for admin and partnership staff. */
 export async function requireManagerSession() {
   const session = await requireServerSession();
-  if (!hasRole(session.user, MANAGER_ROLES)) redirect("/dashboard");
+  if (!hasRole(session.user, MANAGER_ROLES)) redirect("/forbidden");
   return session;
 }
 

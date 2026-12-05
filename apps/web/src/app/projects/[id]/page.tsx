@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import {
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
@@ -24,7 +23,7 @@ import { FundsSection } from "@/components/money/funds-section";
 import { ReportsSection } from "@/components/reports/reports-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
 import { Badge } from "@/components/ui/badge";
-import { ApiRequestError } from "@/lib/api-error";
+import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -45,8 +44,7 @@ async function loadProject(id: string): Promise<ProjectDetail> {
     const path = `/api/projects/${encodeURIComponent(id)}`;
     return (await apiGet<{ project: ProjectDetail }>(path)).project;
   } catch (error) {
-    if (error instanceof ApiRequestError && [403, 404].includes(error.status)) notFound();
-    throw error;
+    handleAccessError(error);
   }
 }
 

@@ -269,6 +269,8 @@ export async function createReadSasUrl(blobName: string): Promise<SasUrlResult> 
 /** Write a file the server produced (for example a report PDF) to private storage. */
 export async function uploadBlob(blobName: string, body: Buffer, contentType: string): Promise<void> {
   const runtime = getStorageRuntime();
+  // A report can be the first thing ever stored, before any photo upload created the container.
+  await ensureLocalContainerAndCors(runtime);
   const blob = runtime.serviceClient.getContainerClient(runtime.containerName).getBlockBlobClient(blobName);
   await blob.uploadData(body, { blobHTTPHeaders: { blobContentType: contentType } });
 }

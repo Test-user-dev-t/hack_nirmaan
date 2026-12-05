@@ -10,7 +10,7 @@ import { requireServerSession } from "@/lib/session";
 export default async function NewProjectPage() {
   const { user } = await requireServerSession();
   if (!hasRole(user, MANAGER_ROLES)) {
-    redirect("/projects");
+    redirect("/forbidden");
   }
   const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");
 

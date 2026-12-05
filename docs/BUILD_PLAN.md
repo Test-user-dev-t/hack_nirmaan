@@ -27,7 +27,7 @@ Slices are built in order. Each one is a branch and a PR stacked on the previous
 - [x] 5. Partners, grants and funding (P1) `feat/12-partners-grants`
 - [x] 6. Funds and expenses (P1) `feat/13-money`
 - [x] 7. Reminders worker (P1) `feat/14-reminders`
-- [ ] 8. End-to-end tests and polish `chore/15-e2e-polish`
+- [x] 8. End-to-end tests and polish `chore/15-e2e-polish`
 
 ## Slice details
 1. **Submissions**: period, KPI values (per site), activity status, note, photos with consent (unchecked);
