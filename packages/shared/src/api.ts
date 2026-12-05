@@ -258,3 +258,43 @@ export interface ReportListItem {
 }
 
 export interface ReportDetail extends ReportListItem, ReportPreview {}
+
+export interface PartnerListItem {
+  id: string;
+  name: string;
+  contactName: string | null;
+  contactEmail: string | null;
+  grantCount: number;
+  projectCount: number;
+}
+
+export interface GrantSummary {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  title: string;
+  agreementRef: string | null;
+  currency: string;
+  totalAmount: string;
+  allocated: string;
+  remaining: string;
+  startDate: string;
+  endDate: string | null;
+}
+
+/** A project funded by a grant. Projects the user is not a member of are shown without a name. */
+export interface FundedProject {
+  projectId: string | null;
+  label: string;
+}
+
+export interface PartnerDetail extends PartnerListItem {
+  grants: GrantSummary[];
+  projects: FundedProject[];
+}
+
+export interface GrantDetail extends GrantSummary {
+  funding: (FundedProject & { amount: string })[];
+  /** Projects this user may link the grant to. */
+  linkableProjects: { id: string; label: string }[];
+}

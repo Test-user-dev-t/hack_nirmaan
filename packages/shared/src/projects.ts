@@ -8,7 +8,7 @@ export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "repo
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 export const projectTabSchema = z.enum(PROJECT_TABS).catch("overview");
 
-function requiredText(label: string, max: number) {
+export function requiredText(label: string, max: number) {
   return z
     .string(`${label} is required.`)
     .trim()
@@ -16,7 +16,7 @@ function requiredText(label: string, max: number) {
     .max(max, `${label} must be ${max} characters or fewer.`);
 }
 
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()

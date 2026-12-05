@@ -221,6 +221,17 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await partnership.get(`${path}/missing`)).status).toBe(404);
   });
 
+  it("guards partner and grant routes by role", async () => {
+    expect((await ops.get("/api/partners")).status).toBe(403);
+    expect((await ops.post("/api/partners").send({ name: "X" })).status).toBe(403);
+    const created = await partnership.post("/api/partners").send({ name: "New partner" });
+    expect(created.status).toBe(201);
+    const bad = await partnership.post(`/api/partners/${created.body.id}/grants`).send({ title: "G", totalAmount: "-1", startDate: "2026-01-01" });
+    expect(bad.body.error.fieldErrors.totalAmount).toMatch(/number of 0 or more/);
+    expect((await partnership.put(`/api/partners/${created.body.id}`).send({ name: "Renamed" })).status).toBe(200);
+    expect((await partnership.get("/api/grants/missing")).status).toBe(404);
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)

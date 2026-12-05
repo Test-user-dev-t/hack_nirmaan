@@ -10,3 +10,4 @@ export * from "./submissions";
 export * from "./reviews";
 export * from "./reports";
 export * from "./report-tables";
+export * from "./partners";
