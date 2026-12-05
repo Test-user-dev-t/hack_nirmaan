@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { changeTargetAction } from "@/modules/projects/actions";
+import { changeTargetAction } from "@/lib/project-actions";
 import { ActionForm, Field } from "./form-parts";
 
 interface ChangeTargetFormProps {

@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { authClient } from "@/modules/auth/auth-client";
-import type { AuthenticatedUser } from "@/lib/permissions";
+import type { AuthenticatedUser } from "@nirman/shared";
+import { authClient } from "@/lib/auth-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 

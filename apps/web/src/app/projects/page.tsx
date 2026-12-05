@@ -1,18 +1,21 @@
 import Link from "next/link";
+import {
+  MANAGER_ROLES,
+  PROJECT_STATUS_LABELS,
+  formatDate,
+  hasRole,
+  type ProjectListItem,
+} from "@nirman/shared";
 import { AppHeader } from "@/components/app-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { hasRole } from "@/lib/permissions";
-import { requireServerSession } from "@/modules/auth/session";
-import { formatDate } from "@/modules/projects/dates";
-import { PROJECT_STATUS_LABELS } from "@/modules/projects/labels";
-import { listProjects } from "@/modules/projects/queries";
-import { MANAGER_ROLES } from "@/modules/projects/service";
+import { apiGet } from "@/lib/api-server";
+import { requireServerSession } from "@/lib/session";
 
 export default async function ProjectsPage() {
   const { user } = await requireServerSession();
-  const projects = await listProjects(user);
+  const { projects } = await apiGet<{ projects: ProjectListItem[] }>("/api/projects");
 
   return (
     <div className="min-h-screen bg-slate-50">

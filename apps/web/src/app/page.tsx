@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerSession } from "@/modules/auth/session";
+import { getServerSession } from "@/lib/session";
 
 /** Root route forwards users to their dashboard or the sign-in screen. */
 export default async function HomePage() {

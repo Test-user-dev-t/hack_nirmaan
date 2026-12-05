@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { MANAGER_ROLES, hasRole, type CreateProjectOptions } from "@nirman/shared";
 import { AppHeader } from "@/components/app-header";
 import { CreateProjectForm } from "@/components/projects/create-project-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { hasRole } from "@/lib/permissions";
-import { requireServerSession } from "@/modules/auth/session";
-import { getCreateProjectOptions } from "@/modules/projects/queries";
-import { MANAGER_ROLES } from "@/modules/projects/service";
+import { apiGet } from "@/lib/api-server";
+import { requireServerSession } from "@/lib/session";
 
 export default async function NewProjectPage() {
   const { user } = await requireServerSession();
   if (!hasRole(user, MANAGER_ROLES)) {
     redirect("/projects");
   }
-  const { grants, users } = await getCreateProjectOptions(user);
+  const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");
 
   return (
     <div className="min-h-screen bg-slate-50">

@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Upload } from "lucide-react";
-import type { PhotoRecord } from "@/modules/storage/queries";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_PHOTO_SIZE_BYTES,
-} from "@/modules/storage/validation";
+  type PhotoRecord,
+} from "@nirman/shared";
+import { apiGet, apiPost } from "@/lib/api-client";
+import { ApiRequestError } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -55,14 +57,14 @@ export function PhotoUploadCard({ initialPhotos }: PhotoUploadCardProps) {
 
       const entries = await Promise.all(
         missing.map(async (photo): Promise<[string, string] | null> => {
-          const response = await fetch(
-            `/api/storage/read-url?blobName=${encodeURIComponent(photo.blobName)}`
-          );
-          if (!response.ok) {
+          try {
+            const data = await apiGet<ReadUrlResponse>(
+              `/api/storage/read-url?blobName=${encodeURIComponent(photo.blobName)}`
+            );
+            return [photo.blobName, data.readUrl];
+          } catch {
             return null;
           }
-          const data = (await response.json()) as ReadUrlResponse;
-          return [photo.blobName, data.readUrl];
         })
       );
 
@@ -120,24 +122,15 @@ export function PhotoUploadCard({ initialPhotos }: PhotoUploadCardProps) {
 
     setUploading(true);
     try {
-      const sasResponse = await fetch("/api/storage/upload-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: selectedFile.name,
-          contentType: selectedFile.type,
-          sizeBytes: selectedFile.size,
-        }),
-      });
-
-      if (!sasResponse.ok) {
-        const err = (await sasResponse.json()) as { error?: string };
-        setErrorMessage(err.error ?? "Could not start upload.");
-        return;
-      }
-
-      const { uploadUrl, blobName } =
-        (await sasResponse.json()) as UploadUrlResponse;
+      const details = {
+        fileName: selectedFile.name,
+        contentType: selectedFile.type,
+        sizeBytes: selectedFile.size,
+      };
+      const { uploadUrl, blobName } = await apiPost<UploadUrlResponse>(
+        "/api/storage/upload-url",
+        details
+      );
 
       const putResponse = await fetch(uploadUrl, {
         method: "PUT",
@@ -153,29 +146,19 @@ export function PhotoUploadCard({ initialPhotos }: PhotoUploadCardProps) {
         return;
       }
 
-      const confirmResponse = await fetch("/api/storage/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          blobName,
-          fileName: selectedFile.name,
-          contentType: selectedFile.type,
-          sizeBytes: selectedFile.size,
-        }),
+      const { photo } = await apiPost<ConfirmResponse>("/api/storage/confirm", {
+        blobName,
+        ...details,
       });
-
-      if (!confirmResponse.ok) {
-        const err = (await confirmResponse.json()) as { error?: string };
-        setErrorMessage(err.error ?? "Could not save photo record.");
-        return;
-      }
-
-      const { photo } = (await confirmResponse.json()) as ConfirmResponse;
       setPhotos((prev) => [photo, ...prev]);
       setSelectedFile(null);
       setStatusMessage("Photo uploaded securely.");
-    } catch {
-      setErrorMessage("Upload failed. Check your connection and try again.");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ApiRequestError
+          ? error.message
+          : "Upload failed. Check your connection and try again."
+      );
     } finally {
       setUploading(false);
     }

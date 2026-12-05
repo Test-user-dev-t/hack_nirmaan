@@ -1,7 +1,7 @@
-import { requireServerSession } from "@/modules/auth/session";
-import { listPhotosForUser } from "@/modules/storage/queries";
+import type { PhotoRecord, Role } from "@nirman/shared";
+import { apiGet } from "@/lib/api-server";
+import { requireServerSession } from "@/lib/session";
 import Link from "next/link";
-import type { Role } from "@/lib/validation";
 import { AppHeader } from "@/components/app-header";
 import { PhotoUploadCard } from "@/components/photo-upload-card";
 import {
@@ -34,7 +34,7 @@ const ROLE_SUMMARIES: Record<Role, { title: string; description: string }> = {
 export default async function DashboardPage() {
   const session = await requireServerSession();
   const summary = ROLE_SUMMARIES[session.user.role];
-  const initialPhotos = await listPhotosForUser(session.user);
+  const { photos } = await apiGet<{ photos: PhotoRecord[] }>("/api/storage/photos");
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -58,7 +58,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <PhotoUploadCard initialPhotos={initialPhotos} />
+        <PhotoUploadCard initialPhotos={photos} />
       </main>
     </div>
   );

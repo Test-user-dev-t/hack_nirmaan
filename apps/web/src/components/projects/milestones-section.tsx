@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate } from "@/modules/projects/dates";
-import type { ProjectDetail } from "@/modules/projects/queries";
 import {
   MILESTONE_STATUS_LABELS,
+  formatDate,
   type MilestoneStatus,
-} from "@/modules/projects/status";
+  type ProjectDetail,
+} from "@nirman/shared";
 import { AddMilestoneForm } from "./add-milestone-form";
 
 const STATUS_STYLES: Record<MilestoneStatus, string> = {

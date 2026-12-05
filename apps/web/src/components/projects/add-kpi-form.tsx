@@ -6,8 +6,8 @@ import {
   FREQUENCY_LABELS,
   KPI_AGGREGATION_LABELS,
   KPI_TYPE_LABELS,
-} from "@/modules/projects/labels";
-import { addKpiAction } from "@/modules/projects/actions";
+} from "@nirman/shared";
+import { addKpiAction } from "@/lib/project-actions";
 import { ActionForm, Field } from "./form-parts";
 
 function options(labels: Record<string, string>) {

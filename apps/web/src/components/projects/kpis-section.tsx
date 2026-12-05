@@ -1,15 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate, toDateOnly } from "@/modules/projects/dates";
 import {
   FREQUENCY_LABELS,
   KPI_AGGREGATION_LABELS,
   KPI_TYPE_LABELS,
-} from "@/modules/projects/labels";
-import type { ProjectDetail } from "@/modules/projects/queries";
+  formatDate,
+  type KpiDto,
+  type ProjectDetail,
+} from "@nirman/shared";
 import { AddKpiForm } from "./add-kpi-form";
 import { ChangeTargetForm } from "./change-target-form";
-
-type Kpi = ProjectDetail["kpis"][number];
 
 function Detail({ term, value }: { term: string; value: string }) {
   return (
@@ -20,7 +19,7 @@ function Detail({ term, value }: { term: string; value: string }) {
   );
 }
 
-function VersionHistory({ kpi }: { kpi: Kpi }) {
+function VersionHistory({ kpi }: { kpi: KpiDto }) {
   return (
     <details open={kpi.commitments.length > 1}>
       <summary className="cursor-pointer text-sm font-medium text-teal-800">
@@ -30,12 +29,12 @@ function VersionHistory({ kpi }: { kpi: Kpi }) {
         {kpi.commitments.map((commitment) => (
           <li key={commitment.id} className="rounded-md border border-slate-200 p-3 text-sm">
             <p className="font-medium">
-              Version {commitment.version}: {commitment.targetValue.toString()} {kpi.unit} by{" "}
+              Version {commitment.version}: {commitment.targetValue} {kpi.unit} by{" "}
               {formatDate(commitment.deadline)}
             </p>
             <p className="break-words text-slate-700">Reason: {commitment.reason}</p>
             <p className="text-xs text-slate-500">
-              {commitment.changedBy.name}, {formatDate(commitment.createdAt)}
+              {commitment.changedByName}, {formatDate(commitment.createdAt)}
             </p>
           </li>
         ))}
@@ -44,19 +43,19 @@ function VersionHistory({ kpi }: { kpi: Kpi }) {
   );
 }
 
-function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: Kpi; canManage: boolean }) {
+function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto; canManage: boolean }) {
   const current = kpi.current;
   return (
     <Card>
       <CardHeader>
         <CardTitle className="break-words">{kpi.name}</CardTitle>
-        {kpi.milestone ? <CardDescription>Milestone: {kpi.milestone.title}</CardDescription> : null}
+        {kpi.milestoneTitle ? <CardDescription>Milestone: {kpi.milestoneTitle}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-4">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Detail
             term="Current target"
-            value={current ? `${current.targetValue.toString()} ${kpi.unit}` : "Not set"}
+            value={current ? `${current.targetValue} ${kpi.unit}` : "Not set"}
           />
           <Detail term="Deadline" value={current ? formatDate(current.deadline) : "Not set"} />
           <Detail term="Unit" value={kpi.unit} />
@@ -72,8 +71,8 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: Kpi; c
               <ChangeTargetForm
                 projectId={projectId}
                 kpiId={kpi.id}
-                currentTarget={current?.targetValue.toString() ?? ""}
-                currentDeadline={current ? toDateOnly(current.deadline) : ""}
+                currentTarget={current?.targetValue ?? ""}
+                currentDeadline={current?.deadline ?? ""}
               />
             </div>
           </details>

@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate } from "@/modules/projects/dates";
-import type { ProjectDetail } from "@/modules/projects/queries";
+import { formatDate, type ProjectDetail } from "@nirman/shared";
 
 export function OverviewSection({ project }: { project: ProjectDetail }) {
   return (
@@ -28,8 +27,8 @@ export function OverviewSection({ project }: { project: ProjectDetail }) {
             <ul className="space-y-1">
               {project.funding.map((row) => (
                 <li key={row.grantId} className="break-words">
-                  <span className="font-medium">{row.grant.partner.name}</span>: {row.grant.title},{" "}
-                  {row.grant.currency} {row.amount.toString()}
+                  <span className="font-medium">{row.partnerName}</span>: {row.grantTitle},{" "}
+                  {row.currency} {row.amount}
                 </li>
               ))}
             </ul>

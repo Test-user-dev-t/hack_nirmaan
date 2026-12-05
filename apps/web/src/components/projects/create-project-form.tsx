@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { createProjectAction } from "@/modules/projects/actions";
+import { createProjectAction } from "@/lib/project-actions";
 import { ActionForm, Field } from "./form-parts";
 
 interface CreateProjectFormProps {

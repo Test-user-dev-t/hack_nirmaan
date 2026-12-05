@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { addMilestoneAction } from "@/modules/projects/actions";
+import { addMilestoneAction } from "@/lib/project-actions";
 import { ActionForm, Field } from "./form-parts";
 
 export function AddMilestoneForm({ projectId }: { projectId: string }) {

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerSession } from "@/modules/auth/session";
+import { getServerSession } from "@/lib/session";
 import { LoginForm } from "@/components/login-form";
 
 /** Public sign-in route; redirects signed-in users to /dashboard. */

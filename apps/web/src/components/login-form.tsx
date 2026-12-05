@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/modules/auth/auth-client";
-import { signInSchema } from "@/lib/validation";
+import { signInSchema } from "@nirman/shared";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Card,

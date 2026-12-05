@@ -8,9 +8,10 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { EMPTY_FORM_STATE, type FormState } from "@/modules/projects/form-state";
+import { EMPTY_FORM_STATE, type FormState } from "@/lib/form-state";
 
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
 
@@ -67,21 +68,30 @@ interface ActionFormProps {
   children: (state: FormState) => ReactNode;
 }
 
-/** Form bound to a server action. Typed values are kept on error and cleared on success. */
+/** Form that saves through the API. Typed values are kept on error and cleared on success. */
 export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
   const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  const leaving = Boolean(state.redirectTo);
 
   useEffect(() => {
+    if (state.redirectTo) {
+      router.push(state.redirectTo);
+      router.refresh();
+      return;
+    }
     if (state.ok) {
       formRef.current?.reset();
+      // Reload the server-rendered data so the new entry appears.
+      router.refresh();
       return;
     }
     formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-  }, [state]);
+  }, [state, router]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    // Submitting by hand stops React from clearing the form when the server reports an error.
+    // Submitting by hand stops React from clearing the form when the API reports an error.
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(() => formAction(formData));
@@ -108,8 +118,8 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
           {state.message}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving..." : submitLabel}
+      <Button type="submit" disabled={pending || leaving}>
+        {pending || leaving ? "Saving..." : submitLabel}
       </Button>
     </form>
   );

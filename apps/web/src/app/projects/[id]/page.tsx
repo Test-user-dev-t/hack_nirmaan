@@ -1,18 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  MANAGER_ROLES,
+  PROJECT_STATUS_LABELS,
+  PROJECT_TABS,
+  hasRole,
+  projectTabSchema,
+  type ProjectDetail,
+  type ProjectTab,
+} from "@nirman/shared";
 import { AppHeader } from "@/components/app-header";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
 import { TeamSection } from "@/components/projects/team-section";
 import { Badge } from "@/components/ui/badge";
-import { AuthorizationError, hasRole, type AuthenticatedUser } from "@/lib/permissions";
+import { ApiRequestError } from "@/lib/api-error";
+import { apiGet } from "@/lib/api-server";
+import { requireServerSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { requireServerSession } from "@/modules/auth/session";
-import { PROJECT_STATUS_LABELS } from "@/modules/projects/labels";
-import { getProjectDetail, type ProjectDetail } from "@/modules/projects/queries";
-import { MANAGER_ROLES } from "@/modules/projects/service";
-import { PROJECT_TABS, projectTabSchema, type ProjectTab } from "@/modules/projects/validation";
 
 const TAB_LABELS: Record<ProjectTab, string> = {
   overview: "Overview",
@@ -22,14 +28,14 @@ const TAB_LABELS: Record<ProjectTab, string> = {
 };
 
 /** Outsiders get the same "not found" page as a missing project, so nothing is revealed. */
-async function loadProject(user: AuthenticatedUser, id: string): Promise<ProjectDetail> {
+async function loadProject(id: string): Promise<ProjectDetail> {
   try {
-    const project = await getProjectDetail(user, id);
-    if (project) return project;
+    const path = `/api/projects/${encodeURIComponent(id)}`;
+    return (await apiGet<{ project: ProjectDetail }>(path)).project;
   } catch (error) {
-    if (!(error instanceof AuthorizationError)) throw error;
+    if (error instanceof ApiRequestError && [403, 404].includes(error.status)) notFound();
+    throw error;
   }
-  notFound();
 }
 
 function Section({ tab, project, canManage }: { tab: ProjectTab; project: ProjectDetail; canManage: boolean }) {
@@ -54,7 +60,7 @@ export default async function ProjectDetailPage({
 }) {
   const { user } = await requireServerSession();
   const { id } = await params;
-  const project = await loadProject(user, id);
+  const project = await loadProject(id);
   const tab = projectTabSchema.parse((await searchParams).tab);
 
   return (
