@@ -8,7 +8,7 @@ Phase: Day 0, skeleton. Domain schema NOT frozen (waiting on discovery).
 ## Done
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
 - Repo created
-- Issue #1 (`feat/1-skeleton`): Next.js App Router + TypeScript + Tailwind + shadcn/ui + Prisma + Postgres + Better Auth email/password login (`admin`, `partnership`, `ops`), seeded demo users, protected `/dashboard` route, role badge in header, unit tests
+- Issue #1 (`feat/1-skeleton`): Next.js App Router + TypeScript + Tailwind + shadcn/ui + Prisma + Postgres + Better Auth email/password login (`admin`, `partnership`, `ops`), `TRUST_PROXY` header config, `/api/health` probe, seeded demo users, protected `/dashboard` route, role badge in header, unit tests
 
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
