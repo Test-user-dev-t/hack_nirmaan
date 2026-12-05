@@ -1,99 +1,213 @@
 import Link from "next/link";
+import { Building2, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
 import { formatDate, type PartnerDetail } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
-import { Money } from "@/components/partners/money";
+import { Money, formatCurrencyTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { cn } from "@/lib/utils";
 
 export default async function PartnerPage({ params }: { params: Promise<{ partnerId: string }> }) {
   const { user } = await requireManagerSession();
   const { partnerId } = await params;
   const { partner } = await getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`);
 
+  const committed = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.totalAmount })));
+  const allocated = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.allocated })));
+  const remaining = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.remaining })));
+  const hasRemaining = partner.grants.some((g) => Number(g.remaining) > 0);
+
   return (
     <AppShell user={user}>
-        <Link href="/partners" className="text-sm text-indigo-800 hover:underline">
-          Back to partners
-        </Link>
-        <h1 className="text-2xl font-semibold">{partner.name}</h1>
-        <Card>
-          <CardHeader>
-            <CardTitle>Grants</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {partner.grants.length === 0 ? (
-              <p className="text-sm text-slate-600">No grants yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[36rem] text-left text-sm">
-                  <thead className="text-xs text-slate-500">
-                    <tr>
-                      <th scope="col" className="py-2 font-medium">Grant</th>
-                      <th scope="col" className="py-2 font-medium">Dates</th>
-                      <th scope="col" className="py-2 text-right font-medium">Amount</th>
-                      <th scope="col" className="py-2 text-right font-medium">Allocated</th>
-                      <th scope="col" className="py-2 text-right font-medium">Left</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {partner.grants.map((grant) => (
-                      <tr key={grant.id} className="border-t border-slate-200">
-                        <td className="py-2">
-                          <Link href={`/grants/${grant.id}`} className="font-medium text-indigo-800 hover:underline">
-                            {grant.title}
-                          </Link>
-                        </td>
-                        <td className="py-2">
-                          {formatDate(grant.startDate)} to {grant.endDate ? formatDate(grant.endDate) : "open"}
-                        </td>
-                        <td className="py-2 text-right"><Money currency={grant.currency} value={grant.totalAmount} /></td>
-                        <td className="py-2 text-right"><Money currency={grant.currency} value={grant.allocated} /></td>
-                        <td className="py-2 text-right"><Money currency={grant.currency} value={grant.remaining} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <div className="border-t border-slate-200 pt-4">
-              <h2 className="mb-3 font-semibold">Add a grant</h2>
-              <GrantForm partnerId={partner.id} />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects funded</CardTitle>
-          </CardHeader>
+      <PageHeader
+        crumbs={[{ label: "Partners", href: "/partners" }, { label: partner.name }]}
+        title={partner.name}
+        meta={
+          <Badge variant="secondary">
+            <Building2 aria-hidden="true" />
+            {partner.grantCount} {partner.grantCount === 1 ? "grant" : "grants"}
+          </Badge>
+        }
+        description={
+          partner.contactName || partner.contactEmail ? (
+            <span className="flex flex-wrap gap-x-5 gap-y-1">
+              {partner.contactName ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <User className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  {partner.contactName}
+                </span>
+              ) : null}
+              {partner.contactEmail ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  {partner.contactEmail}
+                </span>
+              ) : null}
+            </span>
+          ) : (
+            "No contact details recorded."
+          )
+        }
+        actions={
+          <a href="#add-grant" className={buttonVariants()}>
+            <Plus aria-hidden="true" />
+            Add grant
+          </a>
+        }
+      />
+
+      <section aria-label="Grant totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard label="Total committed" value={committed} icon={Landmark} tone="indigo" hint={`${partner.grantCount} grant${partner.grantCount === 1 ? "" : "s"}`} />
+        <StatCard label="Allocated to projects" value={allocated} icon={FolderKanban} tone="slate" hint={`${partner.projectCount} project${partner.projectCount === 1 ? "" : "s"}`} />
+        <StatCard label="Unallocated remaining" value={remaining} icon={Wallet} tone={hasRemaining ? "emerald" : "slate"} />
+      </section>
+
+      <Card className="overflow-hidden">
+        <CardHeader
+          actions={
+            <a href="#add-grant" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Plus aria-hidden="true" />
+              Add grant
+            </a>
+          }
+        >
+          <CardTitle>Grants</CardTitle>
+          <CardDescription>Open a grant to allocate funds to projects or edit dates and amounts.</CardDescription>
+        </CardHeader>
+        {partner.grants.length === 0 ? (
           <CardContent>
-            {partner.projects.length === 0 ? (
-              <p className="text-sm text-slate-600">No projects are funded by this partner yet.</p>
-            ) : (
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {partner.projects.map((project, index) => (
-                  <li key={project.projectId ?? `hidden-${index}`}>
-                    {project.projectId ? (
-                      <Link href={`/projects/${project.projectId}`} className="text-indigo-800 hover:underline">
-                        {project.label}
+            <EmptyState
+              icon={Landmark}
+              title="No grants yet"
+              description="Add a grant below to record funds committed by this partner."
+              action={
+                <a href="#add-grant" className={buttonVariants({ variant: "outline" })}>
+                  <Plus aria-hidden="true" />
+                  Add grant
+                </a>
+              }
+            />
+          </CardContent>
+        ) : (
+          <>
+            <Table caption={`Grants from ${partner.name}`}>
+              <THead>
+                <tr>
+                  <TH>Grant</TH>
+                  <TH className="hidden sm:table-cell">Dates</TH>
+                  <TH className={numeric}>Amount</TH>
+                  <TH className={cn(numeric, "hidden md:table-cell")}>Allocated</TH>
+                  <TH className={numeric}>Left</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {partner.grants.map((grant) => (
+                  <TR key={grant.id}>
+                    <TD>
+                      <Link href={`/grants/${grant.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        {grant.title}
                       </Link>
-                    ) : (
-                      <span className="text-slate-600">{project.label}</span>
-                    )}
-                  </li>
+                      {grant.agreementRef ? (
+                        <span className="block text-xs text-slate-500">Ref: {grant.agreementRef}</span>
+                      ) : null}
+                    </TD>
+                    <TD className="hidden sm:table-cell tabular-nums">
+                      {formatDate(grant.startDate)} to {grant.endDate ? formatDate(grant.endDate) : "open"}
+                    </TD>
+                    <TD className={numeric}>
+                      <Money currency={grant.currency} value={grant.totalAmount} />
+                    </TD>
+                    <TD className={cn(numeric, "hidden md:table-cell")}>
+                      <Money currency={grant.currency} value={grant.allocated} />
+                    </TD>
+                    <TD className={cn(numeric, "font-medium text-slate-900")}>
+                      <Money currency={grant.currency} value={grant.remaining} />
+                    </TD>
+                  </TR>
                 ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Partner details</CardTitle>
-          </CardHeader>
+              </TBody>
+            </Table>
+            <div className="h-2" />
+          </>
+        )}
+      </Card>
+
+      <GrantForm
+        partnerId={partner.id}
+        cardId="add-grant"
+        title="Add a grant"
+        description="Record the sanctioned grant amount, currency, and agreement period."
+      />
+
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <CardTitle>Projects funded</CardTitle>
+          <CardDescription>Projects linked to this partner&apos;s grants.</CardDescription>
+        </CardHeader>
+        {partner.projects.length === 0 ? (
           <CardContent>
-            <PartnerForm partnerId={partner.id} values={partner} />
+            <EmptyState
+              icon={FolderKanban}
+              title="No projects funded yet"
+              description="No projects are funded by this partner yet."
+            />
           </CardContent>
-        </Card>
-      </AppShell>
+        ) : (
+          <>
+            <Table caption={`Projects funded by ${partner.name}`}>
+              <THead>
+                <tr>
+                  <TH>Project</TH>
+                  <TH className="text-right">Access</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {partner.projects.map((project, index) => (
+                  <TR key={project.projectId ?? `hidden-${index}`}>
+                    <TD>
+                      {project.projectId ? (
+                        <Link href={`/projects/${project.projectId}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                          {project.label}
+                        </Link>
+                      ) : (
+                        <span className="text-slate-500">{project.label}</span>
+                      )}
+                    </TD>
+                    <TD className="text-right">
+                      {project.projectId ? (
+                        <Badge variant="info">
+                          <FolderKanban aria-hidden="true" />
+                          Visible
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary">
+                          <Lock aria-hidden="true" />
+                          Restricted
+                        </Badge>
+                      )}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+            <div className="h-2" />
+          </>
+        )}
+      </Card>
+
+      <PartnerForm
+        partnerId={partner.id}
+        values={partner}
+        title="Partner details"
+        description="Update the organisation name or primary contact."
+      />
+    </AppShell>
   );
 }
