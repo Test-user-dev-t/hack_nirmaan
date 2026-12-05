@@ -15,9 +15,19 @@ Source of truth for scope: `docs/BLUEPRINT.md`. Decisions: `docs/DECISIONS.md`. 
 
 ## Stack (locked)
 TypeScript everywhere. Next.js App Router + React, Tailwind + shadcn/ui, PostgreSQL + Prisma,
-Better Auth, Zod, Recharts, React PDF, ExcelJS, Azure Blob (Azurite locally),
-Docker Compose, Caddy, GitHub Actions, Vitest + Playwright.
+Better Auth, Zod, Recharts, React PDF, ExcelJS, Azure Blob (Azurite locally), Vitest + Playwright.
+Docker Compose for local development. Deploy target later: Azure Container Apps (not a VM). CI/CD: GitHub Actions.
 Modular monolith. No microservices, Redis, Kafka or Kubernetes.
+
+## Local-first and portability
+- We build and run everything locally for now. Do not add Azure, Caddy or deployment config until told to.
+- All config comes from environment variables. No hostnames or connection strings in code.
+- The app container is stateless. Nothing important is written to local disk. Uploads go directly to Blob; sessions live in Postgres.
+- Next.js builds with `output: "standalone"`.
+- The worker is a separate entry point (for example `node worker.js`), never a cron inside the web process.
+- Migrations run as a separate command (`prisma migrate deploy`), never on app startup.
+- Proxy headers (`X-Forwarded-*`) are trusted through one setting, so HTTPS detection works behind any proxy.
+- `/api/health` exists and returns 200.
 
 ## Folder layout
 - `src/app/`: routes and UI
