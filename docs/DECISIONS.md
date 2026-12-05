@@ -16,3 +16,4 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-11-30 | No AI features in the MVP | Does not solve the core problem; rules-based alerts are explainable |
 | 2026-11-30 | Aggregate beneficiary data only; consented photos only | Privacy for children and patients |
 | 2026-11-30 | Expand/contract migrations | Rolling back an image must not break the database |
+| 2026-12-05 | Build and run everything locally first; deploy later to Azure Container Apps instead of a VM | Same Docker image; avoids infrastructure work until there's an app to deploy. Caddy dropped. |

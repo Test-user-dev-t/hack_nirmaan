@@ -20,9 +20,8 @@ Accept: a failing test turns the PR red; green PR shows the built image.
 Server issues a short-lived SAS URL; browser uploads directly; a second endpoint issues a read SAS for authorized users only. Works against Azurite.
 Accept: upload a photo, reload, see it; a logged-out request is rejected.
 
-**#5 Deploy to Azure VM**
-Caddy for HTTPS, compose on the VM, deploy job on merge to `main`, `/api/health` endpoint.
-Accept: merging a PR updates the live site; health endpoint returns 200.
+**#5 Deploy to Azure Container Apps** (after #1-#4 are merged). Bicep for the Container Apps environment, app and storage; image pushed from GitHub Actions; `prisma migrate deploy` as a pipeline step; `/api/health` used as the health probe.
+Accept: merging a PR updates the live site; the health endpoint returns 200; rolling back to the previous revision works.
 
 ## P0 slices (start after schema freeze)
 
