@@ -1,6 +1,8 @@
 import { requireServerSession } from "@/modules/auth/session";
+import { listPhotosForUser } from "@/modules/storage/queries";
 import type { Role } from "@/lib/validation";
 import { AppHeader } from "@/components/app-header";
+import { PhotoUploadCard } from "@/components/photo-upload-card";
 import {
   Card,
   CardContent,
@@ -31,11 +33,12 @@ const ROLE_SUMMARIES: Record<Role, { title: string; description: string }> = {
 export default async function DashboardPage() {
   const session = await requireServerSession();
   const summary = ROLE_SUMMARIES[session.user.role];
+  const initialPhotos = await listPhotosForUser(session.user);
 
   return (
     <div className="min-h-screen bg-slate-50">
       <AppHeader user={session.user} />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <Card>
           <CardHeader>
             <CardTitle>{summary.title}</CardTitle>
@@ -51,6 +54,8 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
+
+        <PhotoUploadCard initialPhotos={initialPhotos} />
       </main>
     </div>
   );

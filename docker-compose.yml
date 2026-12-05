@@ -40,6 +40,11 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-dev-only-secret-change-in-production-32-chars}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      AZURE_STORAGE_EMULATOR: ${AZURE_STORAGE_EMULATOR:-true}
+      AZURE_STORAGE_BLOB_ENDPOINT: ${AZURE_STORAGE_BLOB_ENDPOINT:-http://azurite:10000/devstoreaccount1}
+      AZURE_STORAGE_PUBLIC_ENDPOINT: ${AZURE_STORAGE_PUBLIC_ENDPOINT:-http://localhost:10000/devstoreaccount1}
+      AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-nirman-uploads}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
 
 volumes:
   pgdata:

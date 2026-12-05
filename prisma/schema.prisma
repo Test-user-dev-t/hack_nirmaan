@@ -68,3 +68,16 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
+
+model UploadedPhoto {
+  id           String   @id @default(cuid())
+  blobName     String   @unique
+  fileName     String
+  contentType  String
+  sizeBytes    Int
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([uploadedById])
+  @@map("uploaded_photo")
+}

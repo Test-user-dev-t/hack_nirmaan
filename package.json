@@ -16,6 +16,7 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@azure/storage-blob": "^12.34.0",
     "@prisma/client": "^6.19.3",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
