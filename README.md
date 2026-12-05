@@ -1,38 +1,68 @@
-# hack_nirmaan
+# Nirman CSR tracker
 
-CSR project activity and progress tracking for Nirman. Rules: `AGENTS.md`.
+Tracks CSR project activity and progress for Nirman: projects, milestones and KPIs, field progress
+updates with photo evidence, review and approval, a dashboard, donor reports (PDF and Excel),
+partners and grants, funds and spending, and daily reminders. Rules for contributors: `AGENTS.md`.
 
-- `apps/web`: Next.js screens
-- `apps/api`: Express API, Prisma, Better Auth
-- `packages/shared`: schemas and types used by both
+- `apps/web`: Next.js screens (no database code)
+- `apps/api`: Express API, Prisma, Better Auth, and the reminders worker (`src/worker.ts`)
+- `packages/shared`: validation schemas, types and labels used by both
+- `e2e`: Playwright end-to-end tests
 
-## Run locally
+## Run locally (from a clean clone)
+
+You need Node.js 22 and Docker.
 
 ```bash
-cp .env.example .env   # then set AZURE_STORAGE_CONNECTION_STRING (Azurite development string)
+cp .env.example .env
+```
+
+Set `AZURE_STORAGE_CONNECTION_STRING` in `.env` to the Azurite development string:
+
+```
+DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;
+```
+
+Then:
+
+```bash
 npm install
 docker compose up -d db azurite
 npm run db:generate
 npm run db:migrate:deploy
-npm run db:seed
-npm run dev            # web on :3000, API on :4000
+npm run db:seed        # demo users and project
+npm run db:seed:demo   # approved updates, an overdue and a stale project
+npm run dev            # web on http://localhost:3000, API on :4000
 ```
 
-Open http://localhost:3000. Demo logins: `admin@nirman.org`, `partnership@nirman.org`,
-`ops@nirman.org`, password `NirmanDemo123!`.
+Demo logins (password `NirmanDemo123!`): `admin@nirman.org`, `partnership@nirman.org`,
+`ops@nirman.org`. A five-minute walkthrough is in `docs/DEMO.md`.
+
+Reminders run as a separate process: `npm run worker` (daily) or `npm run worker:once`.
 
 ## Run everything in Docker
 
 ```bash
-docker compose up --build   # reads secrets and storage settings from .env
-npm run db:seed             # from your machine, once
+docker compose up --build   # db, azurite, migrate, api, worker, web
+npm run db:seed && npm run db:seed:demo   # from your machine, once
 ```
 
-Inside Docker the API reaches Azurite as `azurite`, so for photo uploads the connection string's
-`BlobEndpoint` must use `http://azurite:10000/devstoreaccount1`, and
-`AZURE_STORAGE_PUBLIC_ENDPOINT` must stay `http://127.0.0.1:10000/devstoreaccount1`.
+Inside Docker the API reaches Azurite as `azurite`, so in `.env` the connection string's
+`BlobEndpoint` must be `http://azurite:10000/devstoreaccount1`, and
+`AZURE_STORAGE_PUBLIC_ENDPOINT` must be `http://localhost:10000/devstoreaccount1` so browsers can
+reach the photos.
 
 ## Checks
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-`npm test` empties the database in `DATABASE_URL`; seed again afterwards.
+```bash
+npm run lint
+npm run typecheck
+npm test            # empties the database in DATABASE_URL; seed again afterwards
+npm run build
+npx playwright install chromium   # once
+npm run test:e2e    # against a running, freshly seeded app (E2E_BASE_URL, default :3000)
+```
+
+CI: `.github/workflows/ci.yml` (lint, typecheck, unit tests, builds) and
+`.github/workflows/e2e.yml` (Playwright against Docker Compose). Both run on `main` and by hand;
+pull request runs are paused for now.
