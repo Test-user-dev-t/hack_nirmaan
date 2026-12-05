@@ -3,7 +3,7 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { KpiProgress } from "@nirman/shared";
 
-const SERIES = "#0d9488";
+const SERIES = "#4f46e5";
 const INK = "#475569";
 
 interface Row {
@@ -53,7 +53,7 @@ export function KpiChart({ kpis }: { kpis: KpiProgress[] }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <table className="w-full text-left text-sm">
+      <table className="w-full text-left text-sm tabular-nums">
         <caption className="sr-only">Achieved against target, per KPI</caption>
         <thead className="text-xs text-slate-500">
           <tr>
