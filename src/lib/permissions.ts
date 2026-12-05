@@ -1,3 +1,4 @@
+import { prisma } from "./db";
 import type { Role } from "./validation";
 
 export interface AuthenticatedUser {
@@ -5,15 +6,6 @@ export interface AuthenticatedUser {
   email: string;
   name: string;
   role: Role;
-}
-
-/**
- * PLACEHOLDER until issue #6 adds the `project_members` table in Prisma.
- * Never defaults to true; callers must supply explicit membership rows from the server.
- */
-export interface ProjectMembership {
-  userId: string;
-  projectId: string;
 }
 
 /** Error thrown when an unauthenticated or unauthorized user attempts an action. */
@@ -52,37 +44,39 @@ export function assertHasRole(
   }
 }
 
-/**
- * PLACEHOLDER until issue #6 queries `project_members` in Postgres.
- * Returns true only when an explicit matching membership record is present; never defaults to true.
- */
-export function isProjectMember(
+/** Query Postgres `project_member` to verify whether a user belongs to a project. */
+export async function isProjectMember(
   userId: string,
-  projectId: string,
-  memberships: readonly ProjectMembership[]
-): boolean {
-  return memberships.some(
-    (membership) =>
-      membership.userId === userId && membership.projectId === projectId
-  );
+  projectId: string
+): Promise<boolean> {
+  const membership = await prisma.projectMember.findUnique({
+    where: {
+      projectId_userId: {
+        projectId,
+        userId,
+      },
+    },
+    select: { id: true },
+  });
+  return membership !== null;
 }
 
 /**
  * Enforce both role permission and project membership on the server.
  * Admins have organization-wide access; partnership and ops users must be
- * explicit members of the target project.
+ * explicit members of the target project in `project_member`.
  */
-export function assertProjectAccess(
+export async function assertProjectAccess(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  allowedRoles: readonly Role[],
-  memberships: readonly ProjectMembership[]
-): AuthenticatedUser {
+  allowedRoles: readonly Role[]
+): Promise<AuthenticatedUser> {
   assertHasRole(user, allowedRoles);
   if (user.role === "admin") {
     return user;
   }
-  if (!isProjectMember(user.id, projectId, memberships)) {
+  const member = await isProjectMember(user.id, projectId);
+  if (!member) {
     throw new AuthorizationError(
       "You do not have access to this project.",
       403
