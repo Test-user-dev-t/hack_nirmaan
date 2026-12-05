@@ -78,9 +78,21 @@ export async function getSubmission(
     },
   });
   if (!row) return null;
+  const reviews = await prisma.review.findMany({
+    where: { submissionId: row.id },
+    orderBy: [{ decidedAt: "desc" }, { id: "desc" }],
+    include: { reviewer: { select: { name: true } } },
+  });
 
   return {
     ...toListItem(row),
+    reviews: reviews.map((review) => ({
+      id: review.id,
+      decision: review.decision,
+      comment: review.comment,
+      reviewerName: review.reviewer.name,
+      decidedAt: review.decidedAt.toISOString(),
+    })),
     notes: row.notes,
     values: row.kpiValues.map((item) => ({
       kpiName: item.kpi.name,

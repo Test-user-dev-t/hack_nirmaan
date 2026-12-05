@@ -1,0 +1,20 @@
+import type { KpiProgress } from "@nirman/shared";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { apiGet } from "@/lib/api-server";
+import { KpiChart } from "./kpi-chart";
+
+/** Progress on the project's Overview tab: approved figures only. */
+export async function KpiProgressCard({ projectId }: { projectId: string }) {
+  const { kpis } = await apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(projectId)}/kpis`);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>KPI progress</CardTitle>
+        <CardDescription>Approved data only. Each KPI is compared with its own current target.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {kpis.length === 0 ? <p className="text-sm text-slate-600">No KPIs yet.</p> : <KpiChart kpis={kpis} />}
+      </CardContent>
+    </Card>
+  );
+}

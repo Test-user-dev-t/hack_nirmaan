@@ -43,6 +43,11 @@ export function AppHeader({ user }: AppHeaderProps) {
             <Link href="/projects" className="hover:underline">
               Projects
             </Link>
+            {user.role === "ops" ? null : (
+              <Link href="/reviews" className="hover:underline">
+                Review queue
+              </Link>
+            )}
           </nav>
         </div>
 

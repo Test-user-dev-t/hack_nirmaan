@@ -16,11 +16,13 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 - Projects slice (`feat/7-projects`): `/projects` list (members only, admin sees all), `/projects/[id]` with Overview / Milestones / KPIs / Team, create project, add milestone, add KPI (commitment v1), change target (new commitment version with reason, history shown), audit rows, server-side permission checks, real-Postgres tests. No schema migration.
 - Split backend (`refactor/split-backend`): npm workspaces; `apps/api` (Express: Prisma, Better Auth, permissions, storage, projects, audit, health), `apps/web` (screens only, typed fetch client, `/api/*` rewrite), `packages/shared`; one image per app plus migrator; route tests with real sign-in. No feature or schema changes.
 - Submissions slice (`feat/8-submissions`): Progress tab with submit form (period, KPI values per site, activity status, note, photo evidence with consent), history with computed state, detail page, corrections via `supersedesId`, API routes, shared validation including the cumulative-decrease explanation, audit rows, seed data (sites, activities, one approved update). No schema or migration change. `/api/storage/confirm` now refuses blobs already used as evidence.
+- Reviews slice (`feat/9-reviews`): approve / request changes (comment required) as new review rows, review history and current decision on the submission page, changes-requested banner for ops, review queue page, comments and blockers on submissions, milestones and activities with resolve, audit rows. No schema change.
+- Dashboard slice (`feat/10-dashboard`): `/dashboard` with counts, needs-attention list, project table with computed health (Overdue > Stale > Behind plan > On track), KPI progress bars per project; Recharts chart with table on the project Overview; `GET /api/dashboard/summary` and `/projects/:id/kpis`; `npm run db:seed:demo` (insert-only demo progress). Removed the storage-check card from the dashboard.
 
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
-| Progress submissions | AI (Claude) | `feat/8-submissions` | PR open for review. #1–#4, #6, #7 and the backend split are merged to `main` |
+| Slices 1–8 of `docs/BUILD_PLAN.md` | AI (Claude) | `feat/8-submissions` and stacked branches | One PR per slice, each based on the previous one; merge in order |
 
 ## Temporary overrides (pick up before freeze / issue #5)
 - **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
@@ -29,7 +31,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
 2. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
 3. Review draft schema against Nirman's real spreadsheet and donor report
-4. Review slice (approve / request change)
+4. Remaining slices in `docs/BUILD_PLAN.md`
 5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on

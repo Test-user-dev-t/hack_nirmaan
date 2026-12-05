@@ -12,6 +12,7 @@
     "db:migrate": "node scripts/with-env.mjs prisma migrate dev",
     "db:migrate:deploy": "node scripts/with-env.mjs prisma migrate deploy",
     "db:seed": "node scripts/with-env.mjs tsx prisma/seed.ts",
+    "db:seed:demo": "node scripts/with-env.mjs tsx prisma/seed-demo-progress.ts",
     "db:generate": "prisma generate"
   },
   "dependencies": {

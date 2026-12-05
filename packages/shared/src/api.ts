@@ -1,6 +1,8 @@
 /** Shapes exchanged between the web app and the API. Dates are strings, decimals are strings. */
 import type {
   ActivityState,
+  ProjectHealth,
+  ReviewDecision,
   SubmissionState,
   KpiAggregation,
   KpiType,
@@ -11,6 +13,7 @@ import type {
 } from "./enums";
 import type { AuthenticatedUser } from "./permissions";
 import type { Role } from "./roles";
+import type { CommentTargetKind } from "./reviews";
 import type { Baseline } from "./submissions";
 
 export type ApiErrorCode =
@@ -125,6 +128,51 @@ export interface SubmissionDetail extends SubmissionListItem {
   values: { kpiName: string; unit: string; siteName: string | null; value: string }[];
   activities: { title: string; state: ActivityState; note: string | null }[];
   evidence: { id: string; fileName: string; consentForReports: boolean; readUrl: string }[];
+  /** Newest first. The first one decides the state. */
+  reviews: ReviewDto[];
+}
+
+export interface ReviewDto {
+  id: string;
+  decision: ReviewDecision;
+  comment: string | null;
+  reviewerName: string;
+  decidedAt: string;
+}
+
+export interface CommentTarget {
+  kind: CommentTargetKind;
+  id: string;
+  label: string;
+}
+
+export interface CommentDto {
+  id: string;
+  body: string;
+  isBlocker: boolean;
+  authorName: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+  target: CommentTarget;
+}
+
+export interface CommentsResponse {
+  comments: CommentDto[];
+  /** What can be commented on in this view. */
+  targets: CommentTarget[];
+}
+
+export interface ReviewQueueItem {
+  submissionId: string;
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  periodStart: string;
+  periodEnd: string;
+  submittedAt: string;
+  submittedByName: string;
+  isCorrection: boolean;
 }
 
 /** Everything the "submit progress" form needs. */
@@ -144,4 +192,45 @@ export interface SubmissionFormContext {
     activities: { activityId: string; state: ActivityState; note: string | null }[];
     photoCount: number;
   } | null;
+}
+
+export interface ProjectHealthRow {
+  id: string;
+  code: string;
+  name: string;
+  partners: string[];
+  status: ProjectHealth;
+  /** Plain-language reasons, most severe first. Empty when on track. */
+  reasons: string[];
+  latestSubmissionAt: string | null;
+}
+
+export interface DashboardSummary {
+  today: string;
+  counts: {
+    projects: number;
+    milestonesDueNext30Days: number;
+    overdueMilestones: number;
+    staleProjects: number;
+  };
+  projects: ProjectHealthRow[];
+  /** Projects that are not on track, most severe first. */
+  needsAttention: ProjectHealthRow[];
+}
+
+export interface KpiProgress {
+  kpiId: string;
+  name: string;
+  unit: string;
+  type: KpiType;
+  aggregation: KpiAggregation;
+  /** Latest approved value (cumulative) or sum of approved values (incremental). */
+  achieved: string;
+  /** Current commitment (latest version). */
+  target: string | null;
+  deadline: string | null;
+  /** Planned value for today, if a plan exists. */
+  planned: string | null;
+  /** Achieved as a percentage of this KPI's own target. Never combined across KPIs. */
+  percentOfTarget: number | null;
 }

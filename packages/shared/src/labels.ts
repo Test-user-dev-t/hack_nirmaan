@@ -1,4 +1,5 @@
 import type {
+  ProjectHealth,
   ActivityState,
   SubmissionState,
   KpiAggregation,
@@ -55,4 +56,11 @@ export const SUBMISSION_STATE_LABELS: Record<SubmissionState, string> = {
   submitted: "Submitted",
   approved: "Approved",
   changes_requested: "Changes requested",
+};
+
+export const PROJECT_HEALTH_LABELS: Record<ProjectHealth, string> = {
+  overdue: "Overdue",
+  stale: "Stale",
+  behind_plan: "Behind plan",
+  on_track: "On track",
 };
