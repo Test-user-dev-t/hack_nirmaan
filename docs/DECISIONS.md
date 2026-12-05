@@ -23,3 +23,4 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | A project's partner is chosen through a donor grant (`project_funding`) with its sanctioned amount; no `partnerId` on `project` | Follows the separate-Grant decision and avoids two sources of truth |
 | 2026-12-05 | Outsiders opening a project get "not found", the same as a missing project | Does not reveal which projects exist |
 | 2026-12-05 | Milestone "due soon" means due within 14 days, today included; "today" uses `APP_TIME_ZONE` (default Asia/Kolkata) | Date-only deadlines should change at local midnight |
+| 2026-12-05 | Temporarily run CI only on `main` pushes and `workflow_dispatch` (`pull_request` paused) | Conserve private-repo GitHub Actions minutes during rapid hackathon builds; re-enable `pull_request` before code freeze / issue #5 |

@@ -18,18 +18,17 @@ Phase: Project setup screens built on draft schema v0.1 (schema still pending Ni
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
-| #1 App skeleton + login | AI | `feat/1-skeleton` | PR open for review |
-| #2 Docker Compose for full app | AI | `feat/2-docker-compose` | PR open for review |
-| #3 CI pipeline | AI | `feat/3-ci` | PR open for review |
-| #4 Blob upload round-trip | AI | `feat/4-blob-upload` | PR open for review |
-| #6 Draft domain schema | AI | `feat/6-domain-schema` | PR open for review (schema + seed + DB tests only) |
-| Project setup screens | AI | `feat/7-projects` | PR open, stacked on `feat/6-domain-schema` |
+| None open | — | — | #1–#4, #6, #7 (`feat/7-projects`) merged to `main` |
+
+## Temporary overrides (pick up before freeze / issue #5)
+- **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
 
 ## Next
-1. Merge #1–#4 into `main`, then deploy to Azure Container Apps (issue #5)
-2. Review draft schema against Nirman's real spreadsheet and donor report
-3. Progress submission and review slices
-4. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
+2. Deploy to Azure Container Apps (issue #5) or decide on `refactor/split-backend`
+3. Review draft schema against Nirman's real spreadsheet and donor report
+4. Progress submission and review slices
+5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on
 - `main` holds only the initial commit; the stacked PRs need merging in order
