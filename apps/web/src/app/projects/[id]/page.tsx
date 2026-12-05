@@ -15,6 +15,7 @@ import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
 import { TeamSection } from "@/components/projects/team-section";
+import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { DiscussionSection } from "@/components/reviews/discussion-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +67,12 @@ function Section({ tab, project, canManage, canSubmit, corrects }: SectionProps)
     case "team":
       return <TeamSection project={project} />;
     default:
-      return <OverviewSection project={project} />;
+      return (
+        <div className="space-y-4">
+          <OverviewSection project={project} />
+          <KpiProgressCard projectId={project.id} />
+        </div>
+      );
   }
 }
 
