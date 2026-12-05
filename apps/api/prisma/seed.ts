@@ -331,6 +331,59 @@ async function seedDemoProject(userIds: {
   });
 }
 
+/** Sites, activities and one approved update, so progress reporting can be tried locally. */
+async function seedDemoReporting(userIds: {
+  partnershipId: string;
+  opsId: string;
+}): Promise<void> {
+  const projectId = "seed-project-nir-2026-01";
+  const sites = [
+    { id: "seed-site-hadapsar", name: "Hadapsar school" },
+    { id: "seed-site-wagholi", name: "Wagholi school" },
+  ];
+  for (const site of sites) {
+    await prisma.site.upsert({
+      where: { id: site.id },
+      update: { name: site.name },
+      create: { ...site, projectId, district: "Pune", state: "Maharashtra" },
+    });
+  }
+
+  const activities = [
+    { id: "seed-activity-training", title: "Run teacher training sessions", sortOrder: 1 },
+    { id: "seed-activity-enrolment", title: "Enrol students at each school", sortOrder: 2 },
+  ];
+  for (const activity of activities) {
+    await prisma.activity.upsert({
+      where: { id: activity.id },
+      update: { title: activity.title },
+      create: { ...activity, milestoneId: "seed-ms-2", ownerId: userIds.opsId },
+    });
+  }
+
+  // Submissions and reviews are append-only: create once, never update.
+  const submissionId = "seed-submission-april";
+  if (await prisma.submission.findUnique({ where: { id: submissionId } })) return;
+  await prisma.submission.create({
+    data: {
+      id: submissionId,
+      projectId,
+      periodStart: new Date("2026-04-01"),
+      periodEnd: new Date("2026-04-30"),
+      submittedById: userIds.opsId,
+      notes: "Demo data: first month of enrolment.",
+      kpiValues: {
+        create: sites.map((site) => ({
+          kpiId: "seed-kpi-students",
+          siteId: site.id,
+          value: "120",
+        })),
+      },
+      reviews: { create: { reviewerId: userIds.partnershipId, decision: "APPROVED" } },
+    },
+  });
+}
+
 async function main(): Promise<void> {
   assertSeedAllowed();
   const userIdsByRole = new Map<Role, string>();
@@ -347,6 +400,7 @@ async function main(): Promise<void> {
   }
 
   await seedDemoProject({ adminId, partnershipId, opsId });
+  await seedDemoReporting({ partnershipId, opsId });
   console.log(
     "Seeded demo users (admin, partnership, ops) and demo project NIR-2026-01."
   );

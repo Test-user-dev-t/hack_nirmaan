@@ -4,6 +4,7 @@ import {
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
+  SUBMITTER_ROLES,
   hasRole,
   projectTabSchema,
   type ProjectDetail,
@@ -14,6 +15,7 @@ import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
 import { TeamSection } from "@/components/projects/team-section";
+import { ProgressSection } from "@/components/submissions/progress-section";
 import { Badge } from "@/components/ui/badge";
 import { ApiRequestError } from "@/lib/api-error";
 import { apiGet } from "@/lib/api-server";
@@ -24,6 +26,7 @@ const TAB_LABELS: Record<ProjectTab, string> = {
   overview: "Overview",
   milestones: "Milestones",
   kpis: "KPIs",
+  progress: "Progress",
   team: "Team",
 };
 
@@ -38,12 +41,22 @@ async function loadProject(id: string): Promise<ProjectDetail> {
   }
 }
 
-function Section({ tab, project, canManage }: { tab: ProjectTab; project: ProjectDetail; canManage: boolean }) {
+interface SectionProps {
+  tab: ProjectTab;
+  project: ProjectDetail;
+  canManage: boolean;
+  canSubmit: boolean;
+  corrects: string | undefined;
+}
+
+function Section({ tab, project, canManage, canSubmit, corrects }: SectionProps) {
   switch (tab) {
     case "milestones":
       return <MilestonesSection project={project} canManage={canManage} />;
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
+    case "progress":
+      return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
     case "team":
       return <TeamSection project={project} />;
     default:
@@ -56,12 +69,14 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; corrects?: string | string[] }>;
 }) {
   const { user } = await requireServerSession();
   const { id } = await params;
   const project = await loadProject(id);
-  const tab = projectTabSchema.parse((await searchParams).tab);
+  const query = await searchParams;
+  const tab = projectTabSchema.parse(query.tab);
+  const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -97,7 +112,13 @@ export default async function ProjectDetailPage({
           ))}
         </nav>
 
-        <Section tab={tab} project={project} canManage={hasRole(user, MANAGER_ROLES)} />
+        <Section
+          tab={tab}
+          project={project}
+          canManage={hasRole(user, MANAGER_ROLES)}
+          canSubmit={hasRole(user, SUBMITTER_ROLES)}
+          corrects={corrects}
+        />
       </main>
     </div>
   );

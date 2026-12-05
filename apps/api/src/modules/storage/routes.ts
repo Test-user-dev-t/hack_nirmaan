@@ -8,10 +8,11 @@ import {
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { prisma } from "@/lib/db";
-import { createReadSasUrl, createUploadSasUrl, deleteBlob, inspectUploadedBlob } from "./blob";
+import { createReadSasUrl, createUploadSasUrl } from "./blob";
 import { listPhotosForUser, toPhotoRecord } from "./queries";
-import { assertCanReadPhoto, assertOwnedBlobKey } from "./service";
-import { sanitizeFileName, validateStoredBlobMetadata } from "./validation";
+import { assertCanReadPhoto } from "./service";
+import { sanitizeFileName } from "./validation";
+import { verifyUploadedPhoto } from "./verify";
 
 export const storageRouter = Router();
 
@@ -34,18 +35,7 @@ storageRouter.post("/upload-url", requireSession, jsonBody, async (req, res) => 
 storageRouter.post("/confirm", requireSession, jsonBody, async (req, res) => {
   const user = currentUser(res);
   const data = confirmUploadSchema.parse(req.body);
-  assertOwnedBlobKey(user, data.blobName);
-
-  const actual = await inspectUploadedBlob(data.blobName);
-  if (!actual) {
-    throw new ApiError(400, "invalid_input", "Uploaded file was not found in storage.");
-  }
-
-  const validation = validateStoredBlobMetadata(actual, data);
-  if (!validation.ok) {
-    await deleteBlob(data.blobName);
-    throw new ApiError(400, "invalid_input", validation.reason);
-  }
+  const actual = await verifyUploadedPhoto(user, data);
 
   const record = await prisma.uploadedPhoto.upsert({
     where: { blobName: data.blobName },

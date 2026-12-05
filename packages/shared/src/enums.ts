@@ -15,4 +15,10 @@ export type KpiAggregation = (typeof KPI_AGGREGATIONS)[number];
 export const REPORTING_FREQUENCIES = ["MONTHLY", "QUARTERLY"] as const;
 export type ReportingFrequency = (typeof REPORTING_FREQUENCIES)[number];
 
+export const ACTIVITY_STATES = ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED"] as const;
+export type ActivityState = (typeof ACTIVITY_STATES)[number];
+
+/** Computed from the latest review of a submission. Never stored. */
+export type SubmissionState = "submitted" | "approved" | "changes_requested";
+
 export type MilestoneStatus = "upcoming" | "due_soon" | "overdue";

@@ -8,6 +8,7 @@ import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
 import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
+import { submissionsRouter } from "@/modules/submissions/routes";
 
 /** Build the HTTP app. CORS is deliberately not enabled: browsers reach it through the web proxy. */
 export function createApp(env: Record<string, string | undefined> = process.env): Express {
@@ -30,6 +31,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
     res.json({ user: res.locals.user, sessionId: res.locals.sessionId });
   });
   app.use("/api/storage", storageRouter);
+  app.use("/api/projects/:id/submissions", submissionsRouter);
   app.use("/api/projects", projectsRouter);
 
   app.use(notFoundHandler);

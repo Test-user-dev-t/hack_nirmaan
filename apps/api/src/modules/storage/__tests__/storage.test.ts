@@ -32,6 +32,7 @@ vi.mock("@/modules/storage/blob", async (importOriginal) => {
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    evidence: { findUnique: async () => null },
     uploadedPhoto: {
       upsert: (...args: unknown[]) => mockUpsertPhoto(...args),
     },

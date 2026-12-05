@@ -1,5 +1,7 @@
 /** Shapes exchanged between the web app and the API. Dates are strings, decimals are strings. */
 import type {
+  ActivityState,
+  SubmissionState,
   KpiAggregation,
   KpiType,
   MilestoneStatus,
@@ -9,6 +11,7 @@ import type {
 } from "./enums";
 import type { AuthenticatedUser } from "./permissions";
 import type { Role } from "./roles";
+import type { Baseline } from "./submissions";
 
 export type ApiErrorCode =
   | "unauthenticated"
@@ -101,4 +104,44 @@ export interface ProjectDetail {
 export interface CreateProjectOptions {
   grants: { id: string; label: string }[];
   users: { id: string; name: string; email: string; role: Role }[];
+}
+
+export interface SubmissionListItem {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  submittedAt: string;
+  submittedByName: string;
+  state: SubmissionState;
+  /** The submission this one corrects. */
+  supersedesId: string | null;
+  /** The newer submission that corrects this one. */
+  supersededById: string | null;
+  photoCount: number;
+}
+
+export interface SubmissionDetail extends SubmissionListItem {
+  notes: string | null;
+  values: { kpiName: string; unit: string; siteName: string | null; value: string }[];
+  activities: { title: string; state: ActivityState; note: string | null }[];
+  evidence: { id: string; fileName: string; consentForReports: boolean; readUrl: string }[];
+}
+
+/** Everything the "submit progress" form needs. */
+export interface SubmissionFormContext {
+  today: string;
+  kpis: { id: string; name: string; unit: string; aggregation: KpiAggregation }[];
+  sites: { id: string; name: string }[];
+  activities: { id: string; title: string; milestoneTitle: string; siteName: string | null }[];
+  baselines: Baseline[];
+  /** Filled in when correcting an earlier submission. */
+  correcting: {
+    id: string;
+    periodStart: string;
+    periodEnd: string;
+    notes: string;
+    values: { kpiId: string; siteId: string | null; value: string }[];
+    activities: { activityId: string; state: ActivityState; note: string | null }[];
+    photoCount: number;
+  } | null;
 }

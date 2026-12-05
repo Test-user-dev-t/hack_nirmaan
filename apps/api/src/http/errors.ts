@@ -28,6 +28,8 @@ function zodFieldErrors(error: z.ZodError): Record<string, string> {
   const fieldErrors: Record<string, string> = {};
   for (const issue of error.issues) {
     fieldErrors[String(issue.path[0] ?? "")] ??= issue.message;
+    // Entries inside lists also get their full path, for example "values.2.value".
+    fieldErrors[issue.path.join(".")] ??= issue.message;
   }
   return fieldErrors;
 }
