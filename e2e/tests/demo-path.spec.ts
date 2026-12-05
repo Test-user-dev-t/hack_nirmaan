@@ -40,7 +40,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
 
   // 2. Partnership finds it in the review queue and approves it.
   await signIn(page, "partnership");
-  await page.getByRole("link", { name: "Review queue" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Review queue" }).click();
   await page.locator(`a[href="${new URL(submissionUrl).pathname}"]`).click();
   await page.getByLabel(/^Approve/).check();
   await page.getByRole("button", { name: "Save decision" }).click();
