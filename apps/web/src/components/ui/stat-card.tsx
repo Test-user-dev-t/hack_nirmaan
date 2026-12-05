@@ -31,7 +31,14 @@ export function StatCard({
           <Icon className="h-[18px] w-[18px]" />
         </span>
       </div>
-      <p className="mt-2 text-2xl font-semibold sm:text-3xl tracking-tight text-slate-900 tabular-nums">{value}</p>
+      <p
+        className={cn(
+          "mt-2 font-semibold tracking-tight text-slate-900 tabular-nums",
+          String(value).length > 9 ? "text-lg sm:text-xl xl:text-2xl" : "text-2xl sm:text-3xl"
+        )}
+      >
+        {value}
+      </p>
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );

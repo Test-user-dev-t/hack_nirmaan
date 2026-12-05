@@ -111,7 +111,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
   const panel = "flex h-full flex-col bg-slate-900";
   return (
     <>
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
+      <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
         <div className={panel}>
           <div className="px-5 py-5"><Brand /></div>
           <NavLinks user={user} />
@@ -119,7 +119,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900 px-4 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-800 bg-slate-900 px-4 lg:hidden">
         <Brand />
         <button
           type="button"

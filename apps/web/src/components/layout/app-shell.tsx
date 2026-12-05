@@ -21,7 +21,7 @@ export function AppShell({
         Skip to content
       </a>
       <Sidebar user={user} />
-      <div className="lg:pl-64">
+      <div className="lg:pl-64 print:pl-0">
         <main id="main" className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", WIDTHS[width])}>
           {children}
         </main>

@@ -64,7 +64,7 @@ async function demoProject(params: {
         startDate: monthStart(-6),
         endDate: monthStart(9),
         createdById: params.adminId,
-        funding: { create: { grantId: "seed-grant-digital-fy26", amount: "500000.00" } },
+        funding: { create: { grantId: COMMUNITY_GRANT_ID, amount: "500000.00" } },
         members: { create: params.members },
         milestones: { create: { id: params.milestone.id, title: params.milestone.title, targetDate: daysFrom(params.milestone.inDays), sortOrder: 1 } },
         kpis: {
@@ -84,7 +84,25 @@ async function demoProject(params: {
   );
 }
 
+const COMMUNITY_GRANT_ID = "demo-grant-community-fy26";
+
+/** A second grant for the two extra projects, so no grant is allocated beyond its total. */
+async function communityGrant(): Promise<void> {
+  const digital = await prisma.donorGrant.findUniqueOrThrow({ where: { id: "seed-grant-digital-fy26" } });
+  const data = {
+    partnerId: digital.partnerId,
+    title: "Community Programmes Grant FY26",
+    agreementRef: "SAH-CSR-2026-02",
+    totalAmount: "1000000.00",
+    currency: "INR",
+    startDate: new Date("2026-04-01"),
+    endDate: new Date("2027-03-31"),
+  };
+  await prisma.donorGrant.upsert({ where: { id: COMMUNITY_GRANT_ID }, update: data, create: { id: COMMUNITY_GRANT_ID, ...data } });
+}
+
 async function main(): Promise<void> {
+  await communityGrant();
   assertSeedAllowed();
   const adminId = await userId("admin@nirman.org");
   const partnershipId = await userId("partnership@nirman.org");
