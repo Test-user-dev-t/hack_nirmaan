@@ -59,9 +59,15 @@ Modular monolith. No microservices, Redis, Kafka or Kubernetes.
 - Mobile layout checked; keyboard navigable; labels on all inputs
 - `npm run lint && npm test` pass; PR description says how to try it
 
-## Commands (fill in once the skeleton exists)
-- `docker compose up --build`: run everything locally
-- `npm run dev`, `npm test`, `npm run lint`, `npx prisma migrate dev`
+## Commands
+- `docker compose up -d`: start Postgres and Azurite for local dev (full stack added in issue #2)
+- `npm run dev`: start Next.js development server on port 3000
+- `npm run build`: build the Next.js production bundle
+- `npm run lint`: run ESLint across the codebase
+- `npm run typecheck`: run TypeScript type-checking (`tsc --noEmit`)
+- `npm test`: run Vitest unit tests
+- `npm run db:migrate`: run `prisma migrate dev`
+- `npm run db:seed`: seed demo users (`admin`, `partnership`, `ops`)
 
 ## Style
 - Small, readable functions; explicit types; no `any`.
