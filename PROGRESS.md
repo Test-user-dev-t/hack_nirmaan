@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-05 (by: human)
+Last updated: 2026-12-05 (by: AI)
 
 ## Status snapshot
 Phase: Day 0, skeleton. Domain schema NOT frozen (waiting on discovery).
@@ -8,20 +8,21 @@ Phase: Day 0, skeleton. Domain schema NOT frozen (waiting on discovery).
 ## Done
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
 - Repo created
+- Issue #1 (`feat/1-skeleton`): Next.js App Router + TypeScript + Tailwind + shadcn/ui + Prisma + Postgres + Better Auth email/password login (`admin`, `partnership`, `ops`), `TRUST_PROXY` header config, `/api/health` probe, seeded demo users, protected `/dashboard` route, role badge in header, unit tests
 
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
-| (none yet) | | | |
+| #1 App skeleton + login | AI | `feat/1-skeleton` | PR open for review |
 
 ## Next
-1. Skeleton: Next.js + Prisma + Postgres + Better Auth login (issue #1)
-2. Docker Compose with Postgres + Azurite (issue #2)
-3. CI: lint, test, build (issue #3)
-4. Blob upload round-trip (issue #4)
+1. Docker Compose with Postgres + Azurite + app (issue #2)
+2. CI: lint, test, build (issue #3)
+3. Blob upload round-trip (issue #4)
+4. Deploy to Azure VM (issue #5)
 
 ## Blockers / waiting on
-- Confirm with organizers: advance coding allowed? Azure provided?
+- Confirm with organizers: Azure provided?
 - Ask Nirman for one real spreadsheet and one real donor report
 
 ## Open questions
