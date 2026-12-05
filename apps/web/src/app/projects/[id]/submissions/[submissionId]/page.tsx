@@ -48,11 +48,13 @@ export default async function SubmissionPage({
 }) {
   const { user } = await requireServerSession();
   const { id, submissionId } = await params;
-  const item = await loadSubmission(id, submissionId);
-  const comments = await apiGet<CommentsResponse>(
-    `/api/projects/${encodeURIComponent(id)}/comments?submissionId=${encodeURIComponent(item.id)}`
-  );
-  const project = (await apiGet<{ project: ProjectDetail }>(`/api/projects/${encodeURIComponent(id)}`)).project;
+  const [item, comments, project] = await Promise.all([
+    loadSubmission(id, submissionId),
+    apiGet<CommentsResponse>(
+      `/api/projects/${encodeURIComponent(id)}/comments?submissionId=${encodeURIComponent(submissionId)}`
+    ),
+    apiGet<{ project: ProjectDetail }>(`/api/projects/${encodeURIComponent(id)}`).then((r) => r.project),
+  ]);
   const latest = item.reviews[0];
   const history = `/projects/${id}?tab=progress`;
   const link = (target: string) => `/projects/${id}/submissions/${target}`;

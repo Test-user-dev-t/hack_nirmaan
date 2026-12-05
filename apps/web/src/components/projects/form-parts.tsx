@@ -83,8 +83,9 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
     }
     if (state.ok) {
       formRef.current?.reset();
-      // Reload the server-rendered data so the new entry appears.
-      router.refresh();
+      // Reload the server-rendered data so the new entry appears. Inside a transition, so the
+      // refresh is not dropped while React is still settling the form's own state update.
+      startTransition(() => router.refresh());
       return;
     }
     formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
