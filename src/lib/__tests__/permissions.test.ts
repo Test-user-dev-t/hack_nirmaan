@@ -49,8 +49,13 @@ describe("server permission checks", () => {
   });
 
   it("rejects a user outside the project", () => {
+    expect(isProjectMember("u-ops", "proj-1", [])).toBe(false);
     expect(isProjectMember("u-ops", "proj-1", memberships)).toBe(true);
     expect(isProjectMember("u-ops", "proj-2", memberships)).toBe(false);
+
+    expect(() =>
+      assertProjectAccess(opsUser, "proj-1", ["ops", "partnership"], [])
+    ).toThrowError("You do not have access to this project.");
 
     expect(() =>
       assertProjectAccess(opsUser, "proj-2", ["ops", "partnership"], memberships)

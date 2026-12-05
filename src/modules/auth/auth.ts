@@ -14,28 +14,40 @@ export function shouldTrustProxyHeaders(
 }
 
 /**
- * Better Auth server configuration backed by Prisma + PostgreSQL.
- * Role is stored on the user record and never accepted from client sign-up input.
+ * Build the Better Auth server instance from environment config.
+ * Public self-registration is disabled: users are provisioned only by seed or admin.
  */
-export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
-    provider: "postgresql",
-  }),
-  emailAndPassword: {
-    enabled: true,
-  },
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: true,
-        defaultValue: "ops",
-        input: false,
+export function createAuth(
+  env: Record<string, string | undefined> = process.env
+) {
+  const baseURL = env.BETTER_AUTH_URL?.trim() || undefined;
+  const secret = env.BETTER_AUTH_SECRET?.trim() || undefined;
+
+  return betterAuth({
+    ...(baseURL ? { baseURL } : {}),
+    ...(secret ? { secret } : {}),
+    database: prismaAdapter(prisma, {
+      provider: "postgresql",
+    }),
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+    },
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: true,
+          defaultValue: "ops",
+          input: false,
+        },
       },
     },
-  },
-  advanced: {
-    trustedProxyHeaders: shouldTrustProxyHeaders(),
-  },
-  plugins: [nextCookies()],
-});
+    advanced: {
+      trustedProxyHeaders: shouldTrustProxyHeaders(env),
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+export const auth = createAuth();

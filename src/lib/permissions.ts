@@ -7,6 +7,10 @@ export interface AuthenticatedUser {
   role: Role;
 }
 
+/**
+ * PLACEHOLDER until issue #6 adds the `project_members` table in Prisma.
+ * Never defaults to true; callers must supply explicit membership rows from the server.
+ */
 export interface ProjectMembership {
   userId: string;
   projectId: string;
@@ -48,7 +52,10 @@ export function assertHasRole(
   }
 }
 
-/** Return true when the user belongs to the given project. */
+/**
+ * PLACEHOLDER until issue #6 queries `project_members` in Postgres.
+ * Returns true only when an explicit matching membership record is present; never defaults to true.
+ */
 export function isProjectMember(
   userId: string,
   projectId: string,

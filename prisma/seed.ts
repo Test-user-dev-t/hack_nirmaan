@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import type { Role } from "../src/lib/validation";
+import { assertSeedAllowed } from "../src/modules/auth/seed-guard";
 
 const prisma = new PrismaClient();
 
@@ -91,6 +92,7 @@ async function upsertDemoUser(demo: SeedUser): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  assertSeedAllowed();
   for (const demo of DEMO_USERS) {
     await upsertDemoUser(demo);
   }
