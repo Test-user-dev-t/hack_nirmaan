@@ -19,6 +19,21 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
+  projectsCreated      Project[]                   @relation("ProjectCreatedBy")
+  projectMemberships   ProjectMember[]             @relation("ProjectMembership")
+  activitiesOwned      Activity[]                  @relation("ActivityOwner")
+  commitmentsChanged   CommitmentVersion[]         @relation("CommitmentChangedBy")
+  commitmentAcks       CommitmentAcknowledgement[] @relation("CommitmentAcknowledger")
+  submissions          Submission[]                @relation("SubmissionAuthor")
+  evidenceUploaded     Evidence[]                  @relation("EvidenceUploader")
+  reviews              Review[]                    @relation("ReviewReviewer")
+  commentsAuthored     Comment[]                   @relation("CommentAuthor")
+  commentsResolved     Comment[]                   @relation("CommentResolver")
+  fundReceiptsRecorded FundReceipt[]               @relation("FundReceiptRecorder")
+  expensesRecorded     ExpenseEntry[]              @relation("ExpenseRecorder")
+  reportsGenerated     ReportSnapshot[]            @relation("ReportGenerator")
+  auditEntries         AuditLog[]                  @relation("AuditActor")
+
   @@map("user")
 }
 
@@ -69,6 +84,7 @@ model Verification {
   @@map("verification")
 }
 
+// Temporary demo upload table from #4; superseded by Evidence (retire in a later contract migration).
 model UploadedPhoto {
   id           String   @id @default(cuid())
   blobName     String   @unique
@@ -80,4 +96,523 @@ model UploadedPhoto {
 
   @@index([uploadedById])
   @@map("uploaded_photo")
+}
+
+// ---------------------------- ENUMS -----------------------------------------
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+enum ProjectRole {
+  PARTNERSHIP_MANAGER
+  OPS_MANAGER
+  VIEWER
+}
+
+enum KpiType {
+  ACTIVITY
+  OUTPUT
+  OUTCOME
+}
+
+// Later (expand-only migration): POINT_IN_TIME, RATIO, UNIQUE_COUNT
+enum KpiAggregation {
+  CUMULATIVE // value = latest approved
+  INCREMENTAL // value = sum of approved
+}
+
+enum ReportingFrequency {
+  MONTHLY
+  QUARTERLY
+}
+
+enum ActivityState {
+  NOT_STARTED
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+}
+
+enum ReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+// ---------------------------- PARTNERS AND FUNDING --------------------------
+model Partner {
+  id           String   @id @default(cuid())
+  name         String
+  contactName  String?
+  contactEmail String?
+  logoBlobKey  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  grants DonorGrant[]
+
+  @@map("partner")
+}
+
+// A grant or agreement. One grant can fund several projects, and one project can have several grants.
+model DonorGrant {
+  id               String    @id @default(cuid())
+  partnerId        String
+  title            String
+  agreementRef     String?
+  agreementBlobKey String?
+  totalAmount      Decimal   @db.Decimal(14, 2)
+  currency         String    @default("INR")
+  startDate        DateTime  @db.Date
+  endDate          DateTime? @db.Date
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  partner      Partner          @relation(fields: [partnerId], references: [id])
+  funding      ProjectFunding[]
+  fundReceipts FundReceipt[]
+
+  @@index([partnerId])
+  @@map("donor_grant")
+}
+
+// Sanctioned amount from one grant for one project. Sum over a project = sanctioned budget.
+model ProjectFunding {
+  projectId String
+  grantId   String
+  amount    Decimal  @db.Decimal(14, 2)
+  createdAt DateTime @default(now())
+
+  project Project    @relation(fields: [projectId], references: [id])
+  grant   DonorGrant @relation(fields: [grantId], references: [id])
+
+  @@id([projectId, grantId])
+  @@index([grantId])
+  @@map("project_funding")
+}
+
+// ---------------------------- PROGRAM TEMPLATES (P1) ------------------------
+model ProgramTemplate {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+
+  kpis     KpiTemplate[]
+  projects Project[]
+
+  @@map("program_template")
+}
+
+model KpiTemplate {
+  id          String             @id @default(cuid())
+  templateId  String
+  name        String
+  unit        String
+  type        KpiType
+  aggregation KpiAggregation
+  frequency   ReportingFrequency @default(MONTHLY)
+
+  template ProgramTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, name])
+  @@map("kpi_template")
+}
+
+// ---------------------------- PROJECTS --------------------------------------
+// Normal updates + audit log (AuditLog).
+model Project {
+  id                String        @id @default(cuid())
+  code              String        @unique
+  name              String
+  description       String?
+  status            ProjectStatus @default(DRAFT)
+  programTemplateId String?
+  startDate         DateTime      @db.Date
+  endDate           DateTime      @db.Date
+  createdById       String
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  programTemplate ProgramTemplate? @relation(fields: [programTemplateId], references: [id])
+  createdBy       User             @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+
+  funding         ProjectFunding[]
+  members         ProjectMember[]
+  sites           Site[]
+  milestones      Milestone[]
+  kpis            Kpi[]
+  submissions     Submission[]
+  comments        Comment[]
+  fundReceipts    FundReceipt[]
+  expenses        ExpenseEntry[]
+  reportSnapshots ReportSnapshot[]
+
+  @@index([status])
+  @@map("project")
+}
+
+// Who may see and act on a project. Checked on the server for every request.
+model ProjectMember {
+  id        String      @id @default(cuid())
+  projectId String
+  userId    String
+  role      ProjectRole
+  createdAt DateTime    @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+  user    User    @relation("ProjectMembership", fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_member")
+}
+
+// Optional: a school, centre or village. Leave sites empty if not needed.
+model Site {
+  id        String  @id @default(cuid())
+  projectId String
+  name      String
+  district  String?
+  state     String?
+
+  project    Project              @relation(fields: [projectId], references: [id])
+  activities Activity[]
+  values     SubmissionKpiValue[]
+
+  @@unique([projectId, name])
+  @@map("site")
+}
+
+// Normal updates + audit log. Status is computed at read time, never stored.
+model Milestone {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  targetDate  DateTime @db.Date
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project    Project        @relation(fields: [projectId], references: [id])
+  activities Activity[]
+  kpis       Kpi[]
+  comments   Comment[]
+  expenses   ExpenseEntry[]
+
+  @@index([projectId, sortOrder])
+  @@map("milestone")
+}
+
+model Activity {
+  id               String    @id @default(cuid())
+  milestoneId      String
+  title            String
+  ownerId          String?
+  dueDate          DateTime? @db.Date
+  siteId           String?
+  expectedEvidence String?
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  milestone Milestone @relation(fields: [milestoneId], references: [id])
+  owner     User?     @relation("ActivityOwner", fields: [ownerId], references: [id])
+  site      Site?     @relation(fields: [siteId], references: [id])
+
+  statusEntries SubmissionActivityStatus[]
+  comments      Comment[]
+
+  @@index([milestoneId, sortOrder])
+  @@index([ownerId])
+  @@map("activity")
+}
+
+// ---------------------------- KPIs AND COMMITMENTS --------------------------
+// A KPI definition. The target and deadline are NOT here: they live in CommitmentVersion.
+model Kpi {
+  id          String             @id @default(cuid())
+  projectId   String
+  milestoneId String?
+  name        String
+  unit        String
+  type        KpiType
+  aggregation KpiAggregation
+  frequency   ReportingFrequency @default(MONTHLY)
+  createdAt   DateTime           @default(now())
+
+  project   Project    @relation(fields: [projectId], references: [id])
+  milestone Milestone? @relation(fields: [milestoneId], references: [id])
+
+  commitments CommitmentVersion[]
+  planned     PlannedValue[]
+  values      SubmissionKpiValue[]
+
+  @@unique([projectId, name])
+  @@map("kpi")
+}
+
+// APPEND-ONLY. Version 1 = original commitment. A donor change = a new version with a reason.
+// Current commitment = highest version for the KPI.
+model CommitmentVersion {
+  id          String   @id @default(cuid())
+  kpiId       String
+  version     Int
+  targetValue Decimal  @db.Decimal(18, 4)
+  deadline    DateTime @db.Date
+  reason      String
+  changedById String
+  createdAt   DateTime @default(now())
+
+  kpi       Kpi                         @relation(fields: [kpiId], references: [id])
+  changedBy User                        @relation("CommitmentChangedBy", fields: [changedById], references: [id])
+  acks      CommitmentAcknowledgement[]
+
+  @@unique([kpiId, version])
+  @@map("commitment_version")
+}
+
+// APPEND-ONLY. Ops acknowledges a commitment version. Informational, not blocking.
+model CommitmentAcknowledgement {
+  id                  String   @id @default(cuid())
+  commitmentVersionId String
+  userId              String
+  acknowledgedAt      DateTime @default(now())
+
+  commitmentVersion CommitmentVersion @relation(fields: [commitmentVersionId], references: [id])
+  user              User              @relation("CommitmentAcknowledger", fields: [userId], references: [id])
+
+  @@unique([commitmentVersionId, userId])
+  @@map("commitment_acknowledgement")
+}
+
+// Optional planned trajectory: expected cumulative or period value, so "behind plan"
+// compares actual with plan, not with the final target. Normal updates + audit log.
+model PlannedValue {
+  id           String   @id @default(cuid())
+  kpiId        String
+  periodStart  DateTime @db.Date
+  plannedValue Decimal  @db.Decimal(18, 4)
+
+  kpi Kpi @relation(fields: [kpiId], references: [id])
+
+  @@unique([kpiId, periodStart])
+  @@map("planned_value")
+}
+
+// ---------------------------- PROGRESS SUBMISSIONS (APPEND-ONLY) ------------
+// One submission = one update by ops for a reporting period. Never edited.
+// A correction is a NEW submission with supersedesId pointing at the old one.
+model Submission {
+  id            String   @id @default(cuid())
+  projectId     String
+  periodStart   DateTime @db.Date
+  periodEnd     DateTime @db.Date
+  submittedById String
+  submittedAt   DateTime @default(now())
+  notes         String?
+  supersedesId  String?  @unique
+
+  project      Project     @relation(fields: [projectId], references: [id])
+  submittedBy  User        @relation("SubmissionAuthor", fields: [submittedById], references: [id])
+  supersedes   Submission? @relation("SubmissionCorrection", fields: [supersedesId], references: [id])
+  supersededBy Submission? @relation("SubmissionCorrection")
+
+  kpiValues      SubmissionKpiValue[]
+  activityStates SubmissionActivityStatus[]
+  evidence       Evidence[]
+  reviews        Review[]
+  comments       Comment[]
+
+  @@index([projectId, periodStart])
+  @@map("submission")
+}
+
+// Null siteId means "project-wide". Postgres treats NULLs as distinct in unique indexes,
+// so uniqueness for (submissionId, kpiId) with null site is added in raw SQL in the migration.
+model SubmissionKpiValue {
+  id           String  @id @default(cuid())
+  submissionId String
+  kpiId        String
+  siteId       String?
+  value        Decimal @db.Decimal(18, 4)
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+  kpi        Kpi        @relation(fields: [kpiId], references: [id])
+  site       Site?      @relation(fields: [siteId], references: [id])
+
+  @@index([submissionId])
+  @@index([kpiId])
+  @@map("submission_kpi_value")
+}
+
+// Current state of an activity = latest entry by submission time.
+model SubmissionActivityStatus {
+  id           String        @id @default(cuid())
+  submissionId String
+  activityId   String
+  state        ActivityState
+  note         String?
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+  activity   Activity   @relation(fields: [activityId], references: [id])
+
+  @@unique([submissionId, activityId])
+  @@index([activityId])
+  @@map("submission_activity_status")
+}
+
+// Photos and documents. Supersedes the demo uploaded_photo table (retire it in a later
+// "contract" migration, after Evidence is in use). Consent must be true before a photo
+// may appear in a donor report.
+model Evidence {
+  id                String   @id @default(cuid())
+  submissionId      String
+  blobKey           String   @unique
+  fileName          String
+  contentType       String
+  sizeBytes         Int
+  consentForReports Boolean  @default(false)
+  uploadedById      String
+  createdAt         DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+  uploadedBy User       @relation("EvidenceUploader", fields: [uploadedById], references: [id])
+
+  @@index([submissionId])
+  @@map("evidence")
+}
+
+// APPEND-ONLY. State of a submission = its latest review; no review means "submitted".
+// Only approved submissions feed dashboards' verified numbers and donor reports.
+model Review {
+  id           String         @id @default(cuid())
+  submissionId String
+  reviewerId   String
+  decision     ReviewDecision
+  comment      String?
+  decidedAt    DateTime       @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+  reviewer   User       @relation("ReviewReviewer", fields: [reviewerId], references: [id])
+
+  @@index([submissionId, decidedAt])
+  @@map("review")
+}
+
+// ---------------------------- COLLABORATION ---------------------------------
+// Comments and blockers. Exactly one of milestoneId / activityId / submissionId, or none for
+// a project-level comment (enforced by a CHECK constraint in raw SQL). Comments are not edited.
+model Comment {
+  id           String    @id @default(cuid())
+  projectId    String
+  milestoneId  String?
+  activityId   String?
+  submissionId String?
+  authorId     String
+  body         String
+  isBlocker    Boolean   @default(false)
+  resolvedAt   DateTime?
+  resolvedById String?
+  createdAt    DateTime  @default(now())
+
+  project    Project     @relation(fields: [projectId], references: [id])
+  milestone  Milestone?  @relation(fields: [milestoneId], references: [id])
+  activity   Activity?   @relation(fields: [activityId], references: [id])
+  submission Submission? @relation(fields: [submissionId], references: [id])
+  author     User        @relation("CommentAuthor", fields: [authorId], references: [id])
+  resolvedBy User?       @relation("CommentResolver", fields: [resolvedById], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([isBlocker, resolvedAt])
+  @@map("comment")
+}
+
+// ---------------------------- BUDGET (P1, APPEND-ONLY) ----------------------
+// Basic tracking only: sanctioned (see ProjectFunding), received, spent. No ledgers or invoices.
+model FundReceipt {
+  id              String   @id @default(cuid())
+  projectId       String
+  grantId         String
+  amount          Decimal  @db.Decimal(14, 2)
+  receivedOn      DateTime @db.Date
+  reference       String?
+  documentBlobKey String?
+  recordedById    String
+  createdAt       DateTime @default(now())
+
+  project    Project    @relation(fields: [projectId], references: [id])
+  grant      DonorGrant @relation(fields: [grantId], references: [id])
+  recordedBy User       @relation("FundReceiptRecorder", fields: [recordedById], references: [id])
+
+  @@index([projectId])
+  @@map("fund_receipt")
+}
+
+// A correction is a new entry with supersedesId pointing at the old one.
+model ExpenseEntry {
+  id              String   @id @default(cuid())
+  projectId       String
+  milestoneId     String?
+  amount          Decimal  @db.Decimal(14, 2)
+  spentOn         DateTime @db.Date
+  description     String
+  documentBlobKey String?
+  recordedById    String
+  supersedesId    String?  @unique
+  createdAt       DateTime @default(now())
+
+  project      Project       @relation(fields: [projectId], references: [id])
+  milestone    Milestone?    @relation(fields: [milestoneId], references: [id])
+  recordedBy   User          @relation("ExpenseRecorder", fields: [recordedById], references: [id])
+  supersedes   ExpenseEntry? @relation("ExpenseCorrection", fields: [supersedesId], references: [id])
+  supersededBy ExpenseEntry? @relation("ExpenseCorrection")
+
+  @@index([projectId, spentOn])
+  @@map("expense_entry")
+}
+
+// ---------------------------- REPORTS (IMMUTABLE) ---------------------------
+// A finalized donor report. Never edited. dataJson holds the resolved values, commitment
+// versions, evidence references, period and template version used, so later edits to names
+// or descriptions cannot change it. Current version = highest versionNo for the period.
+// Enforce immutability with a database trigger in the migration.
+model ReportSnapshot {
+  id              String   @id @default(cuid())
+  projectId       String
+  periodStart     DateTime @db.Date
+  periodEnd       DateTime @db.Date
+  versionNo       Int
+  dataJson        Json
+  templateVersion String
+  pdfBlobKey      String
+  generatedById   String
+  generatedAt     DateTime @default(now())
+
+  project     Project @relation(fields: [projectId], references: [id])
+  generatedBy User    @relation("ReportGenerator", fields: [generatedById], references: [id])
+
+  @@unique([projectId, periodStart, periodEnd, versionNo])
+  @@map("report_snapshot")
+}
+
+// ---------------------------- AUDIT -----------------------------------------
+// Written for changes to non-append-only data (projects, milestones, activities, assignments).
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  entityType String
+  entityId   String
+  action     String
+  beforeJson Json?
+  afterJson  Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_log")
 }

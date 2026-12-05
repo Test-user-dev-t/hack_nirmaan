@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/db";
 import {
   AuthorizationError,
   assertHasRole,
@@ -6,78 +7,149 @@ import {
   hasRole,
   isProjectMember,
   type AuthenticatedUser,
-  type ProjectMembership,
 } from "@/lib/permissions";
 
 const adminUser: AuthenticatedUser = {
-  id: "u-admin",
-  email: "admin@nirman.org",
-  name: "Admin",
+  id: "perm-admin",
+  email: "perm-admin@nirman.org",
+  name: "Perm Admin",
   role: "admin",
 };
 
 const partnershipUser: AuthenticatedUser = {
-  id: "u-part",
-  email: "partnership@nirman.org",
-  name: "Partnership",
+  id: "perm-part",
+  email: "perm-part@nirman.org",
+  name: "Perm Partnership",
   role: "partnership",
 };
 
-const opsUser: AuthenticatedUser = {
-  id: "u-ops",
-  email: "ops@nirman.org",
-  name: "Ops",
+const opsMemberUser: AuthenticatedUser = {
+  id: "perm-ops-member",
+  email: "perm-ops-member@nirman.org",
+  name: "Perm Ops Member",
   role: "ops",
 };
 
-const memberships: ProjectMembership[] = [
-  { userId: "u-ops", projectId: "proj-1" },
-  { userId: "u-part", projectId: "proj-1" },
-];
+const opsOutsiderUser: AuthenticatedUser = {
+  id: "perm-ops-outsider",
+  email: "perm-ops-outsider@nirman.org",
+  name: "Perm Ops Outsider",
+  role: "ops",
+};
+
+async function truncateAll(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    TRUNCATE TABLE
+      "audit_log",
+      "report_snapshot",
+      "expense_entry",
+      "fund_receipt",
+      "comment",
+      "review",
+      "evidence",
+      "submission_activity_status",
+      "submission_kpi_value",
+      "submission",
+      "planned_value",
+      "commitment_acknowledgement",
+      "commitment_version",
+      "kpi",
+      "activity",
+      "milestone",
+      "site",
+      "project_member",
+      "project_funding",
+      "project",
+      "kpi_template",
+      "program_template",
+      "donor_grant",
+      "partner",
+      "uploaded_photo",
+      "verification",
+      "account",
+      "session",
+      "user"
+    RESTART IDENTITY CASCADE
+  `);
+}
 
 describe("server permission checks", () => {
+  beforeEach(async () => {
+    await truncateAll();
+
+    await prisma.user.createMany({
+      data: [adminUser, partnershipUser, opsMemberUser, opsOutsiderUser].map(
+        (u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          emailVerified: true,
+        })
+      ),
+    });
+
+    await prisma.project.create({
+      data: {
+        id: "proj-1",
+        code: "PROJ-001",
+        name: "Test Project",
+        status: "ACTIVE",
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-12-31"),
+        createdById: adminUser.id,
+      },
+    });
+
+    await prisma.projectMember.create({
+      data: {
+        projectId: "proj-1",
+        userId: opsMemberUser.id,
+        role: "OPS_MANAGER",
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await truncateAll();
+    await prisma.$disconnect();
+  });
+
   it("checks roles accurately", () => {
     expect(hasRole(null, ["admin"])).toBe(false);
-    expect(hasRole(opsUser, ["ops", "admin"])).toBe(true);
-    expect(hasRole(opsUser, ["partnership"])).toBe(false);
+    expect(hasRole(opsMemberUser, ["ops", "admin"])).toBe(true);
+    expect(hasRole(opsMemberUser, ["partnership"])).toBe(false);
 
     expect(() => assertHasRole(null, ["ops"])).toThrowError(AuthorizationError);
-    expect(() => assertHasRole(opsUser, ["partnership"])).toThrowError(
+    expect(() => assertHasRole(opsMemberUser, ["partnership"])).toThrowError(
       AuthorizationError
     );
-    expect(() => assertHasRole(partnershipUser, ["partnership"])).not.toThrow();
+    expect(() =>
+      assertHasRole(partnershipUser, ["partnership"])
+    ).not.toThrow();
   });
 
-  it("rejects a user outside the project", () => {
-    expect(isProjectMember("u-ops", "proj-1", [])).toBe(false);
-    expect(isProjectMember("u-ops", "proj-1", memberships)).toBe(true);
-    expect(isProjectMember("u-ops", "proj-2", memberships)).toBe(false);
+  it("checks project_member in Postgres and rejects users outside the project", async () => {
+    expect(await isProjectMember(opsMemberUser.id, "proj-1")).toBe(true);
+    expect(await isProjectMember(opsOutsiderUser.id, "proj-1")).toBe(false);
+    expect(await isProjectMember(partnershipUser.id, "proj-1")).toBe(false);
 
-    expect(() =>
-      assertProjectAccess(opsUser, "proj-1", ["ops", "partnership"], [])
-    ).toThrowError("You do not have access to this project.");
+    await expect(
+      assertProjectAccess(opsOutsiderUser, "proj-1", ["ops", "partnership"])
+    ).rejects.toThrowError("You do not have access to this project.");
 
-    expect(() =>
-      assertProjectAccess(opsUser, "proj-2", ["ops", "partnership"], memberships)
-    ).toThrowError("You do not have access to this project.");
-
-    expect(() =>
-      assertProjectAccess(
-        partnershipUser,
-        "proj-2",
-        ["ops", "partnership"],
-        memberships
-      )
-    ).toThrowError("You do not have access to this project.");
+    await expect(
+      assertProjectAccess(partnershipUser, "proj-1", ["ops", "partnership"])
+    ).rejects.toThrowError("You do not have access to this project.");
   });
 
-  it("allows an assigned project member or admin with the required role", () => {
-    expect(
-      assertProjectAccess(opsUser, "proj-1", ["ops"], memberships)
-    ).toEqual(opsUser);
+  it("allows assigned project members and org admins with matching role", async () => {
+    await expect(
+      assertProjectAccess(opsMemberUser, "proj-1", ["ops"])
+    ).resolves.toEqual(opsMemberUser);
 
-    expect(
-      assertProjectAccess(adminUser, "proj-2", ["admin", "ops"], memberships)
-    ).toEqual(adminUser);
+    await expect(
+      assertProjectAccess(adminUser, "proj-1", ["admin", "ops"])
+    ).resolves.toEqual(adminUser);
   });
 });

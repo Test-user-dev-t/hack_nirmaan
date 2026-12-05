@@ -34,7 +34,7 @@ const DEMO_USERS: readonly SeedUser[] = [
   },
 ];
 
-async function upsertDemoUser(demo: SeedUser): Promise<void> {
+async function upsertDemoUser(demo: SeedUser): Promise<string> {
   const passwordHash = await hashPassword(demo.password);
   const existing = await prisma.user.findUnique({
     where: { email: demo.email },
@@ -66,7 +66,7 @@ async function upsertDemoUser(demo: SeedUser): Promise<void> {
         },
       });
     }
-    return;
+    return existing.id;
   }
 
   const userId = randomUUID();
@@ -89,14 +89,267 @@ async function upsertDemoUser(demo: SeedUser): Promise<void> {
       password: passwordHash,
     },
   });
+
+  return userId;
+}
+
+async function ensureCommitmentVersionOne(params: {
+  kpiId: string;
+  targetValue: string;
+  deadline: Date;
+  changedById: string;
+}): Promise<void> {
+  // commitment_version is append-only: never update an existing row.
+  const existing = await prisma.commitmentVersion.findUnique({
+    where: {
+      kpiId_version: {
+        kpiId: params.kpiId,
+        version: 1,
+      },
+    },
+  });
+
+  if (!existing) {
+    await prisma.commitmentVersion.create({
+      data: {
+        kpiId: params.kpiId,
+        version: 1,
+        targetValue: params.targetValue,
+        deadline: params.deadline,
+        reason: "Initial donor agreement",
+        changedById: params.changedById,
+      },
+    });
+  }
+}
+
+async function seedDemoProject(userIds: {
+  adminId: string;
+  partnershipId: string;
+  opsId: string;
+}): Promise<void> {
+  const partner = await prisma.partner.upsert({
+    where: { id: "seed-partner-sahyog" },
+    update: {
+      name: "Sahyog Foundation",
+      contactName: "Meera Kulkarni",
+      contactEmail: "grants@sahyog.example.org",
+    },
+    create: {
+      id: "seed-partner-sahyog",
+      name: "Sahyog Foundation",
+      contactName: "Meera Kulkarni",
+      contactEmail: "grants@sahyog.example.org",
+    },
+  });
+
+  const grant = await prisma.donorGrant.upsert({
+    where: { id: "seed-grant-digital-fy26" },
+    update: {
+      partnerId: partner.id,
+      title: "Digital Classrooms Grant FY26",
+      agreementRef: "SAH-CSR-2026-01",
+      totalAmount: "2500000.00",
+      currency: "INR",
+      startDate: new Date("2026-04-01"),
+      endDate: new Date("2027-03-31"),
+    },
+    create: {
+      id: "seed-grant-digital-fy26",
+      partnerId: partner.id,
+      title: "Digital Classrooms Grant FY26",
+      agreementRef: "SAH-CSR-2026-01",
+      totalAmount: "2500000.00",
+      currency: "INR",
+      startDate: new Date("2026-04-01"),
+      endDate: new Date("2027-03-31"),
+    },
+  });
+
+  const project = await prisma.project.upsert({
+    where: { code: "NIR-2026-01" },
+    update: {
+      name: "Digital Learning Centres - Pune",
+      description:
+        "Equip 10 government schools with digital classrooms and teacher training.",
+      status: "ACTIVE",
+      startDate: new Date("2026-04-01"),
+      endDate: new Date("2027-03-31"),
+    },
+    create: {
+      id: "seed-project-nir-2026-01",
+      code: "NIR-2026-01",
+      name: "Digital Learning Centres - Pune",
+      description:
+        "Equip 10 government schools with digital classrooms and teacher training.",
+      status: "ACTIVE",
+      startDate: new Date("2026-04-01"),
+      endDate: new Date("2027-03-31"),
+      createdById: userIds.adminId,
+    },
+  });
+
+  await prisma.projectFunding.upsert({
+    where: {
+      projectId_grantId: {
+        projectId: project.id,
+        grantId: grant.id,
+      },
+    },
+    update: { amount: "2500000.00" },
+    create: {
+      projectId: project.id,
+      grantId: grant.id,
+      amount: "2500000.00",
+    },
+  });
+
+  const memberships: Array<{
+    userId: string;
+    role: "PARTNERSHIP_MANAGER" | "OPS_MANAGER" | "VIEWER";
+  }> = [
+    { userId: userIds.adminId, role: "PARTNERSHIP_MANAGER" },
+    { userId: userIds.partnershipId, role: "PARTNERSHIP_MANAGER" },
+    { userId: userIds.opsId, role: "OPS_MANAGER" },
+  ];
+
+  for (const membership of memberships) {
+    await prisma.projectMember.upsert({
+      where: {
+        projectId_userId: {
+          projectId: project.id,
+          userId: membership.userId,
+        },
+      },
+      update: { role: membership.role },
+      create: {
+        projectId: project.id,
+        userId: membership.userId,
+        role: membership.role,
+      },
+    });
+  }
+
+  await prisma.milestone.upsert({
+    where: { id: "seed-ms-1" },
+    update: {
+      projectId: project.id,
+      title: "Phase 1: School setup and hardware installation",
+      targetDate: new Date("2026-07-31"),
+      sortOrder: 1,
+    },
+    create: {
+      id: "seed-ms-1",
+      projectId: project.id,
+      title: "Phase 1: School setup and hardware installation",
+      targetDate: new Date("2026-07-31"),
+      sortOrder: 1,
+    },
+  });
+
+  const milestone2 = await prisma.milestone.upsert({
+    where: { id: "seed-ms-2" },
+    update: {
+      projectId: project.id,
+      title: "Phase 2: Teacher training and student enrollment",
+      targetDate: new Date("2026-12-31"),
+      sortOrder: 2,
+    },
+    create: {
+      id: "seed-ms-2",
+      projectId: project.id,
+      title: "Phase 2: Teacher training and student enrollment",
+      targetDate: new Date("2026-12-31"),
+      sortOrder: 2,
+    },
+  });
+
+  const cumulativeKpi = await prisma.kpi.upsert({
+    where: {
+      projectId_name: {
+        projectId: project.id,
+        name: "Students enrolled",
+      },
+    },
+    update: {
+      milestoneId: milestone2.id,
+      unit: "students",
+      type: "OUTCOME",
+      aggregation: "CUMULATIVE",
+      frequency: "MONTHLY",
+    },
+    create: {
+      id: "seed-kpi-students",
+      projectId: project.id,
+      milestoneId: milestone2.id,
+      name: "Students enrolled",
+      unit: "students",
+      type: "OUTCOME",
+      aggregation: "CUMULATIVE",
+      frequency: "MONTHLY",
+    },
+  });
+
+  const incrementalKpi = await prisma.kpi.upsert({
+    where: {
+      projectId_name: {
+        projectId: project.id,
+        name: "Teacher training sessions held",
+      },
+    },
+    update: {
+      milestoneId: milestone2.id,
+      unit: "sessions",
+      type: "ACTIVITY",
+      aggregation: "INCREMENTAL",
+      frequency: "MONTHLY",
+    },
+    create: {
+      id: "seed-kpi-training",
+      projectId: project.id,
+      milestoneId: milestone2.id,
+      name: "Teacher training sessions held",
+      unit: "sessions",
+      type: "ACTIVITY",
+      aggregation: "INCREMENTAL",
+      frequency: "MONTHLY",
+    },
+  });
+
+  await ensureCommitmentVersionOne({
+    kpiId: cumulativeKpi.id,
+    targetValue: "500.0000",
+    deadline: new Date("2026-12-31"),
+    changedById: userIds.partnershipId,
+  });
+
+  await ensureCommitmentVersionOne({
+    kpiId: incrementalKpi.id,
+    targetValue: "24.0000",
+    deadline: new Date("2026-12-31"),
+    changedById: userIds.partnershipId,
+  });
 }
 
 async function main(): Promise<void> {
   assertSeedAllowed();
+  const userIdsByRole = new Map<Role, string>();
   for (const demo of DEMO_USERS) {
-    await upsertDemoUser(demo);
+    const id = await upsertDemoUser(demo);
+    userIdsByRole.set(demo.role, id);
   }
-  console.log("Seeded demo users: admin@nirman.org, partnership@nirman.org, ops@nirman.org");
+
+  const adminId = userIdsByRole.get("admin");
+  const partnershipId = userIdsByRole.get("partnership");
+  const opsId = userIdsByRole.get("ops");
+  if (!adminId || !partnershipId || !opsId) {
+    throw new Error("Missing required demo user IDs after seeding users.");
+  }
+
+  await seedDemoProject({ adminId, partnershipId, opsId });
+  console.log(
+    "Seeded demo users (admin, partnership, ops) and demo project NIR-2026-01."
+  );
 }
 
 main()
