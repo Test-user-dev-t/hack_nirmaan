@@ -10,17 +10,18 @@ Phase: Day 0, skeleton. Domain schema NOT frozen (waiting on discovery).
 - Repo created
 - Issue #1 (`feat/1-skeleton`): Next.js App Router + TypeScript + Tailwind + shadcn/ui + Prisma + Postgres + Better Auth email/password login (`admin`, `partnership`, `ops`), seeded demo users, protected `/dashboard` route, role badge in header, unit tests
 - Issue #2 (`feat/2-docker-compose`): Multi-stage `Dockerfile`, entrypoint running `prisma migrate deploy`, and `app` service in `docker-compose.yml`
+- Issue #3 (`feat/3-ci`): GitHub Actions CI workflow (install, Prisma generate, lint, typecheck, test, Docker image build)
 
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
 | #1 App skeleton + login | AI | `feat/1-skeleton` | PR open for review |
 | #2 Docker Compose for full app | AI | `feat/2-docker-compose` | PR open for review |
+| #3 CI pipeline | AI | `feat/3-ci` | PR open for review |
 
 ## Next
-1. CI: lint, test, build (issue #3)
-2. Blob upload round-trip (issue #4)
-3. Deploy to Azure VM (issue #5)
+1. Blob upload round-trip (issue #4)
+2. Deploy to Azure VM (issue #5)
 
 ## Blockers / waiting on
 - Confirm with organizers: Azure provided?
