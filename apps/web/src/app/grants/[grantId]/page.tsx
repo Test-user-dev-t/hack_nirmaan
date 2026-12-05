@@ -1,70 +1,188 @@
 import Link from "next/link";
-import type { GrantDetail } from "@nirman/shared";
+import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
+import { formatAmount, formatDate, type GrantDetail } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
-import { Money } from "@/components/partners/money";
+import { Money, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { cn } from "@/lib/utils";
 
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
   const { user } = await requireManagerSession();
   const { grantId } = await params;
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
+  const remainingAmount = Number(grant.remaining);
+  const isOverAllocated = remainingAmount < 0;
+  const hasRemaining = remainingAmount > 0;
 
   return (
     <AppShell user={user}>
-        <Link href={`/partners/${grant.partnerId}`} className="text-sm text-indigo-800 hover:underline">
-          Back to {grant.partnerName}
-        </Link>
-        <div>
-          <h1 className="text-2xl font-semibold">{grant.title}</h1>
-          <p className="text-sm text-slate-600">
-            <Money currency={grant.currency} value={grant.allocated} /> of{" "}
-            <Money currency={grant.currency} value={grant.totalAmount} /> allocated;{" "}
-            <Money currency={grant.currency} value={grant.remaining} /> left.
-          </p>
-        </div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects funded by this grant</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {grant.funding.length === 0 ? (
-              <p className="text-sm text-slate-600">No project is linked yet.</p>
+      <PageHeader
+        crumbs={[
+          { label: "Partners", href: "/partners" },
+          { label: grant.partnerName, href: `/partners/${grant.partnerId}` },
+          { label: grant.title },
+        ]}
+        title={grant.title}
+        meta={
+          <Badge variant={isOverAllocated ? "danger" : hasRemaining ? "info" : "success"}>
+            {isOverAllocated ? (
+              <AlertTriangle aria-hidden="true" />
+            ) : hasRemaining ? (
+              <Landmark aria-hidden="true" />
             ) : (
-              <ul className="divide-y divide-slate-200 text-sm">
-                {grant.funding.map((row, index) => (
-                  <li key={row.projectId ?? `hidden-${index}`} className="flex flex-wrap justify-between gap-2 py-2">
-                    {row.projectId ? (
-                      <Link href={`/projects/${row.projectId}`} className="text-indigo-800 hover:underline">
-                        {row.label}
-                      </Link>
-                    ) : (
-                      <span className="text-slate-600">{row.label}</span>
-                    )}
-                    <Money currency={grant.currency} value={row.amount} />
-                  </li>
-                ))}
-              </ul>
+              <CheckCircle2 aria-hidden="true" />
             )}
-            <div className="border-t border-slate-200 pt-4">
-              <h2 className="mb-3 font-semibold">Link a project or change its amount</h2>
-              {grant.linkableProjects.length === 0 ? (
-                <p className="text-sm text-slate-600">You are not a member of any project.</p>
-              ) : (
-                <FundingForm grantId={grant.id} projects={grant.linkableProjects} />
-              )}
-            </div>
+            {isOverAllocated ? "Over-allocated" : hasRemaining ? "Funds available" : "Fully allocated"}
+          </Badge>
+        }
+        description={
+          <span className="flex flex-wrap gap-x-5 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarRange className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              {formatDate(grant.startDate)} to {grant.endDate ? formatDate(grant.endDate) : "open"}
+            </span>
+            {grant.agreementRef ? (
+              <span className="inline-flex items-center gap-1.5">
+                <FileText className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                Agreement ref: {grant.agreementRef}
+              </span>
+            ) : null}
+          </span>
+        }
+        actions={
+          grant.linkableProjects.length > 0 ? (
+            <a href="#link-project" className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              Allocate to project
+            </a>
+          ) : undefined
+        }
+      />
+
+      <section aria-label="Grant allocation summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard
+          label="Total grant"
+          value={`${grant.currency} ${formatAmount(grant.totalAmount)}`}
+          icon={Landmark}
+          tone="indigo"
+        />
+        <StatCard
+          label="Allocated"
+          value={`${grant.currency} ${formatAmount(grant.allocated)}`}
+          icon={FolderKanban}
+          tone="slate"
+          hint={`${grant.funding.length} linked project${grant.funding.length === 1 ? "" : "s"}`}
+        />
+        <StatCard
+          label="Remaining"
+          value={formatRemainingAmount(grant.currency, grant.remaining)}
+          icon={Wallet}
+          tone={isOverAllocated ? "red" : hasRemaining ? "emerald" : "slate"}
+        />
+      </section>
+
+      <Card className="overflow-hidden">
+        <CardHeader
+          actions={
+            grant.linkableProjects.length > 0 ? (
+              <a href="#link-project" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <Plus aria-hidden="true" />
+                Allocate
+              </a>
+            ) : undefined
+          }
+        >
+          <CardTitle>Projects funded by this grant</CardTitle>
+          <CardDescription>Sanctioned amounts allocated from this grant per project.</CardDescription>
+        </CardHeader>
+        {grant.funding.length === 0 ? (
+          <CardContent>
+            <EmptyState
+              icon={FolderKanban}
+              title="No project is linked yet"
+              description="Allocate part or all of this grant to a project below."
+              action={
+                grant.linkableProjects.length > 0 ? (
+                  <a href="#link-project" className={buttonVariants({ variant: "outline" })}>
+                    <Plus aria-hidden="true" />
+                    Allocate to project
+                  </a>
+                ) : undefined
+              }
+            />
           </CardContent>
-        </Card>
+        ) : (
+          <>
+            <Table caption={`Projects funded by ${grant.title}`}>
+              <THead>
+                <tr>
+                  <TH>Project</TH>
+                  <TH className={numeric}>Allocated</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {grant.funding.map((row, index) => (
+                  <TR key={row.projectId ?? `hidden-${index}`}>
+                    <TD>
+                      {row.projectId ? (
+                        <Link href={`/projects/${row.projectId}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                          {row.label}
+                        </Link>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-slate-500">
+                          <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                          {row.label}
+                        </span>
+                      )}
+                    </TD>
+                    <TD className={cn(numeric, "font-medium text-slate-900")}>
+                      <Money currency={grant.currency} value={row.amount} />
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+            <div className="h-2" />
+          </>
+        )}
+      </Card>
+
+      {grant.linkableProjects.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>Grant details</CardTitle>
+            <CardTitle>Link a project or change its amount</CardTitle>
           </CardHeader>
           <CardContent>
-            <GrantForm grant={grant} />
+            <EmptyState
+              icon={FolderKanban}
+              title="No projects available to link"
+              description="You are not a member of any project."
+            />
           </CardContent>
         </Card>
-      </AppShell>
+      ) : (
+        <FundingForm
+          grantId={grant.id}
+          projects={grant.linkableProjects}
+          cardId="link-project"
+          title="Link a project or change its amount"
+          description="Select a project and enter its total sanctioned allocation from this grant."
+        />
+      )}
+
+      <GrantForm
+        grant={grant}
+        title="Grant details"
+        description="Update the grant title, agreement reference, sanctioned amount, or dates."
+      />
+    </AppShell>
   );
 }
