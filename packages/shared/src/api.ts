@@ -1,6 +1,7 @@
 /** Shapes exchanged between the web app and the API. Dates are strings, decimals are strings. */
 import type {
   ActivityState,
+  ProjectHealth,
   ReviewDecision,
   SubmissionState,
   KpiAggregation,
@@ -191,4 +192,45 @@ export interface SubmissionFormContext {
     activities: { activityId: string; state: ActivityState; note: string | null }[];
     photoCount: number;
   } | null;
+}
+
+export interface ProjectHealthRow {
+  id: string;
+  code: string;
+  name: string;
+  partners: string[];
+  status: ProjectHealth;
+  /** Plain-language reasons, most severe first. Empty when on track. */
+  reasons: string[];
+  latestSubmissionAt: string | null;
+}
+
+export interface DashboardSummary {
+  today: string;
+  counts: {
+    projects: number;
+    milestonesDueNext30Days: number;
+    overdueMilestones: number;
+    staleProjects: number;
+  };
+  projects: ProjectHealthRow[];
+  /** Projects that are not on track, most severe first. */
+  needsAttention: ProjectHealthRow[];
+}
+
+export interface KpiProgress {
+  kpiId: string;
+  name: string;
+  unit: string;
+  type: KpiType;
+  aggregation: KpiAggregation;
+  /** Latest approved value (cumulative) or sum of approved values (incremental). */
+  achieved: string;
+  /** Current commitment (latest version). */
+  target: string | null;
+  deadline: string | null;
+  /** Planned value for today, if a plan exists. */
+  planned: string | null;
+  /** Achieved as a percentage of this KPI's own target. Never combined across KPIs. */
+  percentOfTarget: number | null;
 }

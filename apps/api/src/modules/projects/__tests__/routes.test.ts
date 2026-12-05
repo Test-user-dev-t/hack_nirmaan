@@ -202,6 +202,14 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await partnership.post(`${comments}/${note.body.id}/resolve`)).status).toBe(200);
   });
 
+  it("serves the dashboard to members only", async () => {
+    expect((await request(app).get("/api/dashboard/summary")).status).toBe(401);
+    expect((await outsider.get("/api/dashboard/summary")).body.counts.projects).toBe(0);
+    expect((await ops.get("/api/dashboard/summary")).body.projects).toHaveLength(1);
+    expect((await outsider.get(`/api/dashboard/projects/${projectId}/kpis`)).status).toBe(403);
+    expect((await ops.get(`/api/dashboard/projects/${projectId}/kpis`)).body.kpis[0]).toMatchObject({ name: "Students" });
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)

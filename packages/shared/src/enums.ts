@@ -24,4 +24,8 @@ export type ActivityState = (typeof ACTIVITY_STATES)[number];
 /** Computed from the latest review of a submission. Never stored. */
 export type SubmissionState = "submitted" | "approved" | "changes_requested";
 
+/** Project health, computed at read time. Listed from most to least severe. */
+export const PROJECT_HEALTH = ["overdue", "stale", "behind_plan", "on_track"] as const;
+export type ProjectHealth = (typeof PROJECT_HEALTH)[number];
+
 export type MilestoneStatus = "upcoming" | "due_soon" | "overdue";

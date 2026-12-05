@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/db";
-import { latestApprovedBaselines } from "./approved";
+import { loadApprovedProgress } from "@/modules/progress/approved-data";
 
 /** What can be reported on in a project, and the approved values to compare against. */
 export async function loadReportingContext(projectId: string) {
-  const [kpis, sites, activities, baselines] = await Promise.all([
+  const [kpis, sites, activities, progress] = await Promise.all([
     prisma.kpi.findMany({
       where: { projectId },
       orderBy: { name: "asc" },
@@ -24,9 +24,9 @@ export async function loadReportingContext(projectId: string) {
         site: { select: { name: true } },
       },
     }),
-    latestApprovedBaselines(projectId),
+    loadApprovedProgress(projectId),
   ]);
-  return { kpis, sites, activities, baselines };
+  return { kpis, sites, activities, baselines: progress.baselines };
 }
 
 export type ReportingContext = Awaited<ReturnType<typeof loadReportingContext>>;
