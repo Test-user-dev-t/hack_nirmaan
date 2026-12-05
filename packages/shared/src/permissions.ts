@@ -10,6 +10,9 @@ export interface AuthenticatedUser {
 /** Roles that may create projects, plan them and set targets. Ops is read-only here. */
 export const MANAGER_ROLES: readonly Role[] = ["admin", "partnership"];
 
+/** Roles that may submit and correct progress on a project they can access. */
+export const SUBMITTER_ROLES: readonly Role[] = ["admin", "ops"];
+
 /** Check whether a user has one of the allowed application roles. */
 export function hasRole(
   user: Pick<AuthenticatedUser, "role"> | null | undefined,

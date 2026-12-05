@@ -147,6 +147,33 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await ops.get("/api/projects/options")).status).toBe(403);
   });
 
+  it("submits and reads progress over HTTP with the right roles", async () => {
+    const path = `/api/projects/${projectId}/submissions`;
+    const body = {
+      periodStart: "2026-04-01",
+      periodEnd: "2026-04-30",
+      values: [{ kpiId, value: "12" }],
+      activities: [],
+      evidence: [],
+    };
+    expect((await request(app).get(path)).status).toBe(401);
+    expect((await outsider.post(path).send({})).status).toBe(403);
+    expect((await partnership.post(path).send(body)).status).toBe(403);
+    expect((await partnership.get(`${path}/form`)).status).toBe(403);
+    expect((await ops.get(`${path}/form`)).body.kpis).toHaveLength(1);
+
+    const invalid = await ops.post(path).send({ ...body, values: [{ kpiId, value: "-3" }] });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.fieldErrors["values.0.value"]).toMatch(/0 or more/);
+
+    const created = await ops.post(path).send(body);
+    expect(created.status).toBe(201);
+    expect((await partnership.get(path)).body.submissions).toMatchObject([{ state: "submitted" }]);
+    const one = await partnership.get(`${path}/${created.body.id}`);
+    expect(one.body.submission.values).toMatchObject([{ value: "12" }]);
+    expect((await partnership.get(`${path}/missing`)).status).toBe(404);
+  });
+
   it("reports field errors in the shared shape", async () => {
     const response = await partnership
       .post(`/api/projects/${projectId}/kpis/${kpiId}/target`)

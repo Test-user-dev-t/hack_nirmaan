@@ -1,4 +1,6 @@
 import type {
+  ActivityState,
+  SubmissionState,
   KpiAggregation,
   KpiType,
   MilestoneStatus,
@@ -40,4 +42,17 @@ export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {
   upcoming: "Upcoming",
   due_soon: "Due soon",
   overdue: "Overdue",
+};
+
+export const ACTIVITY_STATE_LABELS: Record<ActivityState, string> = {
+  NOT_STARTED: "Not started",
+  IN_PROGRESS: "In progress",
+  BLOCKED: "Blocked",
+  COMPLETED: "Completed",
+};
+
+export const SUBMISSION_STATE_LABELS: Record<SubmissionState, string> = {
+  submitted: "Submitted",
+  approved: "Approved",
+  changes_requested: "Changes requested",
 };

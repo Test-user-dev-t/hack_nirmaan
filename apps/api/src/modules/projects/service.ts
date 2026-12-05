@@ -4,6 +4,7 @@ import {
   assertProjectAccess,
   type AuthenticatedUser,
 } from "@/lib/permissions";
+import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
 import {
@@ -41,23 +42,6 @@ async function onDuplicate<T>(
     if (isUniqueViolation(error)) throw new ProjectInputError(message, field);
     throw error;
   }
-}
-
-async function writeAudit(
-  tx: Prisma.TransactionClient,
-  entry: {
-    actorId: string;
-    entityType: "project" | "milestone" | "kpi" | "commitment_version";
-    entityId: string;
-    action: "create" | "change_target";
-    before?: Prisma.InputJsonObject;
-    after: Prisma.InputJsonObject;
-  }
-): Promise<void> {
-  const { before, after, ...rest } = entry;
-  await tx.auditLog.create({
-    data: { ...rest, beforeJson: before, afterJson: after },
-  });
 }
 
 function commitmentJson(commitment: {

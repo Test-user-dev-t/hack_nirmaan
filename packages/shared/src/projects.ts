@@ -4,7 +4,7 @@ import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
 
 export const idSchema = z.string().trim().min(1).max(64);
 
-export const PROJECT_TABS = ["overview", "milestones", "kpis", "team"] as const;
+export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "team"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 export const projectTabSchema = z.enum(PROJECT_TABS).catch("overview");
 
@@ -24,12 +24,12 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => value || null);
 
-function dateField(label: string) {
+export function dateField(label: string) {
   return z.iso.date(`${label} must be a valid date.`).transform(parseDateOnly);
 }
 
 /** Decimal kept as a string so no precision is lost before it reaches Postgres. */
-function decimalField(label: string, wholeDigits: number, decimals: number) {
+export function decimalField(label: string, wholeDigits: number, decimals: number) {
   const pattern = new RegExp(`^\\d{1,${wholeDigits}}(\\.\\d{1,${decimals}})?$`);
   return z
     .string(`${label} is required.`)
