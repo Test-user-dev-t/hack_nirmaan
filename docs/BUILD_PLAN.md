@@ -23,7 +23,7 @@ Slices are built in order. Each one is a branch and a PR stacked on the previous
 - [x] 1. Submissions (#8) `feat/8-submissions`
 - [x] 2. Review and verification (#9) `feat/9-reviews`
 - [x] 3. Dashboard (#10) `feat/10-dashboard`
-- [ ] 4. Donor reports (#11) `feat/11-reports`
+- [x] 4. Donor reports (#11) `feat/11-reports`
 - [ ] 5. Partners, grants and funding (P1) `feat/12-partners-grants`
 - [ ] 6. Funds and expenses (P1) `feat/13-money`
 - [ ] 7. Reminders worker (P1) `feat/14-reminders`

@@ -39,3 +39,7 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | Achieved: cumulative = sum over sites of each site's latest approved value; incremental = sum of approved values; percentages are per KPI only | Sites report separately; KPIs with different units are never combined |
 | 2026-12-05 | The KPI chart shows achieved as a percentage of each KPI's own target, with a table of the raw numbers | KPIs have different units, so raw values cannot share an axis |
 | 2026-12-05 | The dashboard no longer shows the #4 storage-check upload card; photos are uploaded as submission evidence | The dashboard is for project status |
+| 2026-12-05 | Reports: "to date" uses approved submissions whose period ends by the report end; "this period", notes and photos use approved submissions that lie inside the period | A report must be reproducible from its period alone |
+| 2026-12-05 | Report tables are built once in `packages/shared/src/report-tables.ts` and drawn by the screen, the PDF and the Excel file; the PDF is stored in Blob, the Excel file is rebuilt from the snapshot JSON on download | The numbers can never differ between formats |
+| 2026-12-05 | Admin and partnership members preview and generate reports; every project member can read and download them | Reports go to donors; ops can still see what was sent |
+| 2026-12-05 | WebP evidence is listed but not drawn in PDFs (React PDF supports JPEG and PNG only) | Library limit |
