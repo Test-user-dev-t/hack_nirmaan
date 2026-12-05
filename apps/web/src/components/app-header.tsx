@@ -36,7 +36,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <span className="text-lg font-semibold text-slate-900">
             Nirman CSR Tracker
           </span>
-          <nav aria-label="Main" className="flex gap-3 text-sm font-medium text-teal-800">
+          <nav aria-label="Main" className="flex flex-wrap gap-3 text-sm font-medium text-teal-800">
             <Link href="/dashboard" className="hover:underline">
               Dashboard
             </Link>
@@ -44,9 +44,14 @@ export function AppHeader({ user }: AppHeaderProps) {
               Projects
             </Link>
             {user.role === "ops" ? null : (
-              <Link href="/reviews" className="hover:underline">
-                Review queue
-              </Link>
+              <>
+                <Link href="/reviews" className="hover:underline">
+                  Review queue
+                </Link>
+                <Link href="/partners" className="hover:underline">
+                  Partners
+                </Link>
+              </>
             )}
           </nav>
         </div>
