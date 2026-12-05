@@ -22,6 +22,17 @@ import { LabelledField } from "./labelled-field";
 import { PhotoFields } from "./photo-fields";
 import { ValueFields } from "./value-fields";
 
+function StepHeading({ step, title }: { step: number; title: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700 tabular-nums">
+        {step}
+      </span>
+      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+    </div>
+  );
+}
+
 export function SubmissionForm({ projectId, context }: { projectId: string; context: SubmissionFormContext }) {
   const router = useRouter();
   const [draft, setDraft] = useState<SubmissionDraft>(() => initialDraft(context));
@@ -80,41 +91,48 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-6" noValidate method="post">
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-base font-semibold">Reporting period</legend>
-        {(["periodStart", "periodEnd"] as const).map((name) => (
-          <LabelledField key={name} id={name} label={name === "periodStart" ? "Period start" : "Period end"} error={errors[name]}>
-            {(props) => (
-              <Input
-                {...props}
-                type="date"
-                required
-                max={context.today}
-                value={draft[name]}
-                onChange={(event) => update({ [name]: event.target.value })}
-              />
-            )}
-          </LabelledField>
-        ))}
+      <fieldset className="space-y-3 border-b border-slate-100 pb-6">
+        <legend className="sr-only">1 Reporting period</legend>
+        <StepHeading step={1} title="Reporting period" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(["periodStart", "periodEnd"] as const).map((name) => (
+            <LabelledField key={name} id={name} label={name === "periodStart" ? "Period start" : "Period end"} error={errors[name]}>
+              {(props) => (
+                <Input
+                  {...props}
+                  type="date"
+                  required
+                  max={context.today}
+                  value={draft[name]}
+                  onChange={(event) => update({ [name]: event.target.value })}
+                />
+              )}
+            </LabelledField>
+          ))}
+        </div>
       </fieldset>
 
-      <ValueFields
-        context={context}
-        values={draft.values}
-        errors={errors}
-        onChange={(key, value) => update({ values: { ...draft.values, [key]: value } })}
-      />
+      <section className="space-y-3 border-b border-slate-100 pb-6">
+        <StepHeading step={2} title="KPI values" />
+        <ValueFields
+          hideHeading
+          context={context}
+          values={draft.values}
+          errors={errors}
+          onChange={(key, value) => update({ values: { ...draft.values, [key]: value } })}
+        />
+      </section>
 
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold">Activity status</h3>
+      <section className="space-y-3 border-b border-slate-100 pb-6">
+        <StepHeading step={3} title="Activity status" />
         {context.activities.length === 0 ? <p className="text-sm text-slate-600">This project has no activities yet.</p> : null}
         {context.activities.map((activity) => {
           const row = draft.activities[activity.id] ?? { state: "" as const, note: "" };
           const set = (changes: Partial<typeof row>) =>
             update({ activities: { ...draft.activities, [activity.id]: { ...row, ...changes } } });
           return (
-            <fieldset key={activity.id} className="grid gap-3 rounded-md border border-slate-200 p-3 sm:grid-cols-2">
-              <legend className="px-1 text-sm font-medium">
+            <fieldset key={activity.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+              <legend className="px-1.5 text-sm font-semibold text-slate-900">
                 {activity.title}
                 {activity.siteName ? ` (${activity.siteName})` : ""}
               </legend>
@@ -136,29 +154,39 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
             </fieldset>
           );
         })}
-        {errors.activities ? <p className="text-sm text-red-700">{errors.activities}</p> : null}
-      </div>
+        {errors.activities ? (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {errors.activities}
+          </p>
+        ) : null}
+      </section>
 
-      <LabelledField id="notes" label="Notes (optional)" error={errors.notes}>
-        {(props) => <Textarea {...props} maxLength={4000} value={draft.notes} onChange={(event) => update({ notes: event.target.value })} />}
-      </LabelledField>
+      <section className="space-y-4">
+        <StepHeading step={4} title="Notes and photos" />
+        <LabelledField id="notes" label="Notes (optional)" error={errors.notes}>
+          {(props) => <Textarea {...props} maxLength={4000} value={draft.notes} onChange={(event) => update({ notes: event.target.value })} />}
+        </LabelledField>
 
-      <PhotoFields
-        photos={draft.photos}
-        error={errors.evidence}
-        onChange={(photos) => update({ photos })}
-        onError={(problem) => setErrors((old) => ({ ...old, evidence: problem }))}
-      />
+        <PhotoFields
+          photos={draft.photos}
+          error={errors.evidence}
+          onChange={(photos) => update({ photos })}
+          onError={(problem) => setErrors((old) => ({ ...old, evidence: problem }))}
+        />
+      </section>
 
       {message ? (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {message}
         </p>
       ) : null}
-      <p className="text-sm text-slate-600">A submission cannot be edited afterwards. You can send a correction.</p>
-      <Button type="submit" disabled={saving}>
-        {saving ? "Submitting..." : context.correcting ? "Submit correction" : "Submit progress"}
-      </Button>
+
+      <div className="-mx-5 -mb-5 flex flex-wrap items-center gap-4 rounded-b-xl border-t border-slate-200 bg-slate-50/60 px-5 py-4">
+        <Button type="submit" disabled={saving}>
+          {saving ? "Submitting..." : context.correcting ? "Submit correction" : "Submit progress"}
+        </Button>
+        <p className="text-sm text-slate-600">A submission cannot be edited afterwards. You can send a correction.</p>
+      </div>
     </form>
   );
 }
