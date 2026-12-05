@@ -27,7 +27,7 @@ services:
   migrate:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: apps/api/Dockerfile
       target: migrator
     depends_on:
       db:
@@ -36,13 +36,12 @@ services:
       DATABASE_URL: postgresql://nirman:nirman_dev_only@db:5432/nirman?schema=public
     restart: "no"
 
-  app:
+  # Not published to the host: browsers reach it through the web app's /api/* proxy.
+  api:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: apps/api/Dockerfile
       target: runner
-    ports:
-      - "3000:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -54,14 +53,41 @@ services:
       DATABASE_URL: postgresql://nirman:nirman_dev_only@db:5432/nirman?schema=public
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-dev-only-secret-change-in-production-32-chars}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-20}
       APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Kolkata}
       AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
       AZURE_STORAGE_PUBLIC_ENDPOINT: ${AZURE_STORAGE_PUBLIC_ENDPOINT:-}
       AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-nirman-uploads}
       AZURE_STORAGE_BOOTSTRAP_LOCAL: ${AZURE_STORAGE_BOOTSTRAP_LOCAL:-true}
       BLOB_CORS_ORIGINS: ${BLOB_CORS_ORIGINS:-}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runner
+      args:
+        API_URL: http://api:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:4000
     healthcheck:
       test:
         [

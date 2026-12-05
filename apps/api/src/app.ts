@@ -1,0 +1,38 @@
+import { toNodeHandler } from "better-auth/node";
+import express, { type Express } from "express";
+import helmet from "helmet";
+import { errorHandler, notFoundHandler } from "@/http/errors";
+import { normalizeClientIp, requireSession } from "@/http/middleware";
+import { authRateLimit } from "@/http/rate-limit";
+import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
+import { healthRouter } from "@/modules/health/routes";
+import { projectsRouter } from "@/modules/projects/routes";
+import { storageRouter } from "@/modules/storage/routes";
+
+/** Build the HTTP app. CORS is deliberately not enabled: browsers reach it through the web proxy. */
+export function createApp(env: Record<string, string | undefined> = process.env): Express {
+  const app = express();
+  // With TRUST_PROXY, believe the one proxy in front of us for the client address.
+  app.set("trust proxy", shouldTrustProxyHeaders(env) ? 1 : false);
+  app.disable("x-powered-by");
+  app.use(helmet());
+
+  app.use(healthRouter);
+
+  // Better Auth reads the raw request, so it is mounted before any body parser.
+  app.all("/api/auth/{*path}", authRateLimit(env), normalizeClientIp, toNodeHandler(auth));
+
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  app.get("/api/me", requireSession, (_req, res) => {
+    res.json({ user: res.locals.user, sessionId: res.locals.sessionId });
+  });
+  app.use("/api/storage", storageRouter);
+  app.use("/api/projects", projectsRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

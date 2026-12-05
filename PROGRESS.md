@@ -14,24 +14,26 @@ Phase: Project setup screens built on draft schema v0.1 (schema still pending Ni
 - Issue #4 (`feat/4-blob-upload`): Private Azure Blob / Azurite upload round-trip with short-lived write & read SAS URLs, `/api/storage/confirm` checking stored size/MIME/magic-bytes (deleting on mismatch), Postgres `uploaded_photo` metadata, env-only storage config, local-only container/CORS bootstrap, and dashboard upload card
 - Draft domain schema (`feat/6-domain-schema`): merged `domain.prisma` + User back-relations into `prisma/schema.prisma`, applied `20261205152813_domain_schema` migration with `constraints.sql` (partial KPI unique indexes, `comment_single_target`, append-only triggers), added `docs/ERD.md`, replaced `isProjectMember` placeholder with real `project_member` Postgres query, updated `prisma/seed.ts` with demo project/partner/grant/milestones/KPIs/commitments/members, and added real-Postgres Vitest constraint tests
 - Projects slice (`feat/7-projects`): `/projects` list (members only, admin sees all), `/projects/[id]` with Overview / Milestones / KPIs / Team, create project, add milestone, add KPI (commitment v1), change target (new commitment version with reason, history shown), audit rows, server-side permission checks, real-Postgres tests. No schema migration.
+- Split backend (`refactor/split-backend`): npm workspaces; `apps/api` (Express: Prisma, Better Auth, permissions, storage, projects, audit, health), `apps/web` (screens only, typed fetch client, `/api/*` rewrite), `packages/shared`; one image per app plus migrator; route tests with real sign-in. No feature or schema changes.
 
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
-| None open | — | — | #1–#4, #6, #7 (`feat/7-projects`) merged to `main` |
+| Split backend | AI (Claude) | `refactor/split-backend` | PR open for review. #1–#4, #6, #7 are merged to `main` |
 
 ## Temporary overrides (pick up before freeze / issue #5)
 - **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
 
 ## Next
 1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
-2. Deploy to Azure Container Apps (issue #5) or decide on `refactor/split-backend`
+2. Merge `refactor/split-backend`, then deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
 3. Review draft schema against Nirman's real spreadsheet and donor report
 4. Progress submission and review slices
 5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on
-- `main` holds only the initial commit; the stacked PRs need merging in order
+- API Docker image is large (about 1.2 GB): the production install pulls in optional peer packages such as `next`; trim before deploying
+- Without a trusted ingress (local Compose), all browsers share one sign-in rate-limit bucket, because the API only sees the web container
 - `docs/BLUEPRINT.md` is referenced by AGENTS.md but is not in the repo
 - `npm test` truncates whatever database `DATABASE_URL` points to: re-run `npm run db:seed` afterwards, or point tests at a separate database
 - Confirm with organizers: Azure provided?

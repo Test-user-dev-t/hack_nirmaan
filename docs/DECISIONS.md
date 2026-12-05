@@ -24,3 +24,7 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | Outsiders opening a project get "not found", the same as a missing project | Does not reveal which projects exist |
 | 2026-12-05 | Milestone "due soon" means due within 14 days, today included; "today" uses `APP_TIME_ZONE` (default Asia/Kolkata) | Date-only deadlines should change at local midnight |
 | 2026-12-05 | Temporarily run CI only on `main` pushes and `workflow_dispatch` (`pull_request` paused) | Conserve private-repo GitHub Actions minutes during rapid hackathon builds; re-enable `pull_request` before code freeze / issue #5 |
+| 2026-12-05 | Backend is a separate Node.js + Express service (`apps/api`); Next.js (`apps/web`) is frontend only; npm workspaces with `packages/shared`. Replaces the single Next.js monolith of 2026-11-30 | The organizers' stack is Next.js + Node.js |
+| 2026-12-05 | Browser reaches the API only through the web app's `/api/*` rewrite; CORS off; `API_URL` is fixed at web build time | Cookies stay same-origin with no cross-origin setup |
+| 2026-12-05 | One API error shape; protected routes check session, then access, then input; data-changing routes require JSON | Predictable clients; JSON-only blocks cross-site form posts now that server actions are gone |
+| 2026-12-05 | The API overwrites `X-Forwarded-For` with the address it trusts; auth rate limit counts failed attempts only | The Next.js rewrite passes a caller's header through unchanged |

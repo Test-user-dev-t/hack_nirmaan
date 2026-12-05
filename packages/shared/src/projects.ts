@@ -1,0 +1,92 @@
+import { z } from "zod";
+import { parseDateOnly } from "./dates";
+import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
+
+export const idSchema = z.string().trim().min(1).max(64);
+
+export const PROJECT_TABS = ["overview", "milestones", "kpis", "team"] as const;
+export type ProjectTab = (typeof PROJECT_TABS)[number];
+export const projectTabSchema = z.enum(PROJECT_TABS).catch("overview");
+
+function requiredText(label: string, max: number) {
+  return z
+    .string(`${label} is required.`)
+    .trim()
+    .min(1, `${label} is required.`)
+    .max(max, `${label} must be ${max} characters or fewer.`);
+}
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Must be ${max} characters or fewer.`)
+    .optional()
+    .transform((value) => value || null);
+
+function dateField(label: string) {
+  return z.iso.date(`${label} must be a valid date.`).transform(parseDateOnly);
+}
+
+/** Decimal kept as a string so no precision is lost before it reaches Postgres. */
+function decimalField(label: string, wholeDigits: number, decimals: number) {
+  const pattern = new RegExp(`^\\d{1,${wholeDigits}}(\\.\\d{1,${decimals}})?$`);
+  return z
+    .string(`${label} is required.`)
+    .trim()
+    .regex(
+      pattern,
+      `${label} must be a number of 0 or more, without commas, with up to ${decimals} decimal places.`
+    );
+}
+
+export const createProjectSchema = z
+  .object({
+    code: requiredText("Project code", 32)
+      .regex(/^[A-Za-z0-9-]+$/, "Use only letters, numbers and hyphens.")
+      .transform((value) => value.toUpperCase()),
+    name: requiredText("Project name", 200),
+    description: optionalText(2000),
+    grantId: z
+      .string("Choose a partner grant.")
+      .trim()
+      .min(1, "Choose a partner grant.")
+      .max(64),
+    fundingAmount: decimalField("Sanctioned amount", 12, 2).refine(
+      (value) => Number(value) > 0,
+      "Sanctioned amount must be more than 0."
+    ),
+    startDate: dateField("Start date"),
+    endDate: dateField("End date"),
+    memberIds: z
+      .array(idSchema)
+      .max(100)
+      .transform((ids) => [...new Set(ids)]),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    path: ["endDate"],
+    message: "End date cannot be before the start date.",
+  });
+
+export const addMilestoneSchema = z.object({
+  title: requiredText("Title", 200),
+  description: optionalText(2000),
+  targetDate: dateField("Due date"),
+});
+
+export const addKpiSchema = z.object({
+  name: requiredText("KPI name", 200),
+  unit: requiredText("Unit", 50),
+  type: z.enum(KPI_TYPES, "Choose a type."),
+  aggregation: z.enum(KPI_AGGREGATIONS, "Choose how values are combined."),
+  frequency: z.enum(REPORTING_FREQUENCIES, "Choose how often to report."),
+  milestoneId: optionalText(64),
+  targetValue: decimalField("Target", 14, 4),
+  deadline: dateField("Deadline"),
+});
+
+export const changeTargetSchema = z.object({
+  targetValue: decimalField("New target", 14, 4),
+  deadline: dateField("Deadline"),
+  reason: requiredText("Reason for the change", 500),
+});
