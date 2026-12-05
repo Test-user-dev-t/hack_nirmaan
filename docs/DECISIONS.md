@@ -33,3 +33,5 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-05 | The explanation for a lower cumulative value is appended to `submission.notes` (and recorded in `audit_log`); a dedicated column is a possible later expand-only migration | No schema change in this slice; notes are append-only |
 | 2026-12-05 | Blank KPI boxes mean "not reported"; a submission needs at least one value or activity status. Projects with sites report per site | Forcing zeros would corrupt cumulative figures |
 | 2026-12-05 | Evidence photos reuse the SAS upload, are verified on submit and stored only in `evidence`; a correction does not copy the old photos | `evidence.blobKey` is unique, and old submissions must stay as they were |
+| 2026-12-05 | Admin and partnership members review; a corrected (superseded) submission can no longer be reviewed; the queue holds unreviewed, uncorrected submissions | Reviews must apply to the version that counts |
+| 2026-12-05 | Any project member may comment on, and resolve, comments and blockers; resolving sets resolver and time only | Field and partnership staff both raise and clear blockers |
