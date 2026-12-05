@@ -84,3 +84,8 @@ export async function loadApprovedProgress(projectId: string, until?: Date): Pro
   ]);
   return summarizeApproved(submissions, kpis);
 }
+
+/** A milestone is done when it has activities and the latest approved state of each is Completed. */
+export function isMilestoneDone(activityIds: readonly string[], states: ReadonlyMap<string, string>): boolean {
+  return activityIds.length > 0 && activityIds.every((id) => states.get(id) === "COMPLETED");
+}

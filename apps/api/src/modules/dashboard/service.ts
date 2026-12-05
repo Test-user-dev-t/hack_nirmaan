@@ -9,16 +9,12 @@ import {
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
-import { loadApprovedProgress } from "@/modules/progress/approved-data";
+import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
 import { today as currentDate } from "@/modules/projects/today";
 import { computeProjectHealth } from "./health";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** A milestone is done when it has activities and the latest approved status of each is Completed. */
-function isDone(activityIds: string[], states: Map<string, string>): boolean {
-  return activityIds.length > 0 && activityIds.every((id) => states.get(id) === "COMPLETED");
-}
 
 async function kpiFigures(projectId: string, today: Date) {
   const [kpis, progress] = await Promise.all([
@@ -97,7 +93,7 @@ export async function getDashboardSummary(
     const milestones = project.milestones.map((m) => ({
       title: m.title,
       targetDate: m.targetDate,
-      done: isDone(m.activities.map((a) => a.id), progress.activityStates),
+      done: isMilestoneDone(m.activities.map((a) => a.id), progress.activityStates),
     }));
     for (const m of milestones.filter((item) => !item.done)) {
       const at = m.targetDate.getTime();

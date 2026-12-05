@@ -4,7 +4,7 @@ import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
 
 export const idSchema = z.string().trim().min(1).max(64);
 
-export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "reports", "team"] as const;
+export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "funds", "reports", "team"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 export const projectTabSchema = z.enum(PROJECT_TABS).catch("overview");
 

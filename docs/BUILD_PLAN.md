@@ -25,8 +25,8 @@ Slices are built in order. Each one is a branch and a PR stacked on the previous
 - [x] 3. Dashboard (#10) `feat/10-dashboard`
 - [x] 4. Donor reports (#11) `feat/11-reports`
 - [x] 5. Partners, grants and funding (P1) `feat/12-partners-grants`
-- [ ] 6. Funds and expenses (P1) `feat/13-money`
-- [ ] 7. Reminders worker (P1) `feat/14-reminders`
+- [x] 6. Funds and expenses (P1) `feat/13-money`
+- [x] 7. Reminders worker (P1) `feat/14-reminders`
 - [ ] 8. End-to-end tests and polish `chore/15-e2e-polish`
 
 ## Slice details

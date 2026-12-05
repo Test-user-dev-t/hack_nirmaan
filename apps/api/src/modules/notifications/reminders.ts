@@ -1,0 +1,148 @@
+import { Prisma } from "@prisma/client";
+import { toDateOnly } from "@nirman/shared";
+import { prisma } from "@/lib/db";
+import { computeProjectHealth } from "@/modules/dashboard/health";
+import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
+
+export interface ProjectAlert {
+  projectId: string;
+  code: string;
+  name: string;
+  overdueMilestones: { title: string; targetDate: string }[];
+  /** Days without an update, when the project is stale. */
+  staleDays: number | null;
+}
+
+export interface Digest {
+  userId: string;
+  name: string;
+  email: string;
+  date: string;
+  alerts: ProjectAlert[];
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Active projects with overdue milestones or no update for 14+ days, using the dashboard rules. */
+export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
+  const projects = await prisma.project.findMany({
+    where: { status: "ACTIVE" },
+    orderBy: { code: "asc" },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      startDate: true,
+      milestones: { orderBy: { targetDate: "asc" }, select: { title: true, targetDate: true, activities: { select: { id: true } } } },
+      submissions: { orderBy: { submittedAt: "desc" }, take: 1, select: { submittedAt: true } },
+    },
+  });
+
+  const alerts: ProjectAlert[] = [];
+  for (const project of projects) {
+    const { activityStates } = await loadApprovedProgress(project.id);
+    const milestones = project.milestones.map((m) => ({
+      title: m.title,
+      targetDate: m.targetDate,
+      done: isMilestoneDone(m.activities.map((a) => a.id), activityStates),
+    }));
+    const latest = project.submissions[0]?.submittedAt ?? null;
+    const health = computeProjectHealth({ today, projectStart: project.startDate, milestones, latestSubmissionAt: latest, kpis: [] });
+    if (!health.overdue && !health.stale) continue;
+    const since = latest ?? project.startDate;
+    alerts.push({
+      projectId: project.id,
+      code: project.code,
+      name: project.name,
+      overdueMilestones: milestones
+        .filter((m) => !m.done && m.targetDate.getTime() < today.getTime())
+        .map((m) => ({ title: m.title, targetDate: toDateOnly(m.targetDate) })),
+      staleDays: health.stale ? Math.floor(today.getTime() / DAY_MS) - Math.floor(since.getTime() / DAY_MS) : null,
+    });
+  }
+  return alerts;
+}
+
+/** One digest per user: their own projects' alerts; admins get every project's. */
+export async function buildDigests(today: Date, alerts: readonly ProjectAlert[]): Promise<Digest[]> {
+  if (alerts.length === 0) return [];
+  const users = await prisma.user.findMany({
+    orderBy: { email: "asc" },
+    select: { id: true, name: true, email: true, role: true, projectMemberships: { select: { projectId: true } } },
+  });
+  return users
+    .map((user) => {
+      const mine = new Set(user.projectMemberships.map((m) => m.projectId));
+      return {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        date: toDateOnly(today),
+        alerts: alerts.filter((a) => user.role === "admin" || mine.has(a.projectId)),
+      };
+    })
+    .filter((digest) => digest.alerts.length > 0);
+}
+
+export function formatDigest(digest: Digest): string {
+  const lines = [`Reminders for ${digest.name} on ${digest.date}:`];
+  for (const alert of digest.alerts) {
+    lines.push(`- ${alert.code} ${alert.name}`);
+    for (const m of alert.overdueMilestones) lines.push(`  - Milestone "${m.title}" was due ${m.targetDate} and is not done`);
+    if (alert.staleDays !== null) lines.push(`  - No progress update for ${alert.staleDays} days`);
+  }
+  return lines.join("\n");
+}
+
+/**
+ * NOT IMPLEMENTED: deliver a digest by email. Wire an email provider here later.
+ * It returns false so the job records the digest and logs it, but never pretends to have sent it.
+ */
+export async function sendDigest(digest: Digest): Promise<boolean> {
+  void digest; // TODO: send to digest.email once an email provider is chosen.
+  return false;
+}
+
+export interface ReminderRun {
+  date: string;
+  alerts: number;
+  written: number;
+  alreadyDone: number;
+}
+
+/**
+ * The daily job. Each digest is stored as one audit_log row (entity "reminder_digest",
+ * id "<userId>:<date>"), which is also what makes a second run on the same day do nothing.
+ */
+export async function runReminders(today: Date, log: (line: string) => void = console.log): Promise<ReminderRun> {
+  const date = toDateOnly(today);
+  const digests = await buildDigests(today, await findProjectAlerts(today));
+  let written = 0;
+  let alreadyDone = 0;
+
+  await prisma.$transaction(async (tx) => {
+    // Two workers starting together wait here instead of both writing.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`reminders:${date}`}))`;
+    for (const digest of digests) {
+      const entityId = `${digest.userId}:${date}`;
+      if (await tx.auditLog.count({ where: { entityType: "reminder_digest", entityId } })) {
+        alreadyDone += 1;
+        continue;
+      }
+      const sent = await sendDigest(digest);
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          entityType: "reminder_digest",
+          entityId,
+          action: "remind",
+          afterJson: { ...digest, sent } as unknown as Prisma.InputJsonObject,
+        },
+      });
+      log(formatDigest(digest) + (sent ? "" : "\n  (email sending is not set up yet; digest logged only)"));
+      written += 1;
+    }
+  });
+
+  return { date, alerts: digests.length === 0 ? 0 : new Set(digests.flatMap((d) => d.alerts.map((a) => a.projectId))).size, written, alreadyDone };
+}

@@ -158,6 +158,7 @@ describe("donor reports (real Postgres)", () => {
     expect(data.funding[0]).toMatchObject({ partner: "Sahyog Foundation", grantTotal: "1000000.00", allocated: "250000.50" });
     expect(data.milestones[0]).toMatchObject({ status: "overdue", activitiesTotal: 1, activitiesCompleted: 0 });
     expect(data.approvedSubmissions).toBe(1);
+    expect(data.money).toMatchObject({ received: "0.00", spent: "0.00", balance: "0.00", byCategory: [] });
   });
 
   it("numbers versions per project and period and audits each one", async () => {
@@ -183,6 +184,12 @@ describe("donor reports (real Postgres)", () => {
   });
 
   it("writes the same totals into the PDF and the Excel file as the snapshot JSON", async () => {
+    await prisma.fundReceipt.create({
+      data: { projectId: P, grantId: "rp-grant", amount: "100000.25", receivedOn: parseDateOnly("2026-05-02"), recordedById: partnership.id },
+    });
+    await prisma.expenseEntry.create({
+      data: { projectId: P, amount: "2500.10", spentOn: parseDateOnly("2026-05-03"), description: "[Training] Fees", recordedById: ops.id },
+    });
     const { id } = await generateReport(partnership, P, MAY);
     const data = (await prisma.reportSnapshot.findUniqueOrThrow({ where: { id } })).dataJson as unknown as ReportData;
 
@@ -206,6 +213,10 @@ describe("donor reports (real Postgres)", () => {
     );
     expect(book.getWorksheet("Grant and funding")?.getRow(2).getCell(5).value).toBe(250000.5);
     expect(book.getWorksheet("Photos")?.getRow(2).getCell(1).value).toBe("rp-yes.png");
+    const money = book.getWorksheet("Funds received and spent");
+    const balance = money?.getSheetValues().find((row) => Array.isArray(row) && row[1] === "Balance (received minus spent)") as unknown[];
+    expect(balance?.[3]).toBe(Number(data.money?.balance));
+    expect(text).toContain("Balance (received minus spent)");
   });
 
   it("lets admin and partnership generate, every member read, and nobody else in", async () => {

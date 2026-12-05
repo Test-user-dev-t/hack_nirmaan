@@ -6,7 +6,7 @@ import { MILESTONE_REPORT_STATUS_LABELS, type ReportData } from "./reports";
 export type ReportCell = string | { number: string; format: "number" | "money" | "percent" };
 
 export interface ReportTable {
-  key: "funding" | "milestones" | "kpis" | "notes";
+  key: "funding" | "money" | "spending" | "milestones" | "kpis" | "notes";
   title: string;
   columns: string[];
   /** Relative column widths, for the PDF. */
@@ -32,9 +32,46 @@ export function cellText(cell: ReportCell): string {
 }
 
 const num = (value: string): ReportCell => ({ number: value, format: "number" });
-const money = (value: string): ReportCell => ({ number: value, format: "money" });
+const amount = (value: string): ReportCell => ({ number: value, format: "money" });
 
 /** The report's tables. Screen, PDF and Excel all use these, so their numbers always match. */
+function moneyTables(data: ReportData): ReportTable[] {
+  const money = data.money;
+  if (!money) return [];
+  const end = formatDate(data.period.end);
+  return [
+    {
+      key: "money",
+      title: `Funds received and spent (to ${end}, ${money.currency})`,
+      columns: ["Grant", "Allocated", "Received", "Not yet received"],
+      widths: [4, 2, 2, 2],
+      rows: [
+        ...money.grants.map((row): ReportCell[] => [
+          `${row.partnerName}: ${row.title}`,
+          amount(row.allocated),
+          amount(row.received),
+          amount(row.notYetReceived),
+        ]),
+        ["Total received", "", amount(money.received), ""],
+        ["Total spent", "", amount(money.spent), ""],
+        ["Balance (received minus spent)", "", amount(money.balance), ""],
+      ],
+      empty: "No funds recorded.",
+    },
+    {
+      key: "spending",
+      title: `Spending by category (${money.currency})`,
+      columns: ["Category", "This period", "To date"],
+      widths: [4, 2, 2],
+      rows: [
+        ...money.byCategory.map((row): ReportCell[] => [row.category, amount(row.inPeriod), amount(row.toDate)]),
+        ["Total", amount(money.spentInPeriod), amount(money.spent)],
+      ],
+      empty: "No spending recorded.",
+    },
+  ];
+}
+
 export function reportTables(data: ReportData): ReportTable[] {
   return [
     {
@@ -42,9 +79,10 @@ export function reportTables(data: ReportData): ReportTable[] {
       title: "Grant and funding",
       columns: ["Partner", "Grant", "Currency", "Grant amount", "Allocated to this project"],
       widths: [3, 3, 1.4, 2, 2.2],
-      rows: data.funding.map((row) => [row.partner, row.grant, row.currency, money(row.grantTotal), money(row.allocated)]),
+      rows: data.funding.map((row) => [row.partner, row.grant, row.currency, amount(row.grantTotal), amount(row.allocated)]),
       empty: "No grant is linked to this project.",
     },
+    ...moneyTables(data),
     {
       key: "milestones",
       title: `Milestones (status on ${formatDate(data.period.end)})`,

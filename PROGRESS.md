@@ -21,6 +21,10 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 - Reports slice (`feat/11-reports`): Reports tab with period preview and generate, frozen `report_snapshot` (JSON + PDF in Blob, version per project and period), PDF (React PDF) and Excel (ExcelJS) downloads from the same tables, report page and history; approved data and consented photos only; audit rows.
 - Partners and grants slice (`feat/12-partners-grants`): partner list, partner page (grants, funded projects, edit), grant page (allocations, link project, edit); allocation cap enforced with a row lock, also on project creation; audit rows; `/api/partners`, `/api/grants`.
 
+- Funds slice (`feat/13-money`): project Funds tab with received / spent / balance, per-grant allocated / received / not yet received, append-only receipts (reversal corrections) and expenses (supersede corrections, 0 cancels), Decimal-only totals, money tables in reports (PDF, Excel, screen), audit rows.
+
+- Reminders slice (`feat/14-reminders`): `npm run worker` / `worker:once`, Compose `worker` service, daily digests of overdue milestones and stale projects stored in `audit_log` and logged; email sending left unimplemented.
+
 ## In progress
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |

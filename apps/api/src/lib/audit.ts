@@ -5,7 +5,7 @@ export async function writeAudit(
   tx: Prisma.TransactionClient,
   entry: {
     actorId: string;
-    entityType: "project" | "milestone" | "kpi" | "commitment_version" | "submission" | "review" | "comment" | "report_snapshot" | "partner" | "donor_grant" | "project_funding";
+    entityType: "project" | "milestone" | "kpi" | "commitment_version" | "submission" | "review" | "comment" | "report_snapshot" | "partner" | "donor_grant" | "project_funding" | "fund_receipt" | "expense_entry";
     entityId: string;
     action: "create" | "change_target" | "submit" | "correct" | "review" | "resolve" | "generate" | "change";
     before?: Prisma.InputJsonObject;

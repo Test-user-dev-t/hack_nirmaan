@@ -7,6 +7,7 @@ import {
   type ReportData,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
+import { loadMoneyTotals } from "@/modules/money/service";
 import { countableSubmissions, summarizeApproved } from "@/modules/progress/approved-data";
 
 export interface ReportPeriod {
@@ -28,7 +29,7 @@ export async function resolveReportData(projectId: string, period: ReportPeriod)
   const start = period.periodStart;
   const end = period.periodEnd;
 
-  const [project, countable] = await Promise.all([
+  const [project, countable, money] = await Promise.all([
     prisma.project.findUniqueOrThrow({
       where: { id: projectId },
       include: {
@@ -44,6 +45,7 @@ export async function resolveReportData(projectId: string, period: ReportPeriod)
       },
     }),
     countableSubmissions(projectId, end),
+    loadMoneyTotals(projectId, end, start),
   ]);
 
   const inPeriod = countable.filter((row) => row.periodStart.getTime() >= start.getTime());
@@ -115,5 +117,6 @@ export async function resolveReportData(projectId: string, period: ReportPeriod)
       contentType: photo.contentType,
     })),
     approvedSubmissions: inPeriod.length,
+    money,
   };
 }

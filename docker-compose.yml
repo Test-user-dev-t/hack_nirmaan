@@ -74,6 +74,23 @@ services:
       retries: 5
       start_period: 10s
 
+  # Reminders: a separate process from the API, same image, different command.
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runner
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://nirman:nirman_dev_only@db:5432/nirman?schema=public
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Kolkata}
+      REMINDER_CRON: ${REMINDER_CRON:-0 7 * * *}
+
   web:
     build:
       context: .
