@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
+import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
 import { formatDate, type PartnerDetail } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
 import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
@@ -55,10 +55,16 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
           )
         }
         actions={
+          <>
+          <Link href={`/partners/${partner.id}/report`} className={buttonVariants({ variant: "outline" })}>
+            <FileText aria-hidden="true" />
+            Partner report
+          </Link>
           <a href="#add-grant" className={buttonVariants()}>
             <Plus aria-hidden="true" />
             Add grant
           </a>
+          </>
         }
       />
 

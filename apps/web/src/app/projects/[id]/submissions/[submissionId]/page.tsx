@@ -7,12 +7,14 @@ import {
   hasRole,
   type CommentsResponse,
   type ProjectDetail,
+  type ReportListItem,
   type SubmissionDetail,
 } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
 import { CommentsPanel } from "@/components/reviews/comments-panel";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
+import { VerificationTrail } from "@/components/submissions/verification-trail";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -48,12 +50,16 @@ export default async function SubmissionPage({
 }) {
   const { user } = await requireServerSession();
   const { id, submissionId } = await params;
-  const [item, comments, project] = await Promise.all([
+  const [item, comments, project, reports] = await Promise.all([
     loadSubmission(id, submissionId),
     apiGet<CommentsResponse>(
       `/api/projects/${encodeURIComponent(id)}/comments?submissionId=${encodeURIComponent(submissionId)}`
     ),
     apiGet<{ project: ProjectDetail }>(`/api/projects/${encodeURIComponent(id)}`).then((r) => r.project),
+    // Some roles cannot list reports; the trail then stops at "counted in project progress".
+    apiGet<{ reports: ReportListItem[] }>(`/api/projects/${encodeURIComponent(id)}/reports`)
+      .then((r) => r.reports)
+      .catch(() => null),
   ]);
   const latest = item.reviews[0];
   const history = `/projects/${id}?tab=progress`;
@@ -150,6 +156,9 @@ export default async function SubmissionPage({
         </Section>
         </div>
         <div className="space-y-6">
+        <Section title="Verification trail">
+          <VerificationTrail projectId={id} item={item} reports={reports} />
+        </Section>
         <Section title="Review">
           {item.reviews.length === 0 ? <p className="text-slate-500">Not reviewed yet.</p> : (
             <ol className="space-y-2">

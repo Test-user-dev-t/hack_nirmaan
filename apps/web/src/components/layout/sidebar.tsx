@@ -16,7 +16,7 @@ const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: Cli
 
 function Brand() {
   return (
-    <Link href="/dashboard" className="rounded-lg" aria-label="Nirmaan CSR Impact Tracker, go to dashboard">
+    <Link href="/dashboard" className="rounded-lg">
       <NirmaanLogo />
     </Link>
   );
