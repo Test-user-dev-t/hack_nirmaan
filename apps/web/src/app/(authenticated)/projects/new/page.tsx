@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Landmark } from "lucide-react";
 import { MANAGER_ROLES, hasRole, type CreateProjectOptions } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { CreateProjectForm } from "@/components/projects/create-project-form";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,7 +17,7 @@ export default async function NewProjectPage() {
   const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");
 
   return (
-    <AppShell user={user}>
+    <>
       <PageHeader
         crumbs={[{ label: "Projects", href: "/projects" }, { label: "New project" }]}
         title="New project"
@@ -43,6 +42,6 @@ export default async function NewProjectPage() {
           creatorAlwaysMember={user.role !== "admin"}
         />
       )}
-    </AppShell>
+    </>
   );
 }

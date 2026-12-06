@@ -9,7 +9,6 @@ import {
   type SubmissionDetail,
   type SubmissionListItem,
 } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { QueueDecision } from "@/components/reviews/queue-decision";
 import { QueueList, type QueueEntry } from "@/components/reviews/queue-list";
 import { compareValues, pickBaseline } from "@/components/reviews/review-comparison";
@@ -79,7 +78,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
 
   if (queue.length === 0) {
     return (
-      <AppShell user={user} width="wide">
+      <>
         {header}
         <EmptyState
           icon={CheckCircle2}
@@ -91,7 +90,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
             </Link>
           }
         />
-      </AppShell>
+      </>
     );
   }
 
@@ -104,7 +103,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
   const phoneShowsDetail = requestedId !== undefined;
 
   return (
-    <AppShell user={user} width="wide">
+    <>
       {header}
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside aria-label="Queue" className={cn("lg:sticky lg:top-6", phoneShowsDetail && "hidden lg:block")}>
@@ -127,6 +126,6 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
           </ReviewDetail>
         </section>
       </div>
-    </AppShell>
+    </>
   );
 }

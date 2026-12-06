@@ -14,7 +14,6 @@ import {
   type ProjectDetail,
   type ProjectTab,
 } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
@@ -120,7 +119,7 @@ export default async function ProjectDetailPage({
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
 
   return (
-    <AppShell user={user}>
+    <>
         <PageHeader
           crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code }]}
           title={<span className="break-words">{project.name}</span>}
@@ -174,6 +173,6 @@ export default async function ProjectDetailPage({
           canSpend={hasRole(user, EXPENSE_ROLES)}
           corrects={corrects}
         />
-      </AppShell>
+    </>
   );
 }

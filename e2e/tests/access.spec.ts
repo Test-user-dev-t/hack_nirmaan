@@ -34,6 +34,17 @@ test("partnership sees the create project button", async ({ page }) => {
   await expect(page.getByRole("link", { name: "New project" })).toBeVisible();
 });
 
+test("the sidebar stays mounted while navigating between signed-in pages", async ({ page }) => {
+  await signIn(page, "ops");
+  const sidebar = page.locator("aside").first();
+  await expect(sidebar).toBeVisible();
+  await sidebar.evaluate((element) => element.setAttribute("data-persisted-sidebar", "true"));
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.locator('aside[data-persisted-sidebar="true"]')).toBeVisible();
+});
+
 test("a non-member is blocked from a project URL", async ({ page }) => {
   // Ops is not a member of NIR-2026-05 (seeded by db:seed:demo).
   await signIn(page, "ops");

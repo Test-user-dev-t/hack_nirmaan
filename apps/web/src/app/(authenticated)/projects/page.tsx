@@ -8,7 +8,6 @@ import {
   hasRole,
   type ProjectListItem,
 } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -58,7 +57,7 @@ export default async function ProjectsPage() {
   }));
 
   return (
-    <AppShell user={user}>
+    <>
       <PageHeader
         title="Projects"
         description={`${projects.length} ${projects.length === 1 ? "project" : "projects"} you can see.`}
@@ -89,6 +88,6 @@ export default async function ProjectsPage() {
           emptyTitle="No projects match"
         />
       )}
-    </AppShell>
+    </>
   );
 }

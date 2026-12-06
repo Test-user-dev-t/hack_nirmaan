@@ -9,7 +9,6 @@ import {
   type DashboardSummary,
   type ReviewQueueItem,
 } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { YourWork } from "@/components/dashboard/your-work";
@@ -46,7 +45,7 @@ export default async function DashboardPage() {
   const firstName = user.name.split(" ")[0] ?? user.name;
 
   return (
-    <AppShell user={user} width="wide">
+    <>
       <PageHeader
         title="Dashboard"
         description={
@@ -232,6 +231,6 @@ export default async function DashboardPage() {
           </section>
         </>
       )}
-    </AppShell>
+    </>
   );
 }

@@ -10,7 +10,6 @@ import {
 } from "@nirman/shared";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
-import { AppShell } from "@/components/layout/app-shell";
 import { Money, formatCurrencyTotals } from "@/components/partners/money";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -42,7 +41,7 @@ async function loadProject(projectId: string, label: string, health: ProjectHeal
  * project they fund the money, status and approved progress. Uses approved data only.
  */
 export default async function PartnerReportPage({ params }: { params: Promise<{ partnerId: string }> }) {
-  const { user } = await requireManagerSession();
+  await requireManagerSession();
   const { partnerId } = await params;
   const [{ partner }, summary] = await Promise.all([
     getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`),
@@ -62,7 +61,7 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
   const received = formatCurrencyTotals(grantRows.map((g) => ({ currency: g.currency, amount: g.received })), "Nothing yet");
 
   return (
-    <AppShell user={user} width="wide">
+    <>
       <PageHeader
         crumbs={[{ label: "Partners", href: "/partners" }, { label: partner.name, href: `/partners/${partner.id}` }, { label: "Report" }]}
         title={`Report for ${partner.name}`}
@@ -150,6 +149,6 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
         Spending is recorded per project across all funders. Progress figures come from approved updates only; photos appear in
         donor reports only with consent.
       </p>
-    </AppShell>
+    </>
   );
 }

@@ -1,19 +1,12 @@
 import type { ReactNode } from "react";
 import type { AuthenticatedUser } from "@nirman/shared";
-import { cn } from "@/lib/utils";
+import { AppMain } from "./app-main";
 import { Sidebar } from "./sidebar";
 
-const WIDTHS = { narrow: "max-w-3xl", default: "max-w-6xl", wide: "max-w-7xl" } as const;
-
-/** The signed-in frame: sidebar navigation and a content column. Every app page uses it. */
-export function AppShell({
-  user,
-  children,
-  width = "default",
-}: {
+/** The signed-in frame: sidebar navigation and a content column. */
+export function AppShell({ user, children }: {
   user: AuthenticatedUser;
   children: ReactNode;
-  width?: keyof typeof WIDTHS;
 }) {
   return (
     <div className="min-h-screen">
@@ -22,9 +15,7 @@ export function AppShell({
       </a>
       <Sidebar user={user} />
       <div className="lg:pl-64 print:pl-0">
-        <main id="main" className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", WIDTHS[width])}>
-          {children}
-        </main>
+        <AppMain>{children}</AppMain>
       </div>
     </div>
   );

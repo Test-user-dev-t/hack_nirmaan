@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Building2, FolderKanban, Handshake, Landmark, Plus } from "lucide-react";
 import type { PartnerDetail, PartnerListItem } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { formatCurrencyTotals } from "@/components/partners/money";
 import { PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +15,7 @@ import { requireManagerSession } from "@/lib/manager-page";
 import { cn } from "@/lib/utils";
 
 export default async function PartnersPage() {
-  const { user } = await requireManagerSession();
+  await requireManagerSession();
   const { partners } = await apiGet<{ partners: PartnerListItem[] }>("/api/partners");
   // Fetches per-partner details for grant totals while the partner count is small.
   const details = await Promise.all(
@@ -66,7 +65,7 @@ export default async function PartnersPage() {
   });
 
   return (
-    <AppShell user={user}>
+    <>
       <PageHeader
         title="Partners"
         description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirmaan projects.`}
@@ -126,6 +125,6 @@ export default async function PartnersPage() {
         title="Add a partner"
         description="Record the partner organisation and primary contact person."
       />
-    </AppShell>
+    </>
   );
 }
