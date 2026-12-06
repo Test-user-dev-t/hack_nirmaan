@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCheck, Save } from "lucide-react";
 import { ACTIVITY_STATES, ACTIVITY_STATE_LABELS, type ActivityState, type SubmissionFormContext } from "@nirman/shared";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,21 @@ function StepBar({
   );
 }
 
+const TIME = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
+
+/** Shows that typing is kept on this device, so a lost connection or closed tab loses nothing. */
+function DraftStatus({ savedAt, hasPhotos }: { savedAt: Date | null; hasPhotos: boolean }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", savedAt ? "bg-emerald-50 text-emerald-800" : "bg-slate-100")}>
+        {savedAt ? <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}
+        {savedAt ? `Draft saved on this device at ${TIME.format(savedAt)}` : "Your answers are saved on this device as you type"}
+      </span>
+      {hasPhotos ? <span>Photos are kept only until you leave this page.</span> : null}
+    </p>
+  );
+}
+
 /** 5-step guided progress submission form with local draft autosave. */
 export function SubmissionForm({ projectId, context }: { projectId: string; context: SubmissionFormContext }) {
   const router = useRouter();
@@ -111,6 +127,8 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -140,8 +158,10 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
     try {
       if (hasDraftContent(draft, context)) {
         window.localStorage.setItem(storageKey, serializeDraft(draft));
+        setSavedAt(new Date());
       } else {
         window.localStorage.removeItem(storageKey);
+        setSavedAt(null);
       }
     } catch {
       // Ignore storage quota or security errors.
@@ -243,7 +263,12 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
     const { valueKeys, activityIds } = buildPayload(draft, context);
     try {
       for (const [index, photo] of photos.entries()) {
-        if (!photo.blobName) photos[index] = { ...photo, blobName: await uploadPhoto(photo.file) };
+        if (!photo.blobName) {
+          const blobName = await uploadPhoto(photo.file, (percent) =>
+            setUploadProgress((old) => ({ ...old, [photo.key]: percent }))
+          );
+          photos[index] = { ...photo, blobName };
+        }
       }
       update({ photos });
       const { payload } = buildPayload({ ...draft, photos }, context);
@@ -260,11 +285,12 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
     } catch (error) {
       // A rejected photo is deleted by the API, so upload every file again on the next try.
       update({ photos: draft.photos.map((photo) => ({ ...photo, blobName: undefined })) });
+      setUploadProgress({});
       if (error instanceof ApiRequestError) {
         const mapped = toFieldErrors(error.fieldErrors, valueKeys, activityIds);
         fail(mapped, error.message, firstErrorStep(mapped));
       } else {
-        fail({}, "Could not save. Check your connection and try again.");
+        fail({}, "Could not send. Your answers are still saved on this device, so nothing is lost. Check your connection and press Submit again.");
       }
     }
   }
@@ -274,6 +300,8 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="scroll-mt-20 space-y-5" noValidate method="post">
       <StepBar step={step} reachedStep={reachedStep} onSelect={goToStep} />
+
+      <DraftStatus savedAt={savedAt} hasPhotos={draft.photos.length > 0} />
 
       {restored ? (
         <div
@@ -397,6 +425,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
               error={errors.evidence}
               onChange={(photos) => update({ photos })}
               onError={(problem) => setErrors((old) => ({ ...old, evidence: problem }))}
+              progress={uploadProgress}
             />
           </section>
         ) : null}
