@@ -4,8 +4,8 @@
  * Dates are relative to today, so the demo looks the same whenever it is seeded.
  *
  * - NIR-2026-01 (seed project): an approved update last month, and an overdue milestone.
- * - NIR-2026-04 Skilling centre: on track.
- * - NIR-2026-05 Health camps: stale (last update 30 days ago). Ops is NOT a member.
+ * - NIR-2026-04 Youth Employment Programme, Hyderabad: on track. Funded by a second CSR partner.
+ * - NIR-2026-05 Community Health Camps, Visakhapatnam: stale (last update 30 days ago). Ops is NOT a member.
  * - History: three earlier approved months on NIR-2026-01, so trends have shape.
  * - One update on NIR-2026-04 waiting for review (the demo test uses NIR-2026-01, not this one).
  * - Money received and spent on all three projects, within each grant allocation.
@@ -90,14 +90,17 @@ async function demoProject(params: {
 }
 
 const COMMUNITY_GRANT_ID = "demo-grant-community-fy26";
+const DECCAN_PARTNER_ID = "demo-partner-deccan";
 
 /** A second grant for the two extra projects, so no grant is allocated beyond its total. */
 async function communityGrant(): Promise<void> {
-  const digital = await prisma.donorGrant.findUniqueOrThrow({ where: { id: "seed-grant-digital-fy26" } });
+  // A second, fictional CSR partner, so partner pages and reports have more than one funder to show.
+  const partner = { name: "Deccan Technologies Foundation", contactName: "Arjun Rao", contactEmail: "csr@deccantech.example.org" };
+  await prisma.partner.upsert({ where: { id: DECCAN_PARTNER_ID }, update: partner, create: { id: DECCAN_PARTNER_ID, ...partner } });
   const data = {
-    partnerId: digital.partnerId,
+    partnerId: DECCAN_PARTNER_ID,
     title: "Community Programmes Grant FY26",
-    agreementRef: "SAH-CSR-2026-02",
+    agreementRef: "DTF-CSR-2026-02",
     totalAmount: "1000000.00",
     currency: "INR",
     startDate: new Date("2026-04-01"),
@@ -183,8 +186,8 @@ async function money(adminId: string, partnershipId: string, opsId: string): Pro
   const receipts: Receipt[] = [
     { id: "demo-rcpt-pune-1", projectId: "seed-project-nir-2026-01", grantId: "seed-grant-digital-fy26", amount: "1000000.00", on: new Date("2026-04-15"), reference: "SAH-CSR-2026-01/T1" },
     { id: "demo-rcpt-pune-2", projectId: "seed-project-nir-2026-01", grantId: "seed-grant-digital-fy26", amount: "750000.00", on: new Date("2026-09-10"), reference: "SAH-CSR-2026-01/T2" },
-    { id: "demo-rcpt-satara-1", projectId: "demo-project-skilling", grantId: COMMUNITY_GRANT_ID, amount: "250000.00", on: monthStart(-5), reference: "SAH-CSR-2026-02/T1" },
-    { id: "demo-rcpt-nashik-1", projectId: "demo-project-health", grantId: COMMUNITY_GRANT_ID, amount: "200000.00", on: monthStart(-5), reference: "SAH-CSR-2026-02/T1" },
+    { id: "demo-rcpt-satara-1", projectId: "demo-project-skilling", grantId: COMMUNITY_GRANT_ID, amount: "250000.00", on: monthStart(-5), reference: "DTF-CSR-2026-02/T1" },
+    { id: "demo-rcpt-nashik-1", projectId: "demo-project-health", grantId: COMMUNITY_GRANT_ID, amount: "200000.00", on: monthStart(-5), reference: "DTF-CSR-2026-02/T1" },
   ];
   const expenses: Expense[] = [
     { id: "demo-exp-pune-tablets", projectId: "seed-project-nir-2026-01", amount: "620000.00", on: new Date("2026-06-12"), category: "Equipment", description: "Tablets and charging racks for both schools", milestoneId: "seed-ms-1" },
@@ -276,8 +279,8 @@ async function main(): Promise<void> {
   await demoProject({
     id: "demo-project-skilling",
     code: "NIR-2026-04",
-    name: "Youth Skilling Centre - Satara",
-    description: "Six-month IT and retail skills course for young people.",
+    name: "Youth Employment Programme - Hyderabad",
+    description: "Three-month job-readiness and IT skills course for young people, with placement support.",
     adminId,
     members: [
       { userId: partnershipId, role: "PARTNERSHIP_MANAGER" },
@@ -304,8 +307,8 @@ async function main(): Promise<void> {
   await demoProject({
     id: "demo-project-health",
     code: "NIR-2026-05",
-    name: "Mobile Health Camps - Nashik",
-    description: "Monthly health camps in 12 villages.",
+    name: "Community Health Camps - Visakhapatnam",
+    description: "Monthly health screening camps in 12 coastal villages.",
     adminId,
     members: [{ userId: partnershipId, role: "PARTNERSHIP_MANAGER" }],
     kpi: { id: "demo-kpi-screened", name: "People screened", unit: "people", target: "3000" },

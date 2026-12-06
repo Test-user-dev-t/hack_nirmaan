@@ -5,6 +5,19 @@
   /* Slightly darker than Tailwind's slate-500 so muted text passes WCAG AA (4.5:1) on the page
      background and on tinted cards. */
   --color-slate-500: #5a6b84;
+  /* Brand: Nirmaan blue. The app's components use the "indigo" scale for brand colour; it is mapped
+     here to blue so every screen changes together. Text shades keep WCAG AA contrast. */
+  --color-indigo-50: #eff6ff;
+  --color-indigo-100: #dbeafe;
+  --color-indigo-200: #bfdbfe;
+  --color-indigo-300: #93c5fd;
+  --color-indigo-400: #60a5fa;
+  --color-indigo-500: #3b82f6;
+  --color-indigo-600: #1d4ed8;
+  --color-indigo-700: #1e40af;
+  --color-indigo-800: #1e3a8a;
+  --color-indigo-900: #172e6e;
+  --color-indigo-950: #0f1f4d;
   --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
 }
 
@@ -23,7 +36,7 @@ body {
    component's own focus style (ring, or none for a box focused by code) takes precedence. */
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #4f46e5;
+    outline: 2px solid #1d4ed8;
     outline-offset: 2px;
   }
 }

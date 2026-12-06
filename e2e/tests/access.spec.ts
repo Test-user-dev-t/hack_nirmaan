@@ -40,7 +40,7 @@ test("a non-member is blocked from a project URL", async ({ page }) => {
   await page.goto("/projects/demo-project-health");
   await expect(page).toHaveURL(/\/forbidden$/);
   await expect(page.getByRole("heading", { name: "You do not have access to this page" })).toBeVisible();
-  await expect(page.getByText("Mobile Health Camps")).toHaveCount(0);
+  await expect(page.getByText("Community Health Camps")).toHaveCount(0);
   const api = await page.request.get("/api/projects/demo-project-health");
   expect(api.status()).toBe(403);
 });

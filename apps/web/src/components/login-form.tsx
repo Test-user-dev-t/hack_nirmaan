@@ -1,5 +1,6 @@
 "use client";
 
+import { NirmaanLogo } from "@/components/brand/logo";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signInSchema } from "@nirman/shared";
@@ -53,7 +54,7 @@ export function LoginForm() {
   return (
     <div className="w-full max-w-sm">
       <div className="mb-8 space-y-2">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 font-bold text-white lg:hidden" aria-hidden="true">N</span>
+        <span className="lg:hidden"><NirmaanLogo tone="light" /></span>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
         <p className="text-sm text-slate-500">Welcome back. Use your Nirmaan work account.</p>
       </div>

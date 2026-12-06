@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
+import { NirmaanLogo } from "@/components/brand/logo";
 import { CommandPalette, openCommandPalette } from "./command-palette";
 import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
 
@@ -15,14 +16,8 @@ const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: Cli
 
 function Brand() {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2.5 rounded-lg">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-sm" aria-hidden="true">
-        N
-      </span>
-      <span className="leading-tight">
-        <span className="block text-sm font-semibold text-white">Nirmaan</span>
-        <span className="block text-[11px] text-slate-400">CSR Tracker</span>
-      </span>
+    <Link href="/dashboard" className="rounded-lg" aria-label="Nirmaan CSR Impact Tracker, go to dashboard">
+      <NirmaanLogo />
     </Link>
   );
 }

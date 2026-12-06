@@ -14,6 +14,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { YourWork } from "@/components/dashboard/your-work";
+import { ImpactStrip } from "@/components/dashboard/impact-strip";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -79,6 +80,12 @@ export default async function DashboardPage() {
             ) : null}
           </>
         }
+      />
+
+      <ImpactStrip
+        kpisByProject={progress.map((p) => p.kpis)}
+        projectCount={summary.counts.projects}
+        partnerCount={new Set(summary.projects.flatMap((p) => p.partners)).size}
       />
 
       <YourWork
