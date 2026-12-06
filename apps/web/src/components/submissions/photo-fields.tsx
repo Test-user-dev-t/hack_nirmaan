@@ -53,7 +53,7 @@ export function PhotoFields({ photos, error, onChange, onError }: PhotoFieldsPro
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "evidence-error" : "evidence-hint"}
         />
-        <p id="evidence-hint" className="text-xs text-slate-500">
+        <p id="evidence-hint" className="text-xs text-slate-600">
           Only tick consent if the people shown, or their guardians, agreed to donor reports using it.
         </p>
         {error ? (

@@ -29,12 +29,16 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   const monthStart = `${today.slice(0, 8)}01`;
   await page.getByLabel("Period start").fill(monthStart);
   await periodEnd.fill(today);
+  await page.getByRole("button", { name: "Continue" }).click();
   const hadapsar = page.getByLabel("Students enrolled, Hadapsar school");
   const hintId = await hadapsar.getAttribute("aria-describedby");
   const hint = hintId ? await page.locator(`[id="${hintId.split(" ")[0]}"]`).innerText() : "Last approved: 0";
   const last = Number(/Last approved: ([\d.]+)/.exec(hint)?.[1] ?? 0);
   await hadapsar.fill(String(last + 10));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Notes (optional)").fill("End-to-end test update.");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Submit progress" }).click();
   await expect(page).toHaveURL(/\/submissions\//);
   await expect(page.getByText("Submitted", { exact: true })).toBeVisible();

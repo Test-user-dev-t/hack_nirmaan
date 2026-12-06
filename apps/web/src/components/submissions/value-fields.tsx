@@ -4,7 +4,8 @@ import { findBaseline, isLowerValue, type SubmissionFormContext } from "@nirman/
 import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { valueKey, type ValueDraft } from "@/lib/submission-form";
+import { formatBaselineDelta, valueKey, type ValueDraft } from "@/lib/submission-form";
+import { cn } from "@/lib/utils";
 import { LabelledField } from "./labelled-field";
 
 interface ValueFieldsProps {
@@ -21,14 +22,14 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
   return (
     <div className="space-y-4">
       {hideHeading ? null : <h3 className="text-base font-semibold text-slate-900">KPI values</h3>}
-      <p className="text-sm text-slate-500">Leave a box empty if there is nothing to report for it.</p>
+      <p className="text-sm text-slate-600">Leave a box empty if there is nothing to report for it.</p>
       {context.kpis.length === 0 ? <p className="text-sm text-slate-600">This project has no KPIs yet.</p> : null}
       {context.kpis.map((kpi) => (
         <fieldset key={kpi.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
           <legend className="px-1.5 text-sm font-semibold text-slate-900">
             {kpi.name} ({kpi.unit})
           </legend>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             {kpi.aggregation === "CUMULATIVE" ? "Enter the total so far." : "Enter the amount for this period only."}
           </p>
           <div className={places.length > 1 ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}>
@@ -36,6 +37,7 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
               const key = valueKey(kpi.id, site?.id ?? null);
               const draft = values[key] ?? { value: "", reason: "" };
               const baseline = findBaseline(context.baselines, kpi.id, site?.id ?? null);
+              const change = formatBaselineDelta(draft.value, baseline);
               const lower = baseline !== null && isLowerValue(draft.value, baseline);
               const label = site ? site.name : "Value";
               return (
@@ -47,13 +49,30 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
                     hint={baseline === null ? undefined : `Last approved: ${baseline}`}
                   >
                     {(props) => (
-                      <Input
-                        {...props}
-                        inputMode="decimal"
-                        aria-label={`${kpi.name}, ${label}`}
-                        value={draft.value}
-                        onChange={(event) => onChange(key, { ...draft, value: event.target.value })}
-                      />
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Input
+                          {...props}
+                          inputMode="decimal"
+                          aria-label={`${kpi.name}, ${label}`}
+                          value={draft.value}
+                          className="sm:max-w-44"
+                          onChange={(event) => onChange(key, { ...draft, value: event.target.value })}
+                        />
+                        {change ? (
+                          <span
+                            className={cn(
+                              "inline-flex w-fit items-center rounded-md px-2 py-1 text-xs font-medium tabular-nums",
+                              change.delta > 0
+                                ? "bg-emerald-50 text-emerald-700"
+                                : change.delta < 0
+                                  ? "bg-amber-50 text-amber-800"
+                                  : "bg-slate-100 text-slate-700"
+                            )}
+                          >
+                            {change.label}
+                          </span>
+                        ) : null}
+                      </div>
                     )}
                   </LabelledField>
                   {lower || errors[`reason:${key}`] ? (
