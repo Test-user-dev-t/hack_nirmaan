@@ -16,10 +16,13 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
-/* Visible focus for every interactive element, including links. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #4f46e5;
-  outline-offset: 2px;
+/* Visible focus for every interactive element, including links. In the base layer so a
+   component's own focus style (ring, or none for a box focused by code) takes precedence. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+  }
 }
 
 /* Motion: short, purposeful, and switched off below for people who ask for less motion. */

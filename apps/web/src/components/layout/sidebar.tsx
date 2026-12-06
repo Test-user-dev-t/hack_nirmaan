@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
+import { CommandPalette, openCommandPalette } from "./command-palette";
 import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
 
 const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
@@ -26,6 +27,23 @@ function Brand() {
   );
 }
 
+/** Opens the Ctrl+K search. Shows the shortcut so people learn it. */
+function SearchButton() {
+  return (
+    <div className="px-3 pb-3">
+      <button
+        type="button"
+        onClick={openCommandPalette}
+        className="flex w-full items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-slate-200"
+      >
+        <Search className="h-4 w-4" aria-hidden="true" />
+        <span className="flex-1 text-left">Search</span>
+        <kbd className="rounded border border-white/15 px-1.5 text-[10px] font-medium text-slate-400" aria-hidden="true">Ctrl K</kbd>
+        <span className="sr-only">(Ctrl+K)</span>
+      </button>
+    </div>
+  );
+}
 
 function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -139,6 +157,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
       <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
         <div className={panel}>
           <div className="px-5 py-5"><Brand /></div>
+          <SearchButton />
           <NavLinks user={user} />
           <UserBlock user={user} />
         </div>
@@ -146,18 +165,29 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
 
       <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-800 bg-slate-900 px-4 lg:hidden">
         <Brand />
-        <button
-          ref={openButton}
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
-        >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-          <span className="sr-only">Open menu</span>
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+            <span className="sr-only">Search</span>
+          </button>
+          <button
+            ref={openButton}
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span className="sr-only">Open menu</span>
+          </button>
+        </div>
       </div>
+      <CommandPalette user={user} />
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" id="mobile-menu">
