@@ -26,7 +26,7 @@ export function KpiBars({ kpis }: { kpis: KpiProgress[] }) {
               </span>
             </div>
             <div className="relative h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-              <div className={`h-full rounded-full ${barTone(kpi)}`} style={{ width: `${width}%` }} />
+              <div className={`motion-bar h-full rounded-full ${barTone(kpi)}`} style={{ width: `${width}%` }} />
             </div>
             <p className="text-xs text-slate-500">
               {KPI_AGGREGATION_LABELS[kpi.aggregation]}

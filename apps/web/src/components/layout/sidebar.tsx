@@ -161,8 +161,8 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" id="mobile-menu">
-          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div ref={dialog} className={cn(panel, "relative w-72 max-w-[85%]")}>
+          <div className="motion-fade absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div ref={dialog} className={cn(panel, "motion-slide-in relative w-72 max-w-[85%]")}>
             <div className="flex items-center justify-between px-5 py-4">
               <Brand />
               <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-300 hover:bg-white/10" autoFocus>

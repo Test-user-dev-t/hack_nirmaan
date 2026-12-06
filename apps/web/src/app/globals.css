@@ -22,6 +22,26 @@ body {
   outline-offset: 2px;
 }
 
+/* Motion: short, purposeful, and switched off below for people who ask for less motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Page sections arrive one after another instead of popping in together. */
+#main > * { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+#main > *:nth-child(2) { animation-delay: 40ms; }
+#main > *:nth-child(3) { animation-delay: 80ms; }
+#main > *:nth-child(n + 4) { animation-delay: 120ms; }
+
+.motion-fade { animation: fade 200ms ease-out both; }
+.motion-slide-in { animation: slide-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.motion-bar { transform-origin: left; animation: grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
+.toast-in { animation: toast-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media print { #main > * { animation: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -13,6 +13,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/toast";
 import { EMPTY_FORM_STATE, type FormState } from "@/lib/form-state";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +75,7 @@ function useActionForm(action: FormAction) {
 
   useEffect(() => {
     if (state.redirectTo) {
+      if (state.message) toast.success(state.message);
       router.push(state.redirectTo);
       router.refresh();
       return;
@@ -82,8 +84,8 @@ function useActionForm(action: FormAction) {
       formRef.current?.reset();
       // Reload the server-rendered data so the new entry appears (inside a transition; see Task I).
       startTransition(() => router.refresh());
-      // Move focus to the confirmation banner so keyboard and screen-reader users know it saved.
-      if (state.message) statusRef.current?.focus();
+      // The toast's live region announces the save; focus stays where the user was.
+      toast.success(state.message ?? "Saved");
       return;
     }
     const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
@@ -111,10 +113,10 @@ function FormStatusMessage({
   state: FormState;
   statusRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  if (!state.message) return null;
+  if (!state.message || state.ok) return null;
   return (
     <div ref={statusRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
-      <Alert variant={state.ok ? "success" : "error"} role={state.ok ? "status" : "alert"}>
+      <Alert variant="error" role="alert">
         {state.message}
       </Alert>
     </div>
@@ -150,7 +152,7 @@ export function ActionForm({ action, submitLabel, footer = "flush", children }: 
             : "flex items-center gap-2 border-t border-slate-200 pt-3"
         }
       >
-        <Button type="submit" disabled={pending || leaving}>
+        <Button type="submit" loading={pending || leaving}>
           {pending || leaving ? "Saving..." : submitLabel}
         </Button>
       </div>
@@ -194,7 +196,7 @@ export function CardActionForm({
           <FormStatusMessage state={state} statusRef={statusRef} />
         </CardContent>
         <CardFooter>
-          <Button type="submit" disabled={pending || leaving}>
+          <Button type="submit" loading={pending || leaving}>
             {pending || leaving ? "Saving..." : submitLabel}
           </Button>
         </CardFooter>

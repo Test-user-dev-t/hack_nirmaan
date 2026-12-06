@@ -8,6 +8,7 @@ import { LabelledField } from "@/components/submissions/labelled-field";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
@@ -63,6 +64,7 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
     setMessage("");
     try {
       const { id } = await apiPost<{ id: string }>(base, period);
+      toast.success("Report generated", "A frozen copy is saved with its PDF and Excel files.");
       router.push(`/projects/${projectId}/reports/${id}`);
       router.refresh();
     } catch (error) {
@@ -93,7 +95,7 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
             )}
           </LabelledField>
         ))}
-        <Button type="submit" variant="outline" disabled={busy !== ""}>
+        <Button type="submit" variant="outline" disabled={busy !== ""} loading={busy === "preview"}>
           {busy === "preview" ? "Loading..." : "Preview"}
         </Button>
       </form>
@@ -116,7 +118,7 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
           <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-slate-50/80 px-5 py-4 print:hidden">
             {previewIsCurrent ? (
               <div className="flex flex-wrap items-center gap-4">
-                <Button type="button" onClick={generate} disabled={busy !== ""}>
+                <Button type="button" onClick={generate} disabled={busy !== ""} loading={busy === "generate"}>
                   {busy === "generate" ? "Generating..." : "Generate report"}
                 </Button>
                 <p className="text-sm text-slate-600">

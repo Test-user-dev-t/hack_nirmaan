@@ -27,7 +27,7 @@ export async function createProjectAction(
       ...fields(formData),
       memberIds: formData.getAll("memberIds"),
     });
-    return { ok: true, message: null, fieldErrors: {}, redirectTo: `/projects/${id}` };
+    return { ok: true, message: "Project created.", fieldErrors: {}, redirectTo: `/projects/${id}` };
   } catch (error) {
     return toFormState(error);
   }

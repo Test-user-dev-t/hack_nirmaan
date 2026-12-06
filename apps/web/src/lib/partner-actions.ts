@@ -17,7 +17,7 @@ async function run(work: () => Promise<unknown>, message: string): Promise<FormS
 export async function createPartnerAction(_previous: FormState, formData: FormData): Promise<FormState> {
   try {
     const { id } = await apiPost<{ id: string }>("/api/partners", fields(formData));
-    return { ok: true, message: null, fieldErrors: {}, redirectTo: `/partners/${id}` };
+    return { ok: true, message: "Partner added.", fieldErrors: {}, redirectTo: `/partners/${id}` };
   } catch (error) {
     return toFormState(error);
   }
