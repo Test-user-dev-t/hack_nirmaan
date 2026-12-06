@@ -157,7 +157,11 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
       skipStepFocus.current = false;
       return;
     }
-    stepHeadingRef.current?.focus();
+    // Show the step bar and the new step from the top (on phones Continue sits far below it),
+    // then move keyboard and screen reader focus to the step heading.
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    formRef.current?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+    stepHeadingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
   useEffect(() => {
@@ -268,7 +272,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   const currentMeta = SUBMISSION_STEPS[step - 1]!;
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-5" noValidate method="post">
+    <form ref={formRef} onSubmit={handleSubmit} className="scroll-mt-20 space-y-5" noValidate method="post">
       <StepBar step={step} reachedStep={reachedStep} onSelect={goToStep} />
 
       {restored ? (

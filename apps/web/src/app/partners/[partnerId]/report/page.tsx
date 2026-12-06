@@ -33,14 +33,8 @@ interface ProjectReport {
 
 /** One funded project's figures. A project this person cannot open is listed without figures. */
 async function loadProject(projectId: string, label: string, health: ProjectHealthRow | null): Promise<ProjectReport> {
-  const path = `/api/projects/${encodeURIComponent(projectId)}/money`;
-  const [money, kpis] = await Promise.all([
-    apiGet<ProjectMoney>(path).catch(() => null),
-    apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(projectId)}/kpis`)
-      .then((r) => r.kpis)
-      .catch(() => []),
-  ]);
-  return { projectId, label, health, money, kpis };
+  const money = await apiGet<ProjectMoney>(`/api/projects/${encodeURIComponent(projectId)}/money`).catch(() => null);
+  return { projectId, label, health, money, kpis: health?.kpis ?? [] };
 }
 
 /**

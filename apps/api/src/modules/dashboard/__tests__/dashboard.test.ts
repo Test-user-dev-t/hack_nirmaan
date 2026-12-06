@@ -87,6 +87,9 @@ describe("dashboard (real Postgres)", () => {
     const kpis = await getKpiProgress(ops, "db-a", today);
     expect(kpis.find((k) => k.kpiId === "cum")).toMatchObject({ achieved: "160", target: "400", percentOfTarget: 40 });
     expect(kpis.find((k) => k.kpiId === "inc")).toMatchObject({ achieved: "8", target: null, percentOfTarget: null });
+
+    const summary = await getDashboardSummary(ops, today);
+    expect(summary.projects.find((p) => p.id === "db-a")?.kpis).toEqual(kpis);
   });
 
   it("marks a milestone done only when all its activities are approved as completed", async () => {

@@ -7,7 +7,6 @@ import {
   formatDate,
   hasRole,
   type DashboardSummary,
-  type KpiProgress,
   type ReviewQueueItem,
 } from "@nirman/shared";
 import { AppShell } from "@/components/layout/app-shell";
@@ -43,12 +42,7 @@ export default async function DashboardPage() {
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([]),
   ]);
-  const progress = await Promise.all(
-    summary.projects.map(async (project) => ({
-      project,
-      kpis: (await apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(project.id)}/kpis`)).kpis,
-    }))
-  );
+  const progress = summary.projects.map((project) => ({ project, kpis: project.kpis }));
   const firstName = user.name.split(" ")[0] ?? user.name;
 
   return (
