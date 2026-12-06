@@ -20,7 +20,7 @@ function Brand() {
         N
       </span>
       <span className="leading-tight">
-        <span className="block text-sm font-semibold text-white">Nirman</span>
+        <span className="block text-sm font-semibold text-white">Nirmaan</span>
         <span className="block text-[11px] text-slate-400">CSR Tracker</span>
       </span>
     </Link>

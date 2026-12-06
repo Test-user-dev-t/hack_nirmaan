@@ -66,7 +66,7 @@ export function reportDocument(data: ReportData, meta: ReportMeta, images: Repor
   const version = meta.versionNo === null ? "Preview" : `Version ${meta.versionNo}`;
   return h(
     Document,
-    { title: `${data.project.code} progress report`, author: "Nirman" },
+    { title: `${data.project.code} progress report`, author: "Nirmaan" },
     h(
       Page,
       { size: "A4", style: styles.page },

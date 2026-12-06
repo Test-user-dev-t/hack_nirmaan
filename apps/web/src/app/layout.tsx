@@ -7,8 +7,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Nirman CSR Tracker", template: "%s · Nirman CSR Tracker" },
-  description: "CSR project activity and progress tracking for Nirman",
+  title: { default: "Nirmaan CSR Tracker", template: "%s · Nirmaan CSR Tracker" },
+  description: "CSR project activity and progress tracking for Nirmaan",
 };
 
 /** Root layout wrapping all routes. */

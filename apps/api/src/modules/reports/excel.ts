@@ -6,7 +6,7 @@ const FORMATS = { number: "#,##0.####", money: "#,##0.00", percent: "0.0\"%\"" }
 /** The same tables as the PDF, one sheet each, with numbers as real numbers. */
 export async function buildReportWorkbook(data: ReportData, meta: ReportMeta): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
-  book.creator = "Nirman";
+  book.creator = "Nirmaan";
   book.created = new Date(meta.generatedAt);
 
   const summary = book.addWorksheet("Summary");

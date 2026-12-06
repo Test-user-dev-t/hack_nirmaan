@@ -69,7 +69,7 @@ export default async function PartnersPage() {
     <AppShell user={user}>
       <PageHeader
         title="Partners"
-        description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirman projects.`}
+        description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirmaan projects.`}
         actions={
           <a href="#add-partner" className={buttonVariants()}>
             <Plus aria-hidden="true" />

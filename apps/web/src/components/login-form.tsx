@@ -55,7 +55,7 @@ export function LoginForm() {
       <div className="mb-8 space-y-2">
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 font-bold text-white lg:hidden" aria-hidden="true">N</span>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-        <p className="text-sm text-slate-500">Welcome back. Use your Nirman work account.</p>
+        <p className="text-sm text-slate-500">Welcome back. Use your Nirmaan work account.</p>
       </div>
       <div>
         {/* method="post" keeps the password out of the URL if the page script has not loaded yet. */}

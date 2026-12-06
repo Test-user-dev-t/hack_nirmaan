@@ -21,7 +21,7 @@ export default async function LoginPage() {
         <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-violet-600/20 blur-3xl" aria-hidden="true" />
         <div className="relative flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 font-bold" aria-hidden="true">N</span>
-          <span className="text-lg font-semibold">Nirman CSR Tracker</span>
+          <span className="text-lg font-semibold">Nirmaan CSR Tracker</span>
         </div>
         <div className="relative max-w-md space-y-8">
           <div className="space-y-3">
@@ -42,7 +42,7 @@ export default async function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-slate-400">Nirman · CSR programme management</p>
+        <p className="relative text-xs text-slate-400">Nirmaan · CSR programme management</p>
       </section>
       <main className="flex items-center justify-center px-4 py-12 sm:px-8">
         <LoginForm />
