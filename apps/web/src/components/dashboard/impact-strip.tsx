@@ -1,21 +1,17 @@
-import { Building2, FolderKanban, Sparkles } from "lucide-react";
-import type { KpiProgress } from "@nirman/shared";
+import Link from "next/link";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { CountUp } from "./count-up";
-import { impactFigures } from "./impact-band";
+import { impactFigures, type ImpactProjectKpis } from "./impact-band";
 
 const MAX_FIGURES = 4;
 
-/** Impact counters in Nirmaan's style: big numbers on brand blue, approved data only. */
-export function ImpactStrip({
-  kpisByProject,
-  projectCount,
-  partnerCount,
-}: {
-  kpisByProject: KpiProgress[][];
-  projectCount: number;
-  partnerCount: number;
-}) {
-  const figures = impactFigures(kpisByProject).slice(0, MAX_FIGURES);
+function figureHref(projects: { id: string }[]): string {
+  return projects.length === 1 ? `/projects/${projects[0]!.id}?tab=kpis` : "/projects";
+}
+
+/** Verified outcomes on brand blue. Each number links to the project(s) whose approved updates make it up. */
+export function ImpactStrip({ byProject, partnerCount }: { byProject: ImpactProjectKpis[]; partnerCount: number }) {
+  const figures = impactFigures(byProject).slice(0, MAX_FIGURES);
   return (
     <section
       aria-labelledby="impact-heading"
@@ -25,40 +21,39 @@ export function ImpactStrip({
       <div className="relative flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">Impact so far</p>
-          <h2 id="impact-heading" className="mt-1 text-lg font-semibold">Verified outcomes across your projects</h2>
+          <h2 id="impact-heading" className="mt-1 text-base font-semibold">
+            Verified outcomes across {byProject.length} {byProject.length === 1 ? "project" : "projects"} and {partnerCount} CSR{" "}
+            {partnerCount === 1 ? "partner" : "partners"}
+          </h2>
         </div>
         <p className="flex items-center gap-1.5 text-xs text-blue-100">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Approved updates only
         </p>
       </div>
-      <dl className="relative mt-5 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
-        {figures.map((figure) => (
-          <div key={figure.label} className="flex flex-col-reverse">
-            <dt className="mt-1 text-xs font-medium text-blue-100">{figure.label}</dt>
-            <dd className="text-3xl font-bold tracking-tight tabular-nums">
-              <CountUp value={figure.value} />
-            </dd>
-          </div>
-        ))}
-        <div className="flex flex-col-reverse">
-          <dt className="mt-1 flex items-center gap-1.5 text-xs font-medium text-blue-100">
-            <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
-            Projects
-          </dt>
-          <dd className="text-3xl font-bold tracking-tight tabular-nums">{projectCount}</dd>
-        </div>
-        <div className="flex flex-col-reverse">
-          <dt className="mt-1 flex items-center gap-1.5 text-xs font-medium text-blue-100">
-            <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-            CSR partners
-          </dt>
-          <dd className="text-3xl font-bold tracking-tight tabular-nums">{partnerCount}</dd>
-        </div>
-      </dl>
       {figures.length === 0 ? (
         <p className="relative mt-3 text-sm text-blue-100">Outcome figures appear here once the first update is approved.</p>
-      ) : null}
+      ) : (
+        <ul className="relative mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {figures.map((figure) => (
+            <li key={figure.label}>
+              <Link
+                href={figureHref(figure.projects)}
+                className="group block rounded-xl bg-white/[0.07] p-3 ring-1 ring-white/10 transition-colors hover:bg-white/[0.12] focus-visible:bg-white/[0.12]"
+              >
+                <span className="block text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                  <CountUp value={figure.value} />
+                </span>
+                <span className="mt-0.5 block text-xs font-medium text-blue-50">{figure.label}</span>
+                <span className="mt-2 flex items-center gap-1 text-[11px] text-blue-200 group-hover:text-white">
+                  {figure.projects.length === 1 ? figure.projects[0]!.name : `From ${figure.projects.length} projects`}
+                  <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

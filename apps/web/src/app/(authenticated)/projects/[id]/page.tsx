@@ -17,6 +17,7 @@ import {
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
+import { ProjectGlance } from "@/components/projects/project-glance";
 import { TeamSection } from "@/components/projects/team-section";
 import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { DiscussionSection } from "@/components/reviews/discussion-section";
@@ -97,6 +98,7 @@ function Section({ tab, project, canManage, canSubmit, canReport, canReceive, ca
     default:
       return (
         <div className="space-y-4">
+          <ProjectGlance project={project} />
           <OverviewSection project={project} />
           <KpiProgressCard projectId={project.id} />
         </div>
@@ -133,27 +135,29 @@ export default async function ProjectDetailPage({
           }
         />
 
-        <nav aria-label="Project sections" className="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
-          <div className="flex min-w-max gap-6">
+        <nav aria-label="Project sections" className="sm:border-b sm:border-slate-200">
+          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-slate-100 p-1.5 sm:flex sm:gap-6 sm:rounded-none sm:bg-transparent sm:p-0">
             {PROJECT_TABS.map((item) => {
               const Icon = TAB_ICONS[item];
               const count = tabCount(item, project);
+              const active = item === tab;
               return (
                 <Link
                   key={item}
                   href={`/projects/${project.id}?tab=${item}`}
-                  aria-current={item === tab ? "page" : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "-mb-px inline-flex items-center gap-2 border-b-2 px-1 py-3 text-sm font-medium transition-colors",
-                    item === tab
-                      ? "border-indigo-600 text-indigo-700"
-                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                    "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors",
+                    "sm:-mb-px sm:min-h-0 sm:flex-row sm:gap-2 sm:rounded-none sm:border-b-2 sm:px-1 sm:py-3 sm:text-sm",
+                    active
+                      ? "bg-white text-indigo-700 shadow-sm sm:border-indigo-600 sm:bg-transparent sm:shadow-none"
+                      : "text-slate-600 hover:text-slate-900 sm:border-transparent sm:text-slate-500 sm:hover:border-slate-300 sm:hover:text-slate-800"
                   )}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <Icon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
                   {TAB_LABELS[item]}
                   {count === null ? null : (
-                    <span className={cn("rounded-full px-1.5 text-xs tabular-nums", item === tab ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")}>
+                    <span className={cn("hidden rounded-full px-1.5 text-xs tabular-nums sm:inline", active ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")}>
                       {count}
                     </span>
                   )}

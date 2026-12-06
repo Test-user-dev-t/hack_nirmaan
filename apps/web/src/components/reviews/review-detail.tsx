@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDownRight, ArrowUpRight, ExternalLink, ImageIcon, Minus, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, ImageIcon, Minus, Sparkles } from "lucide-react";
 import { ACTIVITY_STATE_LABELS, formatDate, type SubmissionDetail } from "@nirman/shared";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import type { Change, ComparedValue } from "./review-comparison";
 
 const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
@@ -91,35 +91,45 @@ export function ReviewDetail({
         {compared.length === 0 ? (
           <CardContent className="pt-0 text-sm text-slate-500">No KPI figures in this update.</CardContent>
         ) : (
-          <Table caption="KPI figures in this update compared with the last approved update">
-            <THead>
-              <tr>
-                <TH>KPI</TH>
-                <TH className={numeric}>This update</TH>
-                <TH className={`${numeric} hidden sm:table-cell`}>Last approved</TH>
-                <TH>Change</TH>
-              </tr>
-            </THead>
-            <TBody>
+          <CardContent className="pt-0">
+            <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 sm:grid">
+              <span>KPI</span>
+              <span className="text-right">Last approved</span>
+              <span aria-hidden="true" />
+              <span className="text-right">This update</span>
+              <span>Change</span>
+            </div>
+            <ul className="space-y-2" aria-label="KPI figures in this update compared with the last approved update">
               {compared.map((row) => (
-                <TR key={`${row.kpiName}-${row.siteName ?? ""}`}>
-                  <TD>
-                    <span className="font-medium text-slate-900">{row.kpiName}</span>
+                <li
+                  key={`${row.kpiName}-${row.siteName ?? ""}`}
+                  className={cn(
+                    "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem]",
+                    row.change === "down" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"
+                  )}
+                >
+                  <span className="col-span-2 min-w-0 sm:col-span-1">
+                    <span className="block font-medium text-slate-900">{row.kpiName}</span>
                     <span className="block text-xs text-slate-500">{row.siteName ?? "All sites"}</span>
-                  </TD>
-                  <TD className={numeric}>
-                    <span className="font-semibold text-slate-900">{show(row.value)}</span> <span className="text-xs text-slate-500">{row.unit}</span>
-                  </TD>
-                  <TD className={`${numeric} hidden text-slate-600 sm:table-cell`}>{row.previous === null ? "None" : show(row.previous)}</TD>
-                  <TD>
+                  </span>
+                  <span className="rounded-lg bg-slate-50 px-3 py-2 text-left sm:text-right">
+                    <span className="block text-[11px] text-slate-500 sm:hidden">Last approved</span>
+                    <span className="tabular-nums text-slate-600">{row.previous === null ? "None" : show(row.previous)}</span>
+                  </span>
+                  <ArrowRight className="hidden h-4 w-4 text-slate-400 sm:block" aria-hidden="true" />
+                  <span className="rounded-lg bg-indigo-50 px-3 py-2 text-left sm:text-right">
+                    <span className="block text-[11px] text-indigo-700 sm:hidden">This update</span>
+                    <span className="text-base font-semibold tabular-nums text-slate-900">{show(row.value)}</span>{" "}
+                    <span className="text-xs text-slate-500">{row.unit}</span>
+                  </span>
+                  <span className="col-span-2 sm:col-span-1">
                     <ChangeBadge row={row} />
-                  </TD>
-                </TR>
+                  </span>
+                </li>
               ))}
-            </TBody>
-          </Table>
+            </ul>
+          </CardContent>
         )}
-        <div className="h-2" />
       </Card>
 
       {submission.activities.length > 0 || submission.notes ? (

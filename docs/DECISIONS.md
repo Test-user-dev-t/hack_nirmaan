@@ -63,3 +63,5 @@ One line per decision. Newest at the bottom. Do not reverse without a team discu
 | 2026-12-06 | `reviews/loading.tsx` removed: the review queue keeps the list on screen while the next item loads | Split view should not flash a skeleton |
 | 2026-12-06 | After a save, forms retry the refresh once and reload the page if the new data never appears (PR #32), a stopgap for the same-page navigation regression, which stays open | Saves must always show their result in the demo |
 | 2026-12-06 | Signed-in routes share an `(authenticated)` layout that owns `AppShell`; page content width follows the current URL | Keep the sidebar mounted during navigation without changing each page's content width |
+| 2026-12-06 | Review decisions are never pre-selected; the reviewer must choose Approve or Request changes | An approval must be a deliberate act |
+| 2026-12-06 | Dashboard order: your next step, portfolio health, projects and needs attention, then impact counters (each linked to its projects) | Action first; impact backed by its source |

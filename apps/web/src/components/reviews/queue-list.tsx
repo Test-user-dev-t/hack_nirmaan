@@ -62,7 +62,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
         const approve = document.querySelector<HTMLInputElement>("#review-decision input[value='APPROVED']");
         if (approve) {
           event.preventDefault();
-          approve.checked = true;
+          approve.click();
           document.querySelector<HTMLButtonElement>("#review-decision button[type='submit']")?.focus();
         }
       }
