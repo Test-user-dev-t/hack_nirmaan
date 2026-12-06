@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { Field } from "@/components/projects/form-parts";
@@ -28,6 +28,9 @@ export function QueueDecision({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const firstChoiceRef = useRef<HTMLInputElement>(null);
+  const [choice, setChoice] = useState<"APPROVED" | "CHANGES_REQUESTED" | null>(null);
+  const [missingChoice, setMissingChoice] = useState(false);
 
   useEffect(() => {
     if (state.ok) {
@@ -46,17 +49,31 @@ export function QueueDecision({
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    if (!data.get("decision")) {
+      // Nothing is chosen for the reviewer: an approval must be a deliberate act.
+      setMissingChoice(true);
+      firstChoiceRef.current?.focus();
+      return;
+    }
     startTransition(() => formAction(data));
   }
 
   const busy = pending || state.ok;
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4" id="review-decision">
-      <fieldset className="space-y-2">
+      <fieldset
+        className="space-y-2"
+        aria-describedby={missingChoice ? "queue-decision-missing" : undefined}
+        onChange={(event) => {
+          const value = (event.target as HTMLInputElement).value;
+          if (value === "APPROVED" || value === "CHANGES_REQUESTED") setChoice(value);
+          setMissingChoice(false);
+        }}
+      >
         <legend className="text-sm font-medium text-slate-800">Decision</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/60">
-            <input type="radio" name="decision" value="APPROVED" defaultChecked className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
+            <input ref={firstChoiceRef} type="radio" name="decision" value="APPROVED" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -76,6 +93,11 @@ export function QueueDecision({
             </span>
           </label>
         </div>
+        {missingChoice ? (
+          <p id="queue-decision-missing" className="text-sm font-medium text-red-700">
+            Choose Approve or Request changes first.
+          </p>
+        ) : null}
         {state.fieldErrors.decision ? <p className="text-sm text-red-700">{state.fieldErrors.decision}</p> : null}
       </fieldset>
       <Field idPrefix="queue-review" name="comment" label="Comment (required when requesting changes)" state={state}>
@@ -87,8 +109,13 @@ export function QueueDecision({
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={busy}>
-          {busy ? "Saving..." : "Save decision"}
+        <Button
+          type="submit"
+          loading={busy}
+          variant={choice === "CHANGES_REQUESTED" ? "outline" : "default"}
+          className={choice === "CHANGES_REQUESTED" ? "border-amber-400 text-amber-800 hover:bg-amber-50" : undefined}
+        >
+          {busy ? "Saving..." : choice === "APPROVED" ? "Approve update" : choice === "CHANGES_REQUESTED" ? "Send back for changes" : "Save decision"}
         </Button>
         <p className="text-xs text-slate-500">
           {remainingAfter > 0 ? "Then opens the next update in the queue." : "This is the last update waiting."}

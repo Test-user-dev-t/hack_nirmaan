@@ -18,7 +18,7 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
                   name="decision"
                   value="APPROVED"
                   className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
-                  defaultChecked
+                  required
                 />
                 <span className="font-medium text-slate-800">Approve: the numbers and evidence are correct</span>
               </label>
