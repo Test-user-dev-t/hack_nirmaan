@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertOctagon, ArrowRight, CalendarClock, ClipboardCheck, FolderKanban, Hourglass, Plus, Upload } from "lucide-react";
+import { ArrowRight, ClipboardCheck, FolderKanban, Plus, Upload } from "lucide-react";
 import {
   MANAGER_ROLES,
   REVIEWER_ROLES,
@@ -12,12 +12,12 @@ import {
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { YourWork } from "@/components/dashboard/your-work";
+import { PortfolioHealth } from "@/components/dashboard/portfolio-health";
 import { ImpactStrip } from "@/components/dashboard/impact-strip";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
@@ -75,12 +75,6 @@ export default async function DashboardPage() {
         }
       />
 
-      <ImpactStrip
-        kpisByProject={progress.map((p) => p.kpis)}
-        projectCount={summary.counts.projects}
-        partnerCount={new Set(summary.projects.flatMap((p) => p.partners)).size}
-      />
-
       <YourWork
         summary={summary}
         queue={queue}
@@ -89,24 +83,7 @@ export default async function DashboardPage() {
         isManager={hasRole(user, MANAGER_ROLES)}
       />
 
-      <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Projects" value={summary.counts.projects} icon={FolderKanban} tone="indigo" hint="That you can see" href="/projects" />
-        <StatCard label="Milestones due in the next 30 days" value={summary.counts.milestonesDueNext30Days} icon={CalendarClock} tone="slate" />
-        <StatCard
-          label="Overdue milestones"
-          value={summary.counts.overdueMilestones}
-          icon={AlertOctagon}
-          tone={summary.counts.overdueMilestones > 0 ? "red" : "emerald"}
-          href={summary.counts.overdueMilestones > 0 ? "#needs-attention" : undefined}
-        />
-        <StatCard
-          label="Projects with no update in 14+ days"
-          value={summary.counts.staleProjects}
-          icon={Hourglass}
-          tone={summary.counts.staleProjects > 0 ? "amber" : "emerald"}
-          href={summary.counts.staleProjects > 0 ? "#needs-attention" : undefined}
-        />
-      </section>
+      <PortfolioHealth summary={summary} />
 
       {summary.projects.length === 0 ? (
         <EmptyState
@@ -207,6 +184,11 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
           </div>
+
+          <ImpactStrip
+            byProject={summary.projects.map((p) => ({ projectId: p.id, projectName: p.name, kpis: p.kpis }))}
+            partnerCount={new Set(summary.projects.flatMap((p) => p.partners)).size}
+          />
 
           <section aria-labelledby="kpi-heading" className="space-y-4">
             <div>

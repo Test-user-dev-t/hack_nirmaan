@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { AlertOctagon, ArrowRight, CheckCircle2, ClipboardCheck, Hourglass, Upload } from "lucide-react";
 import { formatDate, type DashboardSummary, type ReviewQueueItem } from "@nirman/shared";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { daysSince, relativeDays } from "@/lib/format";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const STALE_AFTER_DAYS = 14;
@@ -24,6 +25,12 @@ const TONES = {
   indigo: "bg-indigo-50 text-indigo-600",
   amber: "bg-amber-50 text-amber-700",
   red: "bg-red-50 text-red-600",
+} as const;
+
+const NEXT_BORDER = {
+  indigo: "border-indigo-200",
+  amber: "border-amber-200",
+  red: "border-red-200",
 } as const;
 
 function reviewTasks(queue: ReviewQueueItem[], today: string): Task[] {
@@ -117,48 +124,71 @@ export function YourWork({
     ...(isManager && !canSubmit ? staleTask(summary) : []),
   ].sort((a, b) => URGENCY[a.tone] - URGENCY[b.tone]);
 
+  const [next, ...rest] = tasks;
   return (
-    <Card role="region" aria-labelledby="your-work-heading">
-      <CardHeader>
-        <CardTitle id="your-work-heading">Your work</CardTitle>
-        <CardDescription>
-          {tasks.length === 0
-            ? "You are all caught up."
-            : tasks.length === 1
-              ? "1 thing needs you."
-              : `${tasks.length} things need you, most urgent first.`}
-        </CardDescription>
-      </CardHeader>
-      {tasks.length === 0 ? (
-        <div className="flex items-center gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-600">
-          <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+    <section aria-labelledby="your-work-heading" className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="your-work-heading" className="text-lg font-semibold text-slate-900">
+          {next ? "Your next step" : "Your work"}
+        </h2>
+        <p className="text-sm text-slate-500">
+          {tasks.length === 0 ? "You are all caught up." : tasks.length === 1 ? "1 thing needs you." : `${tasks.length} things need you, most urgent first.`}
+        </p>
+      </div>
+      {next ? (
+        <Link
+          href={next.href}
+          className={cn(
+            "group flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:flex-row sm:items-center sm:p-6",
+            NEXT_BORDER[next.tone]
+          )}
+        >
+          <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", TONES[next.tone])} aria-hidden="true">
+            <next.icon className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold text-slate-900 sm:text-lg">{next.title}</span>
+            <span className="mt-0.5 block text-sm text-slate-600">{next.detail}</span>
+          </span>
+          <span className={cn(buttonVariants(), "shrink-0 self-start sm:self-auto")}>
+            {next.action}
+            <ArrowRight className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        </Link>
+      ) : (
+        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-sm text-emerald-900">
+          <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden="true" />
           Nothing is waiting for you. New updates and reviews will show up here.
         </div>
-      ) : (
-        <ul className="divide-y divide-slate-100 border-t border-slate-100">
-          {tasks.map((task) => (
-            <li key={task.key}>
-              <Link
-                href={task.href}
-                className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50"
-              >
-                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", TONES[task.tone])} aria-hidden="true">
-                  <task.icon className="h-[18px] w-[18px]" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-slate-900">{task.title}</span>
-                  <span className="block truncate text-xs text-slate-500">{task.detail}</span>
-                </span>
-                <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-indigo-700 sm:inline-flex">
-                  {task.action}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 sm:hidden" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
       )}
-    </Card>
+      {rest.length > 0 ? (
+        <Card>
+          <h3 className="sr-only">Also waiting</h3>
+          <ul className="divide-y divide-slate-100">
+            {rest.map((task) => (
+              <li key={task.key}>
+                <Link
+                  href={task.href}
+                  className="group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50"
+                >
+                  <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", TONES[task.tone])} aria-hidden="true">
+                    <task.icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-slate-900">{task.title}</span>
+                    <span className="block truncate text-xs text-slate-500">{task.detail}</span>
+                  </span>
+                  <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-indigo-700 sm:inline-flex">
+                    {task.action}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 sm:hidden" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </section>
   );
 }
