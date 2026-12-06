@@ -13,6 +13,7 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
+import { YourWork } from "@/components/dashboard/your-work";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -80,20 +81,30 @@ export default async function DashboardPage() {
         }
       />
 
+      <YourWork
+        summary={summary}
+        queue={queue}
+        isReviewer={isReviewer}
+        canSubmit={canSubmit}
+        isManager={hasRole(user, MANAGER_ROLES)}
+      />
+
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Projects" value={summary.counts.projects} icon={FolderKanban} tone="indigo" hint="That you can see" />
+        <StatCard label="Projects" value={summary.counts.projects} icon={FolderKanban} tone="indigo" hint="That you can see" href="/projects" />
         <StatCard label="Milestones due in the next 30 days" value={summary.counts.milestonesDueNext30Days} icon={CalendarClock} tone="slate" />
         <StatCard
           label="Overdue milestones"
           value={summary.counts.overdueMilestones}
           icon={AlertOctagon}
           tone={summary.counts.overdueMilestones > 0 ? "red" : "emerald"}
+          href={summary.counts.overdueMilestones > 0 ? "#needs-attention" : undefined}
         />
         <StatCard
           label="Projects with no update in 14+ days"
           value={summary.counts.staleProjects}
           icon={Hourglass}
           tone={summary.counts.staleProjects > 0 ? "amber" : "emerald"}
+          href={summary.counts.staleProjects > 0 ? "#needs-attention" : undefined}
         />
       </section>
 
@@ -162,7 +173,7 @@ export default async function DashboardPage() {
               <div className="h-2" />
             </Card>
 
-            <Card>
+            <Card id="needs-attention" className="scroll-mt-6">
               <CardHeader>
                 <CardTitle>Needs attention</CardTitle>
                 <CardDescription>Most serious first.</CardDescription>
