@@ -8,41 +8,156 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import { apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
 import {
   buildPayload,
+  draftStorageKey,
+  firstErrorStep,
+  hasDraftContent,
   initialDraft,
+  parseStoredDraft,
+  serializeDraft,
+  SUBMISSION_STEPS,
   toFieldErrors,
   validateDraft,
+  validateStep,
   type PhotoDraft,
   type SubmissionDraft,
+  type SubmissionStep,
 } from "@/lib/submission-form";
 import { uploadPhoto } from "@/lib/upload-photo";
+import { cn } from "@/lib/utils";
 import { LabelledField } from "./labelled-field";
 import { PhotoFields } from "./photo-fields";
+import { SubmissionSummary } from "./submission-summary";
 import { ValueFields } from "./value-fields";
 
-function StepHeading({ step, title }: { step: number; title: string }) {
+function StepBar({
+  step,
+  reachedStep,
+  onSelect,
+}: {
+  step: SubmissionStep;
+  reachedStep: SubmissionStep;
+  onSelect: (target: SubmissionStep) => void;
+}) {
+  const current = SUBMISSION_STEPS[step - 1]!;
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700 tabular-nums">
-        {step}
-      </span>
-      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-    </div>
+    <nav aria-label="Submission steps" className="space-y-3 border-b border-slate-100 pb-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold text-indigo-700 tabular-nums">
+          Step {step} of {SUBMISSION_STEPS.length}
+        </p>
+        <p className="text-sm font-medium text-slate-700">{current.title}</p>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div
+          className="motion-bar h-full rounded-full bg-indigo-600 transition-[width] duration-200"
+          style={{ width: `${(step / SUBMISSION_STEPS.length) * 100}%` }}
+        />
+      </div>
+      <ol className="flex flex-wrap gap-1.5 sm:grid sm:grid-cols-5 sm:gap-2">
+        {SUBMISSION_STEPS.map((item) => {
+          const active = item.number === step;
+          const reachable = item.number <= reachedStep;
+          return (
+            <li key={item.number} className="min-w-0">
+              <button
+                type="button"
+                aria-current={active ? "step" : undefined}
+                aria-label={`Step ${item.number}: ${item.title}`}
+                disabled={!reachable}
+                onClick={() => onSelect(item.number)}
+                className={cn(
+                  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:min-h-10 sm:justify-start",
+                  active
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                    : reachable
+                      ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      : "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-500"
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
+                    active ? "bg-indigo-600 text-white" : reachable ? "bg-slate-200 text-slate-800" : "bg-slate-100 text-slate-500"
+                  )}
+                >
+                  {item.number}
+                </span>
+                <span className="hidden truncate sm:inline">{item.title}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
+/** 5-step guided progress submission form with local draft autosave. */
 export function SubmissionForm({ projectId, context }: { projectId: string; context: SubmissionFormContext }) {
   const router = useRouter();
+  const storageKey = draftStorageKey(projectId, context.correcting?.id);
+  const [step, setStep] = useState<SubmissionStep>(1);
+  const [reachedStep, setReachedStep] = useState<SubmissionStep>(1);
   const [draft, setDraft] = useState<SubmissionDraft>(() => initialDraft(context));
+  const [restored, setRestored] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const didMountStep = useRef(false);
+  const skipStepFocus = useRef(false);
+
+  // Restore saved draft on client mount so SSR markup matches initial render cleanly.
+  useEffect(() => {
+    try {
+      const saved = parseStoredDraft(window.localStorage.getItem(storageKey));
+      if (saved) {
+        const candidate: SubmissionDraft = { ...saved, photos: [] };
+        if (hasDraftContent(candidate, context)) {
+          setDraft(candidate);
+          setRestored(true);
+        }
+      }
+    } catch {
+      // Ignore storage failures in private/restricted browsers.
+    }
+    setHydrated(true);
+  }, [storageKey, context]);
+
+  // Autosave values and notes (never photos) after hydration.
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (hasDraftContent(draft, context)) {
+        window.localStorage.setItem(storageKey, serializeDraft(draft));
+      } else {
+        window.localStorage.removeItem(storageKey);
+      }
+    } catch {
+      // Ignore storage quota or security errors.
+    }
+  }, [draft, hydrated, storageKey, context]);
+
+  useEffect(() => {
+    if (!didMountStep.current) {
+      didMountStep.current = true;
+      return;
+    }
+    if (skipStepFocus.current) {
+      skipStepFocus.current = false;
+      return;
+    }
+    stepHeadingRef.current?.focus();
+  }, [step]);
 
   useEffect(() => {
     if (failedAttempts === 0) return;
@@ -53,18 +168,66 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
 
   const update = (changes: Partial<SubmissionDraft>) => setDraft((old) => ({ ...old, ...changes }));
 
-  function fail(fieldErrors: Record<string, string>, text: string): void {
+  function goToStep(target: SubmissionStep): void {
+    setErrors({});
+    setMessage("");
+    setStep(target);
+  }
+
+  function fail(fieldErrors: Record<string, string>, text: string, errorStep?: SubmissionStep | null): void {
     setErrors(fieldErrors);
     setMessage(text);
     setSaving(false);
+    if (errorStep && errorStep !== step) {
+      skipStepFocus.current = true;
+      setStep(errorStep);
+    }
     setFailedAttempts((count) => count + 1);
+  }
+
+  function handleContinue(): void {
+    const problems = validateStep(step, draft, context);
+    if (Object.keys(problems).length > 0) {
+      fail(problems, problems.values ?? problems.activities ?? problems[""] ?? "Please fix the highlighted fields.");
+      return;
+    }
+    const next = Math.min(5, step + 1) as SubmissionStep;
+    setReachedStep((prev) => (next > prev ? next : prev));
+    goToStep(next);
+  }
+
+  function handleBack(): void {
+    if (step <= 1 || saving) return;
+    goToStep((step - 1) as SubmissionStep);
+  }
+
+  function discardDraft(): void {
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {
+      // Ignore storage errors.
+    }
+    setDraft(initialDraft(context));
+    setRestored(false);
+    setErrors({});
+    setMessage("");
+    setStep(1);
+    setReachedStep(1);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (step < 5) {
+      handleContinue();
+      return;
+    }
     const problems = validateDraft(draft, context);
     if (Object.keys(problems).length > 0) {
-      fail(problems, problems[""] ?? "Please fix the highlighted fields.");
+      fail(
+        problems,
+        problems.values ?? problems.activities ?? problems[""] ?? "Please fix the highlighted fields.",
+        firstErrorStep(problems)
+      );
       return;
     }
     setErrors({});
@@ -81,104 +244,160 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
       const { payload } = buildPayload({ ...draft, photos }, context);
       const path = `/api/projects/${encodeURIComponent(projectId)}/submissions`;
       const { id } = await apiPost<{ id: string }>(path, payload);
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // Ignore storage errors.
+      }
+      toast.success("Progress sent for review");
       router.push(`/projects/${projectId}/submissions/${id}`);
       router.refresh();
     } catch (error) {
       // A rejected photo is deleted by the API, so upload every file again on the next try.
       update({ photos: draft.photos.map((photo) => ({ ...photo, blobName: undefined })) });
       if (error instanceof ApiRequestError) {
-        fail(toFieldErrors(error.fieldErrors, valueKeys, activityIds), error.message);
+        const mapped = toFieldErrors(error.fieldErrors, valueKeys, activityIds);
+        fail(mapped, error.message, firstErrorStep(mapped));
       } else {
         fail({}, "Could not save. Check your connection and try again.");
       }
     }
   }
 
+  const currentMeta = SUBMISSION_STEPS[step - 1]!;
+
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6" noValidate method="post">
-      <fieldset className="space-y-3 border-b border-slate-100 pb-6">
-        <legend className="sr-only">1 Reporting period</legend>
-        <StepHeading step={1} title="Reporting period" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(["periodStart", "periodEnd"] as const).map((name) => (
-            <LabelledField key={name} id={name} label={name === "periodStart" ? "Period start" : "Period end"} error={errors[name]}>
-              {(props) => (
-                <Input
-                  {...props}
-                  type="date"
-                  required
-                  max={context.today}
-                  value={draft[name]}
-                  onChange={(event) => update({ [name]: event.target.value })}
-                />
-              )}
-            </LabelledField>
-          ))}
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-5" noValidate method="post">
+      <StepBar step={step} reachedStep={reachedStep} onSelect={goToStep} />
+
+      {restored ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm text-indigo-950"
+        >
+          <span>
+            Draft restored ·{" "}
+            <button
+              type="button"
+              onClick={discardDraft}
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:text-indigo-700 sm:min-h-0"
+            >
+              Discard
+            </button>
+          </span>
         </div>
-      </fieldset>
+      ) : null}
 
-      <section className="space-y-3 border-b border-slate-100 pb-6">
-        <StepHeading step={2} title="KPI values" />
-        <ValueFields
-          hideHeading
-          context={context}
-          values={draft.values}
-          errors={errors}
-          onChange={(key, value) => update({ values: { ...draft.values, [key]: value } })}
-        />
-      </section>
+      <div className="space-y-4">
+        <h3 ref={stepHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none">
+          {currentMeta.number}. {currentMeta.title}
+        </h3>
 
-      <section className="space-y-3 border-b border-slate-100 pb-6">
-        <StepHeading step={3} title="Activity status" />
-        {context.activities.length === 0 ? <p className="text-sm text-slate-600">This project has no activities yet.</p> : null}
-        {context.activities.map((activity) => {
-          const row = draft.activities[activity.id] ?? { state: "" as const, note: "" };
-          const set = (changes: Partial<typeof row>) =>
-            update({ activities: { ...draft.activities, [activity.id]: { ...row, ...changes } } });
-          return (
-            <fieldset key={activity.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-              <legend className="px-1.5 text-sm font-semibold text-slate-900">
-                {activity.title}
-                {activity.siteName ? ` (${activity.siteName})` : ""}
-              </legend>
-              <LabelledField id={`state-${activity.id}`} label="Status" hint={activity.milestoneTitle} error={errors[`state:${activity.id}`]}>
+        {step === 1 ? (
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="sr-only">1 Reporting period</legend>
+            {(["periodStart", "periodEnd"] as const).map((name) => (
+              <LabelledField
+                key={name}
+                id={name}
+                label={name === "periodStart" ? "Period start" : "Period end"}
+                error={errors[name]}
+              >
                 {(props) => (
-                  <NativeSelect {...props} value={row.state} onChange={(event) => set({ state: event.target.value as ActivityState | "" })}>
-                    <option value="">No update</option>
-                    {ACTIVITY_STATES.map((state) => (
-                      <option key={state} value={state}>
-                        {ACTIVITY_STATE_LABELS[state]}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <Input
+                    {...props}
+                    type="date"
+                    required
+                    max={context.today}
+                    value={draft[name]}
+                    onChange={(event) => update({ [name]: event.target.value })}
+                  />
                 )}
               </LabelledField>
-              <LabelledField id={`note-${activity.id}`} label="Activity note (optional)" error={errors[`note:${activity.id}`]}>
-                {(props) => <Input {...props} maxLength={1000} value={row.note} onChange={(event) => set({ note: event.target.value })} />}
-              </LabelledField>
-            </fieldset>
-          );
-        })}
-        {errors.activities ? (
-          <Alert variant="error" role="alert">
-            {errors.activities}
-          </Alert>
+            ))}
+          </fieldset>
         ) : null}
-      </section>
 
-      <section className="space-y-4">
-        <StepHeading step={4} title="Notes and photos" />
-        <LabelledField id="notes" label="Notes (optional)" error={errors.notes}>
-          {(props) => <Textarea {...props} maxLength={4000} value={draft.notes} onChange={(event) => update({ notes: event.target.value })} />}
-        </LabelledField>
+        {step === 2 ? (
+          <ValueFields
+            hideHeading
+            context={context}
+            values={draft.values}
+            errors={errors}
+            onChange={(key, value) => update({ values: { ...draft.values, [key]: value } })}
+          />
+        ) : null}
 
-        <PhotoFields
-          photos={draft.photos}
-          error={errors.evidence}
-          onChange={(photos) => update({ photos })}
-          onError={(problem) => setErrors((old) => ({ ...old, evidence: problem }))}
-        />
-      </section>
+        {step === 3 ? (
+          <section className="space-y-3">
+            {context.activities.length === 0 ? (
+              <p className="text-sm text-slate-600">This project has no activities yet.</p>
+            ) : null}
+            {context.activities.map((activity) => {
+              const row = draft.activities[activity.id] ?? { state: "" as const, note: "" };
+              const set = (changes: Partial<typeof row>) =>
+                update({ activities: { ...draft.activities, [activity.id]: { ...row, ...changes } } });
+              return (
+                <fieldset key={activity.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+                  <legend className="px-1.5 text-sm font-semibold text-slate-900">
+                    {activity.title}
+                    {activity.siteName ? ` (${activity.siteName})` : ""}
+                  </legend>
+                  <LabelledField
+                    id={`state-${activity.id}`}
+                    label="Status"
+                    hint={activity.milestoneTitle}
+                    error={errors[`state:${activity.id}`]}
+                  >
+                    {(props) => (
+                      <NativeSelect
+                        {...props}
+                        value={row.state}
+                        onChange={(event) => set({ state: event.target.value as ActivityState | "" })}
+                      >
+                        <option value="">No update</option>
+                        {ACTIVITY_STATES.map((value) => (
+                          <option key={value} value={value}>
+                            {ACTIVITY_STATE_LABELS[value]}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    )}
+                  </LabelledField>
+                  <LabelledField id={`note-${activity.id}`} label="Activity note (optional)" error={errors[`note:${activity.id}`]}>
+                    {(props) => (
+                      <Input {...props} maxLength={1000} value={row.note} onChange={(event) => set({ note: event.target.value })} />
+                    )}
+                  </LabelledField>
+                </fieldset>
+              );
+            })}
+            {errors.activities ? (
+              <Alert variant="error" role="alert">
+                {errors.activities}
+              </Alert>
+            ) : null}
+          </section>
+        ) : null}
+
+        {step === 4 ? (
+          <section className="space-y-4">
+            <LabelledField id="notes" label="Notes (optional)" error={errors.notes}>
+              {(props) => (
+                <Textarea {...props} maxLength={4000} value={draft.notes} onChange={(event) => update({ notes: event.target.value })} />
+              )}
+            </LabelledField>
+            <PhotoFields
+              photos={draft.photos}
+              error={errors.evidence}
+              onChange={(photos) => update({ photos })}
+              onError={(problem) => setErrors((old) => ({ ...old, evidence: problem }))}
+            />
+          </section>
+        ) : null}
+
+        {step === 5 ? <SubmissionSummary context={context} draft={draft} onEditStep={goToStep} /> : null}
+      </div>
 
       <div ref={errorRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
         {message ? (
@@ -188,11 +407,23 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
         ) : null}
       </div>
 
-      <div className="-mx-5 -mb-5 flex flex-wrap items-center gap-4 rounded-b-xl border-t border-slate-200 bg-slate-50/60 px-5 py-4">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Submitting..." : context.correcting ? "Submit correction" : "Submit progress"}
-        </Button>
-        <p className="text-sm text-slate-600">A submission cannot be edited afterwards. You can send a correction.</p>
+      <div className="sticky bottom-0 z-20 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-slate-200 bg-white/95 px-5 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+        {step > 1 ? (
+          <Button type="button" variant="outline" size="lg" className="min-h-11" onClick={handleBack} disabled={saving}>
+            Back
+          </Button>
+        ) : (
+          <span />
+        )}
+        {step < 5 ? (
+          <Button type="submit" size="lg" className="min-h-11">
+            Continue
+          </Button>
+        ) : (
+          <Button type="submit" size="lg" loading={saving} className="min-h-11">
+            {saving ? "Submitting..." : context.correcting ? "Submit correction" : "Submit progress"}
+          </Button>
+        )}
       </div>
     </form>
   );
