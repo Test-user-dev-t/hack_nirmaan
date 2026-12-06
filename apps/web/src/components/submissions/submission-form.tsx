@@ -67,7 +67,6 @@ function StepBar({
               <button
                 type="button"
                 aria-current={active ? "step" : undefined}
-                aria-label={`Step ${item.number}: ${item.title}`}
                 disabled={!reachable}
                 onClick={() => onSelect(item.number)}
                 className={cn(
@@ -85,9 +84,11 @@ function StepBar({
                     active ? "bg-indigo-600 text-white" : reachable ? "bg-slate-200 text-slate-800" : "bg-slate-100 text-slate-500"
                   )}
                 >
+                  <span className="sr-only">Step </span>
                   {item.number}
                 </span>
-                <span className="hidden truncate sm:inline">{item.title}</span>
+                {/* The name comes from the visible text, so voice control users can say what they see. */}
+                <span className="sr-only sm:not-sr-only sm:truncate">{item.title}</span>
               </button>
             </li>
           );

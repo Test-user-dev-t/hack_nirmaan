@@ -42,7 +42,8 @@ export function KpiChart({ kpis }: { kpis: KpiProgress[] }) {
   return (
     <figure className="space-y-3">
       <figcaption className="text-sm font-medium text-slate-800">Achieved against target, per KPI</figcaption>
-      <div aria-hidden="true" style={{ height: 72 + rows.length * 44 }}>
+      {/* The table below carries the data for assistive tech; inert keeps the chart out of the tab order too. */}
+      <div aria-hidden="true" inert style={{ height: 72 + rows.length * 44 }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24, top: 24, bottom: 8 }} barCategoryGap={10}>
             <CartesianGrid horizontal={false} stroke="#e2e8f0" />
