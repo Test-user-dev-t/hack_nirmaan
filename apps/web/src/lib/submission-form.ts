@@ -123,3 +123,124 @@ export function validateDraft(
   }
   return toFieldErrors(errors, valueKeys, activityIds);
 }
+
+export const SUBMISSION_STEPS = [
+  { number: 1, title: "Period" },
+  { number: 2, title: "KPI values" },
+  { number: 3, title: "Activities" },
+  { number: 4, title: "Notes and photos" },
+  { number: 5, title: "Review and send" },
+] as const;
+
+export type SubmissionStep = (typeof SUBMISSION_STEPS)[number]["number"];
+
+const STEP_KEY_PREFIXES: Record<SubmissionStep, readonly string[]> = {
+  1: ["periodStart", "periodEnd"],
+  2: ["value:", "reason:"],
+  3: ["state:", "note:", "activities", "values"],
+  4: ["notes", "evidence"],
+  5: [],
+};
+
+/** Validate only the fields owned by a single wizard step. */
+export function validateStep(
+  step: SubmissionStep,
+  draft: SubmissionDraft,
+  context: SubmissionFormContext
+): Record<string, string> {
+  const all = validateDraft(draft, context);
+  if (step === 5) return all;
+  const prefixes = STEP_KEY_PREFIXES[step];
+  const scoped: Record<string, string> = {};
+  for (const [key, message] of Object.entries(all)) {
+    if (prefixes.some((prefix) => (prefix.endsWith(":") ? key.startsWith(prefix) : key === prefix))) {
+      scoped[key] = message;
+    }
+  }
+  return scoped;
+}
+
+/** Return the earliest step containing one of the given field errors, or null. */
+export function firstErrorStep(errors: Record<string, string>): SubmissionStep | null {
+  const keys = Object.keys(errors);
+  if (keys.length === 0) return null;
+  for (const step of [1, 2, 3, 4] as const) {
+    const prefixes = STEP_KEY_PREFIXES[step];
+    if (keys.some((key) => prefixes.some((p) => (p.endsWith(":") ? key.startsWith(p) : key === p)))) {
+      return step;
+    }
+  }
+  return null;
+}
+
+/** Difference between the typed value and the last approved baseline, if both are finite numbers. */
+export function formatBaselineDelta(
+  rawValue: string,
+  baseline: string | null
+): { delta: number; label: string } | null {
+  if (baseline === null || rawValue.trim() === "") return null;
+  const typed = Number(rawValue.trim());
+  const base = Number(baseline);
+  if (!Number.isFinite(typed) || !Number.isFinite(base)) return null;
+  const delta = Number((typed - base).toFixed(4));
+  if (delta > 0) return { delta, label: `+${delta} since last approved` };
+  if (delta < 0) return { delta, label: `${delta} since last approved` };
+  return { delta: 0, label: "0 since last approved" };
+}
+
+export type StoredSubmissionDraft = Omit<SubmissionDraft, "photos">;
+
+/** LocalStorage key scoped to project (and corrected submission when applicable). */
+export function draftStorageKey(projectId: string, correctingId?: string | null): string {
+  return correctingId ? `nirman:submission-draft:${projectId}:${correctingId}` : `nirman:submission-draft:${projectId}`;
+}
+
+/** Serialize draft values and notes without File objects. */
+export function serializeDraft(draft: SubmissionDraft): string {
+  const data: StoredSubmissionDraft = {
+    periodStart: draft.periodStart,
+    periodEnd: draft.periodEnd,
+    notes: draft.notes,
+    values: draft.values,
+    activities: draft.activities,
+  };
+  return JSON.stringify(data);
+}
+
+/** Parse a stored draft safely, discarding malformed data or photos. */
+export function parseStoredDraft(raw: string | null): StoredSubmissionDraft | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredSubmissionDraft> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      periodStart: typeof parsed.periodStart === "string" ? parsed.periodStart : "",
+      periodEnd: typeof parsed.periodEnd === "string" ? parsed.periodEnd : "",
+      notes: typeof parsed.notes === "string" ? parsed.notes : "",
+      values: parsed.values && typeof parsed.values === "object" ? parsed.values : {},
+      activities: parsed.activities && typeof parsed.activities === "object" ? parsed.activities : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** True when the draft differs from the fresh initial state for this context. */
+export function hasDraftContent(draft: SubmissionDraft, context: SubmissionFormContext): boolean {
+  const base = initialDraft(context);
+  return (
+    draft.periodStart !== base.periodStart ||
+    draft.periodEnd !== base.periodEnd ||
+    draft.notes !== base.notes ||
+    Object.keys(draft.values).some((k) => {
+      const a = draft.values[k];
+      const b = base.values[k];
+      return (a?.value ?? "") !== (b?.value ?? "") || (a?.reason ?? "") !== (b?.reason ?? "");
+    }) ||
+    Object.keys(draft.activities).some((k) => {
+      const a = draft.activities[k];
+      const b = base.activities[k];
+      return (a?.state ?? "") !== (b?.state ?? "") || (a?.note ?? "") !== (b?.note ?? "");
+    })
+  );
+}

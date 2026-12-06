@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { ShieldAlert } from "lucide-react";
 import type { Role } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppShell } from "@/components/layout/app-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireServerSession } from "@/lib/session";
 
 const ROLE_NAMES: Record<Role, string> = { admin: "Admin", partnership: "Partnership", ops: "Operations (ops)" };
@@ -16,35 +18,40 @@ const RULES = [
 export default async function ForbiddenPage() {
   const { user } = await requireServerSession();
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-8 sm:px-6">
-        <p className="text-sm font-semibold text-red-700">Error 403</p>
-        <h1 className="text-2xl font-semibold">You do not have access to this page</h1>
-        <p className="text-sm text-slate-700">
-          You are signed in as {user.name} with the <strong>{ROLE_NAMES[user.role]}</strong> role. Projects are only
-          visible to their members, and some actions depend on your role. If you need access, ask an admin to add you to
-          the project.
+    <AppShell user={user} width="narrow">
+      <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white px-6 py-10 text-center shadow-card">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600" aria-hidden="true">
+          <ShieldAlert className="h-6 w-6" />
+        </span>
+        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-red-700">Error 403</p>
+        <h1 className="mt-1 text-xl font-semibold text-slate-900">You do not have access to this page</h1>
+        <p className="mt-2 text-sm text-slate-600">
+          You are signed in as {user.name} with the <strong className="font-semibold text-slate-800">{ROLE_NAMES[user.role]}</strong> role.
+          Projects are only visible to their members, and some actions depend on your role.
         </p>
-        <Card>
-          <CardHeader>
-            <CardTitle>Who can do what</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3 text-sm">
-              {RULES.map(([role, text]) => (
-                <div key={role}>
-                  <dt className="font-semibold">{role}</dt>
-                  <dd className="text-slate-700">{text}</dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
-        <Link href="/dashboard" className="text-sm text-teal-800 underline">
-          Go to your dashboard
-        </Link>
-      </main>
-    </div>
+        <div className="mt-6">
+          <Link href="/dashboard" className={buttonVariants()}>
+            Go to dashboard
+          </Link>
+        </div>
+      </div>
+
+      <Card className="mx-auto max-w-xl">
+        <CardHeader>
+          <CardTitle>Who can do what</CardTitle>
+          <CardDescription>Ask an admin to add you to a project if you need access.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="space-y-3 text-sm">
+            {RULES.map(([role, text]) => (
+              <div key={role}>
+                <dt className="font-semibold text-slate-900">{role}</dt>
+                <dd className="text-slate-600">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+    </AppShell>
   );
 }

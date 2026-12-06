@@ -1,9 +1,11 @@
 "use client";
 
 import { findBaseline, isLowerValue, type SubmissionFormContext } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { valueKey, type ValueDraft } from "@/lib/submission-form";
+import { formatBaselineDelta, valueKey, type ValueDraft } from "@/lib/submission-form";
+import { cn } from "@/lib/utils";
 import { LabelledField } from "./labelled-field";
 
 interface ValueFieldsProps {
@@ -11,71 +13,96 @@ interface ValueFieldsProps {
   values: Record<string, ValueDraft>;
   errors: Record<string, string>;
   onChange: (key: string, draft: ValueDraft) => void;
+  hideHeading?: boolean;
 }
 
 /** One number per KPI, or per KPI and site when the project has sites. */
-export function ValueFields({ context, values, errors, onChange }: ValueFieldsProps) {
+export function ValueFields({ context, values, errors, onChange, hideHeading = false }: ValueFieldsProps) {
   const places = context.sites.length > 0 ? context.sites : [null];
   return (
     <div className="space-y-4">
-      <h3 className="text-base font-semibold">KPI values</h3>
+      {hideHeading ? null : <h3 className="text-base font-semibold text-slate-900">KPI values</h3>}
       <p className="text-sm text-slate-600">Leave a box empty if there is nothing to report for it.</p>
       {context.kpis.length === 0 ? <p className="text-sm text-slate-600">This project has no KPIs yet.</p> : null}
       {context.kpis.map((kpi) => (
-        <fieldset key={kpi.id} className="space-y-3 rounded-md border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-medium">
+        <fieldset key={kpi.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+          <legend className="px-1.5 text-sm font-semibold text-slate-900">
             {kpi.name} ({kpi.unit})
           </legend>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             {kpi.aggregation === "CUMULATIVE" ? "Enter the total so far." : "Enter the amount for this period only."}
           </p>
-          {places.map((site) => {
-            const key = valueKey(kpi.id, site?.id ?? null);
-            const draft = values[key] ?? { value: "", reason: "" };
-            const baseline = findBaseline(context.baselines, kpi.id, site?.id ?? null);
-            const lower = baseline !== null && isLowerValue(draft.value, baseline);
-            const label = site ? site.name : "Value";
-            return (
-              <div key={key} className="space-y-2">
-                <LabelledField
-                  id={`value-${key}`}
-                  label={label}
-                  error={errors[`value:${key}`]}
-                  hint={baseline === null ? undefined : `Last approved: ${baseline}`}
-                >
-                  {(props) => (
-                    <Input
-                      {...props}
-                      inputMode="decimal"
-                      aria-label={`${kpi.name}, ${label}`}
-                      value={draft.value}
-                      onChange={(event) => onChange(key, { ...draft, value: event.target.value })}
-                    />
-                  )}
-                </LabelledField>
-                {lower || errors[`reason:${key}`] ? (
-                  <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3">
-                    <p role="status" className="text-sm text-amber-900">
-                      Warning: this is lower than the last approved value. Please explain why.
-                    </p>
-                    <LabelledField id={`reason-${key}`} label="Why is it lower?" error={errors[`reason:${key}`]}>
-                      {(props) => (
-                        <Textarea
+          <div className={places.length > 1 ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}>
+            {places.map((site) => {
+              const key = valueKey(kpi.id, site?.id ?? null);
+              const draft = values[key] ?? { value: "", reason: "" };
+              const baseline = findBaseline(context.baselines, kpi.id, site?.id ?? null);
+              const change = formatBaselineDelta(draft.value, baseline);
+              const lower = baseline !== null && isLowerValue(draft.value, baseline);
+              const label = site ? site.name : "Value";
+              return (
+                <div key={key} className="space-y-2">
+                  <LabelledField
+                    id={`value-${key}`}
+                    label={label}
+                    error={errors[`value:${key}`]}
+                    hint={baseline === null ? undefined : `Last approved: ${baseline}`}
+                  >
+                    {(props) => (
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Input
                           {...props}
-                          maxLength={500}
-                          value={draft.reason}
-                          onChange={(event) => onChange(key, { ...draft, reason: event.target.value })}
+                          inputMode="decimal"
+                          aria-label={`${kpi.name}, ${label}`}
+                          value={draft.value}
+                          className="sm:max-w-44"
+                          onChange={(event) => onChange(key, { ...draft, value: event.target.value })}
                         />
-                      )}
-                    </LabelledField>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
+                        {change ? (
+                          <span
+                            className={cn(
+                              "inline-flex w-fit items-center rounded-md px-2 py-1 text-xs font-medium tabular-nums",
+                              change.delta > 0
+                                ? "bg-emerald-50 text-emerald-700"
+                                : change.delta < 0
+                                  ? "bg-amber-50 text-amber-800"
+                                  : "bg-slate-100 text-slate-700"
+                            )}
+                          >
+                            {change.label}
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+                  </LabelledField>
+                  {lower || errors[`reason:${key}`] ? (
+                    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+                      <Alert variant="warning" role="alert">
+                        Warning: this is lower than the last approved value. Please explain why.
+                      </Alert>
+                      <LabelledField id={`reason-${key}`} label="Why is it lower?" error={errors[`reason:${key}`]}>
+                        {(props) => (
+                          <Textarea
+                            {...props}
+                            maxLength={500}
+                            value={draft.reason}
+                            onChange={(event) => onChange(key, { ...draft, reason: event.target.value })}
+                          />
+                        )}
+                      </LabelledField>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </fieldset>
       ))}
-      {errors.values ? <p className="text-sm text-red-700">{errors.values}</p> : null}
+      {errors.values ? (
+        <Alert variant="error" role="alert">
+          {errors.values}
+        </Alert>
+      ) : null}
     </div>
   );
 }

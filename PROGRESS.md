@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-05 (by: AI)
+Last updated: 2026-12-06 (by: AI)
 
 ## Status snapshot
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
@@ -27,7 +27,10 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 - E2E and polish (`chore/15-e2e-polish`): Playwright demo path and access tests, E2E workflow, loading pages, 403 page with role rules, 404 page, README from a clean clone, `docs/DEMO.md`; report PDFs now create the Blob container on a fresh install.
 
-## In progress
+- UI redesign (`feat/ui-foundation`, with agy's PRs #26-#30): sidebar app shell with phone menu (focus trap, skip link), indigo design tokens and Inter font, shared primitives (PageHeader, Table, StatCard, EmptyState, SplitLayout, Alert, Avatar, Badge variants), split-screen sign-in, redesigned dashboard, project page with tabbed sections and side-panel forms, timeline milestones, review queue, partners and grants, donor report sheet with print layout, step-by-step progress form, list search on projects/partners/review queue. Second demo grant so no grant is over-allocated. No API or schema changes.
+
+- Wave 2 UI (`feat/ui-foundation`): toasts and loading buttons, motion, role-based "Your work", Ctrl+K command palette, review queue split view with comparison against the last approved update, guided 5-step progress form (agy #33), axe WCAG 2.1 AA suite (agy #34) passing, Nirmaan brand (blue, logo mark), impact counters on the dashboard, verification trail on each update, printable CSR partner report (`/partners/[id]/report`), Nirmaan-style demo data with a second CSR partner.
+
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
 | Slices 1–8 of `docs/BUILD_PLAN.md` | AI (Claude) | `feat/8-submissions` and stacked branches | One PR per slice, each based on the previous one; merge in order |
@@ -40,9 +43,12 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 2. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
 3. Review draft schema against Nirman's real spreadsheet and donor report
 4. Remaining slices in `docs/BUILD_PLAN.md`
-5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+5. Accessibility audit with axe (agy, Task H)
+6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on
+- Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
+- Lists have search but no pagination, and the dashboard, partners and review-queue pages make one API call per row; both need API work before real data volumes
 - Upload links allow overwriting a blob for 5 minutes, including after it was verified; tighten before relying on evidence
 - Abandoned uploads are never cleaned up from Blob storage
 - API Docker image is large (about 1.2 GB): the production install pulls in optional peer packages such as `next`; trim before deploying

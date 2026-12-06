@@ -17,14 +17,23 @@ function ActionFormFields({ children }: { children: (state: FormState) => ReactN
   const state = useContext(StateContext);
   return state ? <>{children(state)}</> : null;
 }
-function StatefulForm({ action, submitLabel, children }: { action: Parameters<typeof ActionForm>[0]["action"]; submitLabel: string; children: ReactNode }) {
+function StatefulForm({
+  action,
+  submitLabel,
+  footer = "flush",
+  children,
+}: {
+  action: Parameters<typeof ActionForm>[0]["action"];
+  submitLabel: string;
+  footer?: "flush" | "inline";
+  children: ReactNode;
+}) {
   return (
-    <ActionForm action={action} submitLabel={submitLabel}>
+    <ActionForm action={action} submitLabel={submitLabel} footer={footer}>
       {(state) => <StateContext.Provider value={state}>{children}</StateContext.Provider>}
     </ActionForm>
   );
 }
-
 
 function Select({ props, options, placeholder, value }: { props: object; options: Options; placeholder: string; value?: string | null }) {
   return (
@@ -74,29 +83,31 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
   return (
     <ActionFormFields>
       {(state) => (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-4">
           {values ? <input type="hidden" name="supersedesId" value={values.id} /> : null}
-          <Field idPrefix={prefix} name="category" label="Category" state={state}>
-            {(props) => (
-              <Select
-                props={props}
-                options={EXPENSE_CATEGORIES.map((c) => ({ id: c, label: c }))}
-                placeholder="Choose a category"
-                value={values?.category}
-              />
-            )}
-          </Field>
-          <Field idPrefix={prefix} name="amount" label="Amount spent" hint={correcting ? "Enter 0 to cancel this entry." : undefined} state={state}>
-            {(props) => <Input {...props} inputMode="decimal" defaultValue={values?.amount} />}
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field idPrefix={prefix} name="category" label="Category" state={state}>
+              {(props) => (
+                <Select
+                  props={props}
+                  options={EXPENSE_CATEGORIES.map((c) => ({ id: c, label: c }))}
+                  placeholder="Choose a category"
+                  value={values?.category}
+                />
+              )}
+            </Field>
+            <Field idPrefix={prefix} name="amount" label="Amount spent" hint={correcting ? "Enter 0 to cancel this entry." : undefined} state={state}>
+              {(props) => <Input {...props} inputMode="decimal" defaultValue={values?.amount} />}
+            </Field>
+            <Field idPrefix={prefix} name="spentOn" label="Date spent" state={state}>
+              {(props) => <Input {...props} type="date" defaultValue={values?.spentOn} />}
+            </Field>
+            <Field idPrefix={prefix} name="milestoneId" label="Milestone (optional)" state={state}>
+              {(props) => <Select props={props} options={milestones} placeholder="Not linked to a milestone" value={values?.milestoneId} />}
+            </Field>
+          </div>
           <Field idPrefix={prefix} name="description" label="What was it for?" state={state}>
             {(props) => <Input {...props} maxLength={450} defaultValue={values?.description} />}
-          </Field>
-          <Field idPrefix={prefix} name="spentOn" label="Date spent" state={state}>
-            {(props) => <Input {...props} type="date" defaultValue={values?.spentOn} />}
-          </Field>
-          <Field idPrefix={prefix} name="milestoneId" label="Milestone (optional)" state={state}>
-            {(props) => <Select props={props} options={milestones} placeholder="Not linked to a milestone" value={values?.milestoneId} />}
           </Field>
         </div>
       )}
@@ -133,20 +144,20 @@ export function CorrectEntry({
         {open ? "Close" : "Correct"}
       </Button>
       {open ? (
-        <div id={`correct-${id}`} className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
-          <p className="mb-3 text-sm text-slate-600">
+        <div id={`correct-${id}`} className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+          <p className="mb-3 text-xs text-slate-600">
             The original stays in the record. {receipt ? "It is cancelled by a reversal, and the figures below are recorded." : "The new figures replace it in all totals."}
           </p>
           {receipt ? (
-            <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction">
+            <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction" footer="inline">
               <ReceiptFields grants={money.grantOptions} values={receipt} prefix={`fix-${id}`} />
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="cancel" className="h-4 w-4 accent-teal-700" />
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" name="cancel" className="h-4 w-4 accent-indigo-600" />
                 Cancel this receipt only (the money was never received)
               </label>
             </StatefulForm>
           ) : (
-            <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction">
+            <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction" footer="inline">
               <ExpenseFields milestones={money.milestoneOptions} values={expense} prefix={`fix-${id}`} correcting />
             </StatefulForm>
           )}

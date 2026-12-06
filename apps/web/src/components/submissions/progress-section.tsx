@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { formatDate, type SubmissionFormContext, type SubmissionListItem } from "@nirman/shared";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Inbox } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { ApiRequestError } from "@/lib/api-error";
 import { apiGet } from "@/lib/api-server";
 import { StateBadge } from "./state-badge";
@@ -19,25 +22,42 @@ async function loadForm(base: string, corrects: string | undefined) {
 }
 
 function History({ projectId, submissions }: { projectId: string; submissions: SubmissionListItem[] }) {
-  if (submissions.length === 0) return <p className="text-sm text-slate-600">Nothing submitted yet.</p>;
+  if (submissions.length === 0) {
+    return (
+      <CardContent>
+        <EmptyState icon={Inbox} title="Nothing submitted yet" description="Updates sent from the field appear here." />
+      </CardContent>
+    );
+  }
   return (
-    <ul className="divide-y divide-slate-200">
-      {submissions.map((item) => (
-        <li key={item.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
-          <div className="min-w-0 text-sm">
-            <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-teal-800 hover:underline">
-              {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
-            </Link>
-            <p className="text-slate-600">
-              {item.submittedByName}, sent {formatDate(item.submittedAt)}
-            </p>
-            {item.supersedesId ? <p className="text-slate-600">Correction of an earlier submission</p> : null}
-            {item.supersededById ? <p className="text-amber-800">Corrected by a newer submission</p> : null}
-          </div>
-          <StateBadge state={item.state} />
-        </li>
-      ))}
-    </ul>
+    <Table caption="Submission history">
+      <THead>
+        <tr>
+          <TH>Period</TH>
+          <TH className="hidden sm:table-cell">Sent by</TH>
+          <TH className="hidden md:table-cell">Sent on</TH>
+          <TH>State</TH>
+        </tr>
+      </THead>
+      <TBody>
+        {submissions.map((item) => (
+          <TR key={item.id}>
+            <TD>
+              <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
+              </Link>
+              {item.supersedesId ? <span className="block text-xs text-slate-500">Correction of an earlier submission</span> : null}
+              {item.supersededById ? <span className="block text-xs text-amber-700">Corrected by a newer submission</span> : null}
+            </TD>
+            <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
+            <TD className="hidden md:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
+            <TD>
+              <StateBadge state={item.state} />
+            </TD>
+          </TR>
+        ))}
+      </TBody>
+    </Table>
   );
 }
 
@@ -57,29 +77,30 @@ export async function ProgressSection({
   ]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Submission history</CardTitle>
+          <CardDescription>Only approved updates count towards KPIs and reports.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <History projectId={projectId} submissions={submissions} />
-        </CardContent>
+        <History projectId={projectId} submissions={submissions} />
+        <div className="h-2" />
       </Card>
 
       {form ? (
         <Card id="submit">
           <CardHeader>
             <CardTitle>{form.context?.correcting ? "Correct a submission" : "Submit progress"}</CardTitle>
+            <CardDescription>Send this period&rsquo;s numbers, activity status and photos for review.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {form.context?.correcting ? (
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+              <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">
                 <p>This sends a new submission. The earlier one stays in the history.</p>
                 {form.context.correcting.photoCount > 0 ? (
                   <p>Its photos stay with it. Add any photos the correction needs again.</p>
                 ) : null}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-teal-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
                   Cancel correction
                 </Link>
               </div>
@@ -89,7 +110,7 @@ export async function ProgressSection({
             ) : (
               <p role="alert" className="text-sm text-red-700">
                 {form.problem}{" "}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-teal-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
                   Back to the form
                 </Link>
               </p>

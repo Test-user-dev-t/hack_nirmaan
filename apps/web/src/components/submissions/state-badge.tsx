@@ -1,12 +1,19 @@
+import { CheckCircle2, Clock, RotateCcw } from "lucide-react";
 import { SUBMISSION_STATE_LABELS, type SubmissionState } from "@nirman/shared";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 
-const STYLES: Record<SubmissionState, string> = {
-  submitted: "bg-slate-100 text-slate-800",
-  approved: "bg-teal-100 text-teal-900",
-  changes_requested: "bg-amber-100 text-amber-900",
+const STYLES: Record<SubmissionState, { variant: BadgeProps["variant"]; Icon: typeof Clock }> = {
+  submitted: { variant: "info", Icon: Clock },
+  approved: { variant: "success", Icon: CheckCircle2 },
+  changes_requested: { variant: "warning", Icon: RotateCcw },
 };
 
 export function StateBadge({ state }: { state: SubmissionState }) {
-  return <Badge className={STYLES[state]}>{SUBMISSION_STATE_LABELS[state]}</Badge>;
+  const { variant, Icon } = STYLES[state];
+  return (
+    <Badge variant={variant}>
+      <Icon aria-hidden="true" />
+      {SUBMISSION_STATE_LABELS[state]}
+    </Badge>
+  );
 }

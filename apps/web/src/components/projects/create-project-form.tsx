@@ -1,16 +1,37 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { createProjectAction } from "@/lib/project-actions";
-import { ActionForm, Field } from "./form-parts";
+import { CardActionForm, Field } from "./form-parts";
 
 interface CreateProjectFormProps {
   grants: { id: string; label: string }[];
   users: { id: string; name: string; email: string; role: string }[];
   currentUserId: string;
   creatorAlwaysMember: boolean;
+}
+
+function SectionRow({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid gap-6 py-6 first:pt-0 last:pb-0 lg:grid-cols-3">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <p className="text-sm text-slate-500">{description}</p>
+      </div>
+      <div className="space-y-4 lg:col-span-2">{children}</div>
+    </section>
+  );
 }
 
 export function CreateProjectForm({
@@ -20,77 +41,97 @@ export function CreateProjectForm({
   creatorAlwaysMember,
 }: CreateProjectFormProps) {
   const id = "project";
+
   return (
-    <ActionForm action={createProjectAction} submitLabel="Create project">
+    <CardActionForm
+      action={createProjectAction}
+      submitLabel="Create project"
+      contentClassName="space-y-0 divide-y divide-slate-200"
+    >
       {(state) => (
         <>
-          <Field idPrefix={id} name="code" label="Project code" state={state} hint="For example NIR-2026-02">
-            {(props) => <Input {...props} required maxLength={32} />}
-          </Field>
-          <Field idPrefix={id} name="name" label="Project name" state={state}>
-            {(props) => <Input {...props} required maxLength={200} />}
-          </Field>
-          <Field idPrefix={id} name="description" label="Description (optional)" state={state}>
-            {(props) => <Textarea {...props} maxLength={2000} />}
-          </Field>
-          <Field idPrefix={id} name="grantId" label="Partner and grant" state={state}>
-            {(props) => (
-              <NativeSelect {...props} required defaultValue="">
-                <option value="" disabled>
-                  Choose a partner grant
-                </option>
-                {grants.map((grant) => (
-                  <option key={grant.id} value={grant.id}>
-                    {grant.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
-          </Field>
-          <Field idPrefix={id} name="fundingAmount" label="Sanctioned amount from this grant" state={state}>
-            {(props) => <Input {...props} required inputMode="decimal" />}
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field idPrefix={id} name="startDate" label="Start date" state={state}>
-              {(props) => <Input {...props} type="date" required />}
+          <SectionRow title="Basics" description="Code, display name, and a short summary for the team.">
+            <Field idPrefix={id} name="code" label="Project code" state={state} hint="For example NIR-2026-02">
+              {(props) => <Input {...props} required maxLength={32} />}
             </Field>
-            <Field idPrefix={id} name="endDate" label="End date" state={state}>
-              {(props) => <Input {...props} type="date" required />}
+            <Field idPrefix={id} name="name" label="Project name" state={state}>
+              {(props) => <Input {...props} required maxLength={200} />}
             </Field>
-          </div>
+            <Field idPrefix={id} name="description" label="Description (optional)" state={state}>
+              {(props) => <Textarea {...props} maxLength={2000} />}
+            </Field>
+          </SectionRow>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">Members</legend>
-            {creatorAlwaysMember ? (
-              <p className="text-xs text-slate-500">You are always added to projects you create.</p>
-            ) : null}
-            {users.map((user) => {
-              const locked = creatorAlwaysMember && user.id === currentUserId;
-              return (
-                <label key={user.id} className="flex items-start gap-3 rounded-md border border-slate-200 p-3 text-sm">
-                  <input
-                    type="checkbox"
-                    name="memberIds"
-                    value={user.id}
-                    className="mt-0.5 h-4 w-4 accent-teal-700"
-                    defaultChecked={locked}
-                    disabled={locked}
-                  />
-                  <span className="min-w-0 break-words">
-                    <span className="font-medium">{user.name}</span>{" "}
-                    <span className="text-slate-500">
-                      ({user.role}, {user.email})
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-            {state.fieldErrors.memberIds ? (
-              <p className="text-sm text-red-700">{state.fieldErrors.memberIds}</p>
-            ) : null}
-          </fieldset>
+          <SectionRow title="Dates" description="Planned start and end dates for this project.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field idPrefix={id} name="startDate" label="Start date" state={state}>
+                {(props) => <Input {...props} type="date" required />}
+              </Field>
+              <Field idPrefix={id} name="endDate" label="End date" state={state}>
+                {(props) => <Input {...props} type="date" required />}
+              </Field>
+            </div>
+          </SectionRow>
+
+          <SectionRow title="Funding" description="Choose the donor grant and sanctioned allocation.">
+            <Field idPrefix={id} name="grantId" label="Partner and grant" state={state}>
+              {(props) => (
+                <NativeSelect {...props} required defaultValue="">
+                  <option value="" disabled>
+                    Choose a partner grant
+                  </option>
+                  {grants.map((grant) => (
+                    <option key={grant.id} value={grant.id}>
+                      {grant.label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field idPrefix={id} name="fundingAmount" label="Sanctioned amount from this grant" state={state}>
+              {(props) => <Input {...props} required inputMode="decimal" />}
+            </Field>
+          </SectionRow>
+
+          <SectionRow title="Team" description="Only listed members can open or update this project.">
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-medium text-slate-800">Members</legend>
+              {creatorAlwaysMember ? (
+                <p className="text-xs text-slate-500">You are always added to projects you create.</p>
+              ) : null}
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {users.map((user) => {
+                  const locked = creatorAlwaysMember && user.id === currentUserId;
+                  return (
+                    <label
+                      key={user.id}
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50/40"
+                    >
+                      <input
+                        type="checkbox"
+                        name="memberIds"
+                        value={user.id}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
+                        defaultChecked={locked}
+                        disabled={locked}
+                      />
+                      <span className="min-w-0 break-words">
+                        <span className="block font-medium text-slate-900">{user.name}</span>
+                        <span className="block text-xs text-slate-500">
+                          {user.role} · {user.email}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              {state.fieldErrors.memberIds ? (
+                <p className="text-xs font-medium text-red-700">{state.fieldErrors.memberIds}</p>
+              ) : null}
+            </fieldset>
+          </SectionRow>
         </>
       )}
-    </ActionForm>
+    </CardActionForm>
   );
 }

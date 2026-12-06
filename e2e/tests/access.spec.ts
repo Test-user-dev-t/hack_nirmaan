@@ -22,7 +22,7 @@ test("a wrong password is refused with a visible message", async ({ page }) => {
 test("ops does not see the create project button", async ({ page }) => {
   await signIn(page, "ops");
   await page.goto("/projects");
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "New project" })).toHaveCount(0);
   await page.goto("/projects/new");
   await expect(page.getByRole("heading", { name: "You do not have access to this page" })).toBeVisible();
@@ -40,7 +40,7 @@ test("a non-member is blocked from a project URL", async ({ page }) => {
   await page.goto("/projects/demo-project-health");
   await expect(page).toHaveURL(/\/forbidden$/);
   await expect(page.getByRole("heading", { name: "You do not have access to this page" })).toBeVisible();
-  await expect(page.getByText("Mobile Health Camps")).toHaveCount(0);
+  await expect(page.getByText("Community Health Camps")).toHaveCount(0);
   const api = await page.request.get("/api/projects/demo-project-health");
   expect(api.status()).toBe(403);
 });

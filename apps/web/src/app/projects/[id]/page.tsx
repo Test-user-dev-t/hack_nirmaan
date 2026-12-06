@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BarChart3, Building2, CalendarRange, FileText, Flag, LayoutGrid, Target, Users, Wallet, type LucideIcon } from "lucide-react";
 import {
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
@@ -7,12 +8,13 @@ import {
   RECEIPT_ROLES,
   REPORT_ROLES,
   SUBMITTER_ROLES,
+  formatDate,
   hasRole,
   projectTabSchema,
   type ProjectDetail,
   type ProjectTab,
 } from "@nirman/shared";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
@@ -22,7 +24,8 @@ import { DiscussionSection } from "@/components/reviews/discussion-section";
 import { FundsSection } from "@/components/money/funds-section";
 import { ReportsSection } from "@/components/reports/reports-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
@@ -37,6 +40,23 @@ const TAB_LABELS: Record<ProjectTab, string> = {
   reports: "Reports",
   team: "Team",
 };
+
+const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
+  overview: LayoutGrid,
+  milestones: Flag,
+  kpis: Target,
+  progress: BarChart3,
+  funds: Wallet,
+  reports: FileText,
+  team: Users,
+};
+
+function tabCount(tab: ProjectTab, project: ProjectDetail): number | null {
+  if (tab === "milestones") return project.milestones.length;
+  if (tab === "kpis") return project.kpis.length;
+  if (tab === "team") return project.members.length;
+  return null;
+}
 
 /** Outsiders get the same "not found" page as a missing project, so nothing is revealed. */
 async function loadProject(id: string): Promise<ProjectDetail> {
@@ -63,10 +83,7 @@ function Section({ tab, project, canManage, canSubmit, canReport, canReceive, ca
   switch (tab) {
     case "milestones":
       return (
-        <div className="space-y-4">
-          <MilestonesSection project={project} canManage={canManage} />
-          <DiscussionSection projectId={project.id} />
-        </div>
+        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} />} />
       );
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
@@ -103,37 +120,48 @@ export default async function ProjectDetailPage({
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6">
-        <Link href="/projects" className="text-sm text-teal-800 hover:underline">
-          Back to projects
-        </Link>
-        <div className="space-y-1">
-          <p className="text-sm text-slate-500">{project.code}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold break-words">{project.name}</h1>
-            <Badge variant="secondary">{PROJECT_STATUS_LABELS[project.status]}</Badge>
-          </div>
-          <p className="text-sm text-slate-600">{project.partners.join(", ")}</p>
-        </div>
+    <AppShell user={user}>
+        <PageHeader
+          crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code }]}
+          title={<span className="break-words">{project.name}</span>}
+          meta={<ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />}
+          description={
+            <span className="flex flex-wrap gap-x-5 gap-y-1">
+              <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4 text-slate-400" aria-hidden="true" />{project.partners.join(", ") || "No partner"}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarRange className="h-4 w-4 text-slate-400" aria-hidden="true" />{formatDate(project.startDate)} to {formatDate(project.endDate)}</span>
+              <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-slate-400" aria-hidden="true" />{project.members.length} team members</span>
+            </span>
+          }
+        />
 
-        <nav aria-label="Project sections" className="flex gap-1 overflow-x-auto border-b border-slate-200">
-          {PROJECT_TABS.map((item) => (
-            <Link
-              key={item}
-              href={`/projects/${project.id}?tab=${item}`}
-              aria-current={item === tab ? "page" : undefined}
-              className={cn(
-                "border-b-2 px-3 py-2 text-sm font-medium",
-                item === tab
-                  ? "border-teal-700 text-teal-900"
-                  : "border-transparent text-slate-600 hover:text-slate-900"
-              )}
-            >
-              {TAB_LABELS[item]}
-            </Link>
-          ))}
+        <nav aria-label="Project sections" className="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
+          <div className="flex min-w-max gap-6">
+            {PROJECT_TABS.map((item) => {
+              const Icon = TAB_ICONS[item];
+              const count = tabCount(item, project);
+              return (
+                <Link
+                  key={item}
+                  href={`/projects/${project.id}?tab=${item}`}
+                  aria-current={item === tab ? "page" : undefined}
+                  className={cn(
+                    "-mb-px inline-flex items-center gap-2 border-b-2 px-1 py-3 text-sm font-medium transition-colors",
+                    item === tab
+                      ? "border-indigo-600 text-indigo-700"
+                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                  )}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {TAB_LABELS[item]}
+                  {count === null ? null : (
+                    <span className={cn("rounded-full px-1.5 text-xs tabular-nums", item === tab ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")}>
+                      {count}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
         </nav>
 
         <Section
@@ -146,7 +174,6 @@ export default async function ProjectDetailPage({
           canSpend={hasRole(user, EXPENSE_ROLES)}
           corrects={corrects}
         />
-      </main>
-    </div>
+      </AppShell>
   );
 }

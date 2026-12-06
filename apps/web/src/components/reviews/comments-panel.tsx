@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AlertTriangle, CheckCircle2, MessageSquare } from "lucide-react";
 import { formatDate, type CommentsResponse } from "@nirman/shared";
+import { ActionForm, Field } from "@/components/projects/form-parts";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { ActionForm, Field } from "@/components/projects/form-parts";
 import { apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
 import { commentAction } from "@/lib/review-actions";
@@ -29,11 +32,11 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
     }
   }
   return (
-    <div>
+    <div className="space-y-2">
       <Button type="button" variant="outline" size="sm" onClick={resolve} disabled={busy}>
         {busy ? "Resolving..." : "Mark resolved"}
       </Button>
-      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+      {error ? <Alert variant="error" role="alert">{error}</Alert> : null}
     </div>
   );
 }
@@ -42,65 +45,89 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
 export function CommentsPanel({ projectId, data }: { projectId: string; data: CommentsResponse }) {
   const single = data.targets.length === 1 ? data.targets[0] : null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {data.comments.length === 0 ? (
-        <p className="text-sm text-slate-600">No comments yet.</p>
+        <EmptyState
+          icon={MessageSquare}
+          title="No comments yet"
+          description={
+            data.targets.length === 0
+              ? "Add a milestone first, then you can comment on it."
+              : "Start a discussion or flag a blocker below."
+          }
+        />
       ) : (
         <ul className="space-y-3">
           {data.comments.map((comment) => (
-            <li key={comment.id} className="space-y-1 rounded-md border border-slate-200 p-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                {comment.isBlocker ? (
-                  <Badge className={comment.resolvedAt ? "bg-slate-100 text-slate-800" : "bg-red-100 text-red-800"}>
-                    {comment.resolvedAt ? "Blocker (resolved)" : "Blocker"}
-                  </Badge>
-                ) : null}
-                {!single ? <span className="text-slate-600">{comment.target.label}</span> : null}
+            <li key={comment.id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/40 p-3.5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {comment.isBlocker ? (
+                    <Badge variant={comment.resolvedAt ? "secondary" : "danger"}>
+                      {comment.resolvedAt ? (
+                        <CheckCircle2 aria-hidden="true" />
+                      ) : (
+                        <AlertTriangle aria-hidden="true" />
+                      )}
+                      {comment.resolvedAt ? "Blocker (resolved)" : "Blocker"}
+                    </Badge>
+                  ) : null}
+                  {!single ? <span className="font-medium text-slate-700">{comment.target.label}</span> : null}
+                </div>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  {comment.authorName}, {formatDate(comment.createdAt)}
+                </span>
               </div>
-              <p className="whitespace-pre-wrap break-words">{comment.body}</p>
-              <p className="text-xs text-slate-500">
-                {comment.authorName}, {formatDate(comment.createdAt)}
-                {comment.resolvedAt ? ` · Resolved by ${comment.resolvedByName}, ${formatDate(comment.resolvedAt)}` : ""}
-              </p>
-              {comment.resolvedAt ? null : <ResolveButton projectId={projectId} commentId={comment.id} />}
+              <p className="whitespace-pre-wrap break-words text-slate-800">{comment.body}</p>
+              {comment.resolvedAt ? (
+                <p className="text-xs text-slate-500">
+                  Resolved by {comment.resolvedByName}, {formatDate(comment.resolvedAt)}
+                </p>
+              ) : (
+                <ResolveButton projectId={projectId} commentId={comment.id} />
+              )}
             </li>
           ))}
         </ul>
       )}
 
       {data.targets.length === 0 ? (
-        <p className="text-sm text-slate-600">Add a milestone first, then you can comment on it.</p>
+        data.comments.length > 0 ? (
+          <p className="text-sm text-slate-600">Add a milestone first, then you can comment on it.</p>
+        ) : null
       ) : (
-        <ActionForm action={commentAction.bind(null, projectId)} submitLabel="Add comment">
-          {(state) => (
-            <>
-              {single ? (
-                <input type="hidden" name="target" value={`${single.kind}:${single.id}`} />
-              ) : (
-                <Field idPrefix="comment" name="target" label="About" state={state}>
-                  {(props) => (
-                    <NativeSelect {...props} defaultValue="">
-                      <option value="" disabled>Choose a milestone or activity</option>
-                      {data.targets.map((target) => (
-                        <option key={`${target.kind}:${target.id}`} value={`${target.kind}:${target.id}`}>
-                          {target.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  )}
+        <div className="border-t border-slate-200 pt-4">
+          <ActionForm action={commentAction.bind(null, projectId)} submitLabel="Add comment">
+            {(state) => (
+              <>
+                {single ? (
+                  <input type="hidden" name="target" value={`${single.kind}:${single.id}`} />
+                ) : (
+                  <Field idPrefix="comment" name="target" label="About" state={state}>
+                    {(props) => (
+                      <NativeSelect {...props} defaultValue="">
+                        <option value="" disabled>Choose a milestone or activity</option>
+                        {data.targets.map((target) => (
+                          <option key={`${target.kind}:${target.id}`} value={`${target.kind}:${target.id}`}>
+                            {target.label}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    )}
+                  </Field>
+                )}
+                {single && state.fieldErrors.target ? <p className="text-sm text-red-700">{state.fieldErrors.target}</p> : null}
+                <Field idPrefix="comment" name="body" label="Comment" state={state}>
+                  {(props) => <Textarea {...props} maxLength={2000} />}
                 </Field>
-              )}
-              {single && state.fieldErrors.target ? <p className="text-sm text-red-700">{state.fieldErrors.target}</p> : null}
-              <Field idPrefix="comment" name="body" label="Comment" state={state}>
-                {(props) => <Textarea {...props} maxLength={2000} />}
-              </Field>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-teal-700" />
-                This is a blocker (work cannot go ahead until it is resolved)
-              </label>
-            </>
-          )}
-        </ActionForm>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-indigo-600" />
+                  This is a blocker (work cannot go ahead until it is resolved)
+                </label>
+              </>
+            )}
+          </ActionForm>
+        </div>
       )}
     </div>
   );

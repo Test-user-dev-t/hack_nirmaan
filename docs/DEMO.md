@@ -11,13 +11,19 @@ npm run db:seed && npm run db:seed:demo
 npm run dev
 ```
 
-Open http://localhost:3000. All passwords are `NirmanDemo123!`. Use a private window for the
+Open http://localhost:3000. The demo data includes five months of approved history on
+NIR-2026-01, money received and spent on every project, and one update waiting for review.
+All passwords are `NirmanDemo123!`. Use a private window for the
 second person so you can stay signed in as both.
 
 ## 1. The dashboard (admin, 45 seconds)
 
 Sign in as `admin@nirman.org`.
-- Top row: 3 projects, milestones due soon, overdue milestones, projects with no update in 14+ days.
+- **Your work** at the top lists what this person should do next, most urgent first. It is
+  different per role: partnership sees the update waiting for review on NIR-2026-04, ops sees
+  projects that need an update.
+- Press **Ctrl+K** (or `/`) and type "health" to jump to a project; `G` then `P` opens Projects.
+- Summary cards: 3 projects, milestones due soon, overdue milestones, projects with no update in 14+ days.
 - **Needs attention**: NIR-2026-01 is *Overdue* (two milestones past their date) and also behind
   plan on students; NIR-2026-05 is *Stale* (no update for 30 days). Each status has an icon and a
   word, not just a colour, and the reasons are written out.

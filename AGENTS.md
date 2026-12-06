@@ -1,6 +1,6 @@
 # AGENTS.md: rules for every AI and human working in this repo
 
-Project: CSR project activity and progress tracking for Nirman (hackathon build).
+Project: CSR project activity and progress tracking for Nirmaan (hackathon build).
 Source of truth for scope: `docs/BLUEPRINT.md`. Decisions: `docs/DECISIONS.md`. Status: `PROGRESS.md`.
 
 ## Start of every session

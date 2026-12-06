@@ -1,24 +1,71 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Slightly darker than Tailwind's slate-500 so muted text passes WCAG AA (4.5:1) on the page
+     background and on tinted cards. */
+  --color-slate-500: #5a6b84;
+  /* Brand: Nirmaan blue. The app's components use the "indigo" scale for brand colour; it is mapped
+     here to blue so every screen changes together. Text shades keep WCAG AA contrast. */
+  --color-indigo-50: #eff6ff;
+  --color-indigo-100: #dbeafe;
+  --color-indigo-200: #bfdbfe;
+  --color-indigo-300: #93c5fd;
+  --color-indigo-400: #60a5fa;
+  --color-indigo-500: #3b82f6;
+  --color-indigo-600: #1d4ed8;
+  --color-indigo-700: #1e40af;
+  --color-indigo-800: #1e3a8a;
+  --color-indigo-900: #172e6e;
+  --color-indigo-950: #0f1f4d;
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+}
+
 :root {
-  --background: #f8fafc;
+  --background: #f6f7fb;
   --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --primary: #0f766e;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --border: #e2e8f0;
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Visible focus for every interactive element, including links. In the base layer so a
+   component's own focus style (ring, or none for a box focused by code) takes precedence. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+}
+
+/* Motion: short, purposeful, and switched off below for people who ask for less motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Page sections arrive one after another instead of popping in together. */
+#main > * { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+#main > *:nth-child(2) { animation-delay: 40ms; }
+#main > *:nth-child(3) { animation-delay: 80ms; }
+#main > *:nth-child(n + 4) { animation-delay: 120ms; }
+
+.motion-fade { animation: fade 200ms ease-out both; }
+.motion-slide-in { animation: slide-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.motion-bar { transform-origin: left; animation: grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
+.toast-in { animation: toast-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media print { #main > * { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Forms in a narrow side panel stack into one column, whatever the screen width. */
+[data-panel] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .md\:grid-cols-2, .md\:grid-cols-3) {
+  grid-template-columns: minmax(0, 1fr);
 }

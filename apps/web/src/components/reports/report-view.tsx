@@ -5,72 +5,103 @@ import {
   type ReportData,
   type ReportPhoto,
 } from "@nirman/shared";
+import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 
-/** A report on screen: the same tables the PDF and Excel files use. */
+/** A report on screen: the same tables the PDF and Excel files use, styled like a printed sheet. */
 export function ReportView({ data, photos }: { data: ReportData; photos: ReportPhoto[] }) {
+  const tables = reportTables(data);
+
   return (
-    <div className="space-y-6 text-sm">
-      <div className="space-y-1">
-        <p className="text-lg font-semibold">
-          {data.project.code} · {data.project.name}
-        </p>
-        <p>
-          Reporting period: {formatDate(data.period.start)} to {formatDate(data.period.end)}
-        </p>
-        <p className="text-slate-600">
-          Based on {data.approvedSubmissions} approved update(s) in the period. Figures are totals; no personal data is
-          included.
-        </p>
-      </div>
-      {reportTables(data).map((table) => (
-        <section key={table.key} className="space-y-2">
-          <h3 className="font-semibold">{table.title}</h3>
-          {table.rows.length === 0 ? (
-            <p className="text-slate-600">{table.empty}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[36rem] text-left">
-                <thead className="text-xs text-slate-500">
-                  <tr>
-                    {table.columns.map((column) => (
-                      <th key={column} scope="col" className="py-1 pr-3 font-medium">
-                        {column}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.rows.map((row, r) => (
-                    <tr key={r} className="border-t border-slate-200 align-top">
-                      {row.map((cell, i) => (
-                        <td key={i} className={`py-1 pr-3 ${typeof cell === "string" ? "" : "text-right tabular-nums"}`}>
-                          {cellText(cell)}
-                        </td>
+    <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-800 shadow-card sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <header className="space-y-4 border-b border-slate-200 pb-6">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Donor progress report</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{data.project.name}</h2>
+          {data.project.description ? (
+            <p className="max-w-3xl text-sm text-slate-600">{data.project.description}</p>
+          ) : null}
+        </div>
+
+        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Project code</dt>
+            <dd className="mt-1 font-medium text-slate-900">{data.project.code}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Reporting period</dt>
+            <dd className="mt-1 font-medium text-slate-900 tabular-nums">
+              {formatDate(data.period.start)} to {formatDate(data.period.end)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Approved updates</dt>
+            <dd className="mt-1 font-medium text-slate-900 tabular-nums">{data.approvedSubmissions} in period</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Privacy</dt>
+            <dd className="mt-1 font-medium text-slate-900">Aggregate totals only</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div className="divide-y divide-slate-200">
+        {tables.map((table) => {
+          const isNumericCol = table.columns.map((_, colIndex) =>
+            table.rows.some((row) => typeof row[colIndex] !== "string")
+          );
+          return (
+            <section key={table.key} className="space-y-3 py-6 print:break-inside-avoid">
+              <h3 className="text-base font-semibold text-slate-900">{table.title}</h3>
+              {table.rows.length === 0 ? (
+                <p className="text-sm text-slate-500">{table.empty}</p>
+              ) : (
+                <Table caption={table.title}>
+                  <THead>
+                    <tr>
+                      {table.columns.map((column, colIndex) => (
+                        <TH key={column} className={isNumericCol[colIndex] ? numeric : undefined}>
+                          {column}
+                        </TH>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </THead>
+                  <TBody>
+                    {table.rows.map((row, rowIndex) => (
+                      <TR key={rowIndex}>
+                        {row.map((cell, colIndex) => (
+                          <TD
+                            key={colIndex}
+                            className={typeof cell === "string" && !isNumericCol[colIndex] ? "align-top" : `${numeric} align-top`}
+                          >
+                            {cellText(cell)}
+                          </TD>
+                        ))}
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              )}
+            </section>
+          );
+        })}
+
+        <section className="space-y-3 pt-6 print:break-inside-avoid">
+          <h3 className="text-base font-semibold text-slate-900">Photos (shared with consent)</h3>
+          {photos.length === 0 ? (
+            <p className="text-sm text-slate-500">No photos with consent in this period.</p>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+              {photos.map((photo) => (
+                <li key={photo.evidenceId} className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/40">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo.readUrl} alt={photo.fileName} className="h-36 w-full object-cover" />
+                  <p className="break-all px-3 py-2 text-xs text-slate-600">{photo.fileName}</p>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
-      ))}
-      <section className="space-y-2">
-        <h3 className="font-semibold">Photos (shared with consent)</h3>
-        {photos.length === 0 ? (
-          <p className="text-slate-600">No photos with consent in this period.</p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {photos.map((photo) => (
-              <li key={photo.evidenceId} className="overflow-hidden rounded-md border border-slate-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.readUrl} alt={photo.fileName} className="h-32 w-full object-cover" />
-                <p className="break-all p-2 text-xs">{photo.fileName}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+      </div>
+    </article>
   );
 }

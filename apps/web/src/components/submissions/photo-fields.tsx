@@ -1,7 +1,9 @@
 "use client";
 
 import type { ChangeEvent } from "react";
+import { Trash2 } from "lucide-react";
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_EVIDENCE_PHOTOS, uploadUrlRequestSchema } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,8 +41,8 @@ export function PhotoFields({ photos, error, onChange, onError }: PhotoFieldsPro
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-base font-semibold">Photo evidence (optional)</legend>
-      <div className="space-y-2">
+      <legend className="text-sm font-medium text-slate-900">Photo evidence (optional)</legend>
+      <div className="space-y-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4">
         <Label htmlFor="evidence-files">Add photos (JPEG, PNG or WebP, up to 10 MB each)</Label>
         <Input
           id="evidence-files"
@@ -51,44 +53,47 @@ export function PhotoFields({ photos, error, onChange, onError }: PhotoFieldsPro
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "evidence-error" : "evidence-hint"}
         />
-        <p id="evidence-hint" className="text-xs text-slate-500">
+        <p id="evidence-hint" className="text-xs text-slate-600">
           Only tick consent if the people shown, or their guardians, agreed to donor reports using it.
         </p>
         {error ? (
-          <p id="evidence-error" className="text-sm text-red-700">
+          <Alert id="evidence-error" variant="error" role="alert">
             {error}
-          </p>
+          </Alert>
         ) : null}
       </div>
-      <ul className="space-y-2">
-        {photos.map((photo) => (
-          <li key={photo.key} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-3">
-            <div className="min-w-0 space-y-1">
-              <p className="break-all text-sm font-medium">{photo.file.name}</p>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-teal-700"
-                  checked={photo.consent}
-                  onChange={(event) =>
-                    onChange(photos.map((p) => (p.key === photo.key ? { ...p, consent: event.target.checked } : p)))
-                  }
-                />
-                Consent to use in reports
-              </label>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label={`Remove ${photo.file.name}`}
-              onClick={() => onChange(photos.filter((p) => p.key !== photo.key))}
-            >
-              Remove
-            </Button>
-          </li>
-        ))}
-      </ul>
+      {photos.length > 0 ? (
+        <ul className="space-y-2">
+          {photos.map((photo) => (
+            <li key={photo.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3">
+              <div className="min-w-0 space-y-1">
+                <p className="break-all text-sm font-medium text-slate-900">{photo.file.name}</p>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-indigo-600"
+                    checked={photo.consent}
+                    onChange={(event) =>
+                      onChange(photos.map((p) => (p.key === photo.key ? { ...p, consent: event.target.checked } : p)))
+                    }
+                  />
+                  Consent to use in reports
+                </label>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={`Remove ${photo.file.name}`}
+                onClick={() => onChange(photos.filter((p) => p.key !== photo.key))}
+              >
+                <Trash2 aria-hidden="true" />
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </fieldset>
   );
 }
