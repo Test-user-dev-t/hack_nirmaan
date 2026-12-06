@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, MessageSquare } from "lucide-react";
 import { formatDate, type CommentsResponse } from "@nirman/shared";
 import { ActionForm, Field } from "@/components/projects/form-parts";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -31,11 +32,11 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
     }
   }
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <Button type="button" variant="outline" size="sm" onClick={resolve} disabled={busy}>
         {busy ? "Resolving..." : "Mark resolved"}
       </Button>
-      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+      {error ? <Alert variant="error" role="alert">{error}</Alert> : null}
     </div>
   );
 }

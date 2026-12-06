@@ -9,9 +9,12 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { EMPTY_FORM_STATE, type FormState } from "@/lib/form-state";
+import { cn } from "@/lib/utils";
 
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
 
@@ -62,16 +65,10 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
   );
 }
 
-interface ActionFormProps {
-  action: FormAction;
-  submitLabel: string;
-  children: (state: FormState) => ReactNode;
-}
-
-/** Form that saves through the API. Typed values are kept on error and cleared on success. */
-export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
+function useActionForm(action: FormAction) {
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
   const formRef = useRef<HTMLFormElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const leaving = Boolean(state.redirectTo);
 
@@ -83,12 +80,18 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
     }
     if (state.ok) {
       formRef.current?.reset();
-      // Reload the server-rendered data so the new entry appears. Inside a transition, so the
-      // refresh is not dropped while React is still settling the form's own state update.
+      // Reload the server-rendered data so the new entry appears (inside a transition; see Task I).
       startTransition(() => router.refresh());
+      // Move focus to the confirmation banner so keyboard and screen-reader users know it saved.
+      if (state.message) statusRef.current?.focus();
       return;
     }
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+    const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+    if (invalid) {
+      invalid.focus();
+    } else if (state.message) {
+      statusRef.current?.focus();
+    }
   }, [state, router]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -97,6 +100,38 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
     const formData = new FormData(event.currentTarget);
     startTransition(() => formAction(formData));
   }
+
+  return { state, formAction, pending, leaving, formRef, statusRef, handleSubmit };
+}
+
+function FormStatusMessage({
+  state,
+  statusRef,
+}: {
+  state: FormState;
+  statusRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  if (!state.message) return null;
+  return (
+    <div ref={statusRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
+      <Alert variant={state.ok ? "success" : "error"} role={state.ok ? "status" : "alert"}>
+        {state.message}
+      </Alert>
+    </div>
+  );
+}
+
+interface ActionFormProps {
+  action: FormAction;
+  submitLabel: string;
+  /** "flush" matches a parent Card's footer strip; "inline" fits inside nested panels/details. */
+  footer?: "flush" | "inline";
+  children: (state: FormState) => ReactNode;
+}
+
+/** Form that saves through the API. Typed values are kept on error and cleared on success. */
+export function ActionForm({ action, submitLabel, footer = "flush", children }: ActionFormProps) {
+  const { state, formAction, pending, leaving, formRef, statusRef, handleSubmit } = useActionForm(action);
 
   return (
     <form
@@ -107,21 +142,63 @@ export function ActionForm({ action, submitLabel, children }: ActionFormProps) {
       noValidate
     >
       {children(state)}
-      {state.message ? (
-        <p
-          role={state.ok ? "status" : "alert"}
-          className={
-            state.ok
-              ? "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
-              : "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          }
-        >
-          {state.message}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={pending || leaving}>
-        {pending || leaving ? "Saving..." : submitLabel}
-      </Button>
+      <FormStatusMessage state={state} statusRef={statusRef} />
+      <div
+        className={
+          footer === "flush"
+            ? "-mx-5 -mb-5 flex items-center gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-5 py-3"
+            : "flex items-center gap-2 border-t border-slate-200 pt-3"
+        }
+      >
+        <Button type="submit" disabled={pending || leaving}>
+          {pending || leaving ? "Saving..." : submitLabel}
+        </Button>
+      </div>
     </form>
+  );
+}
+
+interface CardActionFormProps {
+  id?: string;
+  title?: string;
+  description?: string;
+  action: FormAction;
+  submitLabel: string;
+  contentClassName?: string;
+  children: (state: FormState) => ReactNode;
+}
+
+/** Standalone Card form with header, body, live status alert, and CardFooter action strip. */
+export function CardActionForm({
+  id,
+  title,
+  description,
+  action,
+  submitLabel,
+  contentClassName,
+  children,
+}: CardActionFormProps) {
+  const { state, formAction, pending, leaving, formRef, statusRef, handleSubmit } = useActionForm(action);
+
+  return (
+    <Card id={id}>
+      {title ? (
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+          {description ? <CardDescription>{description}</CardDescription> : null}
+        </CardHeader>
+      ) : null}
+      <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate>
+        <CardContent className={cn("space-y-4", !title && "pt-6", contentClassName)}>
+          {children(state)}
+          <FormStatusMessage state={state} statusRef={statusRef} />
+        </CardContent>
+        <CardFooter>
+          <Button type="submit" disabled={pending || leaving}>
+            {pending || leaving ? "Saving..." : submitLabel}
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
   );
 }

@@ -1,22 +1,11 @@
 "use client";
 
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { EMPTY_FORM_STATE } from "@/lib/form-state";
 import { createProjectAction } from "@/lib/project-actions";
-import { Field } from "./form-parts";
+import { CardActionForm, Field } from "./form-parts";
 
 interface CreateProjectFormProps {
   grants: { id: string; label: string }[];
@@ -52,35 +41,15 @@ export function CreateProjectForm({
   creatorAlwaysMember,
 }: CreateProjectFormProps) {
   const id = "project";
-  const [state, formAction, pending] = useActionState(createProjectAction, EMPTY_FORM_STATE);
-  const formRef = useRef<HTMLFormElement>(null);
-  const router = useRouter();
-  const leaving = Boolean(state.redirectTo);
-
-  useEffect(() => {
-    if (state.redirectTo) {
-      router.push(state.redirectTo);
-      router.refresh();
-      return;
-    }
-    if (state.ok) {
-      formRef.current?.reset();
-      router.refresh();
-      return;
-    }
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-  }, [state, router]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
-  }
 
   return (
-    <Card>
-      <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate>
-        <CardContent className="divide-y divide-slate-200 pt-6">
+    <CardActionForm
+      action={createProjectAction}
+      submitLabel="Create project"
+      contentClassName="space-y-0 divide-y divide-slate-200"
+    >
+      {(state) => (
+        <>
           <SectionRow title="Basics" description="Code, display name, and a short summary for the team.">
             <Field idPrefix={id} name="code" label="Project code" state={state} hint="For example NIR-2026-02">
               {(props) => <Input {...props} required maxLength={32} />}
@@ -161,28 +130,8 @@ export function CreateProjectForm({
               ) : null}
             </fieldset>
           </SectionRow>
-
-          {state.message ? (
-            <div className="pt-4">
-              <p
-                role={state.ok ? "status" : "alert"}
-                className={
-                  state.ok
-                    ? "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
-                    : "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-                }
-              >
-                {state.message}
-              </p>
-            </div>
-          ) : null}
-        </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={pending || leaving}>
-            {pending || leaving ? "Saving..." : "Create project"}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+        </>
+      )}
+    </CardActionForm>
   );
 }
