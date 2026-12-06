@@ -66,15 +66,53 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
   );
 }
 
+const FLASH_TOAST_KEY = "nirman:flash-toast";
+
 function useActionForm(action: FormAction) {
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
+  const lastHandledStateRef = useRef<FormState>(EMPTY_FORM_STATE);
+  const waitingRefreshRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
   const leaving = Boolean(state.redirectTo);
 
+  function clearRefreshTimers(): void {
+    waitingRefreshRef.current = false;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (reloadTimerRef.current) {
+      clearTimeout(reloadTimerRef.current);
+      reloadTimerRef.current = null;
+    }
+  }
+
   useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(FLASH_TOAST_KEY);
+      if (!raw) return;
+      window.sessionStorage.removeItem(FLASH_TOAST_KEY);
+      const parsed = JSON.parse(raw) as { message?: string };
+      if (parsed.message) toast.success(parsed.message);
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (waitingRefreshRef.current && lastHandledStateRef.current === state) {
+      clearRefreshTimers();
+    }
+  });
+
+  useEffect(() => {
+    lastHandledStateRef.current = state;
     if (state.redirectTo) {
+      clearRefreshTimers();
       if (state.message) toast.success(state.message);
       router.push(state.redirectTo);
       router.refresh();
@@ -82,12 +120,32 @@ function useActionForm(action: FormAction) {
     }
     if (state.ok) {
       formRef.current?.reset();
+      const message = state.message ?? "Saved";
+      // The toast's live region announces the save; focus stays where the user was.
+      toast.success(message);
+      waitingRefreshRef.current = true;
       // Reload the server-rendered data so the new entry appears (inside a transition; see Task I).
       startTransition(() => router.refresh());
-      // The toast's live region announces the save; focus stays where the user was.
-      toast.success(state.message ?? "Saved");
+      // Next.js 15 + React 19 in production can drop an AppRouter refresh transition;
+      // retry once and fall back to a full reload only if the server tree never re-renders.
+      retryTimerRef.current = setTimeout(() => {
+        if (waitingRefreshRef.current) {
+          startTransition(() => router.refresh());
+        }
+      }, 300);
+      reloadTimerRef.current = setTimeout(() => {
+        if (!waitingRefreshRef.current) return;
+        waitingRefreshRef.current = false;
+        try {
+          window.sessionStorage.setItem(FLASH_TOAST_KEY, JSON.stringify({ message }));
+        } catch {
+          // Ignore storage errors.
+        }
+        window.location.reload();
+      }, 800);
       return;
     }
+    clearRefreshTimers();
     const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
     if (invalid) {
       invalid.focus();
@@ -95,6 +153,8 @@ function useActionForm(action: FormAction) {
       statusRef.current?.focus();
     }
   }, [state, router]);
+
+  useEffect(() => clearRefreshTimers, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     // Submitting by hand stops React from clearing the form when the API reports an error.
