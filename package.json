@@ -24,6 +24,7 @@
     "db:generate": "npm run db:generate -w @nirman/api"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.15.0",
