@@ -65,7 +65,7 @@ export function QueueDecision({
         className="space-y-2"
         aria-describedby={missingChoice ? "queue-decision-missing" : undefined}
         onChange={(event) => {
-          const value = (event.target as HTMLInputElement).value;
+          const value = event.target instanceof HTMLInputElement ? event.target.value : "";
           if (value === "APPROVED" || value === "CHANGES_REQUESTED") setChoice(value);
           setMissingChoice(false);
         }}
