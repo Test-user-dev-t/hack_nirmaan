@@ -5,6 +5,7 @@ import {
   type ReportData,
   type ReportPhoto,
 } from "@nirman/shared";
+import { ReportStory } from "./report-story";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 
 /** A report on screen: the same tables the PDF and Excel files use, styled like a printed sheet. */
@@ -43,6 +44,10 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
           </div>
         </dl>
       </header>
+
+      <div className="pt-6">
+        <ReportStory data={data} />
+      </div>
 
       <div className="divide-y divide-slate-200">
         {tables.map((table) => {
