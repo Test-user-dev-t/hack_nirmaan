@@ -36,14 +36,9 @@ function percent(achieved: Prisma.Decimal, target: Prisma.Decimal | undefined): 
   return achieved.div(target).mul(100).toDecimalPlaces(1).toNumber();
 }
 
-/** Achieved against the current target for each KPI of one project. */
-export async function getKpiProgress(
-  user: AuthenticatedUser | null | undefined,
-  projectId: string,
-  today: Date = currentDate()
-): Promise<KpiProgress[]> {
-  await assertProjectAccess(user, projectId, ROLES);
-  const { kpis, progress } = await kpiFigures(projectId, today);
+type KpiFigures = Awaited<ReturnType<typeof kpiFigures>>;
+
+function toKpiProgress({ kpis, progress }: KpiFigures): KpiProgress[] {
   return kpis.map((kpi) => {
     const achieved = progress.achieved.get(kpi.id) ?? new Prisma.Decimal(0);
     const target = kpi.commitments[0];
@@ -60,6 +55,16 @@ export async function getKpiProgress(
       percentOfTarget: percent(achieved, target?.targetValue),
     };
   });
+}
+
+/** Achieved against the current target for each KPI of one project. */
+export async function getKpiProgress(
+  user: AuthenticatedUser | null | undefined,
+  projectId: string,
+  today: Date = currentDate()
+): Promise<KpiProgress[]> {
+  await assertProjectAccess(user, projectId, ROLES);
+  return toKpiProgress(await kpiFigures(projectId, today));
 }
 
 /** Counts, project health and what needs attention, for the projects the user can see. */
@@ -89,7 +94,8 @@ export async function getDashboardSummary(
   let staleProjects = 0;
 
   for (const project of projects) {
-    const { kpis, progress } = await kpiFigures(project.id, today);
+    const figures = await kpiFigures(project.id, today);
+    const { kpis, progress } = figures;
     const milestones = project.milestones.map((m) => ({
       title: m.title,
       targetDate: m.targetDate,
@@ -117,6 +123,7 @@ export async function getDashboardSummary(
       code: project.code,
       name: project.name,
       partners: [...new Set(project.funding.map((f) => f.grant.partner.name))],
+      kpis: toKpiProgress(figures),
       status: health.status,
       reasons: health.reasons,
       latestSubmissionAt: latest?.toISOString() ?? null,

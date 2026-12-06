@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import type { Role } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireServerSession } from "@/lib/session";
@@ -18,7 +17,7 @@ const RULES = [
 export default async function ForbiddenPage() {
   const { user } = await requireServerSession();
   return (
-    <AppShell user={user} width="narrow">
+    <>
       <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white px-6 py-10 text-center shadow-card">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600" aria-hidden="true">
           <ShieldAlert className="h-6 w-6" />
@@ -52,6 +51,6 @@ export default async function ForbiddenPage() {
           </dl>
         </CardContent>
       </Card>
-    </AppShell>
+    </>
   );
 }

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
 import { formatAmount, formatDate, type GrantDetail } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { Money, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +14,7 @@ import { getOr404, requireManagerSession } from "@/lib/manager-page";
 import { cn } from "@/lib/utils";
 
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
-  const { user } = await requireManagerSession();
+  await requireManagerSession();
   const { grantId } = await params;
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
   const remainingAmount = Number(grant.remaining);
@@ -23,7 +22,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
   const hasRemaining = remainingAmount > 0;
 
   return (
-    <AppShell user={user}>
+    <>
       <PageHeader
         crumbs={[
           { label: "Partners", href: "/partners" },
@@ -183,6 +182,6 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         title="Grant details"
         description="Update the grant title, agreement reference, sanctioned amount, or dates."
       />
-    </AppShell>
+    </>
   );
 }

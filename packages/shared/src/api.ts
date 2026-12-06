@@ -205,6 +205,8 @@ export interface ProjectHealthRow {
   /** Plain-language reasons, most severe first. Empty when on track. */
   reasons: string[];
   latestSubmissionAt: string | null;
+  /** Approved progress against target for each KPI, so the dashboard needs no call per project. */
+  kpis: KpiProgress[];
 }
 
 export interface DashboardSummary {

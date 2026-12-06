@@ -1,6 +1,5 @@
 import { Lock } from "lucide-react";
 import { formatDate, type ReportDetail } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { DownloadLinks } from "@/components/reports/download-links";
 import { ReportView } from "@/components/reports/report-view";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +9,7 @@ import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string; reportId: string }> }) {
-  const { user } = await requireServerSession();
+  await requireServerSession();
   const { id, reportId } = await params;
   let report: ReportDetail;
   try {
@@ -24,7 +23,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   }
 
   return (
-    <AppShell user={user}>
+    <>
       <div className="print:hidden">
         <PageHeader
           crumbs={[
@@ -46,6 +45,6 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       </div>
 
       <ReportView data={report.data} photos={report.photos} />
-    </AppShell>
+    </>
   );
 }

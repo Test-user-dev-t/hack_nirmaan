@@ -10,7 +10,6 @@ import {
 } from "@nirman/shared";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
-import { AppShell } from "@/components/layout/app-shell";
 import { Money, formatCurrencyTotals } from "@/components/partners/money";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -33,14 +32,8 @@ interface ProjectReport {
 
 /** One funded project's figures. A project this person cannot open is listed without figures. */
 async function loadProject(projectId: string, label: string, health: ProjectHealthRow | null): Promise<ProjectReport> {
-  const path = `/api/projects/${encodeURIComponent(projectId)}/money`;
-  const [money, kpis] = await Promise.all([
-    apiGet<ProjectMoney>(path).catch(() => null),
-    apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(projectId)}/kpis`)
-      .then((r) => r.kpis)
-      .catch(() => []),
-  ]);
-  return { projectId, label, health, money, kpis };
+  const money = await apiGet<ProjectMoney>(`/api/projects/${encodeURIComponent(projectId)}/money`).catch(() => null);
+  return { projectId, label, health, money, kpis: health?.kpis ?? [] };
 }
 
 /**
@@ -48,7 +41,7 @@ async function loadProject(projectId: string, label: string, health: ProjectHeal
  * project they fund the money, status and approved progress. Uses approved data only.
  */
 export default async function PartnerReportPage({ params }: { params: Promise<{ partnerId: string }> }) {
-  const { user } = await requireManagerSession();
+  await requireManagerSession();
   const { partnerId } = await params;
   const [{ partner }, summary] = await Promise.all([
     getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`),
@@ -68,7 +61,7 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
   const received = formatCurrencyTotals(grantRows.map((g) => ({ currency: g.currency, amount: g.received })), "Nothing yet");
 
   return (
-    <AppShell user={user} width="wide">
+    <>
       <PageHeader
         crumbs={[{ label: "Partners", href: "/partners" }, { label: partner.name, href: `/partners/${partner.id}` }, { label: "Report" }]}
         title={`Report for ${partner.name}`}
@@ -156,6 +149,6 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
         Spending is recorded per project across all funders. Progress figures come from approved updates only; photos appear in
         donor reports only with consent.
       </p>
-    </AppShell>
+    </>
   );
 }

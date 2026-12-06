@@ -10,7 +10,6 @@ import {
   type ReportListItem,
   type SubmissionDetail,
 } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { CommentsPanel } from "@/components/reviews/comments-panel";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
@@ -66,7 +65,7 @@ export default async function SubmissionPage({
   const link = (target: string) => `/projects/${id}/submissions/${target}`;
 
   return (
-    <AppShell user={user}>
+    <>
         <PageHeader
           crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code, href: `/projects/${id}` }, { label: "Progress", href: history }, { label: "Update" }]}
           title={`${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}`}
@@ -187,6 +186,6 @@ export default async function SubmissionPage({
         </Section>
         </div>
         </div>
-      </AppShell>
+    </>
   );
 }

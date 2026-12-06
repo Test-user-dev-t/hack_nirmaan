@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
 import { formatDate, type PartnerDetail } from "@nirman/shared";
-import { AppShell } from "@/components/layout/app-shell";
 import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +14,7 @@ import { getOr404, requireManagerSession } from "@/lib/manager-page";
 import { cn } from "@/lib/utils";
 
 export default async function PartnerPage({ params }: { params: Promise<{ partnerId: string }> }) {
-  const { user } = await requireManagerSession();
+  await requireManagerSession();
   const { partnerId } = await params;
   const { partner } = await getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`);
 
@@ -24,7 +23,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
   const remaining = formatRemainingTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.remaining })));
 
   return (
-    <AppShell user={user}>
+    <>
       <PageHeader
         crumbs={[{ label: "Partners", href: "/partners" }, { label: partner.name }]}
         title={partner.name}
@@ -211,6 +210,6 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         title="Partner details"
         description="Update the organisation name or primary contact."
       />
-    </AppShell>
+    </>
   );
 }
