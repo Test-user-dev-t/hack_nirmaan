@@ -58,7 +58,8 @@ export function LoginForm() {
         <p className="text-sm text-slate-500">Welcome back. Use your Nirman work account.</p>
       </div>
       <div>
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {/* method="post" keeps the password out of the URL if the page script has not loaded yet. */}
+        <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label htmlFor="email">Email address</Label>
             <Input

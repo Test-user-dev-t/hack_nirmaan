@@ -41,12 +41,19 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   const submissionUrl = page.url();
   await signOut(page);
 
-  // 2. Partnership finds it in the review queue and approves it.
+  // 2. Partnership opens it from the review queue (split view) and approves it.
   await signIn(page, "partnership");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Review queue" }).click();
-  await page.locator(`a[href="${new URL(submissionUrl).pathname}"]`).click();
+  const submissionId = new URL(submissionUrl).pathname.split("/").pop() ?? "";
+  await page.locator(`a[href="/reviews?id=${submissionId}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`id=${submissionId}`));
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { name: "Digital Learning Centres - Pune", level: 2 })).toBeVisible();
   await page.getByLabel(/^Approve/).check();
   await page.getByRole("button", { name: "Save decision" }).click();
+  await expect(page.getByText("Decision saved")).toBeVisible();
+  // The decided update leaves the queue; its own page shows the decision.
+  await page.goto(submissionUrl);
   await expect(page.getByText("Approved (current)")).toBeVisible();
 
   // 3. The dashboard counts the approved value.
