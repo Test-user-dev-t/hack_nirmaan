@@ -294,6 +294,10 @@ export interface GrantSummary {
   onBehalfOf: string | null;
   unitCost: string | null;
   unitLabel: string | null;
+  /** Expense categories this money may be spent on; empty means any. */
+  allowedCategories: string[];
+  /** How many units the grant pays for (total divided by cost per unit), when it has a unit cost. */
+  unitsFunded: string | null;
   currency: string;
   totalAmount: string;
   allocated: string;

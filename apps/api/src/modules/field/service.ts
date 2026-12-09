@@ -10,10 +10,12 @@ import {
   type FieldBlocker,
   type FieldUpdate,
 } from "@nirman/shared";
+import { ApiError } from "@/http/errors";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertExpenseCategory } from "@/modules/catalog/service";
 import { AuthorizationError, assertFieldScope, assertSameSite, type AuthenticatedUser, type FieldScope } from "@/lib/permissions";
+import { assertSpendAllowed } from "@/modules/money/restrictions";
 import { encodeExpense } from "@/modules/money/encoding";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
 import { ProjectInputError } from "@/modules/projects/errors";
@@ -21,6 +23,8 @@ import { today } from "@/modules/projects/today";
 import { verifyUploadedPhoto } from "@/modules/storage/verify";
 import { composeNotes } from "@/modules/submissions/notes";
 import { assignedActivitiesWhere, findOwnUpdate, ownUpdatesWhere } from "./queries";
+
+const MAX_BLOCKERS_PER_DAY = 30;
 
 type FieldSubmission = ReturnType<ReturnType<typeof fieldSubmissionSchema>["parse"]>;
 
@@ -91,7 +95,10 @@ async function saveFieldUpdate(
   assertSameSite(scope, data.siteId);
   const { kpis, siteName } = await assertAssigned(scope, data);
   // Only the categories open today can be used for new spending.
-  for (const row of data.expenses) await assertExpenseCategory(row.category, "expenses");
+  for (const row of data.expenses) {
+    await assertExpenseCategory(row.category, "expenses");
+    await assertSpendAllowed(prisma, scope.projectId, row.category, "expenses");
+  }
 
   const photos: Prisma.EvidenceUncheckedCreateWithoutSubmissionInput[] = [];
   for (const photo of data.evidence) {
@@ -230,6 +237,12 @@ export async function raiseFieldBlocker(
     if (already) return { id: already.id, duplicate: true };
   }
   const data = fieldBlockerSchema.parse(input);
+  const raisedToday = await prisma.comment.count({
+    where: { authorId: scope.user.id, isBlocker: true, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (raisedToday >= MAX_BLOCKERS_PER_DAY) {
+    throw new ApiError(429, "rate_limited", "You have raised a lot of blockers today. Ask your operations manager to follow up.");
+  }
   if (data.activityId) {
     const assigned = await prisma.activity.count({ where: { id: data.activityId, ...assignedActivitiesWhere(scope) } });
     if (!assigned) throw new ProjectInputError("That activity is not assigned to you.", "activityId");

@@ -16,6 +16,7 @@ import { ApiError } from "@/http/errors";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertSpendAllowed } from "./restrictions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
 import { activeExpenseCategoryNames, assertExpenseCategory } from "@/modules/catalog/service";
@@ -259,6 +260,7 @@ export async function recordExpense(
   const id = idSchema.parse(projectId);
   const data = expenseSchema.parse(input);
   await assertExpenseCategory(data.category);
+  await assertSpendAllowed(prisma, id, data.category);
   notInFuture(data.spentOn, "spentOn");
   if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
     throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");

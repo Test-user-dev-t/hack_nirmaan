@@ -92,6 +92,10 @@ export interface CheckQueueItem {
   submittedAt: string;
   submittedByName: string;
   isCorrection: boolean;
+  /** Whole days since it was sent. */
+  waitingDays: number;
+  /** Waited long enough that the partnership manager may check it. */
+  escalated: boolean;
 }
 
 /** An expense waiting for finance to check it against its bill. */
@@ -121,6 +125,8 @@ export interface OpsProjectOverview {
   changesRequested: number;
   /** Updates waiting for the first check. */
   awaitingFirstCheck: number;
+  /** Of those, how many have waited past the escalation time. */
+  checksOverdue: number;
   openBlockers: number;
   /** Money recorded as spent against what the funders allocated. */
   allocated: string;

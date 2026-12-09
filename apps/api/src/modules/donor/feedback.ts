@@ -7,6 +7,7 @@ import {
   staffReportReplySchema,
   type ReportThread,
 } from "@nirman/shared";
+import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -24,6 +25,7 @@ import {
  */
 
 const STAFF_LABEL = "Nirmaan team";
+const MAX_FUNDER_MESSAGES_PER_DAY = 20;
 
 /** The funder (partner) this contact belongs to for this project, after checking the report is theirs and issued. */
 async function funderSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string) {
@@ -117,6 +119,13 @@ export async function askAboutReport(
 ): Promise<{ id: string }> {
   const { caller, snapshot, partnerId } = await funderSnapshot(user, snapshotId);
   const data = reportMessageSchema.parse(input);
+  // A funder contact may send a limited number of messages a day, so the thread cannot be flooded.
+  const sentToday = await prisma.reportMessage.count({
+    where: { authorId: caller.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (sentToday >= MAX_FUNDER_MESSAGES_PER_DAY) {
+    throw new ApiError(429, "rate_limited", "You have sent a lot of messages today. Please try again tomorrow.");
+  }
   return postMessage(caller.id, snapshot, partnerId, true, data.body, meta);
 }
 

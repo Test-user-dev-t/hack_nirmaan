@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
+  CHECK_ESCALATION_DAYS,
   FIELD_SETUP_ROLES,
   parseDateOnly,
   reportableMonths,
@@ -45,6 +46,7 @@ export async function getOpsOverview(user: AuthenticatedUser | null | undefined)
         select: {
           siteId: true,
           periodStart: true,
+          submittedAt: true,
           submittedBy: { select: { role: true } },
           reviews: latestReview,
           checks: latestCheck,
@@ -64,6 +66,13 @@ export async function getOpsOverview(user: AuthenticatedUser | null | undefined)
       changesRequested: submissions.filter((s) => submissionState(s.reviews, s.checks) === "changes_requested").length,
       awaitingFirstCheck: submissions.filter(
         (s) => s.submittedBy.role === "field" && s.checks.length === 0 && s.reviews.length === 0
+      ).length,
+      checksOverdue: submissions.filter(
+        (s) =>
+          s.submittedBy.role === "field" &&
+          s.checks.length === 0 &&
+          s.reviews.length === 0 &&
+          Date.now() - s.submittedAt.getTime() >= CHECK_ESCALATION_DAYS * 24 * 60 * 60 * 1000
       ).length,
       openBlockers: blockers,
       allocated: project.funding.reduce((sum, f) => sum.add(f.amount), new Prisma.Decimal(0)).toFixed(2),

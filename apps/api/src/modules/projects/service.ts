@@ -1,10 +1,12 @@
 import { Prisma, type ProjectRole } from "@prisma/client";
 import {
+  AuthorizationError,
   assertHasRole,
   assertProjectAccess,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { writeAudit } from "@/lib/audit";
+import { countableSubmissions } from "@/modules/progress/approved-data";
 import { assertGrantCovers } from "@/modules/partners/allocation";
 import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
@@ -308,6 +310,11 @@ export async function changeKpiTarget(
   const kpi = await prisma.kpi.findFirst({ where: ids, select: { id: true } });
   if (!kpi) {
     throw new ProjectInputError("That KPI is not part of this project.");
+  }
+  // Whoever approves progress should not be able to move the goalposts alone: once verified
+  // progress counts towards this KPI, only an admin may change its target.
+  if (actor.role !== "admin" && (await countableSubmissions(ids.projectId)).some((row) => row.kpiValues.some((v) => v.kpiId === kpi.id))) {
+    throw new AuthorizationError("Verified progress already counts towards this target, so only an admin can change it.");
   }
 
   return onDuplicate(

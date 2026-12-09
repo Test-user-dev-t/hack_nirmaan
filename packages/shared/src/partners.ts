@@ -35,6 +35,11 @@ export const grantSchema = z
       positiveAmount("Cost per unit").nullish()
     ).transform((value) => value ?? null),
     unitLabel: optionalText(60),
+    allowedCategories: z
+      .array(z.string().trim().min(1).max(60))
+      .max(30, "Choose at most 30 categories.")
+      .default([])
+      .transform((list) => [...new Set(list)]),
     currency: z
       .string()
       .trim()

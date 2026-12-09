@@ -45,7 +45,6 @@ model User {
   reportAcknowledgements ReportAcknowledgement[]
   reportMessages         ReportMessage[]
 
-  programLeads     ProgramLead[]     @relation("ProgramLeadUser")
   submissionChecks SubmissionCheck[] @relation("SubmissionChecker")
   expenseChecks    ExpenseCheck[]    @relation("ExpenseChecker")
 
@@ -217,6 +216,8 @@ model DonorGrant {
   // Set when the funder pays per unit, such as Rs 2,500 per child.
   unitCost         Decimal?   @db.Decimal(14, 2)
   unitLabel        String?
+  // Expense categories this money may be spent on. Empty = any category.
+  allowedCategories String[] @default([])
   totalAmount      Decimal   @db.Decimal(14, 2)
   currency         String    @default("INR")
   startDate        DateTime  @db.Date
@@ -263,7 +264,6 @@ model ProgramTemplate {
   kpis       KpiTemplate[]
   milestones MilestoneTemplate[]
   projects   Project[]
-  leads      ProgramLead[]
 
   @@map("program_template")
 }
@@ -866,20 +866,6 @@ enum CheckDecision {
 enum ExpenseCheckDecision {
   VERIFIED
   QUERIED
-}
-
-/// Who leads a programme. A programme lead reads every project in the programme.
-model ProgramLead {
-  programId String
-  userId    String
-  createdAt DateTime @default(now())
-
-  program ProgramTemplate @relation(fields: [programId], references: [id])
-  user    User            @relation("ProgramLeadUser", fields: [userId], references: [id])
-
-  @@id([programId, userId])
-  @@index([userId])
-  @@map("program_lead")
 }
 
 /// The operations manager's first check of a field update, before the partnership manager's final
