@@ -10,16 +10,17 @@ import {
   type NotificationList,
   type NotificationPreferences,
 } from "@nirman/shared";
+import type { AuditRequestMeta } from "@/lib/audit";
 import { ApiError } from "@/http/errors";
 import { prisma } from "@/lib/db";
 import type { AuthenticatedUser } from "@/lib/permissions";
 import { emailConfig, pushConfig } from "./config";
 
-type Db = Pick<Prisma.TransactionClient, "notification" | "user">;
+type Db = Pick<Prisma.TransactionClient, "notification" | "user" | "auditLog">;
 
 export interface NotifyInput {
   userIds: readonly string[];
-  kind: NotificationKind;
+  kind: NotificationKind | "interaction_ack_required" | "escalation_raised" | "escalation_commented" | "escalation_resolved";
   title: string;
   body: string;
   /** A path inside the app. */
@@ -27,6 +28,7 @@ export interface NotifyInput {
   projectId?: string | null;
   /** Names the event, so telling the same person about it twice does nothing. */
   dedupeKey: string;
+  audit?: AuditRequestMeta & { actorId: string };
 }
 
 /** Put a message in each person's inbox. Disabled accounts are skipped; repeats are ignored. */
@@ -36,19 +38,30 @@ export async function notify(db: Db, input: NotifyInput): Promise<number> {
   if (ids.length === 0) return 0;
   const active = await db.user.findMany({ where: { id: { in: ids }, disabledAt: null }, select: { id: true } });
   if (active.length === 0) return 0;
-  const result = await db.notification.createMany({
-    data: active.map((user) => ({
-      userId: user.id,
-      kind: input.kind,
-      title: input.title.slice(0, 120),
-      body: input.body.slice(0, 500),
-      url,
-      projectId: input.projectId ?? null,
-      dedupeKey: input.dedupeKey,
-    })),
-    skipDuplicates: true,
+  const data = active.map((user) => ({
+    userId: user.id,
+    kind: input.kind,
+    title: input.title.slice(0, 120),
+    body: input.body.slice(0, 500),
+    url,
+    projectId: input.projectId ?? null,
+    dedupeKey: input.dedupeKey,
+  }));
+  if (!input.audit) return (await db.notification.createMany({ data, skipDuplicates: true })).count;
+
+  const audit = input.audit;
+  const rows = await db.notification.createManyAndReturn({
+    data, skipDuplicates: true, select: { id: true, userId: true },
   });
-  return result.count;
+  if (rows.length > 0) {
+    await db.auditLog.createMany({
+      data: rows.map(({ id, userId }) => ({
+        ...audit, entityType: "notification", entityId: id, action: "create",
+        afterJson: { userId, kind: input.kind, projectId: input.projectId ?? null, dedupeKey: input.dedupeKey },
+      })),
+    });
+  }
+  return rows.length;
 }
 
 /**
@@ -58,7 +71,8 @@ export async function notify(db: Db, input: NotifyInput): Promise<number> {
 export async function notifySafely(input: NotifyInput | Promise<NotifyInput | null>): Promise<void> {
   try {
     const resolved = await input;
-    if (resolved) await notify(prisma, resolved);
+    if (resolved?.audit) await prisma.$transaction((tx) => notify(tx, resolved));
+    else if (resolved) await notify(prisma, resolved);
   } catch (error) {
     console.error("Could not create notification:", error);
   }

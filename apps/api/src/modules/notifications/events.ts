@@ -1,3 +1,5 @@
+import { TEAM_ROLES, type InteractionDto } from "@nirman/shared";
+import type { AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { funderContacts, projectTeam } from "./recipients";
 import { notifySafely } from "./service";
@@ -149,4 +151,51 @@ export function funderReply(projectId: string, messageId: string, partnerId: str
       dedupeKey: `funder-reply:${messageId}`,
     }))()
   );
+}
+
+export function interactionAckRequested(interaction: InteractionDto, meta: AuditRequestMeta) {
+  const { id, projectId, authorId, acks } = interaction;
+  return notifySafely({
+    userIds: acks.map((ack) => ack.userId),
+    kind: "interaction_ack_required",
+    title: "An interaction needs your acknowledgement",
+    body: "Review the new entry and acknowledge that you have read it.",
+    url: projectId ? `/projects/${encodeURIComponent(projectId)}` : "/dashboard",
+    projectId,
+    dedupeKey: `interaction-ack:${id}`,
+    audit: { ...meta, actorId: authorId },
+  });
+}
+
+const escalationTitles = {
+  raised: "A project escalation was raised",
+  commented: "An administrator commented on an escalation",
+  resolved: "A project escalation was resolved",
+} as const;
+
+export function escalationChanged(interaction: InteractionDto, step: keyof typeof escalationTitles, meta: AuditRequestMeta) {
+  const { id, projectId, authorId } = interaction;
+  if (!projectId) return;
+  return notifySafely((async () => {
+    const recipients = await prisma.user.findMany({
+      where: {
+        disabledAt: null,
+        OR: [
+          { role: "admin" },
+          { role: { in: [...TEAM_ROLES] }, projectMemberships: { some: { projectId, role: { not: "VIEWER" } } } },
+        ],
+      },
+      select: { id: true },
+    });
+    return {
+      userIds: recipients.map((user) => user.id),
+      kind: `escalation_${step}` as const,
+      title: escalationTitles[step],
+      body: "Open the project to see the update in its communication log.",
+      url: `/projects/${encodeURIComponent(projectId)}`,
+      projectId,
+      dedupeKey: `escalation-step:${id}`,
+      audit: { ...meta, actorId: authorId },
+    };
+  })());
 }
