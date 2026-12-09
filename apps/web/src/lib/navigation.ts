@@ -3,6 +3,7 @@ import type { Role } from "@nirman/shared";
 export interface NavItem {
   href: string;
   label: string;
+  activePrefix?: string;
   icon: "accounts" | "accountRequest" | "requests" | "audit" | "dashboard" | "projects" |
     "reviews" | "partners" | "reports" | "tasks" | "calendar" | "progress" | "portal" | "submit" | "alerts";
 }
@@ -13,6 +14,10 @@ const NAV_ITEMS = {
     { href: "/admin/account-requests", label: "Account requests", icon: "accountRequest" },
     { href: "/admin/requests", label: "Change requests", icon: "requests" },
     { href: "/admin/audit", label: "Audit", icon: "audit" },
+    { href: "/admin/escalations", label: "Escalations", icon: "alerts" },
+    { href: "/admin/oversight", label: "Oversight flags", icon: "progress" },
+    { href: "/admin/teams", label: "Teams and job titles", icon: "accounts" },
+    { href: "/pipeline", label: "Pipeline", icon: "projects", activePrefix: "/opportunities" },
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/reviews", label: "Review queue", icon: "reviews" },
@@ -20,6 +25,7 @@ const NAV_ITEMS = {
   ],
   partnership: [
     { href: "/dashboard", label: "Overview", icon: "dashboard" },
+    { href: "/pipeline", label: "Pipeline", icon: "projects", activePrefix: "/opportunities" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/reviews", label: "Review queue", icon: "reviews" },
     { href: "/requests", label: "Requests", icon: "requests" },
@@ -30,6 +36,7 @@ const NAV_ITEMS = {
   ops: [
     { href: "/tasks", label: "Tasks", icon: "tasks" },
     { href: "/progress", label: "Progress", icon: "progress" },
+    { href: "/feasibility", label: "Feasibility inbox", icon: "requests", activePrefix: "/opportunities" },
     { href: "/field-requests", label: "Field staff requests", icon: "accountRequest" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/calendar", label: "Calendar", icon: "calendar" },
@@ -57,7 +64,9 @@ export function homeForRole(role: Role): string {
 
 export function activeNavItem(items: readonly NavItem[], pathname: string): NavItem | undefined {
   return items.reduce<NavItem | undefined>((active, item) => {
-    const matches = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const matches = [item.href, item.activePrefix].some((prefix) =>
+      prefix && (pathname === prefix || pathname.startsWith(`${prefix}/`)),
+    );
     return matches && (!active || item.href.length > active.href.length) ? item : active;
   }, undefined);
 }
