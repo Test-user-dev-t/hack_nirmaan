@@ -28,6 +28,8 @@ import { peopleRouter } from "@/modules/people/routes";
 import { reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
 import { submissionsRouter } from "@/modules/submissions/routes";
+import { opportunitiesRouter } from "@/modules/opportunities/routes";
+import { proposalsRouter } from "@/modules/proposals/routes";
 
 /** Build the HTTP app. CORS is deliberately not enabled: browsers reach it through the web proxy. */
 export function createApp(env: Record<string, string | undefined> = process.env): Express {
@@ -79,6 +81,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/projects/:id/reports", reportsRouter);
   app.use("/api/projects/:id/money", moneyRouter);
   app.use("/api/projects", projectsRouter);
+  app.use("/api", opportunitiesRouter);
+  app.use("/api", proposalsRouter);
   app.use("/api", reviewsRouter);
 
   app.use(notFoundHandler);
