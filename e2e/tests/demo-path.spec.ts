@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { PROJECT, signIn, signOut } from "./helpers";
+import { PROJECT, PROJECT_NAME, signIn, signOut, submitOpsProgress } from "./helpers";
 
 /* The demo path: ops submits, partnership approves, the dashboard moves, a report is generated. */
 test.describe.configure({ mode: "serial" });
@@ -19,30 +20,10 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await signOut(page);
 
   // 1. Ops submits progress for this month.
+  const notes = `Saturday lab attendance checked. ${randomUUID()}`;
   await signIn(page, "ops");
   await page.goto(`${PROJECT}?tab=progress`);
-  // Let the form hydrate before typing; otherwise React can reset the date fields.
-  // These pages do no polling, so the network does go quiet.
-  await page.waitForLoadState("networkidle");
-  const periodEnd = page.getByLabel("Period end");
-  const today = (await periodEnd.getAttribute("max")) ?? "";
-  const monthStart = `${today.slice(0, 8)}01`;
-  await page.getByLabel("Period start").fill(monthStart);
-  await periodEnd.fill(today);
-  await page.getByRole("button", { name: "Continue" }).click();
-  const hadapsar = page.getByLabel("Students enrolled, Hadapsar school");
-  const hintId = await hadapsar.getAttribute("aria-describedby");
-  const hint = hintId ? await page.locator(`[id="${hintId.split(" ")[0]}"]`).innerText() : "Last approved: 0";
-  const last = Number(/Last approved: ([\d.]+)/.exec(hint)?.[1] ?? 0);
-  await hadapsar.fill(String(last + 10));
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Notes (optional)").fill("End-to-end test update.");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Submit progress" }).click();
-  await expect(page).toHaveURL(/\/submissions\//);
-  await expect(page.getByText("Submitted", { exact: true })).toBeVisible();
-  const submissionUrl = page.url();
+  const { monthStart, today, submissionUrl } = await submitOpsProgress(page, notes);
   await signOut(page);
 
   // 2. Partnership opens it from the review queue (split view) and approves it.
@@ -52,9 +33,9 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await page.locator(`a[href="/reviews?id=${submissionId}"]`).click();
   await expect(page).toHaveURL(new RegExp(`id=${submissionId}`));
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", { name: "Digital Learning Centres - Pune", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: PROJECT_NAME, level: 2 })).toBeVisible();
   await page.getByLabel(/^Approve/).check();
-  await page.getByRole("button", { name: "Save decision" }).click();
+  await page.getByRole("button", { name: "Approve update" }).click();
   await expect(page.getByText("Decision saved")).toBeVisible();
   // The decided update leaves the queue; its own page shows the decision.
   await page.goto(submissionUrl);
@@ -69,7 +50,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await page.getByLabel("Period start").fill(monthStart);
   await page.getByLabel("Period end").fill(today);
   await page.getByRole("button", { name: "Preview" }).click();
-  await expect(page.getByText("End-to-end test update.")).toBeVisible();
+  await expect(page.getByText(notes, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Generate report" }).click();
   await expect(page.getByRole("heading", { name: /Donor report, version \d+/ })).toBeVisible();
 
