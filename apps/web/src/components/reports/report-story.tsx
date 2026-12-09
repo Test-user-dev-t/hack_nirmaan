@@ -44,7 +44,7 @@ export function ReportStory({ data }: { data: ReportData }) {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#003629] via-[#1B4D3E] to-[#126967] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#003c7a] via-[#2c5495] to-[#003366] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
         <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-amber-400/20 blur-3xl print:hidden" aria-hidden="true" />
         <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300 print:text-indigo-700">
           Report to {partners.join(" and ") || "our partners"}

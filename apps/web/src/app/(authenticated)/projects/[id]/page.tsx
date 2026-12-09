@@ -30,6 +30,7 @@ import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { LinkPendingIndicator } from "@/components/layout/link-pending-indicator";
 
 const TAB_LABELS: Record<ProjectTab, string> = {
   overview: "Overview",
@@ -161,6 +162,7 @@ export default async function ProjectDetailPage({
                       {count}
                     </span>
                   )}
+                  <LinkPendingIndicator />
                 </Link>
               );
             })}

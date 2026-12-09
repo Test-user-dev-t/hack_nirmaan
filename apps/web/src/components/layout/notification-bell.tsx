@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, LoaderCircle } from "lucide-react";
 import type { NotificationDto, NotificationListResponse } from "@nirman/shared";
 
 async function loadNotifications(): Promise<NotificationListResponse> {
@@ -22,6 +22,7 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationDto[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -33,6 +34,8 @@ export function NotificationBell() {
       setError(null);
     } catch {
       setError("Could not load notifications.");
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -115,7 +118,7 @@ export function NotificationBell() {
         {unreadCount ? <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
       </button>
       {open ? (
-        <section id="notification-panel" aria-label="Notifications" className="absolute right-0 top-11 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+        <section id="notification-panel" aria-label="Notifications" className="motion-pop-in absolute right-0 top-11 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
           <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Notifications</h2>
@@ -144,7 +147,8 @@ export function NotificationBell() {
               </li>
             ))}
           </ul>
-          {!items.length && !error ? <p className="px-4 py-8 text-center text-sm text-slate-500">You&rsquo;re all caught up.</p> : null}
+          {!loaded && !items.length ? <p role="status" className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Loading notifications</p> : null}
+          {loaded && !items.length && !error ? <p className="px-4 py-8 text-center text-sm text-slate-500">You&rsquo;re all caught up.</p> : null}
           <footer className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500">Updates refresh automatically every 30 seconds.</footer>
         </section>
       ) : null}

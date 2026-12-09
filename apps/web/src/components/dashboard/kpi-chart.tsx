@@ -4,7 +4,7 @@ import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table"
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { KpiProgress } from "@nirman/shared";
 
-const SERIES = "#126967";
+const SERIES = "#003c7a";
 const INK = "#4a524d";
 
 interface Row {

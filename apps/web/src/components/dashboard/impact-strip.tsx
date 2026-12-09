@@ -15,7 +15,7 @@ export function ImpactStrip({ byProject, partnerCount }: { byProject: ImpactProj
   return (
     <section
       aria-labelledby="impact-heading"
-      className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#003629] via-[#1B4D3E] to-[#126967] p-5 text-white shadow-card sm:p-6"
+      className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#003c7a] via-[#2c5495] to-[#003366] p-5 text-white shadow-card sm:p-6"
     >
       <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" aria-hidden="true" />
       <div className="relative flex flex-wrap items-end justify-between gap-2">

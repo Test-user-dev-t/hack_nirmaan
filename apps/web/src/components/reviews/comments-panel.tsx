@@ -33,7 +33,7 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
   }
   return (
     <div className="space-y-2">
-      <Button type="button" variant="outline" size="sm" onClick={resolve} disabled={busy}>
+      <Button type="button" variant="outline" size="sm" onClick={resolve} loading={busy}>
         {busy ? "Resolving..." : "Mark resolved"}
       </Button>
       {error ? <Alert variant="error" role="alert">{error}</Alert> : null}

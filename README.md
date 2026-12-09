@@ -38,6 +38,13 @@ npm run dev            # web on http://localhost:3000, API on :4000
 Demo logins (password `NirmanDemo123!`): `admin@nirman.org`, `partnership@nirman.org`,
 `ops@nirman.org`. A five-minute walkthrough is in `docs/DEMO.md`.
 
+## Install as an app
+
+Open the app over HTTPS or on `localhost`. In supported browsers, choose **Install ImpactHub**
+from the signed-in sidebar or mobile toolbar. On iPhone or iPad, use Safari's Share menu and
+choose **Add to Home Screen**. The service worker only provides an offline fallback page; it does
+not cache signed-in pages, project data, or API responses.
+
 Reminders run as a separate process: `npm run worker` (daily) or `npm run worker:once`.
 
 ## Run everything in Docker

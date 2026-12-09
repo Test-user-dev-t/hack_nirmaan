@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-react";
+import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LoaderCircle, LogOut, Menu, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { NirmaanLogo } from "@/components/brand/logo";
 import { CommandPalette, openCommandPalette } from "./command-palette";
 import { NotificationBell } from "./notification-bell";
+import { LinkPendingIndicator } from "./link-pending-indicator";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
 
 const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
@@ -43,6 +45,7 @@ function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: 
           >
             <Icon className={cn("h-[18px] w-[18px]", active ? "text-indigo-700" : "text-slate-400 group-hover:text-slate-700")} aria-hidden="true" />
             {item.label}
+            <LinkPendingIndicator />
           </Link>
         );
       })}
@@ -75,13 +78,14 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
           </span>
         </div>
       </div>
+      <InstallAppButton />
       <button
         type="button"
         onClick={signOut}
         disabled={signingOut}
         className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
       >
-        <LogOut className="h-[18px] w-[18px] text-slate-500" aria-hidden="true" />
+        {signingOut ? <LoaderCircle className="h-[18px] w-[18px] animate-spin text-slate-500" aria-hidden="true" /> : <LogOut className="h-[18px] w-[18px] text-slate-500" aria-hidden="true" />}
         {signingOut ? "Signing out..." : "Sign out"}
       </button>
     </div>
@@ -144,6 +148,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
         <Brand />
         <div className="flex items-center gap-1">
           <NotificationBell />
+          <InstallAppButton compact />
           <button
             type="button"
             onClick={openCommandPalette}
