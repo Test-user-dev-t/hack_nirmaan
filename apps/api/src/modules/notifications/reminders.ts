@@ -1,8 +1,9 @@
 import { Prisma } from "@prisma/client";
-import { CHECK_REMINDER_DAYS, toDateOnly } from "@nirman/shared";
+import { CHECK_REMINDER_DAYS, ROLES, staffRoleSchema, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { notify } from "./service";
 import { computeProjectHealth } from "@/modules/dashboard/health";
+import { interactionVisibility } from "@/modules/interactions/access";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
 
 export interface ProjectAlert {
@@ -22,9 +23,11 @@ export interface Digest {
   email: string;
   date: string;
   alerts: ProjectAlert[];
+  acknowledgementsWaiting?: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const ACK_REMINDER_DAYS = 2;
 
 /** Active projects with overdue milestones or no update for 14+ days, using the dashboard rules. */
 export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
@@ -78,12 +81,11 @@ export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
 }
 
 /** One digest per staff user: their own projects' alerts; admins get every project's. */
-export async function buildDigests(today: Date, alerts: readonly ProjectAlert[]): Promise<Digest[]> {
-  if (alerts.length === 0) return [];
+export async function buildDigests(today: Date, alerts: readonly ProjectAlert[], now = new Date()): Promise<Digest[]> {
   // Staff only: field agents and funders have their own messages, disabled accounts get nothing,
   // and a view-only membership does not make a project "theirs".
   const users = await prisma.user.findMany({
-    where: { role: { in: ["admin", "partnership", "ops"] }, disabledAt: null },
+    where: { role: { in: [...ROLES] }, disabledAt: null },
     orderBy: { email: "asc" },
     select: {
       id: true,
@@ -93,6 +95,19 @@ export async function buildDigests(today: Date, alerts: readonly ProjectAlert[])
       projectMemberships: { where: { role: { not: "VIEWER" } }, select: { projectId: true } },
     },
   });
+  const waiting = await prisma.interactionAck.groupBy({
+    by: ["userId"],
+    where: {
+      acknowledgedAt: null,
+      requiredAt: { lt: new Date(now.getTime() - ACK_REMINDER_DAYS * DAY_MS) },
+      OR: users.map(({ id, role }) => ({
+        userId: id,
+        interaction: interactionVisibility({ id, role: staffRoleSchema.parse(role) }),
+      })),
+    },
+    _count: { _all: true },
+  });
+  const counts = new Map(waiting.map((row) => [row.userId, row._count._all]));
   return users
     .map((user) => {
       const mine = new Set(user.projectMemberships.map((m) => m.projectId));
@@ -102,12 +117,16 @@ export async function buildDigests(today: Date, alerts: readonly ProjectAlert[])
         email: user.email,
         date: toDateOnly(today),
         alerts: alerts.filter((a) => user.role === "admin" || mine.has(a.projectId)),
+        acknowledgementsWaiting: counts.get(user.id),
       };
     })
-    .filter((digest) => digest.alerts.length > 0);
+    .filter((digest) => digest.alerts.length > 0 || digest.acknowledgementsWaiting);
 }
 
 const DIGEST_PROJECTS_SHOWN = 5;
+const acknowledgementMessage = (count: number) => count === 1
+  ? "1 interaction needs your acknowledgement."
+  : `${count} interactions need your acknowledgement.`;
 
 /**
  * The inbox message for a digest: a first line that stands alone (it is what push shows), then one
@@ -115,7 +134,12 @@ const DIGEST_PROJECTS_SHOWN = 5;
  */
 export function digestMessage(digest: Digest): string {
   const n = digest.alerts.length;
-  const lines = [n === 1 ? "1 project needs attention today." : `${n} projects need attention today.`];
+  const lines: string[] = [];
+  if (digest.acknowledgementsWaiting) lines.push(acknowledgementMessage(digest.acknowledgementsWaiting));
+  if (n) {
+    const projectCount = n === 1 ? "1 project needs attention today." : `${n} projects need attention today.`;
+    lines.push(lines.length ? `- ${projectCount}` : projectCount);
+  }
   for (const alert of digest.alerts.slice(0, DIGEST_PROJECTS_SHOWN)) {
     const items = [
       ...alert.overdueMilestones.map((m) => `milestone "${m.title}" is overdue`),
@@ -130,6 +154,7 @@ export function digestMessage(digest: Digest): string {
 
 export function formatDigest(digest: Digest): string {
   const lines = [`Reminders for ${digest.name} on ${digest.date}:`];
+  if (digest.acknowledgementsWaiting) lines.push(`- ${acknowledgementMessage(digest.acknowledgementsWaiting)}`);
   for (const alert of digest.alerts) {
     lines.push(`- ${alert.code} ${alert.name}`);
     for (const m of alert.overdueMilestones) lines.push(`  - Milestone "${m.title}" was due ${m.targetDate} and is not done`);
@@ -143,8 +168,8 @@ export function formatDigest(digest: Digest): string {
  * Deliver a digest: it goes into the person's inbox (and from there by push and email when those
  * are set up, via the delivery worker). Repeats for the same day are ignored.
  */
-export async function sendDigest(digest: Digest): Promise<boolean> {
-  await notify(prisma, {
+export async function sendDigest(digest: Digest, db: Prisma.TransactionClient = prisma): Promise<boolean> {
+  await notify(db, {
     userIds: [digest.userId],
     kind: "daily_digest",
     title: "Today's reminders",
@@ -181,7 +206,7 @@ export async function runReminders(today: Date, log: (line: string) => void = co
         alreadyDone += 1;
         continue;
       }
-      const sent = await sendDigest(digest);
+      const sent = await sendDigest(digest, tx);
       await tx.auditLog.create({
         data: {
           actorId: null,

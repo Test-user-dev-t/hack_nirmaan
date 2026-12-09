@@ -17,7 +17,11 @@ import { storageRouter } from "@/modules/storage/routes";
 import { grantsRouter, partnersRouter } from "@/modules/partners/routes";
 import { financeRouter, moneyRouter } from "@/modules/money/routes";
 import { donorRouter } from "@/modules/donor/routes";
+import { escalationsRouter, projectEscalationsRouter } from "@/modules/escalations/routes";
 import { fieldRouter } from "@/modules/field/routes";
+import {
+  interactionsRouter, opportunityInteractionsRouter, projectInteractionsRouter, unacknowledgedRouter,
+} from "@/modules/interactions/routes";
 import { notificationsRouter } from "@/modules/notifications/routes";
 import { opsRouter } from "@/modules/ops/routes";
 import { peopleRouter } from "@/modules/people/routes";
@@ -49,6 +53,10 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.get("/api/me", requireSession, (_req, res) => {
     res.json({ user: res.locals.user, sessionId: res.locals.sessionId });
   });
+  app.use("/api/me/unacknowledged", unacknowledgedRouter);
+  app.use("/api/interactions", interactionsRouter);
+  app.use("/api/opportunities/:id/interactions", opportunityInteractionsRouter);
+  app.use("/api/escalations", escalationsRouter);
   app.use("/api/field", fieldRouter);
   app.use("/api/donor", donorRouter);
   app.use("/api/reports", reportIssueRouter);
@@ -68,6 +76,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/projects/:id/milestones", milestoneActivitiesRouter);
   app.use("/api/projects/:id/submissions", submissionsRouter);
   app.use("/api/projects/:id/comments", commentsRouter);
+  app.use("/api/projects/:id/interactions", projectInteractionsRouter);
+  app.use("/api/projects/:id/escalations", projectEscalationsRouter);
   app.use("/api/projects/:id/reports", reportsRouter);
   app.use("/api/projects/:id/money", moneyRouter);
   app.use("/api/projects", projectsRouter);

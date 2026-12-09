@@ -11,15 +11,18 @@ import {
   type NotificationPreferences,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import type { AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import type { AuthenticatedUser } from "@/lib/permissions";
 import { emailConfig, pushConfig } from "./config";
 
-type Db = Pick<Prisma.TransactionClient, "notification" | "user">;
+type Db = Pick<Prisma.TransactionClient, "notification" | "user" | "auditLog">;
+
+type WorkflowNotificationKind = "interaction_ack_required" | "escalation_raised" | "escalation_commented" | "escalation_resolved";
 
 export interface NotifyInput {
   userIds: readonly string[];
-  kind: NotificationKind;
+  kind: NotificationKind | WorkflowNotificationKind;
   title: string;
   body: string;
   /** A path inside the app. */
@@ -30,25 +33,31 @@ export interface NotifyInput {
 }
 
 /** Put a message in each person's inbox. Disabled accounts are skipped; repeats are ignored. */
-export async function notify(db: Db, input: NotifyInput): Promise<number> {
+export async function notify(db: Db, input: NotifyInput, audit?: AuditRequestMeta & { actorId: string }): Promise<number> {
   const url = appPathSchema.parse(input.url);
   const ids = [...new Set(input.userIds)];
   if (ids.length === 0) return 0;
   const active = await db.user.findMany({ where: { id: { in: ids }, disabledAt: null }, select: { id: true } });
   if (active.length === 0) return 0;
-  const result = await db.notification.createMany({
-    data: active.map((user) => ({
-      userId: user.id,
-      kind: input.kind,
-      title: input.title.slice(0, 120),
-      body: input.body.slice(0, 500),
-      url,
-      projectId: input.projectId ?? null,
-      dedupeKey: input.dedupeKey,
-    })),
-    skipDuplicates: true,
+  const data = active.map((user) => ({
+    userId: user.id,
+    kind: input.kind,
+    title: input.title.slice(0, 120),
+    body: input.body.slice(0, 500),
+    url,
+    projectId: input.projectId ?? null,
+    dedupeKey: input.dedupeKey,
+  }));
+  if (!audit) return (await db.notification.createMany({ data, skipDuplicates: true })).count;
+
+  // Workflow callers pass a transaction so inbox rows and their audit records commit together.
+  const rows = await db.notification.createManyAndReturn({
+    data, skipDuplicates: true, select: { id: true, userId: true, kind: true, projectId: true, dedupeKey: true },
   });
-  return result.count;
+  if (rows.length) await db.auditLog.createMany({
+    data: rows.map(({ id, ...afterJson }) => ({ ...audit, entityType: "notification", entityId: id, action: "create", afterJson })),
+  });
+  return rows.length;
 }
 
 /**

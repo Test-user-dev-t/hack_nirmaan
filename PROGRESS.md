@@ -154,3 +154,16 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 - Passed `npm ci`, Prisma generation and deploy, workspace typecheck, lint, all 200 tests against PostgreSQL 16, E2E TypeScript compilation, and the production build. Two `db:seed` runs produced 7 opportunities, 5 change requests, 3 interactions and acknowledgements, 1 open escalation and 2 teams.
 - GitHub rejected the push to `claude/req2-r0` with HTTP 403 because the runner's GitHub app has no access to the repository. The R0 commit is packaged in a Git bundle based on `claude/req2-base`. The PR is pending repository access.
+
+## Done (req2 R3 communication API)
+
+- Re-checked the req2 gap table against `906cdad`. For R3, main had project comments and field blockers, report threads and a notifications worker. It had no typed interaction log, acknowledgements, escalation inbox, ChangeRequest model, tasks or calendar. The branch already included R0's additive models, contract schemas and seed data.
+- Added project and opportunity conversation routes with type, date, author and linked-record filters, confirmed Blob attachments, required-reader notifications, acknowledgement, and the caller's unacknowledged list. Admins can read every conversation. Project membership and opportunity ownership or assignment control staff access to the corresponding anchors.
+- Added project-member escalation creation, an admin inbox, comments and one-time resolution. Each step appends an audited project note and alerts staff on both project teams and active admins. The worker's daily digest covers acknowledgements older than 48 hours.
+- Passed `npm ci`, Prisma generation, workspace typecheck, lint and the API build. Prisma deployed all 13 migrations to empty PGlite. Seeded API smoke verified permissions, dual-anchor visibility, filters, acknowledgement and resolution replays, audit linkage, notifications and digests. An Azurite smoke verified upload, confirmation and a teammate's SAS download. Speed mode skipped the test suite.
+
+## Next (req2 R3 handoff)
+
+- R1/R2 can record workflow instructions and decisions in the conversation through `recordInteraction` in their existing write transaction. R5 can wire the project and opportunity conversations, acknowledgement list, and admin escalation inbox.
+- No R3 schema or migration changes were needed. R0's seed escalation predates the per-step notes. Forwarded inbound email and correction references are pending future requirements or schema work.
+- PR publication is blocked. The GitHub connector requires approval for creating the tree, and Git returned HTTP 403 when pushing the R3 branch. The changes are available in the workspace and a Git bundle based on `claude/req2f-r0`.
