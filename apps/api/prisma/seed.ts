@@ -43,7 +43,14 @@ async function upsertDemoUser(demo: SeedUser): Promise<string> {
   if (existing) {
     await prisma.user.update({
       where: { id: existing.id },
-      data: { name: demo.name, role: demo.role, emailVerified: true },
+      data: {
+        name: demo.name,
+        role: demo.role,
+        emailVerified: true,
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
+      },
     });
 
     const credentialAccount = await prisma.account.findFirst({

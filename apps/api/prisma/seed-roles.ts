@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import type { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
-import { toDateOnly, type AuthenticatedUser, type ExpenseCategory } from "@nirman/shared";
+import { toDateOnly, type AuthenticatedUser, type ExpenseCategory, type Role } from "@nirman/shared";
 import { encodeExpense } from "../src/modules/money/encoding";
 import { issueReport } from "../src/modules/reports/issue";
 import { generateReport } from "../src/modules/reports/service";
@@ -103,11 +103,19 @@ const PALETTES: [number, number, number][][] = [
 
 // ---------------------------------------------------------------------------------------------
 
-async function user(prisma: PrismaClient, email: string, name: string, role: "field" | "donor"): Promise<string> {
+async function user(
+  prisma: PrismaClient,
+  email: string,
+  name: string,
+  role: Role,
+  suspension?: { disabledAt: Date; disabledReason: string; disabledById: string }
+): Promise<string> {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) return existing.id;
   const id = randomUUID();
-  await prisma.user.create({ data: { id, email, name, role, emailVerified: true } });
+  await prisma.user.create({
+    data: { id, email, name, role, emailVerified: true, ...suspension },
+  });
   await prisma.account.create({
     data: { id: randomUUID(), accountId: id, providerId: "credential", userId: id, password: await hashPassword(PASSWORD) },
   });
@@ -391,14 +399,59 @@ async function reports(prisma: PrismaClient, partnership: AuthenticatedUser): Pr
   await generateReport(partnership, PROJECT, period);
 }
 
+async function governance(prisma: PrismaClient, adminId: string): Promise<void> {
+  const complianceId = await user(prisma, "compliance@nirman.org", "Compliance Lead", "partnership");
+  const disabledAt = new Date(today.getTime() - 14 * DAY);
+  const formerOpsId = await user(prisma, "former.ops@nirman.org", "Rohan Kulkarni (Former)", "ops", {
+    disabledAt,
+    disabledReason: "Left organisation; access revoked during handover.",
+    disabledById: adminId,
+  });
+
+  const auditEntries = [
+    {
+      id: "gov-audit-create-compliance",
+      actorId: adminId,
+      entityType: "user",
+      entityId: complianceId,
+      action: "create",
+      afterJson: { email: "compliance@nirman.org", name: "Compliance Lead", role: "partnership" },
+      ipAddress: "127.0.0.1",
+      createdAt: new Date(today.getTime() - 21 * DAY),
+    },
+    {
+      id: "gov-audit-disable-former-ops",
+      actorId: adminId,
+      entityType: "user",
+      entityId: formerOpsId,
+      action: "disable",
+      beforeJson: { disabledAt: null },
+      afterJson: {
+        disabledAt: disabledAt.toISOString(),
+        reason: "Left organisation; access revoked during handover.",
+        email: "former.ops@nirman.org",
+      },
+      ipAddress: "127.0.0.1",
+      createdAt: disabledAt,
+    },
+  ];
+  for (const entry of auditEntries) {
+    await once(prisma.auditLog.findUnique({ where: { id: entry.id } }), () =>
+      prisma.auditLog.create({ data: entry })
+    );
+  }
+}
+
 export async function seedFieldAndDonorDemo(prisma: PrismaClient): Promise<void> {
   const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@nirman.org" } });
   const partnership = await prisma.user.findUniqueOrThrow({ where: { email: "partnership@nirman.org" } });
   await fieldTeam(prisma, { adminId: admin.id, partnershipId: partnership.id });
   await funders(prisma, admin.id);
   await reports(prisma, { id: partnership.id, email: partnership.email, name: partnership.name, role: "partnership" });
+  await governance(prisma, admin.id);
   console.log(
-    "Seeded field coordinators (field.hadapsar@nirman.org, field.wagholi@nirman.org) and funder contacts " +
-      "(donor.sahyog@example.org, donor.lakshya@example.org), same password as the other demo users; report v1 issued, v2 not."
+    "Seeded field coordinators (field.hadapsar@nirman.org, field.wagholi@nirman.org), funder contacts " +
+      "(donor.sahyog@example.org, donor.lakshya@example.org), and governance demo accounts " +
+      "(compliance@nirman.org, disabled former.ops@nirman.org); report v1 issued, v2 not."
   );
 }
