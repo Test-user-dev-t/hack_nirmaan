@@ -149,3 +149,12 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Lane R2
+
+- Change requests now follow Ops or Partnerships → Partnerships forwards → Partnerships records the donor decision. Approved budget increases and date extensions update the linked activity in the same transaction. Existing administrative decisions remain visible in request history.
+- Staff with project access can read planned and actual INR totals at `GET /api/projects/:id/budget`. Ops and Partnerships can set, edit or clear an activity's start date and budget at `PATCH /api/projects/:id/budget/activities/:activityId`. Expenses can link to an activity, and corrections keep that link unless explicitly replaced.
+- Admin oversight flags cover budget warnings and overruns, spending without evidence, repeated change requests, overdue reports, and outstanding expense queries.
+- Verification passed on PostgreSQL 16, with all 17 migrations applied, 169 API tests, 76 web tests and 21 shared tests. Install, Prisma generation, lint, typecheck, Playwright typecheck and the web production build passed.
+- Next: connect the web forms and oversight page, refresh the OpenAPI and demo journey, and connect attachment viewing. The existing activity create and edit routes are outside R2's file scope.
+- GitHub blocked the R2 branch push with HTTP 403. The PR remains pending and the committed merge and lane changes are available in a Git bundle.

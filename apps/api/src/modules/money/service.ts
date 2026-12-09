@@ -3,17 +3,17 @@ import {
   EXPENSE_ROLES,
   RECEIPT_ROLES,
   ROLES,
-  expenseSchema,
+  lineItemExpenseSchema,
   idSchema,
   receiptCorrectionSchema,
   receiptSchema,
   toDateOnly,
-  type ExpenseRow,
+  type LineItemExpenseDto,
   type ProjectMoney,
   type ReceiptRow,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
-import { writeAudit } from "@/lib/audit";
+import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { assertSpendAllowed } from "./restrictions";
@@ -51,13 +51,17 @@ async function loadFunding(projectId: string) {
  * Spending reported inside a field update counts once that update is verified and not replaced by
  * a correction (the correction carries its own lines). Staff-recorded spending counts as before.
  */
-async function verifiedFieldExpenses(
-  projectId: string,
-  expenses: readonly { submissionId: string | null }[]
-): Promise<(row: { submissionId: string | null }) => boolean> {
-  if (!expenses.some((e) => e.submissionId)) return () => true;
-  const countable = new Set((await countableSubmissions(projectId)).map((row) => row.id));
-  return (row) => !row.submissionId || countable.has(row.submissionId);
+export async function countedExpenses<T extends {
+  id: string;
+  projectId: string;
+  submissionId: string | null;
+  supersedesId: string | null;
+}>(expenses: readonly T[]): Promise<T[]> {
+  const projectIds = new Set(expenses.filter((row) => row.submissionId).map((row) => row.projectId));
+  const approved = new Set((await Promise.all([...projectIds].map(async (id) =>
+    (await countableSubmissions(id)).map((row) => row.id)
+  ))).flat());
+  return currentExpenses(expenses.filter((row) => !row.submissionId || approved.has(row.submissionId)));
 }
 
 /** Funds and spending for one project, as of a date (inclusive) or now. */
@@ -67,9 +71,8 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
     prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
     prisma.expenseEntry.findMany({ where: { projectId } }),
   ]);
-  const counted = await verifiedFieldExpenses(projectId, expenses);
   // A correction replaces its original wherever it is dated, so filter by date after resolving.
-  const current = currentExpenses(expenses.filter(counted)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
+  const current = (await countedExpenses(expenses)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
   const asInput = current.map((e) => ({ ...e, supersedesId: null, category: decodeExpense(e.description).category }));
   const inPeriod = new Set(
     current.filter((e) => periodStart && e.spentOn.getTime() >= periodStart.getTime()).map((e) => e.id)
@@ -86,7 +89,7 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
 export async function getProjectMoney(
   user: AuthenticatedUser | null | undefined,
   projectId: string
-): Promise<ProjectMoney> {
+): Promise<Omit<ProjectMoney, "expenses"> & { expenses: LineItemExpenseDto[] }> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
   const [totals, funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
@@ -133,11 +136,12 @@ export async function getProjectMoney(
     reversesId: reversedReceiptId(row.reference),
     reversedById: reversedBy.get(row.id) ?? null,
   }));
-  const expenseRows: ExpenseRow[] = expenses.map((row) => ({
+  const expenseRows: LineItemExpenseDto[] = expenses.map((row) => ({
     id: row.id,
     ...decodeExpense(row.description),
     amount: row.amount.toFixed(2),
     spentOn: toDateOnly(row.spentOn),
+    activityId: row.activityId,
     milestoneId: row.milestoneId,
     milestoneTitle: row.milestone?.title ?? null,
     recordedByName: row.recordedBy.name,
@@ -254,32 +258,53 @@ export async function correctReceipt(
 export async function recordExpense(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  input: unknown
+  input: unknown,
+  meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
   const actor = await assertProjectAccess(user, projectId, EXPENSE_ROLES);
   const id = idSchema.parse(projectId);
-  const data = expenseSchema.parse(input);
+  const data = lineItemExpenseSchema.parse(input);
   await assertExpenseCategory(data.category);
   await assertSpendAllowed(prisma, id, data.category);
   notInFuture(data.spentOn, "spentOn");
-  if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
-    throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");
-  }
-  if (data.supersedesId) {
-    const original = await prisma.expenseEntry.findFirst({
-      where: { id: data.supersedesId, projectId: id },
-      select: { supersededBy: { select: { id: true } } },
-    });
-    if (!original) throw new ProjectInputError("That expense is not part of this project.", "supersedesId");
-    if (original.supersededBy) throw new ProjectInputError("This expense was already corrected. Correct the newest version.");
-  }
 
   try {
     return await prisma.$transaction(async (tx) => {
+      const original = data.supersedesId ? await tx.expenseEntry.findFirst({
+        where: { id: data.supersedesId, projectId: id },
+        select: { activityId: true, supersededBy: { select: { id: true } } },
+      }) : null;
+      if (data.supersedesId && !original) {
+        throw new ProjectInputError("That expense is not part of this project.", "supersedesId");
+      }
+      if (original?.supersededBy) {
+        throw new ProjectInputError("This expense was already corrected. Correct the newest version.");
+      }
+
+      const activityId = data.activityId === undefined ? original?.activityId ?? null : data.activityId;
+      let milestoneId = data.milestoneId;
+      if (activityId) {
+        const activity = await tx.activity.findFirst({
+          where: {
+            id: activityId,
+            milestone: { projectId: id },
+            ...(activityId !== original?.activityId && { archivedAt: null }),
+          },
+          select: { milestoneId: true },
+        });
+        if (!activity) throw new ProjectInputError("Choose a line item from this project.", "activityId");
+        if (milestoneId && milestoneId !== activity.milestoneId) {
+          throw new ProjectInputError("The milestone must match the line item's milestone.", "milestoneId");
+        }
+        milestoneId = activity.milestoneId;
+      } else if (milestoneId && !(await tx.milestone.count({ where: { id: milestoneId, projectId: id } }))) {
+        throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");
+      }
       const row = await tx.expenseEntry.create({
         data: {
           projectId: id,
-          milestoneId: data.milestoneId,
+          milestoneId,
+          activityId,
           amount: data.amount,
           spentOn: data.spentOn,
           description: encodeExpense(data.category, data.description),
@@ -292,7 +317,8 @@ export async function recordExpense(
         entityType: "expense_entry",
         entityId: row.id,
         action: data.supersedesId ? "correct" : "create",
-        after: { projectId: id, ...data },
+        after: { projectId: id, ...data, activityId, milestoneId },
+        ...meta,
       });
       return { id: row.id };
     });

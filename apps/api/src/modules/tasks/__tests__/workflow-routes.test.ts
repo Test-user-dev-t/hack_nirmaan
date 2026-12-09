@@ -57,8 +57,12 @@ const taskInput = {
   dueDate: date,
   priority: "HIGH",
 };
-const changeInput = { projectId, kind: "EXTRA_FUNDS", amount: "18500.50", reason: "Replace classroom projectors." };
+const changeInput = { projectId, activityId, kind: "EXTRA_FUNDS", amount: "18500.50", reason: "Replace classroom projectors." };
 const fieldInput = { projectId, siteId, fullName: "Asha Shinde", email: "Asha.Shinde@example.org", reason: "Run weekend sessions." };
+const donorApproval = {
+  decision: "APPROVED", decidedOn: "2026-01-01", decidedByName: "Asha", note: "Approved for the next cycle.",
+  evidenceBlobKey: `uploads/${userId("partnership")}/donor-email.png`,
+};
 const approval = { decision: "APPROVED", note: "Approved for the next cycle." };
 
 async function reset() {
@@ -111,7 +115,8 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await prisma.$executeRaw`TRUNCATE TABLE "task", "change_request", "account_request" RESTART IDENTITY CASCADE`;
+  await prisma.$executeRaw`TRUNCATE TABLE "task", "change_request", "donor_decision", "account_request" RESTART IDENTITY CASCADE`;
+  await prisma.activity.update({ where: { id: activityId }, data: { dueDate: dateAfter, budgetAmount: null } });
 });
 
 describe("L0 workflow routes", () => {
@@ -180,34 +185,80 @@ describe("L0 workflow routes", () => {
     }
   });
 
-  it("keeps a single, append-only administrative change decision", async () => {
-    const created = await post("partnership", "/api/requests", changeInput).expect(201);
+  it("forwards to the donor and atomically approves an increase only once", async () => {
+    await post("ops", "/api/requests", { ...changeInput, activityId: undefined }).expect(400);
+    await post("ops", "/api/requests", { ...changeInput, amount: "0" }).expect(400);
+    const created = await post("ops", "/api/requests", changeInput).expect(201);
     const id: string = created.body.id;
     expect(created.body).toMatchObject({
-      id, projectId, projectName: "Pune classrooms", kind: "EXTRA_FUNDS", amount: "18500.50",
-      neededBy: null, status: "PENDING", decision: null, raisedBy: { id: userId("partnership"), role: "partnership" },
+      projectId, activityId, kind: "EXTRA_FUNDS", amount: "18500.50", status: "PENDING",
+      donorDecisions: [], legacyDecision: null, raisedBy: { id: userId("ops"), role: "ops" },
     });
-    expect((await get("ops", "/api/requests?status=PENDING").expect(200)).body.items).toEqual([created.body]);
-    expect((await get("outsider", "/api/requests").expect(200)).body).toEqual({ items: [] });
-    await post("ops", `/api/requests/${id}/decision`, {}).expect(403);
-    await post("admin", `/api/requests/${id}/decision`, { decision: "APPROVED" }).expect(400);
-    await expect(prisma.changeRequestDecision.create({
-      data: { requestId: id, byId: userId("partnership"), decision: "APPROVED", note: "Self decision" },
-    })).rejects.toThrow(/cannot decide it/);
-
-    const results = await Promise.all([post("admin", `/api/requests/${id}/decision`, approval),
-      post("admin2", `/api/requests/${id}/decision`, approval)]);
+    expect((await get("ops", `/api/requests?status=PENDING&activityId=${activityId}`).expect(200)).body.items).toEqual([created.body]);
+    expect((await get("outsider", "/api/requests").expect(200)).body.items).toEqual([]);
+    await post("admin", `/api/requests/${id}/decision`, {}).expect(404);
+    for (const actor of ["ops", "outsider", "admin"] as const) {
+      await post(actor, `/api/requests/${id}/forward`, {}).expect(403);
+      await post(actor, `/api/requests/${id}/donor-decision`, donorApproval).expect(403);
+    }
+    await post("partnership", `/api/requests/${id}/donor-decision`, donorApproval).expect(409);
+    const forwarded = await post("partnership", `/api/requests/${id}/forward`, {}).expect(200);
+    expect(forwarded.body).toMatchObject({
+      status: "FORWARDED_TO_DONOR", forwardedById: userId("partnership"), forwardedAt: expect.any(String),
+    });
+    await post("partnership", `/api/requests/${id}/forward`, {}).expect(409);
+    await post("partnership", `/api/requests/${id}/donor-decision`, { ...donorApproval, evidenceBlobKey: undefined }).expect(400);
+    await post("partnership", `/api/requests/${id}/donor-decision`, { ...donorApproval, evidenceBlobKey: "uploads/other/email.png" }).expect(403);
+    const results = await Promise.all([
+      post("partnership", `/api/requests/${id}/donor-decision`, donorApproval),
+      post("partnership", `/api/requests/${id}/donor-decision`, donorApproval),
+    ]);
     expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
     const approved = results.find(({ status }) => status === 200)!.body;
-    expect(approved).toMatchObject({ status: "APPROVED", decision: { note: approval.note, at: expect.any(String) } });
+    expect(approved).toMatchObject({ status: "APPROVED", donorDecisions: [{
+      ...donorApproval, recordedById: userId("partnership"), subjectId: id, subjectType: "CHANGE_REQUEST",
+    }] });
     expect((await get("admin", "/api/requests?status=APPROVED").expect(200)).body.items).toEqual([approved]);
-    await expect(prisma.changeRequestDecision.update({ where: { requestId: id }, data: { note: "Other" } })).rejects.toThrow(/append-only/i);
-    expect(await prisma.auditLog.count({ where: { entityType: "change_request", entityId: id } })).toBe(2);
+    expect((await prisma.activity.findUniqueOrThrow({ where: { id: activityId } })).budgetAmount?.toFixed(2)).toBe("18500.50");
+    const decision = await prisma.donorDecision.findFirstOrThrow({ where: { subjectId: id } });
+    await expect(prisma.donorDecision.update({ where: { id: decision.id }, data: { note: "Other" } })).rejects.toThrow(/append-only/i);
+    expect(await prisma.auditLog.count({ where: { entityType: "change_request", entityId: id } })).toBe(3);
+    expect(await prisma.auditLog.count({ where: { entityType: "activity", entityId: activityId } })).toBe(1);
+  });
 
-    const own = await prisma.changeRequest.create({
-      data: { projectId, kind: "OTHER", reason: "Raised before becoming an admin", raisedById: userId("admin") },
+  it("applies an approved extension, leaves rejections unchanged and audits a withdrawal", async () => {
+    const extension = { projectId, activityId, kind: "TIMELINE_EXTENSION", reason: "School holidays", neededBy: "2030-04-01" };
+    const rejected = await post("partnership", "/api/requests", extension).expect(201);
+    await post("partnership", `/api/requests/${rejected.body.id}/forward`, {}).expect(200);
+    await post("partnership", `/api/requests/${rejected.body.id}/donor-decision`, { ...donorApproval, decision: "REJECTED" }).expect(200);
+    expect((await prisma.activity.findUniqueOrThrow({ where: { id: activityId } })).dueDate).toEqual(dateAfter);
+
+    const raised = await post("ops", "/api/requests", extension).expect(201);
+    await post("partnership", `/api/requests/${raised.body.id}/forward`, {}).expect(200);
+    await post("partnership", `/api/requests/${raised.body.id}/donor-decision`, donorApproval).expect(200);
+    expect((await prisma.activity.findUniqueOrThrow({ where: { id: activityId } })).dueDate).toEqual(parseDateOnly(extension.neededBy));
+
+    const withdrawn = await post("ops", "/api/requests", { projectId, kind: "OTHER", reason: "Need a different venue" }).expect(201);
+    const path = `/api/requests/${withdrawn.body.id}/withdraw`;
+    const reason = "Venue became available";
+    await post("outsider", path, { reason }).expect(403);
+    await post("partnership", path, { reason }).expect(403);
+    expect((await post("ops", path, { reason }).expect(200)).body.status).toBe("WITHDRAWN");
+    const history = await prisma.auditLog.findFirstOrThrow({ where: { entityId: withdrawn.body.id, action: "cancel" } });
+    expect(history.afterJson).toEqual({ status: "WITHDRAWN", reason });
+  });
+
+  it("projects a historical admin decision in the read-only request history", async () => {
+    const legacy = await prisma.changeRequest.create({
+      data: { projectId, kind: "OTHER", reason: "Old request", raisedById: userId("partnership") },
     });
-    await post("admin", `/api/requests/${own.id}/decision`, {}).expect(403);
+    await prisma.changeRequestDecision.create({
+      data: { requestId: legacy.id, byId: userId("admin"), decision: "REJECTED", note: "Historical refusal" },
+    });
+    const res = await get("admin", "/api/requests?status=REJECTED").expect(200);
+    expect(res.body.items).toMatchObject([{
+      id: legacy.id, status: "REJECTED", donorDecisions: [], legacyDecision: { note: "Historical refusal" },
+    }]);
   });
 
   it("provisions exactly one site-scoped field login and reveals its password only at approval", async () => {
