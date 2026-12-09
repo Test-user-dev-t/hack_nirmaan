@@ -31,6 +31,7 @@ import {
 import { uploadPhoto } from "@/lib/upload-photo";
 import { cn } from "@/lib/utils";
 import { LabelledField } from "./labelled-field";
+import { focusActivities, joinProgressNotes, splitProgressNotes, type OperationsFormOptions } from "./operations-form";
 import { PhotoFields } from "./photo-fields";
 import { SubmissionSummary } from "./submission-summary";
 import { ValueFields } from "./value-fields";
@@ -39,10 +40,12 @@ function StepBar({
   step,
   reachedStep,
   onSelect,
+  disabled,
 }: {
   step: SubmissionStep;
   reachedStep: SubmissionStep;
   onSelect: (target: SubmissionStep) => void;
+  disabled: boolean;
 }) {
   const current = SUBMISSION_STEPS[step - 1]!;
   return (
@@ -68,7 +71,7 @@ function StepBar({
               <button
                 type="button"
                 aria-current={active ? "step" : undefined}
-                disabled={!reachable}
+                disabled={disabled || !reachable}
                 onClick={() => onSelect(item.number)}
                 className={cn(
                   "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:min-h-10 sm:justify-start",
@@ -115,9 +118,19 @@ function DraftStatus({ savedAt, hasPhotos }: { savedAt: Date | null; hasPhotos: 
 }
 
 /** 5-step guided progress submission form with local draft autosave. */
-export function SubmissionForm({ projectId, context }: { projectId: string; context: SubmissionFormContext }) {
+export function SubmissionForm({ projectId, context, operations }: {
+  projectId: string;
+  context: SubmissionFormContext;
+  operations?: OperationsFormOptions;
+}) {
   const router = useRouter();
-  const storageKey = draftStorageKey(projectId, context.correcting?.id);
+  const projectDraftKey = draftStorageKey(projectId, context.correcting?.id);
+  const storageKey = operations
+    ? `${projectDraftKey}:ops:${operations.userId}${operations.taskId ? `:task:${operations.taskId}` : ""}`
+    : projectDraftKey;
+  const [milestoneId, setMilestoneId] = useState(
+    operations?.milestones.find(({ id }) => id === operations.initialMilestoneId)?.id ?? ""
+  );
   const [step, setStep] = useState<SubmissionStep>(1);
   const [reachedStep, setReachedStep] = useState<SubmissionStep>(1);
   const [draft, setDraft] = useState<SubmissionDraft>(() => initialDraft(context));
@@ -134,6 +147,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   const errorRef = useRef<HTMLDivElement>(null);
   const didMountStep = useRef(false);
   const skipStepFocus = useRef(false);
+  const pending = useRef(false);
 
   // Restore saved draft on client mount so SSR markup matches initial render cleanly.
   useEffect(() => {
@@ -242,6 +256,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (pending.current) return;
     if (step < 5) {
       handleContinue();
       return;
@@ -258,6 +273,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
     setErrors({});
     setMessage("");
     setSaving(true);
+    pending.current = true;
 
     const photos: PhotoDraft[] = [...draft.photos];
     const { valueKeys, activityIds } = buildPayload(draft, context);
@@ -283,6 +299,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
       router.push(`/projects/${projectId}/submissions/${id}`);
       router.refresh();
     } catch (error) {
+      pending.current = false;
       // A rejected photo is deleted by the API, so upload every file again on the next try.
       update({ photos: draft.photos.map((photo) => ({ ...photo, blobName: undefined })) });
       setUploadProgress({});
@@ -296,10 +313,12 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   }
 
   const currentMeta = SUBMISSION_STEPS[step - 1]!;
+  const activities = focusActivities(context.activities, operations, milestoneId, draft.activities, errors);
+  const { notes, challenges } = operations ? splitProgressNotes(draft.notes) : { notes: draft.notes, challenges: "" };
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="scroll-mt-20 space-y-5" noValidate method="post">
-      <StepBar step={step} reachedStep={reachedStep} onSelect={goToStep} />
+      <StepBar step={step} reachedStep={reachedStep} onSelect={goToStep} disabled={saving} />
 
       <DraftStatus savedAt={savedAt} hasPhotos={draft.photos.length > 0} />
 
@@ -313,6 +332,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
             <button
               type="button"
               onClick={discardDraft}
+              disabled={saving}
               className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:text-indigo-700 sm:min-h-0"
             >
               Discard
@@ -348,6 +368,18 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
                 )}
               </LabelledField>
             ))}
+            {operations ? (
+              <div className="sm:col-span-2">
+                <LabelledField id="reporting-milestone" label="Milestone" hint="Choose a milestone to focus the activity list.">
+                  {(props) => (
+                    <NativeSelect {...props} value={milestoneId} onChange={(event) => setMilestoneId(event.target.value)}>
+                      <option value="">All milestones</option>
+                      {operations.milestones.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                    </NativeSelect>
+                  )}
+                </LabelledField>
+              </div>
+            ) : null}
           </fieldset>
         ) : null}
 
@@ -357,29 +389,38 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
             context={context}
             values={draft.values}
             errors={errors}
+            operations={operations}
             onChange={(key, value) => update({ values: { ...draft.values, [key]: value } })}
           />
         ) : null}
 
         {step === 3 ? (
           <section className="space-y-3">
-            {context.activities.length === 0 ? (
-              <p className="text-sm text-slate-600">This project has no activities yet.</p>
+            {milestoneId ? (
+              <p className="text-sm text-slate-600">
+                Showing activities for the selected milestone, the assigned activity, and any other activities you’ve updated.{" "}
+                <button type="button" onClick={() => setMilestoneId("")} className="font-semibold text-indigo-800 underline underline-offset-2">
+                  Show all activities
+                </button>
+              </p>
             ) : null}
-            {context.activities.map((activity) => {
+            {activities.length === 0 ? (
+              <p className="text-sm text-slate-600">{milestoneId ? "No activities under this milestone." : "This project has no activities yet."}</p>
+            ) : null}
+            {activities.map((activity) => {
               const row = draft.activities[activity.id] ?? { state: "" as const, note: "" };
               const set = (changes: Partial<typeof row>) =>
                 update({ activities: { ...draft.activities, [activity.id]: { ...row, ...changes } } });
               return (
                 <fieldset key={activity.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-                  <legend className="px-1.5 text-sm font-semibold text-slate-900">
+                  <legend className="max-w-full break-words px-1.5 text-sm font-semibold text-slate-900">
                     {activity.title}
                     {activity.siteName ? ` (${activity.siteName})` : ""}
                   </legend>
                   <LabelledField
                     id={`state-${activity.id}`}
                     label="Status"
-                    hint={activity.milestoneTitle}
+                    hint={activity.id === operations?.taskActivityId ? `Assigned activity · ${activity.milestoneTitle}` : activity.milestoneTitle}
                     error={errors[`state:${activity.id}`]}
                   >
                     {(props) => (
@@ -415,11 +456,18 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
 
         {step === 4 ? (
           <section className="space-y-4">
-            <LabelledField id="notes" label="Notes (optional)" error={errors.notes}>
+            <LabelledField id="notes" label={operations ? "Progress notes (optional)" : "Notes (optional)"} error={errors.notes}>
               {(props) => (
-                <Textarea {...props} maxLength={4000} value={draft.notes} onChange={(event) => update({ notes: event.target.value })} />
+                <Textarea {...props} maxLength={4000} value={notes} onChange={(event) => update({ notes: joinProgressNotes(event.target.value, challenges) })} />
               )}
             </LabelledField>
+            {operations ? (
+              <LabelledField id="progress-challenges" label="Challenges or blockers (optional)" hint="Progress notes and challenges can be up to 4,000 characters combined.">
+                {(props) => (
+                  <Textarea {...props} maxLength={4000} value={challenges} onChange={(event) => update({ notes: joinProgressNotes(notes, event.target.value) })} />
+                )}
+              </LabelledField>
+            ) : null}
             <PhotoFields
               photos={draft.photos}
               error={errors.evidence}
@@ -430,7 +478,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
           </section>
         ) : null}
 
-        {step === 5 ? <SubmissionSummary context={context} draft={draft} onEditStep={goToStep} /> : null}
+        {step === 5 ? <SubmissionSummary context={context} draft={draft} onEditStep={goToStep} saving={saving} /> : null}
       </div>
 
       <div ref={errorRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
@@ -455,7 +503,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
           </Button>
         ) : (
           <Button type="submit" size="lg" loading={saving} className="min-h-11">
-            {saving ? "Submitting..." : context.correcting ? "Submit correction" : "Submit progress"}
+            {saving ? "Submitting..." : context.correcting ? "Submit correction" : operations ? "Send to Partnership" : "Submit progress"}
           </Button>
         )}
       </div>
