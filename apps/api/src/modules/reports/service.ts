@@ -26,7 +26,7 @@ import { resolveReportData } from "./resolve";
 
 const PDF_IMAGE_FORMATS: Record<string, "png" | "jpg"> = { "image/png": "png", "image/jpeg": "jpg" };
 
-async function withReadUrls(data: ReportData): Promise<ReportPhoto[]> {
+export async function withReadUrls(data: ReportData): Promise<ReportPhoto[]> {
   return Promise.all(
     data.photos.map(async (photo) => ({
       evidenceId: photo.evidenceId,
@@ -36,7 +36,7 @@ async function withReadUrls(data: ReportData): Promise<ReportPhoto[]> {
   );
 }
 
-async function loadImages(data: ReportData): Promise<ReportImages> {
+export async function loadImages(data: ReportData): Promise<ReportImages> {
   const images: ReportImages = new Map();
   for (const photo of data.photos) {
     const format = PDF_IMAGE_FORMATS[photo.contentType];
@@ -117,6 +117,7 @@ const listSelect = {
   versionNo: true,
   generatedAt: true,
   generatedBy: { select: { name: true } },
+  issue: { select: { issuedAt: true, issuedBy: { select: { name: true } } } },
 } satisfies Prisma.ReportSnapshotSelect;
 
 function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSelect }>): ReportListItem {
@@ -127,6 +128,7 @@ function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSe
     versionNo: row.versionNo,
     generatedByName: row.generatedBy.name,
     generatedAt: row.generatedAt.toISOString(),
+    issue: row.issue ? { issuedAt: row.issue.issuedAt.toISOString(), issuedByName: row.issue.issuedBy.name } : null,
   };
 }
 

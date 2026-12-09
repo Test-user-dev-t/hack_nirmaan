@@ -28,6 +28,7 @@ Slices are built in order. Each one is a branch and a PR stacked on the previous
 - [x] 6. Funds and expenses (P1) `feat/13-money`
 - [x] 7. Reminders worker (P1) `feat/14-reminders`
 - [x] 8. End-to-end tests and polish `chore/15-e2e-polish`
+- [x] 9. Field coordinator and funder roles, schema and API only (#37) `feat/18-roles`. Web screens and automated tests still to do.
 
 ## Slice details
 1. **Submissions**: period, KPI values (per site), activity status, note, photos with consent (unchecked);
@@ -48,3 +49,7 @@ Slices are built in order. Each one is a branch and a PR stacked on the previous
    idempotent per day; sending left unimplemented.
 8. **E2E and polish**: Playwright in `e2e/` with its own CI workflow; demo path; empty and loading states;
    403 page; README from a clean clone; `docs/DEMO.md`.
+9. **Field and funder roles** (schema and API): `FIELD` project role scoped to one site; `partner_contact` for funder logins;
+   append-only `report_issue`; global route boundary (donors read-only, outside roles reach only their own surface);
+   `/api/field/*`, `/api/donor/*`, `POST /api/reports/:snapshotId/issue`, admin `/api/people`; demo seed. Expand-only migration.
+

@@ -5,7 +5,7 @@ import type { SubmissionState } from "@nirman/shared";
 export const latestReview = {
   orderBy: [{ decidedAt: "desc" as const }, { id: "desc" as const }],
   take: 1,
-  select: { decision: true },
+  select: { decision: true, decidedAt: true },
 };
 
 export function submissionState(reviews: { decision: ReviewDecision }[]): SubmissionState {

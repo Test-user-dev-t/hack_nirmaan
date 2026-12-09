@@ -1,0 +1,32 @@
+import { Router } from "express";
+import { idSchema } from "@nirman/shared";
+import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { getFieldToday, listFieldUpdates } from "./queries";
+import { correctFieldUpdate, createFieldUpdate, getFieldUpdate } from "./service";
+
+/**
+ * Mounted at /api/field. Only field coordinators get past the services' scope check, which also
+ * pins every read and write to their own site.
+ */
+export const fieldRouter = Router();
+fieldRouter.use(requireSession);
+
+fieldRouter.get("/today", async (_req, res) => {
+  res.json(await getFieldToday(currentUser(res)));
+});
+
+fieldRouter.get("/submissions", async (_req, res) => {
+  res.json({ updates: await listFieldUpdates(currentUser(res)) });
+});
+
+fieldRouter.get("/submissions/:submissionId", async (req, res) => {
+  res.json({ update: await getFieldUpdate(currentUser(res), idSchema.parse(req.params.submissionId)) });
+});
+
+fieldRouter.post("/submissions", jsonBody, async (req, res) => {
+  res.status(201).json(await createFieldUpdate(currentUser(res), req.body));
+});
+
+fieldRouter.post("/submissions/:submissionId/correct", jsonBody, async (req, res) => {
+  res.status(201).json(await correctFieldUpdate(currentUser(res), idSchema.parse(req.params.submissionId), req.body));
+});

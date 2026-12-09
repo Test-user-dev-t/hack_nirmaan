@@ -257,6 +257,8 @@ export interface ReportListItem {
   versionNo: number;
   generatedByName: string;
   generatedAt: string;
+  /** Set once the snapshot has been issued to the funder. */
+  issue?: { issuedAt: string; issuedByName: string } | null;
 }
 
 export interface ReportDetail extends ReportListItem, ReportPreview {}

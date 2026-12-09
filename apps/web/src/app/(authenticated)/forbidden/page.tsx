@@ -5,7 +5,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireServerSession } from "@/lib/session";
 
-const ROLE_NAMES: Record<Role, string> = { admin: "Admin", partnership: "Partnership", ops: "Operations (ops)" };
+const ROLE_NAMES: Record<Role, string> = {
+  admin: "Admin",
+  partnership: "Partnership",
+  ops: "Operations (ops)",
+  field: "Field coordinator",
+  donor: "Funder contact",
+};
 
 const RULES = [
   ["Admin", "Sees every project. Creates projects, records funds and spending, reviews and generates reports."],
