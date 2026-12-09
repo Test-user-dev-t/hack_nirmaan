@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
-import { optionalText, requiredText } from "./projects";
+import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES, type FundOrigin, type KpiAggregation, type PartnerKind } from "./enums";
+import { idSchema, optionalText, requiredText } from "./projects";
 
 /* A program template is the starting shape of one kind of work (a school program, a lake
    restoration, a skilling batch). A project copies it when it is created, so editing a template
@@ -73,6 +73,67 @@ export interface ProgramTemplateSummary {
 }
 
 export interface ProgramTemplateDetail extends ProgramTemplateSummary {
+  leads: ProgramLeadRow[];
   kpis: ProgramTemplateKpi[];
   milestones: ProgramTemplateMilestone[];
+}
+
+/** Replace the people who lead a programme. They must hold the programme-lead role. */
+export const programLeadsSchema = z.object({
+  userIds: z
+    .array(idSchema)
+    .max(20)
+    .transform((ids) => [...new Set(ids)]),
+});
+
+export interface ProgramLeadRow {
+  userId: string;
+  name: string;
+  email: string;
+  disabledAt: string | null;
+}
+
+export interface ProgramRollupKpi {
+  name: string;
+  unit: string;
+  aggregation: KpiAggregation;
+  /** Approved progress added up across every project that tracks this KPI. */
+  achieved: string;
+  /** The sum of each project's current target. */
+  target: string;
+  projectCount: number;
+}
+
+export interface ProgramRollupFunder {
+  partnerId: string;
+  name: string;
+  kind: PartnerKind;
+  fundOrigin: FundOrigin;
+  currency: string;
+  /** What this funder allocated to this programme's projects. */
+  allocated: string;
+  received: string;
+}
+
+export interface ProgramRollupProject {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  startDate: string;
+  endDate: string;
+  siteCount: number;
+  states: string[];
+}
+
+/** One programme across all its projects, funders and states. Read only. */
+export interface ProgramRollup {
+  program: ProgramTemplateSummary & { leads: ProgramLeadRow[] };
+  projects: ProgramRollupProject[];
+  states: string[];
+  siteCount: number;
+  /** Same KPI name and unit are added together; different KPIs are never combined. */
+  kpis: ProgramRollupKpi[];
+  funders: ProgramRollupFunder[];
+  money: { currency: string; allocated: string; received: string; spent: string }[];
 }

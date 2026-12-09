@@ -32,7 +32,7 @@ async function loadFunding(projectId: string) {
   const rows = await prisma.projectFunding.findMany({
     where: { projectId },
     orderBy: { createdAt: "asc" },
-    include: { grant: { select: { id: true, title: true, currency: true, partner: { select: { name: true } } } } },
+    include: { grant: { select: { id: true, title: true, currency: true, fundOrigin: true, partner: { select: { name: true } } } } },
   });
   return {
     currency: rows[0]?.grant.currency ?? "INR",
@@ -40,6 +40,7 @@ async function loadFunding(projectId: string) {
       grantId: row.grantId,
       title: row.grant.title,
       partnerName: row.grant.partner.name,
+      fundOrigin: row.grant.fundOrigin,
       allocated: row.amount,
     })),
   };
@@ -102,6 +103,11 @@ export async function getProjectMoney(
         milestone: { select: { title: true } },
         recordedBy: { select: { name: true } },
         supersededBy: { select: { id: true } },
+        checks: {
+          orderBy: [{ checkedAt: "desc" }, { id: "desc" }],
+          take: 1,
+          include: { checker: { select: { name: true } } },
+        },
       },
     }),
     prisma.milestone.findMany({ where: { projectId: id }, orderBy: { targetDate: "asc" }, select: { id: true, title: true } }),
@@ -137,6 +143,14 @@ export async function getProjectMoney(
     createdAt: row.createdAt.toISOString(),
     supersedesId: row.supersedesId,
     supersededById: row.supersededBy?.id ?? null,
+    check: row.checks[0]
+      ? {
+          decision: row.checks[0].decision,
+          note: row.checks[0].note,
+          checkedByName: row.checks[0].checker.name,
+          checkedAt: row.checks[0].checkedAt.toISOString(),
+        }
+      : null,
   }));
 
   return {

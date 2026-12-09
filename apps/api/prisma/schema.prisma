@@ -43,6 +43,10 @@ model User {
   partnerContactsInvited PartnerContact[] @relation("PartnerContactInvitedBy")
   reportsIssued          ReportIssue[]    @relation("ReportIssuedBy")
 
+  programLeads     ProgramLead[]     @relation("ProgramLeadUser")
+  submissionChecks SubmissionCheck[] @relation("SubmissionChecker")
+  expenseChecks    ExpenseCheck[]    @relation("ExpenseChecker")
+
   instalmentsScheduled GrantInstalment[] @relation("InstalmentCreator")
   instalmentsCancelled GrantInstalment[] @relation("InstalmentCanceller")
   reportDuesScheduled  ReportDue[]       @relation("ReportDueCreator")
@@ -158,7 +162,8 @@ enum ReviewDecision {
 
 // ---------------------------- PARTNERS AND FUNDING --------------------------
 model Partner {
-  id           String   @id @default(cuid())
+  id           String      @id @default(cuid())
+  kind         PartnerKind @default(CORPORATE)
   name         String
   contactName  String?
   contactEmail String?
@@ -199,6 +204,15 @@ model DonorGrant {
   title            String
   agreementRef     String?
   agreementBlobKey String?
+  // Foreign contribution (FCRA) money is held and reported apart from domestic money.
+  fundOrigin       FundOrigin @default(DOMESTIC)
+  // A restriction on how the money may be used, such as "Sustainability Fund". Null = unrestricted.
+  restriction      String?
+  // When an intermediary (an industry body, a platform) pays on behalf of others: who they are.
+  onBehalfOf       String?
+  // Set when the funder pays per unit, such as Rs 2,500 per child.
+  unitCost         Decimal?   @db.Decimal(14, 2)
+  unitLabel        String?
   totalAmount      Decimal   @db.Decimal(14, 2)
   currency         String    @default("INR")
   startDate        DateTime  @db.Date
@@ -245,6 +259,7 @@ model ProgramTemplate {
   kpis       KpiTemplate[]
   milestones MilestoneTemplate[]
   projects   Project[]
+  leads      ProgramLead[]
 
   @@map("program_template")
 }
@@ -366,11 +381,12 @@ model ProjectMember {
 
 // Optional: a school, centre or village. Leave sites empty if not needed.
 model Site {
-  id        String  @id @default(cuid())
-  projectId String
-  name      String
-  district  String?
-  state     String?
+  id         String    @id @default(cuid())
+  projectId  String
+  name       String
+  district   String?
+  state      String?
+  archivedAt DateTime?
 
   project     Project              @relation(fields: [projectId], references: [id])
   activities  Activity[]
@@ -413,6 +429,7 @@ model Activity {
   siteId           String?
   expectedEvidence String?
   sortOrder        Int       @default(0)
+  archivedAt       DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -525,6 +542,7 @@ model Submission {
   activityStates SubmissionActivityStatus[]
   evidence       Evidence[]
   reviews        Review[]
+  checks         SubmissionCheck[]
   comments       Comment[]
   expenses       ExpenseEntry[]
 
@@ -681,6 +699,7 @@ model ExpenseEntry {
   recordedBy   User          @relation("ExpenseRecorder", fields: [recordedById], references: [id])
   supersedes   ExpenseEntry? @relation("ExpenseCorrection", fields: [supersedesId], references: [id])
   supersededBy ExpenseEntry? @relation("ExpenseCorrection")
+  checks       ExpenseCheck[]
 
   @@index([projectId, spentOn])
   @@index([submissionId])
@@ -806,4 +825,75 @@ model ReportDue {
   @@index([grantId])
   @@index([kindId])
   @@map("report_due")
+}
+
+enum PartnerKind {
+  CORPORATE
+  INTERMEDIARY // an industry body or platform that funds on behalf of others
+  INDIVIDUAL_POOL // a campaign or giving programme pooled from individuals
+  GOVERNMENT
+  FOUNDATION
+  OTHER
+}
+
+enum FundOrigin {
+  DOMESTIC
+  FCRA
+}
+
+enum CheckDecision {
+  PASSED
+  CHANGES_REQUESTED
+}
+
+enum ExpenseCheckDecision {
+  VERIFIED
+  QUERIED
+}
+
+/// Who leads a programme. A programme lead reads every project in the programme.
+model ProgramLead {
+  programId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  program ProgramTemplate @relation(fields: [programId], references: [id])
+  user    User            @relation("ProgramLeadUser", fields: [userId], references: [id])
+
+  @@id([programId, userId])
+  @@index([userId])
+  @@map("program_lead")
+}
+
+/// The operations manager's first check of a field update, before the partnership manager's final
+/// review. It never counts towards approved data; only a review does. Append-only.
+model SubmissionCheck {
+  id           String        @id @default(cuid())
+  submissionId String
+  checkerId    String
+  decision     CheckDecision
+  comment      String?
+  checkedAt    DateTime      @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+  checker    User       @relation("SubmissionChecker", fields: [checkerId], references: [id])
+
+  @@index([submissionId, checkedAt])
+  @@map("submission_check")
+}
+
+/// Finance's check of one expense against its bill. Append-only; the newest row is the state.
+model ExpenseCheck {
+  id        String               @id @default(cuid())
+  expenseId String
+  checkerId String
+  decision  ExpenseCheckDecision
+  note      String?
+  checkedAt DateTime             @default(now())
+
+  expense ExpenseEntry @relation(fields: [expenseId], references: [id])
+  checker User         @relation("ExpenseChecker", fields: [checkerId], references: [id])
+
+  @@index([expenseId, checkedAt])
+  @@map("expense_check")
 }

@@ -18,6 +18,39 @@ export type ReportingFrequency = (typeof REPORTING_FREQUENCIES)[number];
 export const REVIEW_DECISIONS = ["APPROVED", "CHANGES_REQUESTED"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
+export const PARTNER_KINDS = [
+  "CORPORATE",
+  "INTERMEDIARY",
+  "INDIVIDUAL_POOL",
+  "GOVERNMENT",
+  "FOUNDATION",
+  "OTHER",
+] as const;
+export type PartnerKind = (typeof PARTNER_KINDS)[number];
+
+export const PARTNER_KIND_LABELS: Record<PartnerKind, string> = {
+  CORPORATE: "Company (CSR)",
+  INTERMEDIARY: "Industry body or platform paying for others",
+  INDIVIDUAL_POOL: "Individual giving pool",
+  GOVERNMENT: "Government",
+  FOUNDATION: "Foundation or trust",
+  OTHER: "Other",
+};
+
+export const FUND_ORIGINS = ["DOMESTIC", "FCRA"] as const;
+export type FundOrigin = (typeof FUND_ORIGINS)[number];
+
+export const FUND_ORIGIN_LABELS: Record<FundOrigin, string> = {
+  DOMESTIC: "Domestic",
+  FCRA: "Foreign contribution (FCRA)",
+};
+
+export const CHECK_DECISIONS = ["PASSED", "CHANGES_REQUESTED"] as const;
+export type CheckDecision = (typeof CHECK_DECISIONS)[number];
+
+export const EXPENSE_CHECK_DECISIONS = ["VERIFIED", "QUERIED"] as const;
+export type ExpenseCheckDecision = (typeof EXPENSE_CHECK_DECISIONS)[number];
+
 export const ACTIVITY_STATES = ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED"] as const;
 export type ActivityState = (typeof ACTIVITY_STATES)[number];
 

@@ -3,8 +3,8 @@ import { currentExpenses, spendingByCategory, summarizeMoney } from "../balances
 import { decodeExpense, encodeExpense, reversedReceiptId } from "../encoding";
 
 const funding = [
-  { grantId: "g1", title: "FY26", partnerName: "Sahyog", allocated: "1000.00" },
-  { grantId: "g2", title: "FY27", partnerName: "Asha", allocated: "500.00" },
+  { grantId: "g1", title: "FY26", partnerName: "Sahyog", fundOrigin: "DOMESTIC" as const, allocated: "1000.00" },
+  { grantId: "g2", title: "FY27", partnerName: "Asha", fundOrigin: "DOMESTIC" as const, allocated: "500.00" },
 ];
 
 describe("money rules", () => {

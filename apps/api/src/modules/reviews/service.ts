@@ -13,6 +13,7 @@ import {
   AuthorizationError,
   assertHasRole,
   assertProjectAccess,
+  staffProjectFilter,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
@@ -33,7 +34,9 @@ export async function createReview(
       id: true,
       projectId: true,
       submittedById: true,
+      submittedBy: { select: { role: true } },
       supersededBy: { select: { id: true } },
+      checks: { where: { decision: "PASSED" }, take: 1, select: { id: true } },
     },
   });
   if (!submission) throw new ApiError(404, "not_found", "Submission not found.");
@@ -46,6 +49,10 @@ export async function createReview(
   const data = reviewSchema.parse(input);
   if (submission.supersededBy) {
     throw new ProjectInputError("This submission was corrected. Review the newest version instead.");
+  }
+  // A field update must pass the operations manager's first check before the final review.
+  if (submission.submittedBy.role === "field" && submission.checks.length === 0) {
+    throw new ProjectInputError("This field update needs the operations manager's first check before it can be reviewed.");
   }
 
   return prisma.$transaction(async (tx) => {
@@ -73,7 +80,9 @@ export async function listReviewQueue(
       reviews: { none: {} },
       supersededBy: { is: null },
       submittedById: { not: user.id },
-      project: user.role === "admin" ? {} : { members: { some: { userId: user.id } } },
+      // Field updates appear here only once they have passed the first check.
+      OR: [{ submittedBy: { role: { not: "field" } } }, { checks: { some: { decision: "PASSED" } } }],
+      project: staffProjectFilter(user),
     },
     orderBy: { submittedAt: "asc" },
     include: {

@@ -6,6 +6,8 @@ import type {
   SubmissionState,
   KpiAggregation,
   KpiType,
+  FundOrigin,
+  PartnerKind,
   MilestoneStatus,
   ProjectRole,
   ProjectStatus,
@@ -271,6 +273,7 @@ export interface ReportDetail extends ReportListItem, ReportPreview {}
 
 export interface PartnerListItem {
   id: string;
+  kind: PartnerKind;
   name: string;
   contactName: string | null;
   contactEmail: string | null;
@@ -284,6 +287,11 @@ export interface GrantSummary {
   partnerName: string;
   title: string;
   agreementRef: string | null;
+  fundOrigin: FundOrigin;
+  restriction: string | null;
+  onBehalfOf: string | null;
+  unitCost: string | null;
+  unitLabel: string | null;
   currency: string;
   totalAmount: string;
   allocated: string;

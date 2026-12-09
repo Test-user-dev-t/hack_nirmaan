@@ -23,7 +23,12 @@ export type AuditEntityType =
   | "report_due"
   | "program_template"
   | "expense_category"
-  | "report_kind";
+  | "report_kind"
+  | "site"
+  | "activity"
+  | "submission_check"
+  | "expense_check"
+  | "program_lead";
 
 export type AuditAction =
   | "create"
@@ -42,7 +47,9 @@ export type AuditAction =
   | "role_change"
   | "cancel"
   | "archive"
-  | "restore";
+  | "restore"
+  | "check"
+  | "assign";
 
 export interface AuditRequestMeta {
   ipAddress?: string;

@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import type { GrantMoney } from "@nirman/shared";
+import type { FundOrigin, GrantMoney } from "@nirman/shared";
 
 const ZERO = new Prisma.Decimal(0);
 const sum = (values: Prisma.Decimal.Value[]) => values.reduce<Prisma.Decimal>((total, v) => total.add(v), ZERO);
@@ -8,6 +8,7 @@ export interface FundingInput {
   grantId: string;
   title: string;
   partnerName: string;
+  fundOrigin: FundOrigin;
   allocated: Prisma.Decimal.Value;
 }
 
@@ -43,6 +44,7 @@ export function summarizeMoney(funding: readonly FundingInput[], receipts: reado
       grantId: f.grantId,
       title: f.title,
       partnerName: f.partnerName,
+      fundOrigin: f.fundOrigin,
       allocated: new Prisma.Decimal(f.allocated).toFixed(2),
       received: got.toFixed(2),
       notYetReceived: new Prisma.Decimal(f.allocated).sub(got).toFixed(2),

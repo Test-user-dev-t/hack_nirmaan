@@ -20,6 +20,7 @@ import { submissionState } from "@/modules/submissions/approved";
 export function assignedActivitiesWhere(scope: FieldScope): Prisma.ActivityWhereInput {
   return {
     milestone: { projectId: scope.projectId },
+    archivedAt: null,
     OR: [{ siteId: scope.siteId }, { ownerId: scope.user.id }],
   };
 }
@@ -41,6 +42,11 @@ const updateSelect = {
     take: 1,
     select: { decision: true, comment: true },
   },
+  checks: {
+    orderBy: [{ checkedAt: "desc" as const }, { id: "desc" as const }],
+    take: 1,
+    select: { decision: true, comment: true },
+  },
   kpiValues: { select: { kpiId: true, value: true } },
   activityStates: { select: { activityId: true, state: true, note: true } },
   expenses: { select: { amount: true, description: true } },
@@ -56,8 +62,8 @@ function toFieldUpdate(row: UpdateRow): FieldUpdate {
     periodEnd: toDateOnly(row.periodEnd),
     periodLabel: periodLabel(periodStart),
     submittedAt: row.submittedAt.toISOString(),
-    state: submissionState(row.reviews),
-    reviewerComment: row.reviews[0]?.comment ?? null,
+    state: submissionState(row.reviews, row.checks),
+    reviewerComment: row.reviews[0]?.comment ?? (row.checks[0]?.decision === "CHANGES_REQUESTED" ? row.checks[0].comment : null),
     notes: row.notes,
     activities: row.activityStates.map((a) => ({ activityId: a.activityId, outcome: fieldOutcomeFor(a.state), note: a.note })),
     values: row.kpiValues.map((v) => ({ kpiId: v.kpiId, value: v.value.toString() })),

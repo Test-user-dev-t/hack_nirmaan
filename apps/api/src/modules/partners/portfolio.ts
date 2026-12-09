@@ -3,6 +3,7 @@ import {
   MANAGER_ROLES,
   toDateOnly,
   type FunderMoney,
+  type FundOrigin,
   type FunderNextInstalment,
   type FunderNextReport,
   type FunderPortfolio,
@@ -30,12 +31,14 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
     orderBy: { name: "asc" },
     select: {
       id: true,
+      kind: true,
       name: true,
       grants: {
         select: {
           id: true,
           title: true,
           currency: true,
+          fundOrigin: true,
           totalAmount: true,
           funding: { select: { projectId: true, amount: true, project: { select: { code: true, name: true } } } },
           instalments: { orderBy: [{ dueOn: "asc" }, { createdAt: "asc" }] },
@@ -63,12 +66,13 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
   const dues = await toReportDueRows(dueRows, asOf);
 
   const funders: FunderPortfolioRow[] = partners.map((partner) => {
-    const money = new Map<string, { committed: Prisma.Decimal; allocated: Prisma.Decimal; received: Prisma.Decimal; outstanding: Prisma.Decimal; overdue: Prisma.Decimal }>();
-    const bucket = (currency: string) => {
-      const existing = money.get(currency);
+    const money = new Map<string, { currency: string; fundOrigin: FundOrigin; committed: Prisma.Decimal; allocated: Prisma.Decimal; received: Prisma.Decimal; outstanding: Prisma.Decimal; overdue: Prisma.Decimal }>();
+    const bucket = (currency: string, fundOrigin: FundOrigin) => {
+      const key = `${currency}|${fundOrigin}`;
+      const existing = money.get(key);
       if (existing) return existing;
-      const fresh = { committed: ZERO, allocated: ZERO, received: ZERO, outstanding: ZERO, overdue: ZERO };
-      money.set(currency, fresh);
+      const fresh = { currency, fundOrigin, committed: ZERO, allocated: ZERO, received: ZERO, outstanding: ZERO, overdue: ZERO };
+      money.set(key, fresh);
       return fresh;
     };
 
@@ -79,7 +83,7 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
     const projects = new Map<string, { label: string }>();
 
     for (const grant of partner.grants) {
-      const b = bucket(grant.currency);
+      const b = bucket(grant.currency, grant.fundOrigin);
       b.committed = b.committed.add(grant.totalAmount);
       b.allocated = grant.funding.reduce((sum, f) => sum.add(f.amount), b.allocated);
       b.received = b.received.add(receivedByGrant.get(grant.id) ?? ZERO);
@@ -132,8 +136,9 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
 
     const currencies = [...money.entries()];
     const spentTotal = [...projects.keys()].reduce((sum, id) => sum.add(spentByProject.get(id) ?? ZERO), ZERO);
-    const toMoney = ([currency, m]: (typeof currencies)[number]): FunderMoney => ({
-      currency,
+    const toMoney = ([, m]: (typeof currencies)[number]): FunderMoney => ({
+      currency: m.currency,
+      fundOrigin: m.fundOrigin,
       committed: m.committed.toFixed(2),
       allocatedToProjects: m.allocated.toFixed(2),
       received: m.received.toFixed(2),
@@ -143,11 +148,12 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
 
     return {
       partnerId: partner.id,
+      kind: partner.kind,
       name: partner.name,
       grantCount: partner.grants.length,
       projectCount: projects.size,
       money: currencies.map(toMoney),
-      spentOnFundedProjects: { currency: currencies[0]?.[0] ?? "INR", amount: spentTotal.toFixed(2) },
+      spentOnFundedProjects: { currency: currencies[0]?.[1].currency ?? "INR", amount: spentTotal.toFixed(2) },
       grantsWithoutSchedule,
       overdueInstalments,
       nextInstalment: next,

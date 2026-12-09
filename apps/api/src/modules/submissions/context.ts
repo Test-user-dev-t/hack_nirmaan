@@ -10,12 +10,12 @@ export async function loadReportingContext(projectId: string) {
       select: { id: true, name: true, unit: true, aggregation: true },
     }),
     prisma.site.findMany({
-      where: { projectId },
+      where: { projectId, archivedAt: null },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
     prisma.activity.findMany({
-      where: { milestone: { projectId } },
+      where: { milestone: { projectId }, archivedAt: null },
       orderBy: [{ milestone: { targetDate: "asc" } }, { sortOrder: "asc" }, { title: "asc" }],
       select: {
         id: true,

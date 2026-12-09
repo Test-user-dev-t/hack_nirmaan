@@ -33,7 +33,7 @@ export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
       code: true,
       name: true,
       startDate: true,
-      milestones: { orderBy: { targetDate: "asc" }, select: { title: true, targetDate: true, activities: { select: { id: true } } } },
+      milestones: { orderBy: { targetDate: "asc" }, select: { title: true, targetDate: true, activities: { where: { archivedAt: null }, select: { id: true } } } },
       submissions: { orderBy: { submittedAt: "desc" }, take: 1, select: { submittedAt: true } },
     },
   });

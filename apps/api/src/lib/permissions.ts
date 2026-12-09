@@ -1,4 +1,5 @@
-import { hasRole, type AuthenticatedUser, type Role } from "@nirman/shared";
+import type { Prisma } from "@prisma/client";
+import { ORG_WIDE_ROLES, hasRole, type AuthenticatedUser, type Role } from "@nirman/shared";
 import { prisma } from "./db";
 
 export { hasRole, type AuthenticatedUser };
@@ -47,10 +48,35 @@ export async function isProjectMember(
   return membership !== null;
 }
 
+/** Does this programme lead lead the programme the project belongs to? */
+async function leadsProjectProgram(userId: string, projectId: string): Promise<boolean> {
+  const found = await prisma.project.count({
+    where: { id: projectId, programTemplate: { leads: { some: { userId } } } },
+  });
+  return found > 0;
+}
+
 /**
- * Enforce both role permission and project membership on the server.
- * Admins have organization-wide access; partnership and ops users must be
- * explicit members of the target project in `project_member`.
+ * Staff reach a project in one of three ways: admin and finance across every project, a
+ * programme lead across the projects of their programmes, and everyone else as a project member.
+ */
+async function staffReachesProject(user: AuthenticatedUser, projectId: string): Promise<boolean> {
+  if (ORG_WIDE_ROLES.includes(user.role)) return true;
+  if (user.role === "program_lead") return leadsProjectProgram(user.id, projectId);
+  return isProjectMember(user.id, projectId);
+}
+
+/** The same rule as a database filter, for lists of projects. */
+export function staffProjectFilter(user: AuthenticatedUser): Prisma.ProjectWhereInput {
+  if (ORG_WIDE_ROLES.includes(user.role)) return {};
+  if (user.role === "program_lead") return { programTemplate: { leads: { some: { userId: user.id } } } };
+  return { members: { some: { userId: user.id } } };
+}
+
+/**
+ * Enforce both role permission and project reach on the server.
+ * Admin and finance reach every project, a programme lead the projects of their programmes;
+ * partnership and ops users must be explicit members of the target project in `project_member`.
  */
 export async function assertProjectAccess(
   user: AuthenticatedUser | null | undefined,
@@ -58,11 +84,7 @@ export async function assertProjectAccess(
   allowedRoles: readonly Role[]
 ): Promise<AuthenticatedUser> {
   assertHasRole(user, allowedRoles);
-  if (user.role === "admin") {
-    return user;
-  }
-  const member = await isProjectMember(user.id, projectId);
-  if (!member) {
+  if (!(await staffReachesProject(user, projectId))) {
     throw new AuthorizationError(
       "You do not have access to this project.",
       403
@@ -194,7 +216,6 @@ export async function resolveProjectAccess(
   projectId: string
 ): Promise<ProjectAccess> {
   const caller = requireUser(user);
-  if (caller.role === "admin") return { role: caller.role, siteId: null, isDonor: false };
   if (caller.role === "donor") {
     await assertDonorProject(caller, projectId);
     return { role: caller.role, siteId: null, isDonor: true };
@@ -202,6 +223,9 @@ export async function resolveProjectAccess(
   if (caller.role === "field") {
     const scope = await assertFieldScope(caller, projectId);
     return { role: caller.role, siteId: scope.siteId, isDonor: false };
+  }
+  if (ORG_WIDE_ROLES.includes(caller.role) || (caller.role === "program_lead" && (await leadsProjectProgram(caller.id, projectId)))) {
+    return { role: caller.role, siteId: null, isDonor: false };
   }
   const row = await prisma.projectMember.findFirst({
     where: { projectId, userId: caller.id, siteId: null },

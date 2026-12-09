@@ -18,6 +18,8 @@ export const ROLE_NAMES: Record<Role, string> = {
   admin: "Admin",
   partnership: "Partnership",
   ops: "Field operations",
+  program_lead: "Programme lead",
+  finance: "Finance officer",
   field: "Field coordinator",
   donor: "Funder contact",
 };

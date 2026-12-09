@@ -42,6 +42,7 @@ export async function getPeopleOptions(
   assertHasRole(user, ADMIN_ROLES);
   const [sites, partners, field, contacts, staffRows] = await Promise.all([
     prisma.site.findMany({
+      where: { archivedAt: null },
       orderBy: [{ project: { name: "asc" } }, { name: "asc" }],
       select: { id: true, name: true, projectId: true, project: { select: { name: true } } },
     }),
@@ -141,7 +142,7 @@ export async function createPerson(
   const data = createPersonSchema.parse(input);
   if (data.role === "field") {
     const site = await prisma.site.findFirst({
-      where: { id: data.siteId, projectId: data.projectId },
+      where: { id: data.siteId, projectId: data.projectId, archivedAt: null },
       select: { id: true },
     });
     if (!site) throw new ProjectInputError("That site is not part of the chosen project.", "siteId");
