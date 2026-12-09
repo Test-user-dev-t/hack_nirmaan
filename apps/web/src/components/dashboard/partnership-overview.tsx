@@ -1,264 +1,222 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, CalendarDays, ClipboardCheck, FileText, FolderOpen, Handshake, Plus } from "lucide-react";
-import { PROJECT_HEALTH_LABELS, formatAmount, formatDate, type ReviewQueueItem } from "@nirman/shared";
-import { KpiBars } from "@/components/dashboard/kpi-bars";
-import { NextDeliverable, PortfolioHealthBadge } from "@/components/projects/project-portfolio";
-import type { PortfolioDue, PortfolioProject } from "@/components/projects/portfolio-data";
-import styles from "@/components/projects/workspace.module.css";
+import Link from "next/link";
+import { AlertTriangle, Banknote, CalendarDays, ChartNoAxesColumn, ClipboardCheck, FileText, Flag, FolderOpen, Handshake, Plus } from "lucide-react";
+import { FUND_ORIGIN_LABELS, PROJECT_HEALTH_LABELS, REPORT_DUE_SOON_DAYS, formatDate, type ReviewQueueItem } from "@nirman/shared";
+import { activitySeries, dailyCounts, dayOffset, reviewCounts, weekChange } from "@/components/charts/activity-data";
+import { dashboardCard, dashboardDivide, dashboardLink, dashboardMuted, dashboardOutline, dashboardPrimary, dashboardScope, DashboardEmpty, DashboardPanel, DetailsLink, MetricTile } from "@/components/charts/dashboard-ui";
+import { DeadlineTimeline } from "@/components/charts/deadline-timeline";
+import { HealthDistribution, ProjectHealthChip } from "@/components/charts/health-distribution";
+import { FundsBar, KpiBullet, ProgressRing } from "@/components/charts/progress";
+import { moneyLabel } from "@/components/partners/money";
+import { ReviewPipeline } from "@/components/charts/review-pipeline";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/ui/page-header";
-import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
+import type { CalendarItem } from "@/lib/api-types/calendar";
+import { cn } from "@/lib/utils";
+import { portfolioFunds, upcomingDeadlines, type DashboardProject } from "./overview-model";
 
-function currencyAmount(currency: string, value: string) {
-  return `${currency === "INR" ? "₹" : `${currency} `}${formatAmount(value)}`;
-}
-
-const HEALTH = [
-  { label: "On track", color: "bg-emerald-700", statuses: ["on_track"] },
-  { label: "At risk", color: "bg-amber-500", statuses: ["behind_plan", "stale"] },
-  { label: "Delayed", color: "bg-red-600", statuses: ["overdue"] },
-];
-
-function DashboardFilters({ rows, partner, program, health, onPartner, onProgram, onHealth }: {
-  rows: PortfolioProject[];
-  partner: string;
-  program: string;
-  health: string;
-  onPartner: (value: string) => void;
-  onProgram: (value: string) => void;
-  onHealth: (value: string) => void;
+function DashboardFilter({ id, label, all, options, value, onChange }: {
+  id: string;
+  label: string;
+  all: string;
+  options: [string, string][];
+  value: string;
+  onChange: (value: string) => void;
 }) {
-  const partners = [...new Set(rows.flatMap((row) => row.partners))].sort();
-  const programs = [...new Set(rows.flatMap((row) => row.program ? [row.program] : []))].sort();
   return (
-    <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3">
-      <div className="space-y-1">
-        <Label htmlFor="overview-partner">CSR partner</Label>
-        <NativeSelect id="overview-partner" value={partner} onChange={(event) => onPartner(event.target.value)}>
-          <option value="">All CSR partners</option>
-          {partners.map((name) => <option key={name}>{name}</option>)}
-        </NativeSelect>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="overview-program">Program</Label>
-        <NativeSelect id="overview-program" value={program} onChange={(event) => onProgram(event.target.value)}>
-          <option value="">All programs</option>
-          {programs.map((name) => <option key={name}>{name}</option>)}
-        </NativeSelect>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="overview-health">Health</Label>
-        <NativeSelect id="overview-health" value={health} onChange={(event) => onHealth(event.target.value)}>
-          <option value="">All health statuses</option>
-          {Object.entries(PROJECT_HEALTH_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </NativeSelect>
-      </div>
+    <div className="min-w-0 space-y-1">
+      <Label htmlFor={id} className="text-inherit">{label}</Label>
+      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)} className={cn(dashboardCard, "w-full")}>
+        <option value="">{all}</option>
+        {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </NativeSelect>
     </div>
   );
 }
 
-export function PartnershipOverview({ today, rows, dues, queue }: {
+function ProjectsList({ projects, milestones }: { projects: DashboardProject[]; milestones: CalendarItem[] }) {
+  if (!projects.length) return <DashboardEmpty icon={FolderOpen}>No active projects to display</DashboardEmpty>;
+  return (
+    <ul className={dashboardDivide}>
+      {projects.slice(0, 6).map((project) => {
+        const entries = milestones.filter((item) => item.projectId === project.id);
+        const completed = entries.filter((item) => item.status === "done").length;
+        const total = project.milestoneCount;
+        const href = `/projects/${encodeURIComponent(project.id)}`;
+        return (
+          <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+            <div className="min-w-0 flex-1 basis-36 space-y-1.5">
+              <Link href={href} className={cn(dashboardLink, "block text-sm")}>{project.name}</Link>
+              {project.partners.length ? <p className={cn(dashboardMuted, "break-words text-xs")}>{project.partners.join(" · ")}</p> : null}
+              {project.health ? <ProjectHealthChip status={project.health.status} /> : null}
+            </div>
+            {total > 0 && entries.length === total ? (
+              <Link href={`${href}?tab=milestones`} className="flex items-center gap-2 rounded-md">
+                <ProgressRing value={completed / total * 100} center={`${completed}/${total}`} label={`${completed} of ${total} milestones completed`} />
+                <span className={cn(dashboardMuted, "text-xs")}>Milestones</span>
+                <span className="sr-only">for {project.name}</span>
+              </Link>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function PartnershipOverview({ today, timeZone, rows, items, queue }: {
   today: string;
-  rows: PortfolioProject[];
-  dues: PortfolioDue[];
+  timeZone: string;
+  rows: DashboardProject[];
+  items: CalendarItem[];
   queue: ReviewQueueItem[];
 }) {
   const [partner, setPartner] = useState("");
   const [program, setProgram] = useState("");
   const [health, setHealth] = useState("");
-  const active = rows.filter((row) => row.status === "ACTIVE");
-  const matching = rows.filter((row) =>
-    (!partner || row.partners.includes(partner))
-    && (!program || row.program === program)
-    && (!health || row.health?.status === health)
-  );
+  const matching = rows.filter((row) => (!partner || row.partners.includes(partner))
+    && (!program || row.program === program) && (!health || row.health?.status === health));
   const selected = matching.filter((row) => row.status === "ACTIVE");
   const ids = new Set(matching.map((row) => row.id));
+  const calendar = items.filter((item) => ids.has(item.projectId));
+  const deadlines = upcomingDeadlines(calendar, today);
+  const dueSoon = deadlines.filter((item) => item.kind === "REPORT_DUE" && item.status === "due_soon");
+  const reportsThisWeek = dueSoon.filter((item) => item.date < dayOffset(today, 7)).length;
   const pending = queue.filter((item) => ids.has(item.projectId));
-  const deadlines = dues.filter((due) => ids.has(due.projectId) && (due.status === "due_soon" || due.status === "overdue"));
-  const dueSoon = deadlines.filter((due) => due.status === "due_soon");
-  const attention = selected.filter((row) => row.health && row.health.status !== "on_track");
-  const groups = HEALTH.map((group) => ({
-    ...group,
-    count: selected.filter((row) => row.health && group.statuses.includes(row.health.status)).length,
-  }));
-  const metrics = [
-    { label: "Active CSR partners", value: new Set(selected.flatMap((row) => row.partners)).size, icon: Handshake, href: "/partners" },
-    { label: "Active projects", value: selected.length, icon: FolderOpen, href: "#active-projects" },
-    { label: "At risk or delayed", value: attention.length, icon: AlertTriangle, href: "#needs-attention" },
-    { label: "Pending reviews", value: pending.length, icon: ClipboardCheck, href: "/reviews" },
-    { label: "Reports due in 14 days", value: dueSoon.length, icon: CalendarDays, href: "#report-deadlines" },
-  ];
-  const recentUpdates = selected.filter((row) => row.health?.latestSubmissionAt)
-    .sort((a, b) => (b.health?.latestSubmissionAt ?? "").localeCompare(a.health?.latestSubmissionAt ?? ""))
-    .slice(0, 5);
+  const attention = selected.filter(({ health }) => health && health.status !== "on_track");
+  const submissions = matching.flatMap((project) => project.submissions);
+  const updates = activitySeries(submissions.map(({ submittedAt }) => submittedAt), today, timeZone);
+  const funds = portfolioFunds(selected);
+  const onTrack = selected.filter((project) => project.health?.status === "on_track").length;
+  const projectsWithKpis = selected.filter((row) => row.health?.kpis.length);
+  const recent = rows.length ? `As of ${formatDate(today)}` : undefined;
 
   return (
-    <div className={`${styles.workspace} space-y-6`}>
+    <div className={cn(dashboardScope, "space-y-5 bg-[var(--dashboard-bg)] p-0.5")}>
       <PageHeader
-        title="Partnership manager dashboard"
-        description="Track donor commitments, verify operational updates, and monitor upcoming CSR reports."
+        title={<span className="text-[var(--dashboard-ink)]">Partnership manager dashboard</span>}
+        description={recent ? <span className={dashboardMuted}>{recent}</span> : undefined}
         actions={
           <>
-            {rows.length === 1 && rows[0] ? (
-              <Link href={`/projects/${rows[0].id}?tab=reports`} className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Generate donor report</Link>
-            ) : rows.length ? (
+            {rows.length === 1 ? (
+              <Link href={`/projects/${encodeURIComponent(rows[0].id)}?tab=reports`} className={cn(buttonVariants({ variant: "outline" }), dashboardOutline)}><FileText aria-hidden="true" /> Generate donor report</Link>
+            ) : rows.length > 1 ? (
               <details className="relative">
-                <summary className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Generate donor report</summary>
-                <ul aria-label="Choose a project for the donor report" className="absolute z-10 mt-1 max-h-64 w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-md">
+                <summary className={cn(buttonVariants({ variant: "outline" }), dashboardOutline)}><FileText aria-hidden="true" /> Generate donor report</summary>
+                <ul aria-label="Choose a project for the donor report" className={cn(dashboardCard, "absolute left-0 z-10 mt-2 max-h-64 w-56 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-lg border p-2 sm:right-0 sm:left-auto")}>
                   {rows.map((project) => (
-                    <li key={project.id}><Link href={`/projects/${project.id}?tab=reports`} className="block rounded-md px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50">{project.name}</Link></li>
+                    <li key={project.id}><Link href={`/projects/${encodeURIComponent(project.id)}?tab=reports`} className={cn(dashboardLink, "block rounded p-2 text-sm")}>{project.name}</Link></li>
                   ))}
                 </ul>
               </details>
             ) : null}
-            <Link href="/projects/new" className={buttonVariants()}><Plus aria-hidden="true" /> Create project</Link>
+            <Link href="/projects/new" className={cn(buttonVariants(), dashboardPrimary)}><Plus aria-hidden="true" /> Create project</Link>
           </>
         }
       />
-      <DashboardFilters rows={rows} partner={partner} program={program} health={health} onPartner={setPartner} onProgram={setProgram} onHealth={setHealth} />
-      {selected.length === 0 ? (
-        <EmptyState icon={FolderOpen} title={active.length ? "No active projects match" : "No active projects"} description={active.length ? "Change the filters to see more projects." : "Active projects and their deadlines will appear here."} action={<Link href="/projects" className={buttonVariants({ variant: "outline" })}>Open project portfolio</Link>} />
-      ) : null}
-      <section aria-label="Portfolio totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {metrics.map(({ label, value, icon: Icon, href }) => (
-          <Link key={label} href={href} className="min-w-0 border border-slate-200 bg-white p-4 hover:border-indigo-400 rounded-xl">
-            <span className="flex items-start justify-between gap-2 text-sm font-medium text-slate-600">
-              {label}<Icon className="size-4 shrink-0 text-indigo-700" aria-hidden="true" />
-            </span>
-            <span className="mt-2 block text-2xl font-semibold tabular-nums">{value}</span>
-          </Link>
-        ))}
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader actions={<Link href="/projects" className="text-sm font-semibold text-indigo-700 hover:underline">View all</Link>}>
-            <CardTitle>Portfolio health distribution</CardTitle>
-            <CardDescription>Active projects as of {formatDate(today)}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div aria-hidden="true" className="flex h-3 overflow-hidden rounded-full bg-slate-100">
-              {groups.map((group) => <span key={group.label} className={group.color} style={{ width: selected.length ? `${group.count / selected.length * 100}%` : 0 }} />)}
-            </div>
-            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              {groups.map((group) => (
-                <li key={group.label} className="flex items-center gap-2">
-                  <span className={`size-2.5 rounded-full ${group.color}`} aria-hidden="true" />
-                  {group.label} <strong className="tabular-nums">{group.count}</strong>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card id="needs-attention" className="scroll-mt-6">
-          <CardHeader><CardTitle>Priority action items</CardTitle></CardHeader>
-          <CardContent>
-            {!attention.length && !pending.length && !deadlines.length ? <p className="text-sm text-slate-500">No action items for these projects.</p> : null}
-            <ul className="space-y-3 text-sm">
-              {attention.slice(0, 3).map((row) => (
-                <li key={row.id} className="rounded-lg border border-slate-200 p-3">
-                  <Link href={`/projects/${row.id}?tab=milestones`} className="font-semibold text-indigo-700 hover:underline">{row.name}</Link>
-                  <p className="text-slate-600">{row.health?.reasons[0]}</p>
-                </li>
-              ))}
-              {pending[0] ? (
-                <li className="rounded-lg border border-slate-200 p-3">
-                  <Link href="/reviews" className="font-semibold text-indigo-700 hover:underline">Verify {pending[0].projectName} update</Link>
-                  <p className="text-slate-600">Submitted by {pending[0].submittedByName} · {formatDate(pending[0].submittedAt)}</p>
-                </li>
-              ) : null}
-              {deadlines[0] ? (
-                <li className="rounded-lg border border-slate-200 p-3">
-                  <Link href={`/projects/${deadlines[0].projectId}?tab=reports`} className="font-semibold text-indigo-700 hover:underline">{deadlines[0].kindLabel} · {deadlines[0].projectName}</Link>
-                  <p className="text-slate-600">{deadlines[0].status === "overdue" ? "Was due" : "Due"} {formatDate(deadlines[0].dueOn)}</p>
-                </li>
-              ) : null}
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader actions={<Link href="/reviews" className={buttonVariants({ variant: "outline", size: "sm" })}>Review queue <ArrowRight aria-hidden="true" /></Link>}>
-          <CardTitle>Planned vs. actual KPI achievement</CardTitle>
-          <CardDescription>Approved actuals against each indicator’s plan to date and current target.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-5 lg:grid-cols-2">
-          {selected.every((row) => !row.health?.kpis.length) ? <p className="text-sm text-slate-500">No indicators to display.</p> : null}
-          {selected.filter((row) => row.health?.kpis.length).map((row) => (
-            <div key={row.id} className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-4">
-              <h3 className="font-semibold"><Link href={`/projects/${row.id}?tab=kpis`} className="text-indigo-700 hover:underline">{row.name}</Link></h3>
-              <KpiBars kpis={row.health?.kpis ?? []} />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card id="active-projects" className="min-w-0 scroll-mt-6">
-          <CardHeader actions={<Link href="/projects" className="text-sm font-semibold text-indigo-700 hover:underline">Open portfolio</Link>}><CardTitle>Active CSR project status</CardTitle></CardHeader>
-          {selected.length ? (
-            <Table caption="Active CSR project status">
-              <THead><tr><TH>Project &amp; partner</TH><TH>Health</TH><TH className="hidden xl:table-cell">Next deliverable</TH><TH className="hidden xl:table-cell">Spent / received</TH></tr></THead>
-              <TBody>
-                {selected.slice(0, 6).map((row) => (
-                  <TR key={row.id}>
-                    <TD>
-                      <Link href={`/projects/${row.id}`} className="font-semibold text-indigo-700 hover:underline">{row.name}</Link>
-                      <span className="block text-xs text-slate-500">{row.partners.join(", ") || "No CSR partner"}{row.opsManager ? ` · ${row.opsManager}` : ""}</span>
-                    </TD>
-                    <TD><PortfolioHealthBadge project={row} /></TD>
-                    <TD className="hidden xl:table-cell"><NextDeliverable project={row} due={dues.find((due) => due.projectId === row.id && (due.status === "upcoming" || due.status === "due_soon"))} /></TD>
-                    <TD className="hidden tabular-nums xl:table-cell">{row.finances ? `${currencyAmount(row.finances.currency, row.finances.spent)} / ${currencyAmount(row.finances.currency, row.finances.received)}` : "—"}</TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          ) : <CardContent><p className="text-sm text-slate-500">No active projects to display.</p></CardContent>}
-        </Card>
-
-        <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle>Recent activity</CardTitle></CardHeader>
-            <CardContent>
-              {recentUpdates.length ? (
-                <ul className="space-y-3 text-sm">
-                  {recentUpdates.map((row) => (
-                    <li key={row.id}>
-                      <Link href={`/projects/${row.id}?tab=progress`} className="font-semibold text-indigo-700 hover:underline">{row.name}</Link>
-                      <p className="text-slate-600">Progress update · {row.health?.latestSubmissionAt ? formatDate(row.health.latestSubmissionAt) : ""}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="text-sm text-slate-500">No progress updates yet.</p>}
-            </CardContent>
-          </Card>
-          <Card id="report-deadlines" className="scroll-mt-6">
-          <CardHeader><CardTitle>Report deadlines</CardTitle></CardHeader>
-          <CardContent>
-            {deadlines.length === 0 ? <p className="text-sm text-slate-500">No upcoming or overdue reports for these projects.</p> : (
-              <ul className="space-y-3 text-sm">
-                {deadlines.map((due) => (
-                  <li key={due.id}>
-                    <Link href={`/projects/${due.projectId}?tab=reports`} className="font-semibold text-indigo-700 hover:underline">{due.kindLabel} · {due.projectName}</Link>
-                    <p className={due.status === "overdue" ? "text-red-800" : "text-slate-600"}>{due.status === "overdue" ? "Was due" : "Due"} {formatDate(due.dueOn)}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-          </Card>
-        </div>
-      </div>
+      {rows.length === 0 ? <DashboardEmpty icon={FolderOpen}>No projects yet</DashboardEmpty> : (
+        <>
+          <div role="group" aria-label="Portfolio filters" className={cn(dashboardCard, "grid gap-3 rounded-xl border p-3 sm:grid-cols-3")}>
+            <DashboardFilter id="overview-partner" label="CSR partner" all="All CSR partners" options={[...new Set(rows.flatMap((row) => row.partners))].sort().map((name) => [name, name])} value={partner} onChange={setPartner} />
+            <DashboardFilter id="overview-program" label="Program" all="All programs" options={[...new Set(rows.flatMap((row) => row.program ? [row.program] : []))].sort().map((name) => [name, name])} value={program} onChange={setProgram} />
+            <DashboardFilter id="overview-health" label="Health" all="All health statuses" options={Object.entries(PROJECT_HEALTH_LABELS)} value={health} onChange={setHealth} />
+          </div>
+          {matching.length === 0 ? <DashboardEmpty icon={FolderOpen}>No projects match these filters</DashboardEmpty> : (
+            <>
+              <section aria-label="Portfolio totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                <MetricTile label="Active CSR partners" value={new Set(selected.flatMap((row) => row.partners)).size} icon={Handshake} href="/partners" />
+                <MetricTile label="Active projects" value={selected.length} icon={FolderOpen} href="#active-projects" detail={selected.length ? `${onTrack} on track` : undefined} />
+                <MetricTile label="Needs attention" value={attention.length} icon={AlertTriangle} href="#needs-attention" detail={attention.length ? `${attention.filter((row) => row.health?.status === "overdue").length} overdue` : undefined} />
+                <MetricTile label="Pending reviews" value={pending.length} icon={ClipboardCheck} href="/reviews" />
+                <MetricTile label="Reports due in 14 days" value={dueSoon.length} icon={CalendarDays} href="/report-calendar"
+                  detail={dueSoon.length ? `${reportsThisWeek} in the next 7 days` : undefined}
+                  series={dueSoon.length ? { name: "Upcoming report deadlines by day", points: dailyCounts(dueSoon.map(({ date }) => date), today, REPORT_DUE_SOON_DAYS + 1) } : undefined} />
+                <MetricTile label="Updates in 7 days" value={updates.current} icon={ChartNoAxesColumn} href="#review-pipeline" detail={weekChange(updates.delta)}
+                  series={updates.hasActivity ? { name: "Updates submitted per day over the last 14 days", points: updates.points } : undefined} />
+              </section>
+              <div className="grid items-start gap-4 md:grid-cols-2">
+                <DashboardPanel title="Priority action items" id="needs-attention">
+                  {attention.length || pending.length ? (
+                    <ul className={dashboardDivide}>
+                      {attention.slice(0, 3).map(({ id, name, health }) => (
+                        <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                          <Link href={`/projects/${encodeURIComponent(id)}`} className={cn(dashboardLink, "min-w-0 text-sm")}>{name}</Link>
+                          {health ? <ProjectHealthChip status={health.status} /> : null}
+                        </li>
+                      ))}
+                      {pending[0] ? (
+                        <li className="py-2.5 first:pt-0 last:pb-0">
+                          <DetailsLink href={`/reviews?id=${encodeURIComponent(pending[0].submissionId)}`}>Review {pending[0].projectName} update</DetailsLink>
+                        </li>
+                      ) : null}
+                    </ul>
+                  ) : <DashboardEmpty icon={ClipboardCheck}>No action items for these projects</DashboardEmpty>}
+                </DashboardPanel>
+                <DashboardPanel title="Portfolio health">
+                  <HealthDistribution statuses={selected.map(({ health }) => health?.status ?? null)} />
+                </DashboardPanel>
+              </div>
+              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <DashboardPanel id="active-projects" title="Active CSR projects" action={<DetailsLink href="/projects">Open portfolio</DetailsLink>}>
+                  <ProjectsList projects={selected} milestones={calendar.filter(({ kind }) => kind === "MILESTONE")} />
+                </DashboardPanel>
+                <DashboardPanel title="Upcoming deadlines" action={<DetailsLink href="/calendar">Open calendar</DetailsLink>}>
+                  <DeadlineTimeline items={deadlines.slice(0, 5)} />
+                </DashboardPanel>
+              </div>
+              <div className="grid items-start gap-4 lg:grid-cols-2">
+                <DashboardPanel title="Planned vs. actual KPIs">
+                  {projectsWithKpis.length ? (
+                    <ul className="space-y-4">
+                      {projectsWithKpis.map((project) => (
+                        <li key={project.id} className="space-y-2.5 rounded-lg border border-[var(--dashboard-line)] p-3">
+                          <h3 className="text-sm"><Link href={`/projects/${encodeURIComponent(project.id)}?tab=kpis`} className={dashboardLink}>{project.name}</Link></h3>
+                          <ul className="space-y-3">
+                            {project.health?.kpis.slice(0, 3).map((kpi) => (
+                              <li key={kpi.kpiId}><KpiBullet name={kpi.name} achieved={kpi.achieved} planned={kpi.planned} target={kpi.target} unit={kpi.unit} /></li>
+                            ))}
+                          </ul>
+                          {(project.health?.kpis.length ?? 0) > 3 ? <DetailsLink href={`/projects/${encodeURIComponent(project.id)}?tab=kpis`}>All KPIs for {project.name}</DetailsLink> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <DashboardEmpty icon={Flag}>No project indicators yet</DashboardEmpty>}
+                </DashboardPanel>
+                <div className="min-w-0 space-y-4">
+                  <DashboardPanel title="Project funds">
+                    {funds.length ? (
+                      <div className="space-y-5">
+                        {funds.map(({ currency, origins, utilised }) => (
+                          <div key={currency} className="space-y-3">
+                            {origins.map(({ origin, committed, released }) => (
+                              <div key={origin} className="space-y-1.5">
+                                <h3 className={cn(dashboardMuted, "text-xs font-semibold")}>{FUND_ORIGIN_LABELS[origin]} · {currency}</h3>
+                                <FundsBar currency={currency} committed={committed} released={released} utilised={origins.length === 1 ? utilised : undefined} />
+                              </div>
+                            ))}
+                            {origins.length !== 1 ? (
+                              <p className="flex flex-wrap justify-between gap-2 text-sm">
+                                <span className={dashboardMuted}>Utilised by projects</span><strong>{moneyLabel(currency, utilised)}</strong>
+                              </p>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    ) : <DashboardEmpty icon={Banknote}>No funds recorded for active projects</DashboardEmpty>}
+                  </DashboardPanel>
+                  <DashboardPanel id="review-pipeline" title="Review pipeline" action={<DetailsLink href="/reviews">Review queue</DetailsLink>}>
+                    <ReviewPipeline counts={reviewCounts(submissions)} />
+                  </DashboardPanel>
+                </div>
+              </div>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

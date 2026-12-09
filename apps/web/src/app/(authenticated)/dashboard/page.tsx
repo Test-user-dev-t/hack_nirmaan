@@ -22,7 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { PartnershipOverview } from "@/components/dashboard/partnership-overview";
-import { loadPortfolio } from "@/components/projects/portfolio-data";
+import { loadPartnershipOverview } from "@/components/dashboard/overview-data";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
@@ -48,8 +48,8 @@ export default async function DashboardPage() {
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([]),
   ]).catch(handleAccessError);
   if (user.role === "partnership") {
-    const { rows, dues } = await loadPortfolio(summary, { includeFinances: true }).catch(handleAccessError);
-    return <PartnershipOverview today={summary.today} rows={rows} dues={dues} queue={queue} />;
+    const { rows, items } = await loadPartnershipOverview(summary).catch(handleAccessError);
+    return <PartnershipOverview today={summary.today} timeZone={process.env.APP_TIME_ZONE || "Asia/Kolkata"} rows={rows} items={items} queue={queue} />;
   }
 
   const progress = summary.projects.map((project) => ({ project, kpis: project.kpis }));

@@ -4,6 +4,8 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { Circle, CircleAlert, CircleCheck, CircleDot, ClipboardList, Upload } from "lucide-react";
 import { formatDate, type ProjectListItem } from "@nirman/shared";
+import { dashboardScope } from "@/components/charts/dashboard-ui";
+import { TaskSummary } from "@/components/charts/task-summary";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,6 +98,7 @@ export function TasksView({
   const [newTasks, setNewTasks] = useState<TaskDto[]>([]);
   const [updatedTasks, setUpdatedTasks] = useState<Record<string, TaskDto>>({});
   const ops = role === "ops";
+  const assignedTasks = assigned.map((task) => updatedTasks[task.id] ?? task);
 
   return (
     <SplitLayout
@@ -106,10 +109,13 @@ export function TasksView({
         onCreated={(task) => setNewTasks((current) => [task, ...current])}
       />}
     >
+      {ops && assignedTasks.length ? (
+        <div className={dashboardScope}><TaskSummary items={assignedTasks} /></div>
+      ) : null}
       {ops ? (
         <TaskList
           title="Assigned to me"
-          tasks={assigned.map((task) => updatedTasks[task.id] ?? task)}
+          tasks={assignedTasks}
           onUpdated={(task) => setUpdatedTasks((current) => ({ ...current, [task.id]: task }))}
         />
       ) : null}

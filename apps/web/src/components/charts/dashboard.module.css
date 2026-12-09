@@ -1,0 +1,41 @@
+.scope {
+  color-scheme: light dark;
+  --dashboard-bg: var(--background, Canvas);
+  --dashboard-card: var(--card, var(--color-card, Canvas));
+  --dashboard-ink: var(--card-foreground, var(--color-card-foreground, CanvasText));
+  --dashboard-muted: var(--muted-foreground, var(--color-muted-foreground, color-mix(in srgb, var(--dashboard-ink) 78%, var(--dashboard-card))));
+  --dashboard-line: var(--border, var(--color-border, color-mix(in srgb, var(--dashboard-ink) 49%, var(--dashboard-card))));
+  --dashboard-track: var(--muted, var(--color-muted, color-mix(in srgb, var(--dashboard-ink) 12%, var(--dashboard-card))));
+  --dashboard-primary: var(--primary, var(--color-primary));
+  --dashboard-on-primary: var(--primary-foreground, var(--color-primary-foreground, var(--color-on-primary-container)));
+  --dashboard-link: var(--primary, var(--color-primary, CanvasText));
+  --dashboard-chart-1: var(--chart-1, var(--color-chart-1, var(--color-primary)));
+  --dashboard-chart-2: var(--chart-2, var(--color-chart-2, var(--color-secondary)));
+  --dashboard-chart-3: var(--chart-3, var(--color-chart-3, var(--color-warning)));
+  --dashboard-chart-4: var(--chart-4, var(--color-chart-4, var(--color-error)));
+  --dashboard-chart-5: var(--chart-5, var(--color-chart-5, var(--color-outline)));
+  color: var(--dashboard-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .scope {
+    --dashboard-bg: var(--dashboard-card);
+    --dashboard-link: var(--dashboard-ink);
+    --dashboard-chart-1: var(--chart-1, var(--color-chart-1, color-mix(in srgb, var(--color-primary) 45%, CanvasText)));
+    --dashboard-chart-2: var(--chart-2, var(--color-chart-2, color-mix(in srgb, var(--color-secondary) 65%, CanvasText)));
+    --dashboard-chart-3: var(--chart-3, var(--color-chart-3, color-mix(in srgb, var(--color-warning) 65%, CanvasText)));
+    --dashboard-chart-4: var(--chart-4, var(--color-chart-4, color-mix(in srgb, var(--color-error) 60%, CanvasText)));
+    --dashboard-chart-5: var(--chart-5, var(--color-chart-5, color-mix(in srgb, var(--color-outline) 65%, CanvasText)));
+  }
+}
+
+.scope :where(a, button, select, summary):focus-visible {
+  outline: 2px solid var(--dashboard-ink);
+  outline-offset: 2px;
+}
+
+.track {
+  background: var(--dashboard-track);
+  outline: 1px solid var(--dashboard-line);
+  outline-offset: -1px;
+}
