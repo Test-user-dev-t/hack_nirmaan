@@ -19,3 +19,4 @@ export * from "./partnership";
 export * from "./programs";
 export * from "./catalog";
 export * from "./delivery";
+export * from "./notifications";

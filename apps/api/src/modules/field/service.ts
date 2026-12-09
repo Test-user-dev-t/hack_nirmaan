@@ -11,6 +11,7 @@ import {
   type FieldUpdate,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { blockerRaised, fieldUpdateReceived } from "@/modules/notifications/events";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertExpenseCategory } from "@/modules/catalog/service";
@@ -25,6 +26,10 @@ import { composeNotes } from "@/modules/submissions/notes";
 import { assignedActivitiesWhere, findOwnUpdate, ownUpdatesWhere } from "./queries";
 
 const MAX_BLOCKERS_PER_DAY = 30;
+
+async function siteNameOf(siteId: string): Promise<string | null> {
+  return (await prisma.site.findUnique({ where: { id: siteId }, select: { name: true } }))?.name ?? null;
+}
 
 type FieldSubmission = ReturnType<ReturnType<typeof fieldSubmissionSchema>["parse"]>;
 
@@ -180,6 +185,9 @@ async function saveFieldUpdate(
         },
       });
       return { id: submission.id, duplicate: false };
+    }).then(async (saved) => {
+      void fieldUpdateReceived(scope.projectId, saved.id, siteName);
+      return saved;
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -268,6 +276,9 @@ export async function raiseFieldBlocker(
         after: { source: "field", projectId: scope.projectId, siteId: scope.siteId, activityId: data.activityId, isBlocker: true, body: data.body },
       });
       return { id: row.id, duplicate: false };
+    }).then(async (saved) => {
+      void blockerRaised(scope.projectId, saved.id, await siteNameOf(scope.siteId));
+      return saved;
     });
   } catch (error) {
     if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

@@ -7,6 +7,7 @@ import {
   type ReviewQueueItem,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { reviewDone } from "@/modules/notifications/events";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -71,6 +72,14 @@ export async function createReview(
       after: { submissionId: submission.id, projectId: submission.projectId, ...data },
     });
     return { id: review.id };
+  }).then((saved) => {
+    void reviewDone({
+      projectId: submission.projectId,
+      submissionId: submission.id,
+      submittedById: submission.submittedById,
+      approved: data.decision === "APPROVED",
+    });
+    return saved;
   });
 }
 

@@ -111,3 +111,8 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 ## Done (scoping sweep)
 - Funder portfolio and photo reads scoped by project membership; VIEWER rows grant nothing; storage routes check role. Every route except the public health probe was checked for a user check.
 - Open (by design, not bugs): admin sits in every operational role list; there is no read-only leadership role and no separate finance role (five roles only).
+
+## Done (notifications: API, schema and tests; no UI)
+- `/api/notifications` (inbox with paging and `since` for catching up offline, unread count, mark read, preferences, push public key, subscribe and unsubscribe). Events: field update received, ready for review, changes asked for, verified, blocker raised/sorted, expense queried, report issued, funder question/reply, daily digest. Worker delivers by push and email. Migration `20261209190000_notifications`. `.env.example` has the new settings.
+## Next
+- Generate VAPID keys and pick an SMTP provider; PWA service worker and inbox screens (UI, later); more events (instalment overdue, report due soon).

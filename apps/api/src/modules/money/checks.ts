@@ -6,6 +6,7 @@ import {
   type ExpenseQueueItem,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { expenseQueried } from "@/modules/notifications/events";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -58,7 +59,10 @@ export async function createExpenseCheck(
       after: { expenseId: eid, projectId: pid, ...data },
       ...meta,
     });
-    return { id: check.id };
+    return { id: check.id, recordedById: expense.recordedById };
+  }).then(({ id, recordedById }) => {
+    if (data.decision === "QUERIED") void expenseQueried(pid, eid, recordedById);
+    return { id };
   });
 }
 

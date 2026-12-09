@@ -227,10 +227,15 @@ export async function resolveProjectAccess(
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** Request paths each outside role may reach. Everything else is staff-only. */
-const FIELD_PATHS = [/^\/api\/me$/, /^\/api\/field(\/|$)/, /^\/api\/storage\/upload-url$/];
-const DONOR_PATHS = [/^\/api\/me$/, /^\/api\/donor(\/|$)/];
+const NOTIFICATION_PATH = /^\/api\/notifications(\/|$)/;
+const FIELD_PATHS = [/^\/api\/me$/, /^\/api\/field(\/|$)/, /^\/api\/storage\/upload-url$/, NOTIFICATION_PATH];
+const DONOR_PATHS = [/^\/api\/me$/, /^\/api\/donor(\/|$)/, NOTIFICATION_PATH];
 /** The only writes a donor may make: confirm a report was read, and ask a question about it. */
-const DONOR_WRITES = [/^\/api\/donor\/reports\/[^/]+\/(acknowledge|messages)$/];
+const DONOR_WRITES = [
+  /^\/api\/donor\/reports\/[^/]+\/(acknowledge|messages)$/,
+  // Their own inbox: mark read, choose how to be told, register a device.
+  /^\/api\/notifications\/(read-all|preferences|push\/subscribe|push\/unsubscribe|[^/]+\/read)$/,
+];
 const OUTSIDE_ONLY = [/^\/api\/field(\/|$)/, /^\/api\/donor(\/|$)/];
 
 /**
@@ -240,8 +245,8 @@ const OUTSIDE_ONLY = [/^\/api\/field(\/|$)/, /^\/api\/donor(\/|$)/];
  * data or become a write.
  */
 export function routeRefusal(role: Role, method: string, path: string): string | null {
-  if (role === "donor" && !READ_METHODS.has(method.toUpperCase()) && !(method.toUpperCase() === "POST" && DONOR_WRITES.some((p) => p.test(path)))) {
-    return "Funder access is read-only, apart from confirming a report and asking about it.";
+  if (role === "donor" && !READ_METHODS.has(method.toUpperCase()) && !(["POST", "PUT"].includes(method.toUpperCase()) && DONOR_WRITES.some((p) => p.test(path)))) {
+    return "Funder access is read-only, apart from confirming a report, asking about it, and managing their own notifications.";
   }
   if (role === "donor") return DONOR_PATHS.some((p) => p.test(path)) ? null : "This is not part of the funder portal.";
   if (role === "field") return FIELD_PATHS.some((p) => p.test(path)) ? null : "This is not part of the field app.";
