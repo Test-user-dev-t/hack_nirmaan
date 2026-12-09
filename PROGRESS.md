@@ -31,21 +31,18 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 - Wave 2 UI (`feat/ui-foundation`): toasts and loading buttons, motion, role-based "Your work", Ctrl+K command palette, review queue split view with comparison against the last approved update, guided 5-step progress form (agy #33), axe WCAG 2.1 AA suite (agy #34) passing, Nirmaan brand (blue, logo mark), impact counters on the dashboard, verification trail on each update, printable CSR partner report (`/partners/[id]/report`), Nirmaan-style demo data with a second CSR partner.
 - Signed-in navigation: moved protected pages into a shared `(authenticated)` route group so `AppShell` and the sidebar persist across page navigation; loading fallbacks now render only page content (no duplicate sidebar); retained route-specific widths and added regression tests.
+- CI PR checks re-enabled: every pull request runs install, Prisma setup/migrations, lint, typecheck, tests, app builds and API/migrator/web Docker image builds; successful runs list image tags in the Actions step summary.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
 | Slices 1–8 of `docs/BUILD_PLAN.md` | AI (Claude) | `feat/8-submissions` and stacked branches | One PR per slice, each based on the previous one; merge in order |
 
-## Temporary overrides (pick up before freeze / issue #5)
-- **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
-
 ## Next
-1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
-2. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
-3. Review draft schema against Nirman's real spreadsheet and donor report
-4. Remaining slices in `docs/BUILD_PLAN.md`
-5. Accessibility audit with axe (agy, Task H)
-6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+1. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
+2. Review draft schema against Nirman's real spreadsheet and donor report
+3. Remaining slices in `docs/BUILD_PLAN.md`
+4. Accessibility audit with axe (agy, Task H)
+5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
