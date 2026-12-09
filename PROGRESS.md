@@ -154,3 +154,20 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 - Passed `npm ci`, Prisma generation and deploy, workspace typecheck, lint, all 200 tests against PostgreSQL 16, E2E TypeScript compilation, and the production build. Two `db:seed` runs produced 7 opportunities, 5 change requests, 3 interactions and acknowledgements, 1 open escalation and 2 teams.
 - GitHub rejected the push to `claude/req2-r0` with HTTP 403 because the runner's GitHub app has no access to the repository. The R0 commit is packaged in a Git bundle based on `claude/req2-base`. The PR is pending repository access.
+
+## Done (req2 R1 pipeline API)
+
+- Re-checked G1–G16 against `906cdad` and the R0 changes on this branch. Main had project funding, activities, manual report dues, report PDFs and notifications. It had no opportunity, feasibility, proposal, donor-decision, change-request, interaction, escalation, task or calendar routes. R0 added the required models and contracts. R1 adds the G1–G3 routes and uses the existing project and Blob services.
+- Added role-scoped opportunity CRUD and donor filtering, numbered feasibility requests and history, append-only proposal versions and PDF/DOCX exports, dispatch recording, and donor decisions with private PDF/image evidence. All workflow writes are audited. Feasibility, dispatch and donor decision handoffs go to the existing inbox.
+- Conversion creates a funded project, membership, milestones, budgeted activities, grant instalments and cadence in one transaction. Repeated conversion returns the existing project. R1 uses the R0 migration as supplied.
+- Verified all 13 migrations on empty PostgreSQL 16. Smoked the API with seeded accounts and Azurite, including role checks, both exports, approval and rejection, dispatch of a stale version refused, grant capacity rollback, concurrent conversion, evidence retrieval and notifications.
+
+## Next (req2 R1 handoff)
+
+- R5 wires the pipeline screens and the `/opportunities/:id` inbox links. R4 consumes the project cadence when generating report dues. R6 adds the integrated journey and access checks.
+- Proposal exports use a generic template pending a sample from Nirmaan. In-app and push handoffs use the existing inbox event type and delivery rules. Dedicated pipeline event kinds and any email policy changes can be coordinated across lanes.
+
+## Checks and delivery (req2 R1)
+
+- Passed `npm ci`, Prisma generate, workspace and E2E typecheck, lint, the API production build, OpenAPI generation and migration deploy on empty PostgreSQL. Both smoke runs also passed against the built API. Speed mode kept the full test suite out of this run.
+- GitHub denied the lane-branch push with HTTP 403. The verified lane commit is packaged as a Git bundle against `claude/req2f-r0` for the integration handoff.

@@ -25,6 +25,7 @@
     "@prisma/client": "^6.19.3",
     "@react-pdf/renderer": "^4.9.2",
     "better-auth": "^1.7.29",
+    "docx": "^9.16.2",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.0",

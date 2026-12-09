@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import * as shared from "@nirman/shared";
+import { decisionInputSchema, evidenceUploadSchema, sendVersionSchema } from "../src/modules/proposals/inputs";
 
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Access = string; // who may call it, in plain words (enforced in the API)
@@ -19,11 +20,19 @@ interface Op {
   freeBody?: boolean;
   /** A list that comes a page at a time (limit, cursor, page block). */
   paged?: boolean;
+  success?: (200 | 201 | 204)[];
+  query?: { name: string; schema: Record<string, unknown>; required?: boolean }[];
 }
 
 const S = shared as unknown as Record<string, z.ZodType>;
 const STAFF = "admin, partnership, ops (project access applies)";
 const MGR = "admin, partnership";
+const PIPELINE = "admin, owning partnership, assigned ops (converted project membership applies)";
+const OWNER = "owning partnership";
+const opportunityFilters = [
+  { name: "partnerId", schema: { type: "string" } },
+  { name: "status", schema: { type: "string", enum: shared.OPPORTUNITY_STATUSES } },
+];
 const ops: Op[] = [
   { m: "get", p: "/api/health", tag: "System", summary: "Health probe (public)", who: "public" },
   { m: "post", p: "/api/auth/sign-in/email", tag: "Auth", summary: "Sign in (Better Auth; sets the session cookie)", who: "public", body: S.signInSchema },
@@ -37,6 +46,26 @@ const ops: Op[] = [
   { m: "post", p: "/api/people/{userId}/enable", tag: "People", summary: "Enable an account", who: "admin" },
   { m: "post", p: "/api/people/contacts/{contactId}/revoke", tag: "People", summary: "Revoke a funder contact", who: "admin" },
   { m: "get", p: "/api/audit", tag: "Audit", summary: "Audit log", who: "admin, compliance partnership", },
+
+  { m: "get", paged: true, p: "/api/opportunities", tag: "Opportunities", summary: "List accessible opportunities", who: PIPELINE, query: opportunityFilters },
+  { m: "get", paged: true, p: "/api/partners/{partnerId}/opportunities", tag: "Opportunities", summary: "List accessible opportunities for a donor", who: PIPELINE, query: opportunityFilters.slice(1) },
+  { m: "post", p: "/api/opportunities", tag: "Opportunities", summary: "Record a donor requirement", success: [201], who: "partnership", body: S.createOpportunitySchema },
+  { m: "get", p: "/api/opportunities/{id}", tag: "Opportunities", summary: "One opportunity, with the donor and proposal ID", who: PIPELINE },
+  { m: "patch", p: "/api/opportunities/{id}", tag: "Opportunities", summary: "Edit the requirement before feasibility starts", who: OWNER, body: S.updateOpportunitySchema },
+  { m: "delete", p: "/api/opportunities/{id}", tag: "Opportunities", summary: "Delete a draft requirement with no workflow history", success: [204], who: OWNER },
+  { m: "get", p: "/api/opportunities/{id}/feasibility", tag: "Opportunities", summary: "Feasibility history, newest first (Ops sees its own rounds)", who: PIPELINE },
+  { m: "post", p: "/api/opportunities/{id}/feasibility", tag: "Opportunities", summary: "Ask a named Operations user for a new feasibility round", success: [201], who: OWNER, body: S.askFeasibilitySchema },
+  { m: "post", p: "/api/feasibility/{id}/respond", tag: "Opportunities", summary: "Answer an assigned feasibility round once", who: "assigned ops", body: S.respondToFeasibilitySchema },
+  { m: "post", p: "/api/opportunities/{id}/convert", tag: "Opportunities", summary: "Convert an approved proposal into a project and grant allocation", success: [200, 201], who: OWNER, body: S.convertOpportunitySchema },
+  { m: "post", p: "/api/opportunities/{id}/proposal", tag: "Proposals", summary: "Create the proposal and its first version from the latest feasibility response", success: [201], who: OWNER, body: S.proposalVersionSchema },
+  { m: "get", p: "/api/proposals/{id}", tag: "Proposals", summary: "Proposal, versions and donor decisions", who: PIPELINE },
+  { m: "post", p: "/api/proposals/{id}/versions", tag: "Proposals", summary: "Append a version", success: [201], who: OWNER, body: S.proposalVersionSchema },
+  { m: "get", p: "/api/proposals/{id}/export", tag: "Proposals", summary: "Download the latest or a selected version as PDF or DOCX", who: PIPELINE,
+    query: [{ name: "format", required: true, schema: { type: "string", enum: ["pdf", "docx"] } }, { name: "versionId", schema: { type: "string" } }] },
+  { m: "post", p: "/api/proposals/{id}/sent", tag: "Proposals", summary: "Record when a specific version was sent", who: OWNER, body: sendVersionSchema },
+  { m: "post", p: "/api/proposals/{id}/donor-decision", tag: "Proposals", summary: "Record the donor's decision and attach evidence", success: [201], who: OWNER, body: decisionInputSchema },
+  { m: "post", p: "/api/proposals/{id}/evidence/upload-url", tag: "Proposals", summary: "Get a short-lived Blob upload URL for a PDF or image", who: OWNER, body: evidenceUploadSchema },
+  { m: "get", p: "/api/proposals/{id}/donor-decisions/{decisionId}/evidence", tag: "Proposals", summary: "Get a short-lived read URL for recorded evidence", who: PIPELINE },
 
   { m: "get", paged: true, p: "/api/projects", tag: "Projects", summary: "Projects the caller can see (admin: all; others: their memberships)", who: STAFF },
   { m: "get", p: "/api/projects/options", tag: "Projects", summary: "Choices for the create-project form", who: MGR },
@@ -179,29 +208,33 @@ const errors = ["400", "401", "403", "404", "409"].reduce<Record<string, unknown
 
 /** Every paged list takes the same three query settings and returns a `page` block next to its list. */
 function pageParams(path: string) {
-  const searchable = path === "/api/projects" || path === "/api/partners";
+  const opportunitySearch = path.endsWith("/opportunities");
+  const searchable = path === "/api/projects" || path === "/api/partners" || opportunitySearch;
   return [
     { name: "limit", in: "query", required: false, description: "Rows per page, 1 to 100 (default 50).", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } },
     { name: "cursor", in: "query", required: false, description: "`page.nextCursor` from the previous response. Opaque; an invalid one is refused with 400.", schema: { type: "string" } },
-    ...(searchable ? [{ name: "q", in: "query", required: false, description: "Search text (name or code).", schema: { type: "string", maxLength: 100 } }] : []),
+    ...(searchable ? [{ name: "q", in: "query", required: false, description: opportunitySearch ? "Search title, region or donor." : "Search text (name or code).", schema: { type: "string", maxLength: 100 } }] : []),
   ];
 }
 
 const paths: Record<string, Record<string, unknown>> = {};
 for (const op of ops) {
-  const params = [...op.p.matchAll(/\{(\w+)\}/g)].map((x) => ({ name: x[1], in: "path", required: true, schema: { type: "string" } }));
+  const params: Record<string, unknown>[] = [...op.p.matchAll(/\{(\w+)\}/g)].map((x) => ({ name: x[1], in: "path", required: true, schema: { type: "string" } }));
+  params.push(...(op.query ?? []).map(({ name, schema, required = false }) => ({ name, in: "query", required, schema })));
   const body = op.body
     ? { schema: z.toJSONSchema(op.body, { io: "input", unrepresentable: "any" }) }
     : op.freeBody
       ? { schema: { type: "object", additionalProperties: true } }
       : null;
+  const descriptions = { 200: "OK", 201: "Created", 204: "No content" };
+  const responses = Object.fromEntries((op.success ?? [200]).map((code) => [code, { description: descriptions[code] }]));
   (paths[op.p] ??= {})[op.m] = {
     tags: [op.tag],
     summary: op.summary,
     description: `Who: ${op.who}.` + (op.who === "public" ? "" : " Order of checks: session, then role and project access, then input validation."),
     ...(params.length || op.paged ? { parameters: [...params, ...(op.paged ? pageParams(op.p) : [])] } : {}),
     ...(body ? { requestBody: { required: true, content: { "application/json": body } } } : {}),
-    responses: { "200": { description: "OK" }, ...(op.who === "public" ? {} : errors) },
+    responses: { ...responses, ...(op.who === "public" ? {} : errors) },
     ...(op.who === "public" ? { security: [] } : {}),
     "x-roles": op.who,
   };
