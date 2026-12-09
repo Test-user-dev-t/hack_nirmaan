@@ -55,6 +55,10 @@ funder question or reply, daily digest), only to people push did not reach, and 
 from the last hour. So trigger the event first, then run the worker. Under `docker compose up`
 the worker already points at Mailpit.
 
+## Deploy to an Azure sandbox
+
+Scripts and steps are in `docs/DEPLOY-AZURE.md` (API, worker, database, storage and live API docs; no web UI yet).
+
 ## Run everything in Docker
 
 ```bash

@@ -4,7 +4,7 @@
   "version": "0.2.0"
   "description": "Roles: admin, partnership manager, ops manager (staff); field agents; funder contacts. Only approved data reaches reports. KPI submissions, spending and review/check decisions are append-only: a correction is a new row."
 "servers":
-  - "url": "http://localhost:4000"
+  - "url": "/"
 "security":
   - "cookieAuth": []
 "components":
