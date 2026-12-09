@@ -42,6 +42,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # GitHub's synthetic PR merge ref can briefly point to an unavailable SHA after updates.
+          # Test the PR head directly; GitHub separately reports whether it merges cleanly.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
