@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+import type { PageRequest } from "@/lib/pagination";
 import {
   REVIEWER_ROLES,
   ROLES,
@@ -83,13 +85,8 @@ export async function createReview(
   });
 }
 
-/** Submissions nobody has reviewed yet, oldest first, in the projects the reviewer can see. */
-export async function listReviewQueue(
-  user: AuthenticatedUser | null | undefined
-): Promise<ReviewQueueItem[]> {
-  assertHasRole(user, REVIEWER_ROLES);
-  const rows = await prisma.submission.findMany({
-    where: {
+function reviewQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
+  return {
       reviews: { none: {} },
       supersededBy: { is: null },
       submittedById: { not: user.id },
@@ -98,8 +95,24 @@ export async function listReviewQueue(
       // Field updates appear here only once they have passed the first check.
       OR: [{ submittedBy: { role: { not: "field" } } }, { checks: { some: { decision: "PASSED" } } }],
       project: staffProjectFilter(user),
-    },
-    orderBy: { submittedAt: "asc" },
+  };
+}
+
+export async function countReviewQueue(user: AuthenticatedUser | null | undefined): Promise<number> {
+  assertHasRole(user, REVIEWER_ROLES);
+  return prisma.submission.count({ where: reviewQueueWhere(user) });
+}
+
+/** Submissions nobody has reviewed yet, oldest first, in the projects the reviewer can see. */
+export async function listReviewQueue(
+  user: AuthenticatedUser | null | undefined,
+  page?: PageRequest
+): Promise<ReviewQueueItem[]> {
+  assertHasRole(user, REVIEWER_ROLES);
+  const rows = await prisma.submission.findMany({
+    where: reviewQueueWhere(user),
+    orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     include: {
       project: { select: { code: true, name: true } },
       submittedBy: { select: { name: true } },

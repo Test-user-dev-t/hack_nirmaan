@@ -20,3 +20,4 @@ export * from "./programs";
 export * from "./catalog";
 export * from "./delivery";
 export * from "./notifications";
+export * from "./pagination";

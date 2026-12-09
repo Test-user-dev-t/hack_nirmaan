@@ -17,6 +17,8 @@ interface Op {
   body?: z.ZodType;
   /** Body schema is large or built in code; documented as a free object. */
   freeBody?: boolean;
+  /** A list that comes a page at a time (limit, cursor, page block). */
+  paged?: boolean;
 }
 
 const S = shared as unknown as Record<string, z.ZodType>;
@@ -36,7 +38,7 @@ const ops: Op[] = [
   { m: "post", p: "/api/people/contacts/{contactId}/revoke", tag: "People", summary: "Revoke a funder contact", who: "admin" },
   { m: "get", p: "/api/audit", tag: "Audit", summary: "Audit log", who: "admin, compliance partnership", },
 
-  { m: "get", p: "/api/projects", tag: "Projects", summary: "Projects the caller can see (admin: all; others: their memberships)", who: STAFF },
+  { m: "get", paged: true, p: "/api/projects", tag: "Projects", summary: "Projects the caller can see (admin: all; others: their memberships)", who: STAFF },
   { m: "get", p: "/api/projects/options", tag: "Projects", summary: "Choices for the create-project form", who: MGR },
   { m: "post", p: "/api/projects", tag: "Projects", summary: "Create a project, optionally from a programme template", who: MGR, body: S.createProjectSchema },
   { m: "get", p: "/api/projects/{id}", tag: "Projects", summary: "Project detail", who: STAFF },
@@ -47,7 +49,7 @@ const ops: Op[] = [
   { m: "post", p: "/api/projects/{id}/members", tag: "Projects", summary: "Add a member. Ops may add field coordinators only", who: "admin, partnership, ops", body: S.addProjectMemberSchema },
   { m: "delete", p: "/api/projects/{id}/members/{memberId}", tag: "Projects", summary: "Remove a member. Ops may remove field coordinators only", who: "admin, partnership, ops" },
 
-  { m: "get", p: "/api/projects/{id}/sites", tag: "Sites and activities", summary: "Sites of a project", who: STAFF },
+  { m: "get", paged: true, p: "/api/projects/{id}/sites", tag: "Sites and activities", summary: "Sites of a project", who: STAFF },
   { m: "post", p: "/api/projects/{id}/sites", tag: "Sites and activities", summary: "Add a site", who: "admin, partnership, ops", body: S.siteSchema },
   { m: "patch", p: "/api/projects/{id}/sites/{siteId}", tag: "Sites and activities", summary: "Edit a site", who: "admin, partnership, ops", freeBody: true },
   { m: "post", p: "/api/projects/{id}/sites/{siteId}/archive", tag: "Sites and activities", summary: "Archive a site (refused while coordinators are assigned)", who: "admin, partnership, ops" },
@@ -58,23 +60,23 @@ const ops: Op[] = [
   { m: "post", p: "/api/projects/{id}/activities/{activityId}/archive", tag: "Sites and activities", summary: "Archive an activity", who: "admin, partnership, ops" },
   { m: "post", p: "/api/projects/{id}/activities/{activityId}/restore", tag: "Sites and activities", summary: "Restore an activity", who: "admin, partnership, ops" },
 
-  { m: "get", p: "/api/projects/{id}/submissions", tag: "Progress", summary: "Progress updates of a project", who: STAFF },
+  { m: "get", paged: true, p: "/api/projects/{id}/submissions", tag: "Progress", summary: "Progress updates of a project", who: STAFF },
   { m: "get", p: "/api/projects/{id}/submissions/form", tag: "Progress", summary: "What the progress form needs", who: "admin, partnership, ops" },
   { m: "get", p: "/api/projects/{id}/submissions/{submissionId}", tag: "Progress", summary: "One update", who: STAFF },
   { m: "post", p: "/api/projects/{id}/submissions", tag: "Progress", summary: "Submit progress (new row; corrections are new rows)", who: "admin, partnership, ops", freeBody: true },
   { m: "get", p: "/api/field/today", tag: "Field", summary: "What a field coordinator reports now", who: "field" },
-  { m: "get", p: "/api/field/submissions", tag: "Field", summary: "Own updates and their state", who: "field" },
+  { m: "get", paged: true, p: "/api/field/submissions", tag: "Field", summary: "Own updates and their state", who: "field" },
   { m: "get", p: "/api/field/submissions/{submissionId}", tag: "Field", summary: "One own update", who: "field" },
   { m: "post", p: "/api/field/submissions", tag: "Field", summary: "Send a monthly update. Include a clientId (8-64 characters) so a retry returns the first copy (200) instead of storing it twice (201 on first send). capturedAt is the phone's own time; the server records its own", who: "field", freeBody: true },
   { m: "get", p: "/api/field/blockers", tag: "Field", summary: "Own blockers, open first", who: "field" },
   { m: "post", p: "/api/field/blockers", tag: "Field", summary: "Raise a blocker about your site as it happens (staff see it and resolve it). clientId makes retries safe", who: "field", body: S.fieldBlockerSchema },
   { m: "post", p: "/api/field/submissions/{submissionId}/correct", tag: "Field", summary: "Correct an update (new row)", who: "field", freeBody: true },
 
-  { m: "get", p: "/api/checks/queue", tag: "Review", summary: "Field updates waiting for the first check", who: "admin, ops" },
+  { m: "get", paged: true, p: "/api/checks/queue", tag: "Review", summary: "Field updates waiting for the first check", who: "admin, ops" },
   { m: "post", p: "/api/submissions/{id}/checks", tag: "Review", summary: "First check by operations: pass, or ask for changes. Not the checker's own work", who: "admin, ops", body: S.submissionCheckSchema },
-  { m: "get", p: "/api/reviews/queue", tag: "Review", summary: "Updates waiting for final review (field updates only after a passed first check)", who: MGR },
+  { m: "get", paged: true, p: "/api/reviews/queue", tag: "Review", summary: "Updates waiting for final review (field updates only after a passed first check)", who: MGR },
   { m: "post", p: "/api/submissions/{id}/reviews", tag: "Review", summary: "Final decision. Only approved data reaches reports", who: MGR, body: S.reviewSchema },
-  { m: "get", p: "/api/projects/{id}/comments", tag: "Review", summary: "Comments and blockers", who: STAFF },
+  { m: "get", paged: true, p: "/api/projects/{id}/comments", tag: "Review", summary: "Comments and blockers", who: STAFF },
   { m: "post", p: "/api/projects/{id}/comments", tag: "Review", summary: "Add a comment or blocker", who: "admin, partnership, ops", body: S.commentSchema },
   { m: "post", p: "/api/projects/{id}/comments/{commentId}/resolve", tag: "Review", summary: "Resolve a blocker", who: "admin, partnership, ops" },
 
@@ -83,9 +85,9 @@ const ops: Op[] = [
   { m: "post", p: "/api/projects/{id}/money/receipts/{receiptId}/correct", tag: "Money", summary: "Correct a receipt (reversal row)", who: MGR, body: S.receiptCorrectionSchema },
   { m: "post", p: "/api/projects/{id}/money/expenses", tag: "Money", summary: "Record spending", who: "admin, partnership, ops", body: S.expenseSchema },
   { m: "post", p: "/api/projects/{id}/money/expenses/{expenseId}/checks", tag: "Money", summary: "Verify or query spending. Admin or partnership; never the recorder's own spending", who: "admin, partnership", body: S.expenseCheckSchema },
-  { m: "get", p: "/api/expense-checks/queue", tag: "Money", summary: "Spending not yet verified", who: "admin, partnership" },
+  { m: "get", paged: true, p: "/api/expense-checks/queue", tag: "Money", summary: "Spending not yet verified", who: "admin, partnership" },
 
-  { m: "get", p: "/api/partners", tag: "Funders", summary: "Funders (corporate, foundation, individual, government, intermediary)", who: MGR },
+  { m: "get", paged: true, p: "/api/partners", tag: "Funders", summary: "Funders (corporate, foundation, individual, government, intermediary)", who: MGR },
   { m: "post", p: "/api/partners", tag: "Funders", summary: "Add a funder", who: MGR, body: S.partnerSchema },
   { m: "get", p: "/api/partners/portfolio", tag: "Funders", summary: "Funder portfolio: money split by domestic and FCRA", who: MGR },
   { m: "get", p: "/api/partners/{partnerId}", tag: "Funders", summary: "One funder", who: MGR },
@@ -127,7 +129,7 @@ const ops: Op[] = [
   { m: "get", p: "/api/dashboard/summary", tag: "Dashboard", summary: "Dashboard summary", who: STAFF },
   { m: "get", p: "/api/dashboard/projects/{id}/kpis", tag: "Dashboard", summary: "KPI progress of a project", who: STAFF },
 
-  { m: "get", p: "/api/projects/{id}/reports", tag: "Reports", summary: "Finalised reports", who: STAFF },
+  { m: "get", paged: true, p: "/api/projects/{id}/reports", tag: "Reports", summary: "Finalised reports", who: STAFF },
   { m: "get", p: "/api/projects/{id}/reports/dues", tag: "Reports", summary: "Reports due", who: STAFF },
   { m: "post", p: "/api/projects/{id}/reports/dues", tag: "Reports", summary: "Add a report due", who: MGR, body: S.reportDueSchema },
   { m: "post", p: "/api/projects/{id}/reports/dues/{dueId}/cancel", tag: "Reports", summary: "Cancel a due", who: MGR },
@@ -140,14 +142,14 @@ const ops: Op[] = [
   { m: "post", p: "/api/reports/{snapshotId}/replies", tag: "Reports", summary: "Reply to one funder (issued reports only)", who: MGR, body: S.staffReportReplySchema },
   { m: "post", p: "/api/reports/{snapshotId}/issue", tag: "Reports", summary: "Issue a report to the funder", who: MGR },
 
-  { m: "get", p: "/api/storage/photos", tag: "Storage", summary: "Photos with consent state", who: STAFF },
+  { m: "get", paged: true, p: "/api/storage/photos", tag: "Storage", summary: "Photos with consent state", who: STAFF },
   { m: "post", p: "/api/storage/upload-url", tag: "Storage", summary: "Short-lived upload URL (direct to Blob)", who: "admin, partnership, ops, field", body: S.uploadUrlRequestSchema },
   { m: "post", p: "/api/storage/confirm", tag: "Storage", summary: "Confirm an upload", who: "admin, partnership, ops, field", freeBody: true },
   { m: "get", p: "/api/storage/read-url", tag: "Storage", summary: "Short-lived read URL (blobs are private)", who: STAFF },
 
   { m: "get", p: "/api/donor/overview", tag: "Funder portal", summary: "A funder contact's projects", who: "donor" },
   { m: "get", p: "/api/donor/projects/{projectId}", tag: "Funder portal", summary: "One funded project (approved data only)", who: "donor" },
-  { m: "get", p: "/api/donor/reports", tag: "Funder portal", summary: "Issued reports", who: "donor" },
+  { m: "get", paged: true, p: "/api/donor/reports", tag: "Funder portal", summary: "Issued reports", who: "donor" },
   { m: "get", p: "/api/donor/reports/{snapshotId}/thread", tag: "Funder portal", summary: "Your funder's conversation and acknowledgements on an issued report (staff appear as Nirmaan team)", who: "donor" },
   { m: "post", p: "/api/donor/reports/{snapshotId}/acknowledge", tag: "Funder portal", summary: "Confirm you received and read an issued report (once per person)", who: "donor", body: S.acknowledgeReportSchema },
   { m: "post", p: "/api/donor/reports/{snapshotId}/messages", tag: "Funder portal", summary: "Ask a question about an issued report", who: "donor", body: S.reportMessageSchema },
@@ -175,6 +177,16 @@ const errors = ["400", "401", "403", "404", "409"].reduce<Record<string, unknown
   return all;
 }, {});
 
+/** Every paged list takes the same three query settings and returns a `page` block next to its list. */
+function pageParams(path: string) {
+  const searchable = path === "/api/projects" || path === "/api/partners";
+  return [
+    { name: "limit", in: "query", required: false, description: "Rows per page, 1 to 100 (default 50).", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } },
+    { name: "cursor", in: "query", required: false, description: "`page.nextCursor` from the previous response. Opaque; an invalid one is refused with 400.", schema: { type: "string" } },
+    ...(searchable ? [{ name: "q", in: "query", required: false, description: "Search text (name or code).", schema: { type: "string", maxLength: 100 } }] : []),
+  ];
+}
+
 const paths: Record<string, Record<string, unknown>> = {};
 for (const op of ops) {
   const params = [...op.p.matchAll(/\{(\w+)\}/g)].map((x) => ({ name: x[1], in: "path", required: true, schema: { type: "string" } }));
@@ -187,7 +199,7 @@ for (const op of ops) {
     tags: [op.tag],
     summary: op.summary,
     description: `Who: ${op.who}.` + (op.who === "public" ? "" : " Order of checks: session, then role and project access, then input validation."),
-    ...(params.length ? { parameters: params } : {}),
+    ...(params.length || op.paged ? { parameters: [...params, ...(op.paged ? pageParams(op.p) : [])] } : {}),
     ...(body ? { requestBody: { required: true, content: { "application/json": body } } } : {}),
     responses: { "200": { description: "OK" }, ...(op.who === "public" ? {} : errors) },
     ...(op.who === "public" ? { security: [] } : {}),
