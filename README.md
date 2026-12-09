@@ -63,6 +63,7 @@ npx playwright install chromium   # once
 npm run test:e2e    # against a running, freshly seeded app (E2E_BASE_URL, default :3000)
 ```
 
-CI: `.github/workflows/ci.yml` (lint, typecheck, unit tests, builds) and
-`.github/workflows/e2e.yml` (Playwright against Docker Compose). Both run on `main` and by hand;
-pull request runs are paused for now.
+CI: `.github/workflows/ci.yml` runs on every pull request, `main` push, and manual dispatch. It installs
+dependencies, generates Prisma Client, migrates the CI database, runs lint, typecheck and unit tests,
+builds both apps and all three Docker targets (API, migrator, web), and lists the image tags in the run
+summary. `.github/workflows/e2e.yml` runs Playwright against Docker Compose on `main` and by hand.

@@ -44,15 +44,14 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 | Slices 1–8 of `docs/BUILD_PLAN.md` | AI (Claude) | `feat/8-submissions` and stacked branches | One PR per slice, each based on the previous one; merge in order |
 
 ## Temporary overrides (pick up before freeze / issue #5)
-- **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
+- CI now runs on pull requests. It installs dependencies, prepares Prisma and the CI database, runs lint, typecheck and tests, builds the apps and API/migrator/web images, and lists image tags in the Actions summary.
 
 ## Next
-1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
-2. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
-3. Review draft schema against Nirman's real spreadsheet and donor report
-4. Remaining slices in `docs/BUILD_PLAN.md`
-5. Accessibility audit with axe (agy, Task H)
-6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+1. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
+2. Review draft schema against Nirman's real spreadsheet and donor report
+3. Remaining slices in `docs/BUILD_PLAN.md`
+4. Accessibility audit with axe (agy, Task H)
+5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
