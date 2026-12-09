@@ -2,11 +2,10 @@
 
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Slightly darker than Tailwind's slate-500 so muted text passes WCAG AA (4.5:1) on the page
-     background and on tinted cards. */
-  --color-slate-500: #5a6b84;
-  /* Brand: Nirmaan blue. The app's components use the "indigo" scale for brand colour; it is mapped
-     here to blue so every screen changes together. Text shades keep WCAG AA contrast. */
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Accessible neutral ink hierarchy on warm alabaster (#F7F6F2) and white cards (WCAG AA >= 4.5:1) */
+  --color-slate-500: #526075;
+  /* Brand: Nirmaan civic blue (aligned with nirmaan.org & DECISIONS.md) */
   --color-indigo-50: #eff6ff;
   --color-indigo-100: #dbeafe;
   --color-indigo-200: #bfdbfe;
@@ -18,12 +17,31 @@
   --color-indigo-800: #1e3a8a;
   --color-indigo-900: #172e6e;
   --color-indigo-950: #0f1f4d;
-  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04);
 }
 
 :root {
-  --background: #f6f7fb;
-  --foreground: #0f172a;
+  --background: #f7f6f2;
+  --surface: #ffffff;
+  --surface-muted: #f0efe9;
+  --border: #e4e2da;
+  --foreground: #141c24;
+  --muted-foreground: #526075;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --background: #0d131a;
+  --surface: #141c26;
+  --surface-muted: #1b2532;
+  --border: #253244;
+  --foreground: #f1f5f9;
+  --muted-foreground: #94a3b8;
+  color-scheme: dark;
+}
+
+[data-text-size="lg"] {
+  font-size: 17px;
 }
 
 body {
@@ -32,8 +50,33 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
-/* Visible focus for every interactive element, including links. In the base layer so a
-   component's own focus style (ring, or none for a box focused by code) takes precedence. */
+/* Dark theme adjustments for shared white/slate card surfaces without breaking print layouts */
+[data-theme="dark"] .bg-white {
+  background-color: var(--surface);
+}
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-slate-50\/60,
+[data-theme="dark"] .bg-slate-50\/80,
+[data-theme="dark"] .bg-slate-100 {
+  background-color: var(--surface-muted);
+}
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .border-slate-300 {
+  border-color: var(--border);
+}
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800 {
+  color: #f1f5f9;
+}
+[data-theme="dark"] .text-slate-700,
+[data-theme="dark"] .text-slate-600 {
+  color: #cbd5e1;
+}
+[data-theme="dark"] .text-slate-500 {
+  color: #94a3b8;
+}
+
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid #1d4ed8;
@@ -41,33 +84,36 @@ body {
   }
 }
 
-/* Motion: short, purposeful, and switched off below for people who ask for less motion. */
+/* Motion: short, purposeful, and disabled automatically under prefers-reduced-motion. */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
-/* Page sections arrive one after another instead of popping in together. */
-#main > * { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-#main > *:nth-child(2) { animation-delay: 40ms; }
-#main > *:nth-child(3) { animation-delay: 80ms; }
-#main > *:nth-child(n + 4) { animation-delay: 120ms; }
-
-.motion-fade { animation: fade 200ms ease-out both; }
-.motion-slide-in { animation: slide-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.motion-ring { animation: ring 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
 @keyframes ring { from { stroke-dashoffset: 100; } }
-.motion-bar { transform-origin: left; animation: grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
-.toast-in { animation: toast-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
-@media print { #main > * { animation: none; } }
+#main > * { animation: rise 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+#main > *:nth-child(2) { animation-delay: 30ms; }
+#main > *:nth-child(3) { animation-delay: 60ms; }
+#main > *:nth-child(n + 4) { animation-delay: 90ms; }
+
+.motion-fade { animation: fade 180ms ease-out both; }
+.motion-slide-in { animation: slide-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.motion-drawer-in { animation: drawer-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.motion-ring { animation: ring 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both; }
+.motion-bar { transform-origin: left; animation: grow 550ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both; }
+.toast-in { animation: toast-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media print {
+  #main > * { animation: none; }
+  body { background-color: #ffffff; color: #0f172a; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Forms in a narrow side panel stack into one column, whatever the screen width. */
 [data-panel] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .md\:grid-cols-2, .md\:grid-cols-3) {
   grid-template-columns: minmax(0, 1fr);
 }

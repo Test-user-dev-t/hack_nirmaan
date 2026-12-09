@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { Building2, FolderKanban, Handshake, Landmark, Plus } from "lucide-react";
-import type { PartnerDetail, PartnerListItem } from "@nirman/shared";
+import {
+  FUND_ORIGIN_LABELS,
+  PARTNER_KIND_LABELS,
+  formatDate,
+  type FunderPortfolio,
+  type PartnerDetail,
+  type PartnerListItem,
+} from "@nirman/shared";
 import { formatCurrencyTotals } from "@/components/partners/money";
 import { PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +23,11 @@ import { cn } from "@/lib/utils";
 
 export default async function PartnersPage() {
   await requireManagerSession();
-  const { partners } = await apiGet<{ partners: PartnerListItem[] }>("/api/partners");
+  const [{ partners }, portfolio] = await Promise.all([
+    apiGet<{ partners: PartnerListItem[] }>("/api/partners?limit=100"),
+    apiGet<FunderPortfolio>("/api/partners/portfolio").catch(() => ({ funders: [] })),
+  ]);
+  const portfolioMap = new Map(portfolio.funders.map((f) => [f.partnerId, f]));
   // Fetches per-partner details for grant totals while the partner count is small.
   const details = await Promise.all(
     partners.map((partner) =>
@@ -35,15 +46,34 @@ export default async function PartnersPage() {
     const committed = formatCurrencyTotals(
       partner.grants.map((grant) => ({ currency: grant.currency, amount: grant.totalAmount }))
     );
+    const pf = portfolioMap.get(partner.id);
+    const origins = [...new Set(partner.grants.map((g) => g.fundOrigin))];
     return {
       id: partner.id,
-      searchText: [partner.name, partner.contactName ?? "", partner.contactEmail ?? ""].join(" "),
+      searchText: [partner.name, PARTNER_KIND_LABELS[partner.kind], partner.contactName ?? "", partner.contactEmail ?? ""].join(" "),
       row: (
         <TR key={partner.id}>
           <TD>
-            <Link href={`/partners/${partner.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
-              {partner.name}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={`/partners/${partner.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                {partner.name}
+              </Link>
+              <Badge variant="outline">{PARTNER_KIND_LABELS[partner.kind]}</Badge>
+              {origins.includes("FCRA") ? (
+                <Badge variant="default">{FUND_ORIGIN_LABELS.FCRA}</Badge>
+              ) : null}
+              {pf && pf.overdueInstalments > 0 ? (
+                <Badge variant="danger">{pf.overdueInstalments} overdue tranche{pf.overdueInstalments === 1 ? "" : "s"}</Badge>
+              ) : null}
+              {pf && pf.overdueReports > 0 ? (
+                <Badge variant="warning">{pf.overdueReports} overdue report{pf.overdueReports === 1 ? "" : "s"}</Badge>
+              ) : null}
+            </div>
+            {pf?.nextReport ? (
+              <span className="mt-0.5 block text-xs text-slate-500">
+                Next report: {pf.nextReport.kindLabel} ({formatDate(pf.nextReport.dueOn)})
+              </span>
+            ) : null}
             {contact ? (
               <span className="mt-0.5 block text-xs text-slate-500 md:hidden">{contact}</span>
             ) : null}

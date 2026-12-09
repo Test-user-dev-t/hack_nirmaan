@@ -29,3 +29,19 @@ function ymd(value: string): [number, number, number] {
   const [y, m, d] = value.slice(0, 10).split("-").map(Number);
   return [y ?? 1970, (m ?? 1) - 1, d ?? 1];
 }
+
+const inrFormatter = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+
+/** Format decimal money values with Indian lakh/crore grouping (e.g. "₹50,00,000"). */
+export function formatInr(value: string | number, currency = "INR"): string {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return String(value);
+  const symbol = currency === "INR" ? "₹" : `${currency} `;
+  return `${symbol}${inrFormatter.format(num)}`;
+}
+
+/** Format numbers cleanly using Indian digit grouping. */
+export function formatCount(value: string | number): string {
+  const num = Number(value);
+  return Number.isFinite(num) ? inrFormatter.format(num) : String(value);
+}

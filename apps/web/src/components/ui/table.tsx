@@ -2,10 +2,26 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /** Data table. Scrolls sideways on small screens instead of squeezing columns. */
-export function Table({ className, caption, ...props }: React.TableHTMLAttributes<HTMLTableElement> & { caption?: string }) {
+export function Table({
+  className,
+  caption,
+  density = "comfortable",
+  ...props
+}: React.TableHTMLAttributes<HTMLTableElement> & {
+  caption?: string;
+  density?: "compact" | "comfortable";
+}) {
   return (
     <div className="-mx-px overflow-x-auto">
-      <table className={cn("w-full border-collapse text-left text-sm", className)} {...props}>
+      <table
+        data-density={density}
+        className={cn(
+          "w-full border-collapse text-left text-sm",
+          density === "compact" && "[&_td]:py-2 [&_th]:py-2",
+          className
+        )}
+        {...props}
+      >
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {props.children}
       </table>

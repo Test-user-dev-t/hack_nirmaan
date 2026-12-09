@@ -7,34 +7,34 @@ import { cn } from "@/lib/utils";
 const ORDER: ProjectHealth[] = ["on_track", "behind_plan", "stale", "overdue"];
 
 const STYLE: Record<ProjectHealth, { bar: string; dot: string; icon: LucideIcon }> = {
-  on_track: { bar: "bg-emerald-500", dot: "text-emerald-600", icon: CheckCircle2 },
-  behind_plan: { bar: "bg-amber-400", dot: "text-amber-600", icon: TrendingDown },
-  stale: { bar: "bg-orange-400", dot: "text-orange-600", icon: Clock },
-  overdue: { bar: "bg-red-500", dot: "text-red-600", icon: AlertTriangle },
+  on_track: { bar: "bg-emerald-600", dot: "text-emerald-700", icon: CheckCircle2 },
+  behind_plan: { bar: "bg-amber-500", dot: "text-amber-700", icon: TrendingDown },
+  stale: { bar: "bg-orange-500", dot: "text-orange-700", icon: Clock },
+  overdue: { bar: "bg-red-600", dot: "text-red-700", icon: AlertTriangle },
 };
 
-/** One compact card: how many projects are in each state, as a single bar, plus milestone dates. */
+/** One compact stacked portfolio health distribution bar with clickable issue drill-downs. */
 export function PortfolioHealth({ summary }: { summary: DashboardSummary }) {
   const total = summary.projects.length;
   const counts = Object.fromEntries(ORDER.map((s) => [s, summary.projects.filter((p) => p.status === s).length])) as Record<ProjectHealth, number>;
   const onTrackShare = total === 0 ? 0 : Math.round((counts.on_track / total) * 100);
 
   return (
-    <section aria-labelledby="portfolio-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+    <section aria-labelledby="portfolio-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="portfolio-heading" className="text-base font-semibold text-slate-900">Portfolio health</h2>
           <p className="text-sm text-slate-500">
-            {total === 0 ? "No projects yet." : `${counts.on_track} of ${total} ${total === 1 ? "project is" : "projects are"} on track.`}
+            {total === 0 ? "No active projects visible yet." : `${counts.on_track} of ${total} ${total === 1 ? "project is" : "projects are"} on track.`}
           </p>
         </div>
-        <p className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
-          {onTrackShare}%<span className="ml-1 text-sm font-medium text-slate-500">on track</span>
+        <p className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+          {onTrackShare}%<span className="ml-1.5 text-sm font-normal text-slate-500">on track</span>
         </p>
       </div>
 
       {total > 0 ? (
-        <div className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
           {ORDER.filter((s) => counts[s] > 0).map((s) => (
             <div key={s} className={cn("motion-bar h-full first:rounded-l-full last:rounded-r-full", STYLE[s].bar)} style={{ width: `${(counts[s] / total) * 100}%` }} />
           ))}

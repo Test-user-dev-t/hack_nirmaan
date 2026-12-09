@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { AlertOctagon, ArrowRight, CheckCircle2, ClipboardCheck, Hourglass, Upload } from "lucide-react";
-import { formatDate, type DashboardSummary, type ReviewQueueItem } from "@nirman/shared";
+import { AlertOctagon, ArrowRight, CheckCircle2, ClipboardCheck, Hourglass, Receipt, ShieldAlert, Upload } from "lucide-react";
+import { formatDate, type CheckQueueItem, type DashboardSummary, type ExpenseQueueItem, type ReviewQueueItem } from "@nirman/shared";
 import { Card } from "@/components/ui/card";
 import { daysSince, relativeDays } from "@/lib/format";
 import { buttonVariants } from "@/components/ui/button";
@@ -22,9 +22,9 @@ interface Task {
 const URGENCY = { red: 0, amber: 1, indigo: 2 } as const;
 
 const TONES = {
-  indigo: "bg-indigo-50 text-indigo-600",
-  amber: "bg-amber-50 text-amber-700",
-  red: "bg-red-50 text-red-600",
+  indigo: "bg-indigo-50 text-indigo-700",
+  amber: "bg-amber-50 text-amber-800",
+  red: "bg-red-50 text-red-700",
 } as const;
 
 const NEXT_BORDER = {
@@ -46,6 +46,37 @@ function reviewTasks(queue: ReviewQueueItem[], today: string): Task[] {
       detail: `Oldest: ${oldest.projectCode}, sent ${relativeDays(oldest.submittedAt, today)} by ${oldest.submittedByName}`,
       href: "/reviews",
       action: "Start reviewing",
+    },
+  ];
+}
+
+function checkTasks(checks: CheckQueueItem[]): Task[] {
+  if (checks.length === 0) return [];
+  const escalated = checks.filter((c) => c.escalated).length;
+  return [
+    {
+      key: "checks",
+      icon: ShieldAlert,
+      tone: escalated > 0 ? "red" : "amber",
+      title: checks.length === 1 ? "1 field update needs a first check" : `${checks.length} field updates need a first check`,
+      detail: escalated > 0 ? `${escalated} escalated past 3 days` : `Oldest site: ${checks[0]?.siteName ?? checks[0]?.projectCode}`,
+      href: "/reviews?view=checks",
+      action: "Check updates",
+    },
+  ];
+}
+
+function expenseTasks(expenses: ExpenseQueueItem[]): Task[] {
+  if (expenses.length === 0) return [];
+  return [
+    {
+      key: "expense-checks",
+      icon: Receipt,
+      tone: "indigo",
+      title: expenses.length === 1 ? "1 expense bill waiting for verification" : `${expenses.length} expense bills waiting for verification`,
+      detail: `${expenses[0]?.projectCode} · ${expenses[0]?.category}`,
+      href: "/reviews?view=expenses",
+      action: "Verify spending",
     },
   ];
 }
@@ -93,32 +124,35 @@ function staleTask(summary: DashboardSummary): Task[] {
       icon: Hourglass,
       tone: "amber",
       title: count === 1 ? "1 project has had no update for 14+ days" : `${count} projects have had no update for 14+ days`,
-      detail: "Ask the field team for an update.",
+      detail: "Follow up with the field or operations team.",
       href: "#needs-attention",
       action: "See which",
     },
   ];
 }
 
-/**
- * The few things this person should do next, built from data the dashboard already has.
- * Reviewers see their queue, submitters see projects without a recent update, managers see overdue work.
- */
+/** Role-aware Priority Action Inbox on the Command Center. */
 export function YourWork({
   summary,
   queue,
+  checkQueue = [],
+  expenseQueue = [],
   isReviewer,
   canSubmit,
   isManager,
 }: {
   summary: DashboardSummary;
   queue: ReviewQueueItem[];
+  checkQueue?: CheckQueueItem[];
+  expenseQueue?: ExpenseQueueItem[];
   isReviewer: boolean;
   canSubmit: boolean;
   isManager: boolean;
 }) {
   const tasks = [
     ...(isReviewer ? reviewTasks(queue, summary.today) : []),
+    ...checkTasks(checkQueue),
+    ...(isReviewer ? expenseTasks(expenseQueue) : []),
     ...(canSubmit ? updateTasks(summary) : []),
     ...overdueTask(summary, isManager),
     ...(isManager && !canSubmit ? staleTask(summary) : []),
@@ -129,22 +163,22 @@ export function YourWork({
     <section aria-labelledby="your-work-heading" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="your-work-heading" className="text-lg font-semibold text-slate-900">
-          {next ? "Your next step" : "Your work"}
+          {next ? "Priority action inbox" : "Your work"}
         </h2>
         <p className="text-sm text-slate-500">
-          {tasks.length === 0 ? "You are all caught up." : tasks.length === 1 ? "1 thing needs you." : `${tasks.length} things need you, most urgent first.`}
+          {tasks.length === 0 ? "You are all caught up." : tasks.length === 1 ? "1 item needs you." : `${tasks.length} items need you, most urgent first.`}
         </p>
       </div>
       {next ? (
         <Link
           href={next.href}
           className={cn(
-            "group flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:flex-row sm:items-center sm:p-6",
+            "group flex flex-col gap-4 rounded-xl border bg-white p-5 shadow-card transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:p-6",
             NEXT_BORDER[next.tone]
           )}
         >
-          <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", TONES[next.tone])} aria-hidden="true">
-            <next.icon className="h-6 w-6" />
+          <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", TONES[next.tone])} aria-hidden="true">
+            <next.icon className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold text-slate-900 sm:text-lg">{next.title}</span>
@@ -156,16 +190,16 @@ export function YourWork({
           </span>
         </Link>
       ) : (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-sm text-emerald-900">
-          <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden="true" />
-          Nothing is waiting for you. New updates and reviews will show up here.
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 text-sm text-emerald-900">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+          Nothing is waiting for you. New updates, checks, and reviews will show up here.
         </div>
       )}
       {rest.length > 0 ? (
         <Card>
           <h3 className="sr-only">Also waiting</h3>
           <ul className="divide-y divide-slate-100">
-            {rest.map((task) => (
+            {rest.slice(0, 5).map((task) => (
               <li key={task.key}>
                 <Link
                   href={task.href}

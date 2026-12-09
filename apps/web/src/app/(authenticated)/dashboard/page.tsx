@@ -1,12 +1,20 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, FolderKanban, Plus, Upload } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowRight, ClipboardCheck, FolderKanban, Plus, Receipt, ShieldAlert, Upload } from "lucide-react";
 import {
+  CHECKER_ROLES,
+  ESCALATED_CHECKER_ROLES,
+  EXPENSE_CHECK_ROLES,
   MANAGER_ROLES,
   REVIEWER_ROLES,
   SUBMITTER_ROLES,
   formatDate,
   hasRole,
+  homePathFor,
+  isStaffRole,
+  type CheckQueueItem,
   type DashboardSummary,
+  type ExpenseQueueItem,
   type ReviewQueueItem,
 } from "@nirman/shared";
 import { HealthChip } from "@/components/dashboard/health-chip";
@@ -18,11 +26,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
-/** Greeting by the hour in the organisation's time zone, not the server's. */
 function greeting(): string {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: process.env.APP_TIME_ZONE || "Asia/Kolkata" }).format(new Date())
@@ -32,17 +40,27 @@ function greeting(): string {
   return "Good evening";
 }
 
-/** Dashboard for every signed-in user. Admin sees all projects; others see their own. */
+/** Command Center for Nirmaan staff. External roles are forwarded cleanly to /field or /portal. */
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
+  if (!isStaffRole(user.role)) redirect(homePathFor(user.role));
+
   const isReviewer = hasRole(user, REVIEWER_ROLES);
   const canSubmit = hasRole(user, SUBMITTER_ROLES);
-  const [summary, queue] = await Promise.all([
+  const isManager = hasRole(user, MANAGER_ROLES);
+  const canCheckField = hasRole(user, [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES]);
+  const canCheckExpense = hasRole(user, EXPENSE_CHECK_ROLES);
+
+  const [summary, queue, checkQueue, expenseQueue] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
-    isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([]),
+    isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue?limit=50").then((r) => r.queue).catch(() => []) : Promise.resolve([]),
+    canCheckField ? apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").then((r) => r.queue).catch(() => []) : Promise.resolve([]),
+    canCheckExpense ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue?limit=50").then((r) => r.queue).catch(() => []) : Promise.resolve([]),
   ]);
+
   const progress = summary.projects.map((project) => ({ project, kpis: project.kpis }));
   const firstName = user.name.split(" ")[0] ?? user.name;
+  const escalatedChecks = checkQueue.filter((c) => c.escalated).length;
 
   return (
     <>
@@ -50,7 +68,7 @@ export default async function DashboardPage() {
         title="Dashboard"
         description={
           <>
-            {greeting()}, {firstName}. Figures as of {formatDate(summary.today)}; progress counts approved updates only.
+            {greeting()}, {firstName}. Data as of {formatDate(summary.today)} — KPI progress reflects verified &amp; approved updates only.
           </>
         }
         actions={
@@ -65,12 +83,17 @@ export default async function DashboardPage() {
                 </span>
               </Link>
             ) : null}
-            {hasRole(user, MANAGER_ROLES) ? (
+            {isManager ? (
               <Link href="/projects/new" className={buttonVariants()}>
                 <Plus aria-hidden="true" />
                 New project
               </Link>
-            ) : null}
+            ) : (
+              <Link href="/ops" className={buttonVariants()}>
+                Open operations
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            )}
           </>
         }
       />
@@ -78,10 +101,50 @@ export default async function DashboardPage() {
       <YourWork
         summary={summary}
         queue={queue}
+        checkQueue={checkQueue}
+        expenseQueue={expenseQueue}
         isReviewer={isReviewer}
         canSubmit={canSubmit}
-        isManager={hasRole(user, MANAGER_ROLES)}
+        isManager={isManager}
       />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Active projects"
+          value={summary.counts.projects}
+          icon={FolderKanban}
+          tone="indigo"
+          href="/projects"
+        />
+        {isReviewer ? (
+          <StatCard
+            label="Pending final reviews"
+            value={queue.length}
+            icon={ClipboardCheck}
+            tone={queue.length > 0 ? "amber" : "emerald"}
+            href="/reviews"
+          />
+        ) : null}
+        {canCheckField ? (
+          <StatCard
+            label={escalatedChecks > 0 ? "Escalated field checks" : "Field first checks"}
+            value={checkQueue.length}
+            icon={ShieldAlert}
+            tone={escalatedChecks > 0 ? "red" : checkQueue.length > 0 ? "amber" : "emerald"}
+            hint={escalatedChecks > 0 ? `${escalatedChecks} waited 3+ days` : undefined}
+            href="/ops"
+          />
+        ) : null}
+        {canCheckExpense ? (
+          <StatCard
+            label="Expense bill checks"
+            value={expenseQueue.length}
+            icon={Receipt}
+            tone={expenseQueue.length > 0 ? "amber" : "emerald"}
+            href="/reviews?view=expenses"
+          />
+        ) : null}
+      </div>
 
       <PortfolioHealth summary={summary} />
 
@@ -89,7 +152,7 @@ export default async function DashboardPage() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="You are not a member of any project yet. Ask an admin to add you to one."
+          description="You are not a member of any project yet. Ask a System Admin or Partnership Manager to assign you."
         />
       ) : (
         <>
@@ -103,7 +166,7 @@ export default async function DashboardPage() {
                 }
               >
                 <CardTitle>Projects</CardTitle>
-                <CardDescription>Status is worked out from milestones, targets and the latest update.</CardDescription>
+                <CardDescription>Computed from milestone dates, targets, and the latest update.</CardDescription>
               </CardHeader>
               <Table caption="Projects and their status">
                 <THead>
@@ -122,7 +185,7 @@ export default async function DashboardPage() {
                         <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
                           {project.name}
                         </Link>
-                        <span className="block text-xs text-slate-500">{project.code}</span>
+                        <span className="block font-mono text-xs text-slate-500">{project.code}</span>
                       </TD>
                       <TD className="hidden md:table-cell">{project.partners.join(", ") || "None"}</TD>
                       <TD className="hidden sm:table-cell tabular-nums">
@@ -153,7 +216,7 @@ export default async function DashboardPage() {
             <Card id="needs-attention" className="scroll-mt-6">
               <CardHeader>
                 <CardTitle>Needs attention</CardTitle>
-                <CardDescription>Most serious first.</CardDescription>
+                <CardDescription>Most serious risks first.</CardDescription>
               </CardHeader>
               <CardContent>
                 {summary.needsAttention.length === 0 ? (
@@ -164,7 +227,7 @@ export default async function DashboardPage() {
                       <li key={project.id} className="rounded-lg border border-slate-200 p-3 text-sm">
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
-                            <span className="block text-xs font-normal text-slate-500">{project.code}</span>
+                            <span className="block font-mono text-xs font-normal text-slate-500">{project.code}</span>
                             {project.name}
                           </Link>
                           <HealthChip status={project.status} />
@@ -193,13 +256,13 @@ export default async function DashboardPage() {
           <section aria-labelledby="kpi-heading" className="space-y-4">
             <div>
               <h2 id="kpi-heading" className="text-lg font-semibold text-slate-900">KPI progress</h2>
-              <p className="text-sm text-slate-500">Each KPI against its own target. Amber means below the amount planned by now.</p>
+              <p className="text-sm text-slate-500">Approved totals against commitment targets. Tick marks show planned progress by today.</p>
             </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {progress.map(({ project, kpis }) => (
                 <Card key={project.id}>
                   <CardHeader actions={<HealthChip status={project.status} />}>
-                    <p className="text-xs font-medium text-slate-500">{project.code}</p>
+                    <p className="font-mono text-xs font-medium text-slate-500">{project.code}</p>
                     <CardTitle>
                       <Link href={`/projects/${project.id}`} className="hover:text-indigo-700">{project.name}</Link>
                     </CardTitle>

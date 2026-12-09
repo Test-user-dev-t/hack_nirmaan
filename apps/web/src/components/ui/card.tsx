@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** Card container primitive following shadcn/ui conventions. */
+/** Card container primitive following editorial hairline borders. */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-xl border border-slate-200 bg-white text-slate-900 shadow-card", className)} {...props} />;
 }
@@ -38,5 +38,5 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
 
 /** Card footer, for form actions. */
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3 rounded-b-xl", className)} {...props} />;
+  return <div className={cn("flex items-center gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-5 py-3", className)} {...props} />;
 }

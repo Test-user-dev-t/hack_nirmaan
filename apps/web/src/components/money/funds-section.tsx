@@ -1,24 +1,30 @@
-import { formatAmount, formatDate, type ProjectMoney } from "@nirman/shared";
+import { FUND_ORIGIN_LABELS, formatAmount, formatDate, type ProjectMoney } from "@nirman/shared";
 import { Money } from "@/components/partners/money";
-import { ArrowDownToLine, ArrowUpFromLine, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, FileWarning, Wallet } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { MoneyComparisonBar } from "@/components/ui/money-bar";
 import { SplitLayout } from "@/components/ui/split-layout";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
+import { ExpenseCheckControls } from "./expense-check-controls";
 import { CorrectEntry, ExpenseForm, ReceiptForm } from "./money-forms";
 
 export async function FundsSection({
   projectId,
   canReceive,
   canSpend,
+  canCheckExpense = false,
 }: {
   projectId: string;
   canReceive: boolean;
   canSpend: boolean;
+  canCheckExpense?: boolean;
 }) {
   const money = await apiGet<ProjectMoney>(`/api/projects/${encodeURIComponent(projectId)}/money`);
   const c = money.currency;
+  const totalAllocated = money.grants.reduce((sum, g) => sum + Number(g.allocated), 0);
   const aside =
     canReceive || canSpend ? (
       <>
@@ -57,6 +63,25 @@ export async function FundsSection({
         <StatCard label="Balance (received minus spent)" value={`${c} ${formatAmount(money.balance)}`} icon={Wallet} tone="indigo" />
       </section>
 
+      {totalAllocated > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Grant utilization vs. received funds</CardTitle>
+            <CardDescription>
+              Reported spending is measured separately against received tranches and total sanctioned allocation.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MoneyComparisonBar
+              allocated={totalAllocated}
+              received={money.received}
+              spent={money.spent}
+              currency={c}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>By grant</CardTitle>
@@ -80,7 +105,14 @@ export async function FundsSection({
               <TBody>
                 {money.grants.map((grant) => (
                   <TR key={grant.grantId}>
-                    <TD className="font-medium text-slate-900">{grant.partnerName}: {grant.title}</TD>
+                    <TD className="font-medium text-slate-900">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{grant.partnerName}: {grant.title}</span>
+                        <Badge variant={grant.fundOrigin === "FCRA" ? "default" : "outline"}>
+                          {FUND_ORIGIN_LABELS[grant.fundOrigin]}
+                        </Badge>
+                      </div>
+                    </TD>
                     <TD className={numeric}><Money currency={c} value={grant.allocated} /></TD>
                     <TD className={numeric}><Money currency={c} value={grant.received} /></TD>
                     <TD className={numeric}><Money currency={c} value={grant.notYetReceived} /></TD>
@@ -127,11 +159,28 @@ export async function FundsSection({
           {money.expenses.length === 0 ? <p className="text-sm text-slate-500">No spending recorded yet.</p> : (
             <ul className="divide-y divide-slate-200">
               {money.expenses.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
-                  <div className="min-w-0">
-                    <p className={row.supersededById ? "text-slate-500 line-through" : "font-medium"}>
-                      <Money currency={c} value={row.amount} /> · {row.category}
-                    </p>
+                <li key={row.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className={row.supersededById ? "text-slate-500 line-through" : "font-medium"}>
+                        <Money currency={c} value={row.amount} /> · {row.category}
+                      </p>
+                      {!row.supersededById ? (
+                        row.check?.decision === "VERIFIED" ? (
+                          <Badge variant="success">
+                            <CheckCircle2 aria-hidden="true" /> Bill verified
+                          </Badge>
+                        ) : row.check?.decision === "QUERIED" ? (
+                          <Badge variant="danger">
+                            <FileWarning aria-hidden="true" /> Bill queried
+                          </Badge>
+                        ) : (
+                          <Badge variant="warning">
+                            <Clock aria-hidden="true" /> Pending bill check
+                          </Badge>
+                        )
+                      ) : null}
+                    </div>
                     <p className="break-words text-slate-600">
                       {row.description}
                       {row.milestoneTitle ? ` (${row.milestoneTitle})` : ""}
@@ -141,8 +190,23 @@ export async function FundsSection({
                       {row.supersedesId ? " · Correction" : ""}
                       {row.supersededById ? " · Replaced by a correction" : ""}
                     </p>
+                    {row.check ? (
+                      <p className="text-xs text-slate-600">
+                        Bill check by {row.check.checkedByName} on {formatDate(row.check.checkedAt)}
+                        {row.check.note ? `: “${row.check.note}”` : ""}
+                      </p>
+                    ) : null}
                   </div>
-                  {canSpend && !row.supersededById ? <CorrectEntry projectId={projectId} money={money} expense={row} /> : null}
+                  <div className="flex flex-col items-end gap-2">
+                    {canSpend && !row.supersededById ? <CorrectEntry projectId={projectId} money={money} expense={row} /> : null}
+                    {canCheckExpense && !row.supersededById ? (
+                      <ExpenseCheckControls
+                        projectId={projectId}
+                        expenseId={row.id}
+                        hasDecision={Boolean(row.check)}
+                      />
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>

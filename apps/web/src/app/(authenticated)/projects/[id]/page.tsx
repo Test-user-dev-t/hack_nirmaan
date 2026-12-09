@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { BarChart3, Building2, CalendarRange, FileText, Flag, LayoutGrid, Target, Users, Wallet, type LucideIcon } from "lucide-react";
 import {
+  EXPENSE_CHECK_ROLES,
+  EXPENSE_ROLES,
+  FIELD_SETUP_ROLES,
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
-  EXPENSE_ROLES,
   RECEIPT_ROLES,
   REPORT_ROLES,
   SUBMITTER_ROLES,
@@ -72,29 +74,59 @@ interface SectionProps {
   tab: ProjectTab;
   project: ProjectDetail;
   canManage: boolean;
+  canSetup: boolean;
   canSubmit: boolean;
   canReport: boolean;
   canReceive: boolean;
   canSpend: boolean;
+  canCheckExpense: boolean;
+  isAdmin: boolean;
+  isOps: boolean;
   corrects: string | undefined;
 }
 
-function Section({ tab, project, canManage, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
+function Section({
+  tab,
+  project,
+  canManage,
+  canSetup,
+  canSubmit,
+  canReport,
+  canReceive,
+  canSpend,
+  canCheckExpense,
+  isAdmin,
+  isOps,
+  corrects,
+}: SectionProps) {
   switch (tab) {
     case "milestones":
       return (
-        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} />} />
+        <MilestonesSection
+          project={project}
+          canManage={canManage}
+          canSetup={canSetup}
+          discussion={<DiscussionSection projectId={project.id} />}
+        />
       );
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
     case "progress":
       return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
     case "funds":
-      return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} />;
+      return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} canCheckExpense={canCheckExpense} />;
     case "reports":
       return <ReportsSection projectId={project.id} canGenerate={canReport} />;
     case "team":
-      return <TeamSection project={project} />;
+      return (
+        <TeamSection
+          project={project}
+          canEditMembers={canSetup}
+          isManager={canManage}
+          isAdmin={isAdmin}
+          isOps={isOps}
+        />
+      );
     default:
       return (
         <div className="space-y-4">
@@ -171,10 +203,14 @@ export default async function ProjectDetailPage({
           tab={tab}
           project={project}
           canManage={hasRole(user, MANAGER_ROLES)}
+          canSetup={hasRole(user, FIELD_SETUP_ROLES)}
           canSubmit={hasRole(user, SUBMITTER_ROLES)}
           canReport={hasRole(user, REPORT_ROLES)}
           canReceive={hasRole(user, RECEIPT_ROLES)}
           canSpend={hasRole(user, EXPENSE_ROLES)}
+          canCheckExpense={hasRole(user, EXPENSE_CHECK_ROLES)}
+          isAdmin={user.role === "admin"}
+          isOps={user.role === "ops"}
           corrects={corrects}
         />
     </>

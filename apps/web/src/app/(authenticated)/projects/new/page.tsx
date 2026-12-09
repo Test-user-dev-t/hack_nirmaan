@@ -14,14 +14,14 @@ export default async function NewProjectPage() {
   if (!hasRole(user, MANAGER_ROLES)) {
     redirect("/forbidden");
   }
-  const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");
+  const { grants, users, programs } = await apiGet<CreateProjectOptions>("/api/projects/options");
 
   return (
     <>
       <PageHeader
         crumbs={[{ label: "Projects", href: "/projects" }, { label: "New project" }]}
         title="New project"
-        description="Set up the project basics, dates, grant funding, and team members."
+        description="Set up project basics, optional programme template, dates, grant funding, and team members."
       />
       {grants.length === 0 ? (
         <EmptyState
@@ -38,6 +38,7 @@ export default async function NewProjectPage() {
         <CreateProjectForm
           grants={grants}
           users={users}
+          programs={programs}
           currentUserId={user.id}
           creatorAlwaysMember={user.role !== "admin"}
         />

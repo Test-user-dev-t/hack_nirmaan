@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Nirmaan mark: three rising blocks ("nirmaan" means building), in brand blue with a warm top block.
+ * Nirmaan mark: three rising blocks ("nirmaan" means building), in Nirmaan civic blue with an amber peak.
  * Decorative; the wordmark beside it carries the name.
  */
 export function NirmaanMark({ className }: { className?: string }) {
@@ -15,19 +15,21 @@ export function NirmaanMark({ className }: { className?: string }) {
   );
 }
 
-/** Mark plus "Nirmaan" and a small product line. `tone` is the background it sits on. */
-export function NirmaanLogo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "md" | "lg" }) {
+/** Mark plus "Nirmaan ImpactHub". `tone` matches the dark sidebar or light canvas. */
+export function NirmaanLogo({ tone = "dark", size = "md", compact = false }: { tone?: "dark" | "light"; size?: "md" | "lg"; compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <NirmaanMark className={size === "lg" ? "h-10 w-10" : "h-8 w-8"} />
-      <span className="leading-tight">
-        <span className={cn("block font-bold tracking-tight", size === "lg" ? "text-xl" : "text-[15px]", tone === "dark" ? "text-white" : "text-slate-900")}>
-          Nirmaan
+      <NirmaanMark className={size === "lg" ? "h-10 w-10 shrink-0" : "h-8 w-8 shrink-0"} />
+      {compact ? null : (
+        <span className="min-w-0 leading-tight">
+          <span className={cn("block truncate font-bold tracking-tight", size === "lg" ? "text-xl" : "text-[15px]", tone === "dark" ? "text-white" : "text-slate-900")}>
+            Nirmaan
+          </span>
+          <span className={cn("block truncate text-[10px] font-semibold uppercase tracking-[0.14em]", tone === "dark" ? "text-blue-200/80" : "text-slate-500")}>
+            ImpactHub · CSR
+          </span>
         </span>
-        <span className={cn("block text-[11px] font-medium uppercase tracking-[0.12em]", tone === "dark" ? "text-blue-200/80" : "text-slate-500")}>
-          CSR Impact Tracker
-        </span>
-      </span>
+      )}
     </span>
   );
 }

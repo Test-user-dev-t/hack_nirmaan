@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
-import { formatAmount, formatDate, type GrantDetail } from "@nirman/shared";
+import {
+  FUND_ORIGIN_LABELS,
+  formatAmount,
+  formatDate,
+  type GrantDetail,
+} from "@nirman/shared";
+import { GrantInstalmentsPanel } from "@/components/partners/grant-instalments-panel";
 import { Money, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -31,16 +37,21 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         ]}
         title={grant.title}
         meta={
-          <Badge variant={isOverAllocated ? "danger" : hasRemaining ? "info" : "success"}>
-            {isOverAllocated ? (
-              <AlertTriangle aria-hidden="true" />
-            ) : hasRemaining ? (
-              <Landmark aria-hidden="true" />
-            ) : (
-              <CheckCircle2 aria-hidden="true" />
-            )}
-            {isOverAllocated ? "Over-allocated" : hasRemaining ? "Funds available" : "Fully allocated"}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={isOverAllocated ? "danger" : hasRemaining ? "info" : "success"}>
+              {isOverAllocated ? (
+                <AlertTriangle aria-hidden="true" />
+              ) : hasRemaining ? (
+                <Landmark aria-hidden="true" />
+              ) : (
+                <CheckCircle2 aria-hidden="true" />
+              )}
+              {isOverAllocated ? "Over-allocated" : hasRemaining ? "Funds available" : "Fully allocated"}
+            </Badge>
+            <Badge variant={grant.fundOrigin === "FCRA" ? "default" : "outline"}>
+              {FUND_ORIGIN_LABELS[grant.fundOrigin]}
+            </Badge>
+          </div>
         }
         description={
           <span className="flex flex-wrap gap-x-5 gap-y-1">
@@ -87,6 +98,51 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           tone={isOverAllocated ? "red" : hasRemaining ? "emerald" : "slate"}
         />
       </section>
+
+      {grant.restriction || grant.onBehalfOf || grant.unitCost || grant.allowedCategories.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Grant conditions & unit economics</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              {grant.restriction ? (
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Earmark / restriction</dt>
+                  <dd className="mt-1 text-slate-900">{grant.restriction}</dd>
+                </div>
+              ) : null}
+              {grant.onBehalfOf ? (
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">On behalf of (donor)</dt>
+                  <dd className="mt-1 text-slate-900">{grant.onBehalfOf}</dd>
+                </div>
+              ) : null}
+              {grant.unitCost ? (
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Unit cost sponsorship</dt>
+                  <dd className="mt-1 font-medium text-slate-900 tabular-nums">
+                    {grant.currency} {formatAmount(grant.unitCost)} / {grant.unitLabel ?? "unit"}
+                    {grant.unitsFunded ? ` (${grant.unitsFunded} funded)` : ""}
+                  </dd>
+                </div>
+              ) : null}
+              {grant.allowedCategories.length > 0 ? (
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Allowed spend categories</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1">
+                    {grant.allowedCategories.map((c) => (
+                      <Badge key={c} variant="outline">{c}</Badge>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <GrantInstalmentsPanel grantId={grant.id} />
 
       <Card className="overflow-hidden">
         <CardHeader

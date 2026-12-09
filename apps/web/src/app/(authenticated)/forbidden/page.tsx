@@ -1,27 +1,31 @@
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import type { Role } from "@nirman/shared";
+import { homePathFor, type Role } from "@nirman/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireServerSession } from "@/lib/session";
 
 const ROLE_NAMES: Record<Role, string> = {
-  admin: "Admin",
-  partnership: "Partnership",
-  ops: "Operations (ops)",
+  admin: "System Admin",
+  partnership: "Partnership manager",
+  ops: "Operations manager",
   field: "Field coordinator",
   donor: "Funder contact",
 };
 
 const RULES = [
-  ["Admin", "Sees every project. Creates projects, records funds and spending, reviews and generates reports."],
-  ["Partnership", "Sees projects they are a member of. Creates projects, manages partners and grants, reviews updates, records funds received and generates donor reports."],
-  ["Operations (ops)", "Sees projects they are a member of. Submits progress, corrects their updates and records spending."],
+  ["System Admin", "Sees every project. Manages user accounts, roles, catalog lists, and the immutable audit log, plus supports project operations."],
+  ["Partnership manager", "Sees assigned projects. Manages CSR partners, grants, programmes, commitments, final submission reviews, expense checks, and donor reports."],
+  ["Operations manager", "Sees assigned projects. Sets up sites and activities, performs first checks on field updates, submits progress, and records spending."],
+  ["Field coordinator", "Restricted to their assigned site. Submits monthly site updates, photo evidence, and ground-level blockers."],
+  ["Funder contact", "Read-only external portal scoped to funded projects, verified KPIs, consented evidence, and issued reports."],
 ] as const;
 
 /** Shown when someone opens a page their role or project membership does not allow. */
 export default async function ForbiddenPage() {
   const { user } = await requireServerSession();
+  const home = homePathFor(user.role);
+
   return (
     <>
       <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white px-6 py-10 text-center shadow-card">
@@ -35,8 +39,8 @@ export default async function ForbiddenPage() {
           Projects are only visible to their members, and some actions depend on your role.
         </p>
         <div className="mt-6">
-          <Link href="/dashboard" className={buttonVariants()}>
-            Go to dashboard
+          <Link href={home} className={buttonVariants()}>
+            Go to workspace
           </Link>
         </div>
       </div>
@@ -44,7 +48,7 @@ export default async function ForbiddenPage() {
       <Card className="mx-auto max-w-xl">
         <CardHeader>
           <CardTitle>Who can do what</CardTitle>
-          <CardDescription>Ask an admin to add you to a project if you need access.</CardDescription>
+          <CardDescription>Ask an administrator to adjust your role or project membership if needed.</CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="space-y-3 text-sm">

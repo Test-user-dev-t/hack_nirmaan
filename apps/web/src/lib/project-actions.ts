@@ -23,10 +23,19 @@ export async function createProjectAction(
   formData: FormData
 ): Promise<FormState> {
   try {
-    const { id } = await apiPost<{ id: string }>("/api/projects", {
+    const rawTargets = formData.get("kpiTargetsJson");
+    const templateId = String(formData.get("programTemplateId") ?? "");
+    const payload: Record<string, unknown> = {
       ...fields(formData),
       memberIds: formData.getAll("memberIds"),
-    });
+    };
+    if (templateId) {
+      payload.programTemplateId = templateId;
+      payload.kpiTargets = typeof rawTargets === "string" && rawTargets ? JSON.parse(rawTargets) : [];
+    } else if ("programTemplateId" in payload) {
+      delete payload.programTemplateId;
+    }
+    const { id } = await apiPost<{ id: string }>("/api/projects", payload);
     return { ok: true, message: "Project created.", fieldErrors: {}, redirectTo: `/projects/${id}` };
   } catch (error) {
     return toFormState(error);

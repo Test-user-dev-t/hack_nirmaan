@@ -18,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
@@ -142,11 +143,14 @@ export default async function SubmissionPage({
                 <li key={photo.id} className="overflow-hidden rounded-md border border-slate-200">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.readUrl} alt={photo.fileName} className="h-48 w-full object-cover" />
-                  <div className="p-2">
+                  <div className="space-y-1 p-3">
                     <p className="break-all font-medium">{photo.fileName}</p>
                     <p className="text-slate-600">
                       {photo.consentForReports ? "Consent given for reports" : "No consent for reports"}
                     </p>
+                    <Badge variant={photo.consentForReports ? "success" : "secondary"}>
+                      {photo.consentForReports ? "Donor-report eligible" : "Internal evidence only"}
+                    </Badge>
                   </div>
                 </li>
               ))}

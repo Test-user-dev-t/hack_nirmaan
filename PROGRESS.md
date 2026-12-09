@@ -131,3 +131,14 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Done (Nirmaan ImpactHub UI redesign, `feat/ui-impacthub`)
+- Plan recorded in `docs/UI_REDESIGN_PLAN.md`.
+- Design system & Radix primitives: warm stone canvas (`#F7F6F2`), crisp hairline surfaces, Nirmaan civic blue (`#1D4ED8`), dark theme + large-text controls, `JetBrains_Mono` tabular numbers, accessible `@radix-ui/react-dialog` (`Drawer`/`Dialog`), `@radix-ui/react-popover`, `@radix-ui/react-tooltip`, `ViewSwitcher`, `Skeleton`, 4-number `KpiBulletBar`, and dual-denominator `MoneyComparisonBar`.
+- Role-scoped shell & navigation: collapsible persisted sidebar, `NotificationBell` drawer (`/api/notifications*` + delivery preferences), `CommandPalette` (role-gated + keyboard shortcuts `o/t/x`), password show/hide and `homePathFor(role)` login routing, 5-role `/forbidden` guide.
+- Dedicated role workspaces wired cleanly to OpenAPI endpoints: Partnership Command Center (`/dashboard`), Operations Workspace (`/ops` with first-check queue & escalation alerts), mobile-first Field Coordinator App (`/field` with per-file SAS upload/retry, consent toggle, localStorage draft recovery, idempotent `clientId`, blockers), and Funder Portal (`/portal` with strict financial redaction when `!canSeeFinancials`, issued reports, acknowledgements, and Q&A drawer).
+- Connected CSR operations across all screens: Projects Table/Card switcher + cursor pagination + Programme Template instantiation, Milestones Sites & Activities setup (`DeliverySection`), role-aware project Team Management (`/members`), Funds (`MoneyComparisonBar`, bill verification status & `ExpenseCheckControls`), Reports (`ReportDuesPanel`, `ReportIssueControls` for funder issuing & Q&A), Reviews (tabs for Final Reviews, Field First-Checks, Expense Bills), Partners & Grants (`FunderPortfolio`, `FUND_ORIGIN_LABELS`, unit economics, `GrantInstalmentsPanel`), Programmes (`/programs` + live cross-project `/rollup`), and Administration (`/admin` People & Access, Catalog Masters, Audit Log + Diff Inspector Drawer).
+- Verified with `npm run lint` (0 errors, 0 warnings), `npm run typecheck`, `npm test -w @nirman/web` (5 files, 18 tests), and `npm run build -w apps/web` (20 routes compiled cleanly).
+
+## Next (after `feat/ui-impacthub` merge)
+- Run end-to-end Playwright suite (`npm run test:e2e`) and live DB smoke walkthrough once Postgres/Azurite containers are started.

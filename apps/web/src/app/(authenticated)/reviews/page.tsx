@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CheckCircle2, ClipboardCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Receipt, ShieldCheck } from "lucide-react";
 import {
+  CHECKER_ROLES,
+  ESCALATED_CHECKER_ROLES,
+  EXPENSE_CHECK_ROLES,
   REVIEWER_ROLES,
   formatDate,
   hasRole,
+  type CheckQueueItem,
+  type ExpenseQueueItem,
   type ReviewQueueItem,
   type SubmissionDetail,
   type SubmissionListItem,
@@ -13,6 +18,7 @@ import { QueueDecision } from "@/components/reviews/queue-decision";
 import { QueueList, type QueueEntry } from "@/components/reviews/queue-list";
 import { compareValues, pickBaseline } from "@/components/reviews/review-comparison";
 import { ReviewDetail } from "@/components/reviews/review-detail";
+import { ExpenseChecksQueuePanel, FieldChecksQueuePanel } from "@/components/reviews/secondary-queues";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -55,26 +61,98 @@ async function loadSelected(item: ReviewQueueItem) {
  * Review queue. Wide screens: the queue on the left and the open update on the right.
  * Phones: the list, then one update at a time (with a way back).
  */
-export default async function ReviewQueuePage({ searchParams }: { searchParams: Promise<{ id?: string | string[] }> }) {
+export default async function ReviewQueuePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string | string[]; view?: string | string[] }>;
+}) {
   const { user } = await requireServerSession();
   if (!hasRole(user, REVIEWER_ROLES)) redirect("/forbidden");
   const query = await searchParams;
   const requestedId = typeof query.id === "string" ? query.id : undefined;
-  const { queue } = await apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue");
+  const rawView = typeof query.view === "string" ? query.view : "final";
+  const view = rawView === "checks" || rawView === "expenses" ? rawView : "final";
+
+  const canCheckField = hasRole(user, CHECKER_ROLES) || hasRole(user, ESCALATED_CHECKER_ROLES);
+  const canCheckExpense = hasRole(user, EXPENSE_CHECK_ROLES);
+
+  const [{ queue }, checksRes, expensesRes] = await Promise.all([
+    apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue"),
+    canCheckField ? apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
+    canCheckExpense ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
+  ]);
   const today = new Date().toISOString().slice(0, 10);
+
+  const viewTabs = (
+    <nav aria-label="Verification queues" className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+      <Link
+        href="/reviews"
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+          view === "final" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+        )}
+      >
+        <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        Final reviews ({queue.length})
+      </Link>
+      {canCheckField ? (
+        <Link
+          href="/reviews?view=checks"
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            view === "checks" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          )}
+        >
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          Field first-checks ({checksRes.queue.length})
+        </Link>
+      ) : null}
+      {canCheckExpense ? (
+        <Link
+          href="/reviews?view=expenses"
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            view === "expenses" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          )}
+        >
+          <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+          Expense bills ({expensesRes.queue.length})
+        </Link>
+      ) : null}
+    </nav>
+  );
 
   const header = (
     <PageHeader
       title="Review queue"
-      description="Check each update against the last approved figures, then approve it or send it back."
+      description="Check each update against the last approved figures, verify escalated field submissions, or audit bills."
       meta={
         <Badge variant={queue.length > 0 ? "warning" : "success"}>
           {queue.length > 0 ? <ClipboardCheck aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
           {queue.length} waiting
         </Badge>
       }
+      actions={viewTabs}
     />
   );
+
+  if (view === "checks") {
+    return (
+      <>
+        {header}
+        <FieldChecksQueuePanel items={checksRes.queue} />
+      </>
+    );
+  }
+
+  if (view === "expenses") {
+    return (
+      <>
+        {header}
+        <ExpenseChecksQueuePanel items={expensesRes.queue} />
+      </>
+    );
+  }
 
   if (queue.length === 0) {
     return (
