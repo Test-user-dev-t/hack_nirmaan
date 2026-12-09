@@ -17,26 +17,8 @@ const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: Cli
 function Brand() {
   return (
     <Link href="/dashboard" className="rounded-lg">
-      <NirmaanLogo />
+      <NirmaanLogo tone="light" />
     </Link>
-  );
-}
-
-/** Opens the Ctrl+K search. Shows the shortcut so people learn it. */
-function SearchButton() {
-  return (
-    <div className="px-3 pb-3">
-      <button
-        type="button"
-        onClick={openCommandPalette}
-        className="flex w-full items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-slate-200"
-      >
-        <Search className="h-4 w-4" aria-hidden="true" />
-        <span className="flex-1 text-left">Search</span>
-        <kbd className="rounded border border-white/15 px-1.5 text-[10px] font-medium text-slate-400" aria-hidden="true">Ctrl K</kbd>
-        <span className="sr-only">(Ctrl+K)</span>
-      </button>
-    </div>
   );
 }
 
@@ -55,10 +37,10 @@ function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: 
             aria-current={active ? "page" : undefined}
             className={cn(
               "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white"
+              active ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
-            <Icon className={cn("h-[18px] w-[18px]", active ? "text-indigo-300" : "text-slate-400 group-hover:text-slate-200")} aria-hidden="true" />
+            <Icon className={cn("h-[18px] w-[18px]", active ? "text-indigo-700" : "text-slate-400 group-hover:text-slate-700")} aria-hidden="true" />
             {item.label}
           </Link>
         );
@@ -81,13 +63,13 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
     }
   }
   return (
-    <div className="border-t border-white/10 p-3">
+    <div className="border-t border-slate-200 p-3">
       <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-        <Avatar name={user.name} tone="dark" />
+        <Avatar name={user.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-white">{user.name}</p>
-          <p className="truncate text-xs text-slate-400">{user.email}</p>
-          <span data-testid="user-role-badge" className="mt-1 inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-300">
+          <p className="truncate text-sm font-medium text-slate-900">{user.name}</p>
+          <p className="truncate text-xs text-slate-500">{user.email}</p>
+          <span data-testid="user-role-badge" className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600">
             {ROLE_NAMES[user.role]}
           </span>
         </div>
@@ -96,9 +78,9 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
         type="button"
         onClick={signOut}
         disabled={signingOut}
-        className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-60"
+        className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
       >
-        <LogOut className="h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
+        <LogOut className="h-[18px] w-[18px] text-slate-500" aria-hidden="true" />
         {signingOut ? "Signing out..." : "Sign out"}
       </button>
     </div>
@@ -146,25 +128,24 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const panel = "flex h-full flex-col bg-slate-900";
+  const panel = "flex h-full flex-col border-r border-slate-200 bg-white";
   return (
     <>
       <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
         <div className={panel}>
           <div className="px-5 py-5"><Brand /></div>
-          <SearchButton />
           <NavLinks user={user} />
           <UserBlock user={user} />
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-800 bg-slate-900 px-4 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
         <Brand />
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={openCommandPalette}
-            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
           >
             <Search className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Search</span>
@@ -175,7 +156,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Open menu</span>
@@ -190,7 +171,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
           <div ref={dialog} className={cn(panel, "motion-slide-in relative w-72 max-w-[85%]")}>
             <div className="flex items-center justify-between px-5 py-4">
               <Brand />
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-300 hover:bg-white/10" autoFocus>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" autoFocus>
                 <X className="h-5 w-5" aria-hidden="true" />
                 <span className="sr-only">Close menu</span>
               </button>

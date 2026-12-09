@@ -9,13 +9,13 @@ function figureHref(projects: { id: string }[]): string {
   return projects.length === 1 ? `/projects/${projects[0]!.id}?tab=kpis` : "/projects";
 }
 
-/** Verified outcomes on brand blue. Each number links to the project(s) whose approved updates make it up. */
+/** Verified outcomes on brand green. Each number links to the project(s) whose approved updates make it up. */
 export function ImpactStrip({ byProject, partnerCount }: { byProject: ImpactProjectKpis[]; partnerCount: number }) {
   const figures = impactFigures(byProject).slice(0, MAX_FIGURES);
   return (
     <section
       aria-labelledby="impact-heading"
-      className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1d45] via-[#0f2a66] to-[#1d4ed8] p-5 text-white shadow-card sm:p-6"
+      className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#003629] via-[#1B4D3E] to-[#126967] p-5 text-white shadow-card sm:p-6"
     >
       <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" aria-hidden="true" />
       <div className="relative flex flex-wrap items-end justify-between gap-2">
@@ -26,13 +26,13 @@ export function ImpactStrip({ byProject, partnerCount }: { byProject: ImpactProj
             {partnerCount === 1 ? "partner" : "partners"}
           </h2>
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-blue-100">
+        <p className="flex items-center gap-1.5 text-xs text-emerald-50">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Approved updates only
         </p>
       </div>
       {figures.length === 0 ? (
-        <p className="relative mt-3 text-sm text-blue-100">Outcome figures appear here once the first update is approved.</p>
+        <p className="relative mt-3 text-sm text-emerald-50">Outcome figures appear here once the first update is approved.</p>
       ) : (
         <ul className="relative mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {figures.map((figure) => (
@@ -44,8 +44,8 @@ export function ImpactStrip({ byProject, partnerCount }: { byProject: ImpactProj
                 <span className="block text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
                   <CountUp value={figure.value} />
                 </span>
-                <span className="mt-0.5 block text-xs font-medium text-blue-50">{figure.label}</span>
-                <span className="mt-2 flex items-center gap-1 text-[11px] text-blue-200 group-hover:text-white">
+                <span className="mt-0.5 block text-xs font-medium text-emerald-50">{figure.label}</span>
+                <span className="mt-2 flex items-center gap-1 text-[11px] text-emerald-100 group-hover:text-white">
                   {figure.projects.length === 1 ? figure.projects[0]!.name : `From ${figure.projects.length} projects`}
                   <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                 </span>

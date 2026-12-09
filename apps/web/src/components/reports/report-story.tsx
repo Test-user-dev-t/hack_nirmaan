@@ -44,7 +44,7 @@ export function ReportStory({ data }: { data: ReportData }) {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0b1d45] via-[#0f2a66] to-[#1d4ed8] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#003629] via-[#1B4D3E] to-[#126967] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
         <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-amber-400/20 blur-3xl print:hidden" aria-hidden="true" />
         <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300 print:text-indigo-700">
           Report to {partners.join(" and ") || "our partners"}
@@ -59,7 +59,7 @@ export function ReportStory({ data }: { data: ReportData }) {
             : "work continued"}
           , with {done} of {data.milestones.length} milestones complete.
         </p>
-        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-blue-50 ring-1 ring-white/15 print:bg-transparent print:px-0 print:text-slate-600 print:ring-0">
+        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-emerald-50 ring-1 ring-white/15 print:bg-transparent print:px-0 print:text-slate-600 print:ring-0">
           <BadgeCheck className="h-3.5 w-3.5 text-emerald-300 print:text-emerald-700" aria-hidden="true" />
           Built only from {data.approvedSubmissions} approved {data.approvedSubmissions === 1 ? "update" : "updates"}, each checked by a reviewer
         </p>

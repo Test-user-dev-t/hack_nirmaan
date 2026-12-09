@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-06 (by: AI)
+Last updated: 2026-12-09 (by: AI)
 
 ## Status snapshot
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
@@ -31,6 +31,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 - Wave 2 UI (`feat/ui-foundation`): toasts and loading buttons, motion, role-based "Your work", Ctrl+K command palette, review queue split view with comparison against the last approved update, guided 5-step progress form (agy #33), axe WCAG 2.1 AA suite (agy #34) passing, Nirmaan brand (blue, logo mark), impact counters on the dashboard, verification trail on each update, printable CSR partner report (`/partners/[id]/report`), Nirmaan-style demo data with a second CSR partner.
 - Signed-in navigation: moved protected pages into a shared `(authenticated)` route group so `AppShell` and the sidebar persist across page navigation; loading fallbacks now render only page content (no duplicate sidebar); retained route-specific widths and added regression tests.
+- Stitch screen alignment: applied the `stitch_nirmaan_impacthub_platform` warm-neutral / forest-green tokens, light navigation rail, desktop breadcrumb and search bar, wider 1440px content frame, matching sign-in treatment, and a workspace header with horizontally scrollable project tabs. Existing routes continue to use API-backed project and progress data.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
@@ -46,6 +47,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 4. Remaining slices in `docs/BUILD_PLAN.md`
 5. Accessibility audit with axe (agy, Task H)
 6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+7. Continue matching the Stitch references on secondary screens, then implement absent screens only when their supporting routes and API slices are agreed
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
