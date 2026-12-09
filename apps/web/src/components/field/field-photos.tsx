@@ -58,7 +58,7 @@ export function FieldPhotos({ photos, onChange, disabled }: {
       next.push({ id: newFieldId(), file, consentForReports: false });
     }
     setError(errors.join(" ") || null);
-    onChange(next);
+    if (next.length > photos.length) onChange(next);
   }
 
   return (

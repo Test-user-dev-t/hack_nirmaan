@@ -63,9 +63,13 @@ export function draftBody(draft: FieldDraft, siteId: string, evidence: DraftEvid
 }
 
 export function changeKpiValue(value: string, amount: -1 | 1, previous: string | null) {
-  const current = value.trim() ? Number(value) : Number(previous ?? 0);
-  if (!Number.isFinite(current)) return value;
-  return String(Math.max(0, Number((current + amount).toFixed(4))));
+  const current = value.trim() || previous || "0";
+  if (!/^\d{1,12}(?:\.\d{1,4})?$/.test(current)) return value;
+  const [whole, fraction = ""] = current.split(".");
+  const next = BigInt(whole) + BigInt(amount);
+  if (next < 0n) return "0";
+  if (next > 999_999_999_999n) return value;
+  return fraction ? `${next}.${fraction}` : String(next);
 }
 
 export function fieldDraftKey(userId: string, siteId: string, correctionId?: string) {
@@ -115,10 +119,10 @@ export async function restoreDraft(key: string) {
 export async function saveDraft(key: string, draft: FieldDraft, photos: DraftPhoto[]) {
   // Commit the new photo batch first. Keep the prior draft intact if either write fails.
   const photoKey = photos.length ? newFieldId() : undefined;
+  if (photoKey) await photoStorage("readwrite", (store) => store.put(photos, photoKey));
   const previous = (() => {
     try { return readSavedDraft(key); } catch { return null; }
   })();
-  if (photoKey) await photoStorage("readwrite", (store) => store.put(photos, photoKey));
   try {
     localStorage.setItem(key, JSON.stringify({ draft, photoKey }));
   } catch (error) {

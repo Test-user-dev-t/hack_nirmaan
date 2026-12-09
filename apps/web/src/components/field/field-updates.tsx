@@ -31,6 +31,7 @@ function UpdateBadge({ update }: { update: FieldUpdate }) {
 export function FieldAlerts() {
   const updates = useFieldResource(getUpdates);
   const blockers = useFieldResource(getBlockers);
+  const site = useFieldResource(getToday);
 
   return (
     <>
@@ -81,7 +82,7 @@ export function FieldAlerts() {
             </FieldCard>
           )) : <FieldEmpty title="No blockers reported" />}
         </FieldData>
-        <RaiseBlocker onSaved={blockers.refresh} />
+        {site.result.state === "ready" ? <RaiseBlocker onSaved={blockers.refresh} /> : null}
       </section>
     </>
   );
@@ -125,6 +126,15 @@ export function FieldUpdateDetail({ id }: { id: string }) {
                       </div>
                     );
                   })}
+                  {update.expenses.map((expense, index) => (
+                    <div key={index} className="[overflow-wrap:anywhere]">
+                      <dt className="font-medium">{expense.category}</dt>
+                      <dd className={cn("tabular-nums", fieldMuted)}>
+                        {Number(expense.amount).toLocaleString("en-IN", { style: "currency", currency: "INR" })}
+                        {expense.note ? ` · ${expense.note}` : ""}
+                      </dd>
+                    </div>
+                  ))}
                 </dl>
               </FieldCard>
             )}

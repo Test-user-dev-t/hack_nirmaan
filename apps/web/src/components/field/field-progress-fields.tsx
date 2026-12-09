@@ -104,7 +104,7 @@ export function ExpenseFields({ expenses, categories, onChange }: {
   return (
     <FieldCard className="space-y-2">
       <details open={expenses.length ? true : undefined} className="space-y-2">
-        <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold">Spending (optional)</summary>
+          <summary className="min-h-11 cursor-pointer rounded py-3 text-sm font-semibold">Spending (optional)</summary>
         {expenses.map((expense, index) => {
           const prefix = `${id}-${index}`;
           return (
@@ -136,4 +136,3 @@ export function ExpenseFields({ expenses, categories, onChange }: {
     </FieldCard>
   );
 }
-

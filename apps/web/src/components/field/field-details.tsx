@@ -23,34 +23,38 @@ const taskStatusInput = z.object({
 });
 
 function ActivityComments({ activity }: { activity: FieldActivity }) {
-  const updates = useFieldResource(getUpdates);
+  const history = useFieldResource(getUpdates);
 
   return (
     <section aria-label="Comments" className="space-y-2">
       <FieldCard className="space-y-3">
-        <h2 className="text-sm font-semibold">Comments</h2>
-        <FieldData resource={updates}>
+        <FieldData resource={history}>
           {({ updates }) => {
             const comments = updates.flatMap((update) => {
               const row = update.activities.find((row) => row.activityId === activity.id);
               if (!row) return [];
               return [
                 ...(row.note ? [{ id: `${update.id}-note`, author: "Your activity note", text: row.note, date: update.submittedAt }] : []),
-                ...(update.reviewerComment ? [{ id: `${update.id}-review`, author: `Review feedback · ${update.periodLabel}`, text: update.reviewerComment }] : []),
+                ...(update.reviewerComment ? [{ id: `${update.id}-review`, author: `Review feedback · ${update.periodLabel}`, text: update.reviewerComment, date: null }] : []),
               ];
             });
 
-            if (!comments.length) return <p className={cn("text-sm", fieldMuted)}>No notes or review feedback yet.</p>;
             return (
-              <ul className="space-y-2">
-                {comments.map((comment) => (
-                  <li key={comment.id} className="space-y-1 rounded-lg border border-[#d5d3c9] bg-[#faf9f6] p-3">
-                    <p className="text-sm font-semibold">{comment.author}</p>
-                    <time dateTime={comment.date} className={cn("text-xs", fieldMuted)}>{fieldDate(comment.date)}</time>
-                    <p className={cn("text-sm whitespace-pre-wrap [overflow-wrap:anywhere]", fieldMuted)}>{comment.text}</p>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <h2 className="text-sm font-semibold">Comments ({comments.length})</h2>
+                {comments.length ? (
+                  <ul className="space-y-2">
+                    {comments.map((comment) => (
+                      <li key={comment.id} className="space-y-1 rounded-lg border border-[#d5d3c9] bg-[#faf9f6] p-3">
+                        <p className="text-sm font-semibold">{comment.author}</p>
+                        {comment.date ? <time dateTime={comment.date} className={cn("text-xs", fieldMuted)}>{fieldDate(comment.date)}</time> : null}
+                        <p className={cn("text-sm whitespace-pre-wrap [overflow-wrap:anywhere]", fieldMuted)}>{comment.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className={cn("text-sm", fieldMuted)}>No activity notes or review feedback yet.</p>}
+                <FieldLink href={`/field/submit?activity=${encodeURIComponent(activity.id)}#field-activity`} variant="outline">Add activity note</FieldLink>
+              </>
             );
           }}
         </FieldData>
@@ -121,7 +125,11 @@ function TaskStatusForm({ task, onSaved }: { task: TaskDto; onSaved: (task: Task
         {message ? <Alert role={message.error ? "alert" : "status"} variant={message.error ? "error" : "success"}>{message.body}</Alert> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" className={fieldPrimary} loading={saving} disabled={online === false || (selection === task.status && !note.trim())}>Save status</Button>
-          {task.status === "BLOCKED" ? <Button type="button" variant="outline" className="min-h-11" disabled={online === false || saving} onClick={() => void save("DONE")}>Mark resolved</Button> : null}
+          {task.status === "BLOCKED" ? (
+            <Button type="button" variant="outline" className="min-h-11" disabled={online === false || saving} onClick={() => void save("IN_PROGRESS")}>
+              Resume work
+            </Button>
+          ) : null}
         </div>
       </form>
     </FieldCard>
@@ -161,7 +169,12 @@ export function FieldTaskDetail({ id }: { id: string }) {
     <FieldData resource={tasks}>
       {({ items }) => {
         const task = items.find((item) => item.id === id);
-        if (task) return <TaskDetail key={task.id} initial={task} site={site.result.state === "ready" ? site.result.data : undefined} />;
+        if (task) return (
+          <>
+            <TaskDetail key={task.id} initial={task} site={site.result.state === "ready" ? site.result.data : undefined} />
+            <FieldData resource={site}>{() => null}</FieldData>
+          </>
+        );
         return (
           <>
             <FieldHeading title="Task details" back={{ href: "/field/tasks", label: "Tasks" }} />

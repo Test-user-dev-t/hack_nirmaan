@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { getToday, getUpdate, useFieldResource, useOnline } from "./field-data";
 import {
   clearDraft, createDraft, draftBody, fieldDraftKey, newFieldId, restoreDraft, saveDraft,
-  type DraftEvidence, type DraftPhoto, type FieldDraft,
+  type DraftPhoto, type FieldDraft,
 } from "./field-draft";
 import { FieldPhotos } from "./field-photos";
 import { ActivityField, ExpenseFields, KpiField } from "./field-progress-fields";
@@ -65,6 +65,12 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
     return () => { active = false; };
   }, [draftKey, site, correction]);
 
+  useEffect(() => {
+    if (!loading && window.location.hash === "#field-activity") {
+      document.getElementById("field-activity")?.focus();
+    }
+  }, [loading]);
+
   if (loading) return <FieldLoading />;
   if (submittedId) return (
     <FieldCard className="space-y-3">
@@ -89,6 +95,7 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
     ? [...site.activities].sort((a, b) => Number(b.id === focusActivity) - Number(a.id === focusActivity))
     : site.activities;
   const removedActivities = currentDraft.activities.filter((row) => !site.activities.some((activity) => activity.id === row.activityId));
+  const removedValues = currentDraft.values.filter((row) => !site.kpis.some((kpi) => kpi.id === row.kpiId));
 
   function patch(fields: Partial<FieldDraft>) {
     setDraft((current) => current && { ...current, ...fields });
@@ -96,7 +103,7 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
   }
 
   async function saveOffline() {
-    if (busy) return;
+    if (busy || missingPhotos) return;
     setBusy("save");
     setMessage(null);
     try {
@@ -117,8 +124,8 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
       return;
     }
     setMessage(null);
-    if (!pending && (removedActivities.length > 0 || missingPhotos)) {
-      setMessage({ variant: "error", body: "Review the unavailable activities or photos before sending." });
+    if (!pending && (removedActivities.length > 0 || removedValues.length > 0 || missingPhotos)) {
+      setMessage({ variant: "error", body: "Review the unavailable activities, figures or photos before sending." });
       return;
     }
     const schema = fieldSubmissionSchema(site);
@@ -160,7 +167,7 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
         attempt = { ...attempt, preparedEvidence: undefined };
         setDraft(attempt);
       }
-      const recoveredDraft = await saveDraft(draftKey, attempt, photos).then(() => true, () => false);
+      const recoveredDraft = !missingPhotos && await saveDraft(draftKey, attempt, photos).then(() => true, () => false);
       const detail = error instanceof ApiRequestError ? Object.values(error.fieldErrors)[0] : undefined;
       const body = detail ?? fieldErrorMessage(error, "Could not send the update. Check your connection and try again.");
       setMessage({ variant: "error", body: recoveredDraft ? body : `${body} Keep this page open to keep your draft.` });
@@ -174,7 +181,7 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
     <form method="post" onSubmit={submit} className="space-y-4">
       {online === false ? <Alert variant="warning" role="status">You’re offline. Save a draft and send it when you reconnect.</Alert> : null}
       {pending ? <Alert variant="info" role="status">This update is ready to retry. Send it again to confirm it reached Operations.</Alert> : null}
-      {correction?.reviewerComment ? <Alert variant="warning" title="Review feedback">{correction.reviewerComment}</Alert> : null}
+      {correction?.reviewerComment ? <Alert variant="warning" title="Review feedback"><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{correction.reviewerComment}</p></Alert> : null}
       {missingPhotos && !pending ? (
         <Alert variant="warning" title="Photos could not be restored">
           <p>Reattach the photos before sending, or continue without the missing files.</p>
@@ -208,6 +215,14 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
           )}
         </FieldCard>
 
+        {removedValues.length ? (
+          <Alert variant="warning" title="Some previously reported figures are unavailable">
+            <Button type="button" variant="outline" className={cn(fieldOutline, "h-auto whitespace-normal py-2")}
+              onClick={() => patch({ values: currentDraft.values.filter((row) => !removedValues.includes(row)) })}>
+              Remove unavailable figures
+            </Button>
+          </Alert>
+        ) : null}
         {site.kpis.length ? (
           <section aria-labelledby={`${id}-indicators`} className="space-y-2">
             <h2 id={`${id}-indicators`} className="text-base font-semibold">Progress figures</h2>
@@ -220,11 +235,11 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
         ) : null}
 
         {orderedActivities.length || removedActivities.length ? (
-          <FieldCard className="space-y-4">
+          <FieldCard id="field-activity" tabIndex={-1} className="scroll-mt-4 space-y-4">
             <h2 className="text-sm font-semibold">Activity progress</h2>
             {removedActivities.length ? (
               <Alert variant="warning" title="Some previously reported activities are unavailable">
-                <Button type="button" variant="outline" className={fieldOutline}
+                <Button type="button" variant="outline" className={cn(fieldOutline, "h-auto whitespace-normal py-2")}
                   onClick={() => patch({ activities: currentDraft.activities.filter((row) => !removedActivities.includes(row)) })}>
                   Remove unavailable activities
                 </Button>
@@ -239,7 +254,7 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
           </FieldCard>
         ) : null}
 
-        <FieldPhotos photos={photos} onChange={(next) => { setPhotos(next); setMissingPhotos(false); setMessage(null); }} disabled={Boolean(busy) || pending} />
+        <FieldPhotos photos={photos} onChange={(next) => { setPhotos(next); setMessage(null); }} disabled={Boolean(busy) || pending} />
         <ExpenseFields expenses={currentDraft.expenses} categories={site.expenseCategories} onChange={(expenses) => patch({ expenses })} />
         <FieldCard className="space-y-1">
           <Label htmlFor={`${id}-notes`}>Update notes (optional)</Label>
@@ -274,7 +289,7 @@ export function FieldSubmit({ userId, correctionId, activityId }: { userId: stri
         back={correctionId ? { href: "/field/alerts", label: "Alerts" } : undefined} />
       <FieldData resource={site}>
         {(data) => {
-          if (correctionId) return <CorrectionForm id={correctionId} site={data} userId={userId} />;
+          if (correctionId) return <CorrectionForm key={correctionId} id={correctionId} site={data} userId={userId} />;
           const key = fieldDraftKey(userId, data.site.id);
           return <ProgressForm key={key} draftKey={key} site={data} focusActivity={activityId} />;
         }}
