@@ -2,11 +2,13 @@
 
 import { findBaseline, isLowerValue, type SubmissionFormContext } from "@nirman/shared";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBaselineDelta, valueKey, type ValueDraft } from "@/lib/submission-form";
 import { cn } from "@/lib/utils";
 import { LabelledField } from "./labelled-field";
+import type { OperationsFormOptions } from "./operations-form";
 
 interface ValueFieldsProps {
   context: SubmissionFormContext;
@@ -14,10 +16,11 @@ interface ValueFieldsProps {
   errors: Record<string, string>;
   onChange: (key: string, draft: ValueDraft) => void;
   hideHeading?: boolean;
+  operations?: OperationsFormOptions;
 }
 
 /** One number per KPI, or per KPI and site when the project has sites. */
-export function ValueFields({ context, values, errors, onChange, hideHeading = false }: ValueFieldsProps) {
+export function ValueFields({ context, values, errors, onChange, hideHeading = false, operations }: ValueFieldsProps) {
   const places = context.sites.length > 0 ? context.sites : [null];
   return (
     <div className="space-y-4">
@@ -25,10 +28,23 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
       <p className="text-sm text-slate-600">Leave a box empty if there is nothing to report for it.</p>
       {context.kpis.length === 0 ? <p className="text-sm text-slate-600">This project has no KPIs yet.</p> : null}
       {context.kpis.map((kpi) => (
-        <fieldset key={kpi.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <legend className="px-1.5 text-sm font-semibold text-slate-900">
+        <fieldset key={kpi.id} className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+          <legend className="max-w-full break-words px-1.5 text-sm font-semibold text-slate-900">
             {kpi.name} ({kpi.unit})
           </legend>
+          {operations ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 tabular-nums">
+              <Badge variant={kpi.aggregation === "CUMULATIVE" ? "success" : "info"}>
+                {kpi.aggregation === "CUMULATIVE" ? "Cumulative total" : "Incremental"}
+              </Badge>
+              {operations.approvedTotals[kpi.id] !== undefined ? (
+                <span>Approved to date · {operations.approvedTotals[kpi.id]} {kpi.unit}</span>
+              ) : null}
+              {operations.targets[kpi.id] != null ? (
+                <span>Final target · {operations.targets[kpi.id]} {kpi.unit}</span>
+              ) : null}
+            </div>
+          ) : null}
           <p className="text-xs text-slate-600">
             {kpi.aggregation === "CUMULATIVE" ? "Enter the total so far." : "Enter the amount for this period only."}
           </p>
@@ -39,14 +55,14 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
               const baseline = findBaseline(context.baselines, kpi.id, site?.id ?? null);
               const change = formatBaselineDelta(draft.value, baseline);
               const lower = baseline !== null && isLowerValue(draft.value, baseline);
-              const label = site ? site.name : "Value";
+              const label = site?.name ?? (operations ? (kpi.aggregation === "CUMULATIVE" ? "New cumulative total" : "Added this period") : "Value");
               return (
                 <div key={key} className="space-y-2">
                   <LabelledField
                     id={`value-${key}`}
                     label={label}
                     error={errors[`value:${key}`]}
-                    hint={baseline === null ? undefined : `Last approved: ${baseline}`}
+                    hint={baseline !== null ? `Last approved: ${baseline}` : operations && kpi.aggregation === "CUMULATIVE" ? "No previous approved value." : undefined}
                   >
                     {(props) => (
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
