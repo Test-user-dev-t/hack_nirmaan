@@ -1,76 +1,390 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-inter, Inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-slate-50: #f5f8fc;
-  --color-slate-100: #edf3fa;
-  --color-slate-200: #dfe9f4;
-  --color-slate-300: #cad7e5;
-  --color-slate-400: #617693;
-  --color-slate-500: #526884;
-  --color-slate-600: #415c7c;
-  --color-slate-700: #2b486a;
-  --color-slate-800: #183656;
-  --color-slate-900: #102945;
-  --color-slate-950: #001832;
-  --color-nirmaan-blue: #003c7a;
-  --color-nirmaan-yellow: #ffbc00;
-  --color-indigo-50: #e4efff;
-  --color-indigo-100: #d1e2f7;
-  --color-indigo-200: #adc9eb;
-  --color-indigo-300: #86b1de;
-  --color-indigo-400: #5b91c6;
-  --color-indigo-500: #2c5495;
-  --color-indigo-600: #003c7a;
-  --color-indigo-700: #003366;
-  --color-indigo-800: #002b5c;
-  --color-indigo-900: #00234a;
-  --color-indigo-950: #001831;
-  --shadow-card: 0 1px 2px 0 rgb(0 60 122 / 0.04), 0 1px 3px 0 rgb(0 60 122 / 0.06);
-}
+/*
+ * Nirmaan design system.
+ *
+ * Colours are named by the job they do (canvas, surface, ink, line, brand, status), never by hue,
+ * so one set of names works in light and dark. Values are picked for WCAG 2.2 AA: body and muted
+ * text reach 4.5:1 on canvas and surface in both themes; borders, icons and chart marks reach 3:1.
+ * Status is never shown by colour alone: every status chip pairs its colour with an icon and a word.
+ *
+ * The theme is a class on <html> ("light" or "dark") set before first paint by next-themes, so the
+ * page never flashes the wrong theme. "System" follows the device setting.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f5f8fc;
-  --foreground: #102945;
+  color-scheme: light;
+
+  /* Surfaces, from the page underneath up to raised panels. */
+  --canvas: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-3: #e7eaf0;
+  --overlay: rgb(15 23 42 / 0.42);
+
+  /* Text: primary, secondary, muted. Muted still passes AA on canvas (4.9:1) and surface (5.3:1). */
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --ink-3: #56657d;
+
+  /* Lines and the focus ring. */
+  --line: #e2e6ed;
+  --line-strong: #c9d1dd;
+  --ring: #2563eb;
+
+  /* Brand: a deep civic blue, with warm amber only as a fill (never as text on white).
+     Placeholders until Nirmaan's own brand colours arrive. */
+  --brand: #1d4ed8;
+  --brand-hover: #1e40af;
+  --brand-ink: #1e40af;
+  --brand-soft: #eef3ff;
+  --on-brand: #ffffff;
+  --accent: #f2b01e;
+  --accent-soft: #fff5d9;
+  --accent-ink: #7c4f00;
+
+  /* Status. "ink" is for text and icons, "soft" for chip backgrounds, the bare name for fills. */
+  --ok: #16a34a;
+  --ok-ink: #15703a;
+  --ok-soft: #e8f7ee;
+  --warn: #d97706;
+  --warn-ink: #8f4a05;
+  --warn-soft: #fff3df;
+  --bad: #dc2626;
+  --bad-ink: #b42318;
+  --bad-soft: #fdeceb;
+  --info: #0284c7;
+  --info-ink: #075985;
+  --info-soft: #e6f3fa;
+  --quiet: #7c6fd6;
+  --quiet-ink: #5340b0;
+  --quiet-soft: #f1effc;
+
+  /* Programme colours, from the Okabe-Ito colour-blind-safe set. Used only for small marks with a
+     label beside them (dots, chart series), never for status. */
+  --prog-1: #0072b2;
+  --prog-2: #d68a00;
+  --prog-3: #cc79a7;
+  --prog-4: #009e73;
+  --prog-5: #b49b00;
+  --prog-6: #d55e00;
+  --prog-7: #3a9fd6;
+
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.07);
+  --shadow-md: 0 4px 10px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 16px 32px -8px rgb(16 24 40 / 0.16), 0 4px 8px -4px rgb(16 24 40 / 0.06);
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-feature-settings: "cv11", "ss01";
+.dark {
+  color-scheme: dark;
+
+  /* Dark grey surfaces, lighter as they rise; never pure black, never pure white text. */
+  --canvas: #0b0f16;
+  --surface: #111722;
+  --surface-2: #171f2c;
+  --surface-3: #202a3a;
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --ink: #e6ebf3;
+  --ink-2: #c2cbd9;
+  --ink-3: #8f9cb2;
+
+  --line: #222c3c;
+  --line-strong: #334058;
+  --ring: #7aa2ff;
+
+  --brand: #3466f0;
+  --brand-hover: #4d7af3;
+  --brand-ink: #93b2ff;
+  --brand-soft: #162039;
+  --on-brand: #ffffff;
+  --accent: #f2b01e;
+  --accent-soft: #2a2110;
+  --accent-ink: #f6c754;
+
+  --ok: #22c55e;
+  --ok-ink: #6fe0a0;
+  --ok-soft: #0f2a1c;
+  --warn: #f59e0b;
+  --warn-ink: #f8c15c;
+  --warn-soft: #2c200b;
+  --bad: #ef4444;
+  --bad-ink: #fca5a5;
+  --bad-soft: #2e1517;
+  --info: #38bdf8;
+  --info-ink: #8ad6fb;
+  --info-soft: #0c2533;
+  --quiet: #a596fa;
+  --quiet-ink: #c7bdff;
+  --quiet-soft: #1d1a33;
+
+  --prog-1: #56a8e0;
+  --prog-2: #f0b13a;
+  --prog-3: #e298c2;
+  --prog-4: #2bc497;
+  --prog-5: #e8d44d;
+  --prog-6: #f27d3a;
+  --prog-7: #7fc6ef;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 6px 14px -4px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 20px 40px -10px rgb(0 0 0 / 0.7);
 }
+
+@theme inline {
+  --color-nirmaan-blue: #003c7a;
+  --color-nirmaan-yellow: #ffbc00;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-display-serif), ui-serif, Georgia, "Times New Roman", serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-overlay: var(--overlay);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-ink: var(--bad-ink);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-ink: var(--info-ink);
+  --color-info-soft: var(--info-soft);
+  --color-quiet: var(--quiet);
+  --color-quiet-ink: var(--quiet-ink);
+  --color-quiet-soft: var(--quiet-soft);
+  --color-prog-1: var(--prog-1);
+  --color-prog-2: var(--prog-2);
+  --color-prog-3: var(--prog-3);
+  --color-prog-4: var(--prog-4);
+  --color-prog-5: var(--prog-5);
+  --color-prog-6: var(--prog-6);
+  --color-prog-7: var(--prog-7);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-card: var(--shadow-sm);
+
+  /* Motion: short and purposeful. Entry eases out; exits are quicker. */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --animate-rise: rise 320ms var(--ease-out) both;
+  --animate-fade: fade 180ms ease-out both;
+  --animate-pop: pop 160ms var(--ease-out) both;
+}
+
+/*
+ * Screens not yet rebuilt still use Tailwind's own grey and hue classes. In dark mode those scales
+ * are remapped here, so older screens stay readable in dark mode until they are rebuilt with the
+ * named colours above. Light mode keeps Tailwind's values (slate-500 darkened for AA).
+ */
+@theme {
+  --color-slate-500: #56657d;
+  --color-indigo-50: #eff6ff;
+  --color-indigo-100: #dbeafe;
+  --color-indigo-200: #bfdbfe;
+  --color-indigo-300: #93c5fd;
+  --color-indigo-400: #60a5fa;
+  --color-indigo-500: #3b82f6;
+  --color-indigo-600: #1d4ed8;
+  --color-indigo-700: #1e40af;
+  --color-indigo-800: #1e3a8a;
+  --color-indigo-900: #172e6e;
+  --color-indigo-950: #0f1f4d;
+}
+
+.dark {
+  --color-slate-50: #121925;
+  --color-slate-100: #1a2231;
+  --color-slate-200: #252f41;
+  --color-slate-300: #33405a;
+  --color-slate-400: #74829a;
+  --color-slate-500: #8f9cb2;
+  --color-slate-600: #a8b3c5;
+  --color-slate-700: #c2cbd9;
+  --color-slate-800: #d9e0ea;
+  --color-slate-900: #e6ebf3;
+  --color-slate-950: #f3f6fa;
+
+  --color-indigo-50: #162039;
+  --color-indigo-100: #1b2a4f;
+  --color-indigo-200: #26386a;
+  --color-indigo-300: #34508f;
+  --color-indigo-400: #6c90f2;
+  --color-indigo-500: #5a83f3;
+  --color-indigo-600: #3466f0;
+  --color-indigo-700: #93b2ff;
+  --color-indigo-800: #b7cbff;
+  --color-indigo-900: #d7e2ff;
+  --color-blue-50: #162039;
+  --color-blue-100: #1b2a4f;
+  --color-blue-200: #26386a;
+  --color-blue-600: #3466f0;
+  --color-blue-700: #93b2ff;
+  --color-blue-800: #b7cbff;
+  --color-sky-50: #0c2533;
+  --color-sky-100: #0f3042;
+  --color-sky-200: #164560;
+  --color-sky-600: #38bdf8;
+  --color-sky-700: #8ad6fb;
+  --color-sky-800: #b5e5fc;
+  --color-sky-900: #d4effd;
+  --color-emerald-50: #0f2a1c;
+  --color-emerald-100: #123524;
+  --color-emerald-200: #1a4a32;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6fe0a0;
+  --color-emerald-800: #a7f0c6;
+  --color-emerald-900: #cff7e0;
+  --color-amber-50: #2c200b;
+  --color-amber-100: #3a2a0d;
+  --color-amber-200: #4d3710;
+  --color-amber-600: #f59e0b;
+  --color-amber-700: #f8c15c;
+  --color-amber-800: #fbd383;
+  --color-amber-900: #fde7b5;
+  --color-orange-50: #2d1a0b;
+  --color-orange-700: #fdba74;
+  --color-red-50: #2e1517;
+  --color-red-100: #3b181b;
+  --color-red-200: #552226;
+  --color-red-600: #e5484d;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fde2e2;
+}
+
+.dark .bg-white { background-color: var(--surface); }
+.dark .bg-white\/85,
+.dark .bg-white\/95 { background-color: color-mix(in oklab, var(--surface) 90%, transparent); }
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--brand) 22%, transparent);
+  }
+
+  /* Visible focus for everything people can reach with a keyboard. */
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #003c7a;
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  /* Telugu and Devanagari need more room above and below the line than Latin text. */
+  :lang(te),
+  :lang(hi) {
+    line-height: 1.65;
+  }
+
+  /* Thin scrollbars that follow the theme. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
   }
 }
 
+@layer utilities {
+  /* Numbers that line up in columns. */
+  .figures { font-variant-numeric: tabular-nums lining-nums; }
+  /* Room for the phone's notch, home bar and rounded corners. */
+  .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+  .pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
+}
+
+/* Motion. */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ring { from { stroke-dashoffset: 100; } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
 
-#main > * { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Page sections arrive one after another instead of popping in together. */
+#main > * { animation: rise 320ms var(--ease-out) both; }
 #main > *:nth-child(2) { animation-delay: 40ms; }
 #main > *:nth-child(3) { animation-delay: 80ms; }
 #main > *:nth-child(n + 4) { animation-delay: 120ms; }
-.motion-fade { animation: fade 200ms ease-out both; }
-.motion-pop-in { transform-origin: top right; animation: pop-in 160ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.motion-slide-in { animation: slide-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.motion-ring { animation: ring 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
-@keyframes ring { from { stroke-dashoffset: 100; } }
-.motion-bar { transform-origin: left; animation: grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
-.toast-in { animation: toast-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
-@media print { #main > * { animation: none; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+.motion-fade { animation: fade 180ms ease-out both; }
+.motion-pop { animation: pop 160ms var(--ease-out) both; }
+.motion-slide-in { animation: slide-in 240ms var(--ease-out) both; }
+.motion-slide-in-right { animation: slide-in-right 260ms var(--ease-out) both; }
+.motion-ring { animation: ring 900ms var(--ease-out) 150ms both; }
+.motion-bar { transform-origin: left; animation: grow 700ms var(--ease-out) 150ms both; }
+
+/* Skeleton: a soft sweep across placeholder blocks while a page loads. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-2);
+  border-radius: 0.5rem;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--surface) 70%, transparent), transparent);
+  animation: shimmer 1.4s infinite;
 }
 
+@media print {
+  #main > * { animation: none; }
+  body { background: #fff; color: #000; }
+}
+
+/* People who ask for less motion get none: feedback stays as colour and fades only. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton::after { display: none; }
+}
+
+/* Forms in a narrow side panel stack into one column, whatever the screen width. */
 [data-panel] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .md\:grid-cols-2, .md\:grid-cols-3) {
   grid-template-columns: minmax(0, 1fr);
 }

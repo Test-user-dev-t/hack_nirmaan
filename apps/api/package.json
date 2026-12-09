@@ -17,6 +17,7 @@
     "db:seed:demo": "node scripts/with-env.mjs tsx prisma/seed-demo-progress.ts",
     "db:seed:5roles": "node scripts/with-env.mjs tsx prisma/seed-5roles.ts",
     "db:seed:templates": "node scripts/with-env.mjs tsx prisma/seed-templates.ts",
+    "db:seed:excel": "node scripts/with-env.mjs tsx prisma/seed-excel/index.ts",
     "db:generate": "prisma generate",
     "docs:openapi": "tsx scripts/openapi.ts"
   },

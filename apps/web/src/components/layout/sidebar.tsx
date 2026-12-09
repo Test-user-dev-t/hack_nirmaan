@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LoaderCircle, LogOut, Menu, Search, X } from "lucide-react";
+import { LoaderCircle, LogOut, Menu, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { NirmaanLogo } from "@/components/brand/logo";
-import { CommandPalette, openCommandPalette } from "./command-palette";
-import { NotificationBell } from "./notification-bell";
 import { LinkPendingIndicator } from "./link-pending-indicator";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { NAV_ICONS, ROLE_NAMES } from "./nav-items";
@@ -93,8 +91,8 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
   );
 }
 
-/** Fixed sidebar on large screens; a top bar with a slide-in menu on phones and tablets. */
-export function Sidebar({ user }: { user: AuthenticatedUser }) {
+/** Slide-in role navigation on phones and tablets. */
+export function MobileRoleMenu({ user }: { user: AuthenticatedUser }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const openButton = useRef<HTMLButtonElement>(null);
@@ -137,42 +135,17 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
   const panel = "flex h-full flex-col border-r border-slate-200 border-t-4 border-t-nirmaan-blue bg-white";
   return (
     <>
-      <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
-        <div className={panel}>
-          <div className="px-5 py-5"><Brand href={homeForRole(user.role)} /></div>
-          <NavLinks user={user} />
-          <UserBlock user={user} />
-        </div>
-      </aside>
-
-      <div className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-        <Brand href={homeForRole(user.role)} compact />
-        <div className="flex items-center gap-1">
-          <NotificationBell />
-          <InstallAppButton compact />
-          <button
-            type="button"
-            onClick={openCommandPalette}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          >
-            <Search className="h-5 w-5" aria-hidden="true" />
-            <span className="sr-only">Search</span>
-          </button>
           <button
             ref={openButton}
             type="button"
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            className="flex size-10 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Open menu</span>
           </button>
-        </div>
-      </div>
-      <CommandPalette user={user} />
-
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" id="mobile-menu">
           <div className="motion-fade absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-hidden="true" />

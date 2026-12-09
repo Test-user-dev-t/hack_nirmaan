@@ -194,3 +194,24 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Verification passed for dependency installation, Prisma generation, typecheck, lint, 88 web tests, 21 shared tests, the Playwright typecheck, and the production web build. The API suite passed 183 tests on PostgreSQL 16 with R2, R3 and R4 merged in a separate test checkout. Three Playwright journeys exercised change requests, project communication and donor reports. Browser smoke tests also passed axe WCAG 2.1 AA checks at 390 px.
 - Next for R2: expose a direct change request read and request-scoped attachment links for project members. Next for R6: run the full lifecycle with the other UI lane and Admin escalation resolution.
 - GitHub rejected branch publishing with HTTP 403. The lane is available in the verified Git bundle `REQ-R5B.bundle`.
+
+## Done (Excel tracker seed, no API or schema change)
+- `npm run db:seed:excel` (after `db:migrate` and `db:seed`) loads Nirmaan's sample tracker (`apps/api/prisma/data/nirmaan-tracker-sample.xlsx`) through `apps/api/prisma/seed-excel/`: 160 projects in 7 programmes, 91 partners, 592 sites, 136 people, 1,043 milestones, 2,502 activities, 190 KPIs, 521 approved monthly updates, 306 notes (10 blockers), 416 report dues. Runs once per database (audit-log marker), in one transaction, never in production. `EXCEL_SEED_DRY_RUN=1` shows what it would do.
+- On the local database the dashboard reads 135 on track, 10 stale, 9 overdue, 9 behind plan.
+- Left out (no table yet): Events, Volunteering, Team tracker. Money is not in the tracker (grants are ₹0).
+## Next
+- UI rebuild against this data. If wanted: run the Excel seed on the Azure sandbox (tools image), and an import screen for real trackers.
+
+## Done (UI v2 from scratch, web only, no API or schema change; `feat/ui-v2`)
+- Design system in `apps/web/src/app/globals.css`: light and dark colour tokens (`bg-canvas`, `bg-surface`, `text-ink`, `brand`, `ok/warn/bad/info/quiet`), a serif display face for headings, tabular figures, motion that switches off for reduced motion, print rules. Older screens follow dark mode through remapped colour scales.
+- Theme: Light, Dark or Same as device (`next-themes`, no flash, saved per browser); switch in the top bar, the account menu and on the sign-in page.
+- App identity: tab icon (light and dark), Apple touch icon, install file with icons and shortcuts, share card, browser bar colour per theme, page titles "Page · Nirmaan ImpactHub", not indexed by search engines.
+- Shell: light sidebar with search (Ctrl K) and account menu, sticky top bar, phone bottom bar (48 px targets, safe areas), offline notice, toasts on `sonner` (errors stay until dismissed).
+- Notifications: bell with unread count (every minute and on focus), count in the tab title, side panel grouped New and Earlier, mark one or all as read.
+- Error, not-found and whole-app failure screens in plain words, with a retry and a reference to quote.
+- Dashboard (`/dashboard`): figures first, never every project. Four headline tiles, needs attention (top 6 with the reason), portfolio health bar linking to filtered lists, targets counted by how far along they are (never averaged), last-update freshness, review queue or recent updates. Page weight went from about 5 MB to 134 KB.
+- Projects (`/projects`): search, status chips with counts, state filter, sort, Table / Cards / Board views, 24 per page with numbered pages; all in the address so views can be shared; long names truncate instead of overflowing; phones get cards, not a sideways table.
+- Not done: tests and Playwright (deferred by the user), screenshots.
+## Next
+- Restyle the remaining screens to the new tokens (project page, update form, review queue, partners, reports). Then the funder view.
+- API gaps found: no programme on dashboard rows (so no breakdown by programme), and no paged list with health (the projects page joins the summary to the paged list in the browser; fine at 160 projects, needs an endpoint at a few thousand).
