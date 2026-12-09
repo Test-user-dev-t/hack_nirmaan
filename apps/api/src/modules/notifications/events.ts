@@ -150,3 +150,47 @@ export function funderReply(projectId: string, messageId: string, partnerId: str
     }))()
   );
 }
+
+export function interactionMentioned(
+  interaction: { id: string; projectId: string | null },
+  userIds: readonly string[],
+) {
+  return notifySafely({
+    userIds,
+    kind: "COMMENT",
+    title: "An interaction needs your acknowledgement",
+    body: "You were mentioned in a conversation. Open it to acknowledge the update.",
+    url: interaction.projectId ? `/projects/${encodeURIComponent(interaction.projectId)}` : "/notifications",
+    projectId: interaction.projectId,
+    dedupeKey: `interaction-mentioned:${interaction.id}`,
+  });
+}
+
+export function escalationChanged(escalation: { id: string; projectId: string; status: "OPEN" | "RESOLVED" }) {
+  return notifySafely((async () => {
+    const open = escalation.status === "OPEN";
+    const projectId = escalation.projectId;
+    const users = await prisma.user.findMany({
+      where: {
+        disabledAt: null,
+        OR: [
+          {
+            role: { in: ["partnership", "ops"] },
+            projectMemberships: { some: { projectId, role: { not: "VIEWER" } } },
+          },
+          ...(open ? [{ role: "admin" }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    return {
+      userIds: users.map(({ id }) => id),
+      kind: "BLOCKER" as const,
+      title: open ? "An escalation was raised" : "An escalation was resolved",
+      body: open ? "An issue on a project was sent to Admin." : "Admin recorded a resolution for a project escalation.",
+      url: `/projects/${encodeURIComponent(projectId)}`,
+      projectId,
+      dedupeKey: `escalation:${escalation.id}:${escalation.status}`,
+    };
+  })());
+}

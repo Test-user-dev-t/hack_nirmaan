@@ -161,3 +161,9 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Verification passed on PostgreSQL 16, with all 17 migrations applied, 169 API tests, 76 web tests and 21 shared tests. Install, Prisma generation, lint, typecheck, Playwright typecheck and the web production build passed.
 - Next: connect the web forms and oversight page, refresh the OpenAPI and demo journey, and connect attachment viewing. The existing activity create and edit routes are outside R2's file scope.
 - GitHub blocked the R2 branch push with HTTP 403. The PR remains pending and the committed merge and lane changes are available in a Git bundle.
+## Lane R3
+
+- Added project and opportunity interaction logs with filters, private image attachments and one-time mention acknowledgements. Added escalation creation by project staff, a project history for both teams, an admin inbox and one-time resolution. The existing inbox delivers alerts, and the audit log records the changes.
+- Verified all requested checks, including 173 API tests against PostgreSQL 16, 76 web tests, 21 shared tests and a live Azurite upload and download through an interaction.
+- Next, R5 connects the conversation and escalation screens, and R6 verifies the integrated journey. Storage currently accepts JPEG, PNG and WebP. Email forwarding is deferred by the requirements plan.
+- PR blocked by GitHub HTTP 403 on the lane branch push. The commit is available as a Git bundle based on `claude/req-r0`.

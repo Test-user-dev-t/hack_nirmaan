@@ -16,6 +16,8 @@ import { programsRouter } from "@/modules/programs/routes";
 import { dashboardRouter } from "@/modules/dashboard/routes";
 import { docsRouter } from "@/modules/docs/routes";
 import { healthRouter } from "@/modules/health/routes";
+import { interactionsRouter } from "@/modules/interactions/routes";
+import { escalationsRouter } from "@/modules/escalations/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
 import { grantsRouter, partnersRouter } from "@/modules/partners/routes";
@@ -82,6 +84,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/projects/:id/comments", commentsRouter);
   app.use("/api/projects/:id/reports", reportsRouter);
   app.use("/api/projects/:id", projectMoneyRouter);
+  app.use("/api", interactionsRouter);
+  app.use("/api", escalationsRouter);
   app.use("/api/projects", projectsRouter);
   app.use("/api", opportunitiesRouter);
   app.use("/api", proposalsRouter);
