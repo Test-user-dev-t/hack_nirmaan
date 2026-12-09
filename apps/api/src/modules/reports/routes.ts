@@ -2,7 +2,7 @@ import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { z } from "zod";
 import {
-  MANAGER_ROLES, REPORT_ROLES, ROLES, grantReportCadenceParamsSchema, idSchema, pageQuerySchema,
+  MANAGER_ROLES, PARTNERSHIP_VIEW_ROLES, REPORT_ROLES, ROLES, grantReportCadenceParamsSchema, idSchema, pageQuerySchema,
   projectReportCadenceParamsSchema, reportFormatSchema, reportWorkflowQuerySchema,
 } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireRoles, requireSession } from "@/http/middleware";
@@ -102,7 +102,7 @@ reportIssueRouter.post("/:snapshotId/sent", requireRoles(["partnership"]), jsonB
   res.status(201).json(await advanceReport(currentUser(res), String(req.params.snapshotId), "sent", req.query, req.body, auditMeta(req)));
 });
 
-reportIssueRouter.get("/:snapshotId/issue", requireRoles(REPORT_ROLES), async (req, res) => {
+reportIssueRouter.get("/:snapshotId/issue", requireRoles(PARTNERSHIP_VIEW_ROLES), async (req, res) => {
   emptyQuery.parse(req.query);
   res.json(await getIssueAudience(currentUser(res), String(req.params.snapshotId)));
 });
@@ -114,7 +114,7 @@ reportIssueRouter.post("/:snapshotId/issue", requireRoles(REPORT_ROLES), jsonBod
   res.status(result.created ? 201 : 200).json(result);
 });
 
-reportIssueRouter.get("/:snapshotId/threads", requireRoles(REPORT_ROLES), async (req, res) => {
+reportIssueRouter.get("/:snapshotId/threads", requireRoles(PARTNERSHIP_VIEW_ROLES), async (req, res) => {
   emptyQuery.parse(req.query);
   res.json(await getStaffThreads(currentUser(res), String(req.params.snapshotId)));
 });

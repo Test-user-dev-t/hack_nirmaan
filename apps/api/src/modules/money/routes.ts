@@ -1,7 +1,7 @@
 import { pageOf, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { z } from "zod";
-import { EXPENSE_CHECK_ROLES, EXPENSE_ROLES, RECEIPT_ROLES, idSchema, pageQuerySchema, projectBudgetParamsSchema } from "@nirman/shared";
+import { EXPENSE_CHECK_ROLES, EXPENSE_ROLES, PARTNERSHIP_VIEW_ROLES, RECEIPT_ROLES, idSchema, pageQuerySchema, projectBudgetParamsSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireRoles, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { getProjectBudget } from "./budget";
@@ -63,7 +63,7 @@ projectMoneyRouter.patch("/budget/activities/:activityId", requireSession, requi
 
 /** Mounted at /api/expense-checks. Spending that still needs checking against its bill. */
 export const financeRouter = Router();
-financeRouter.use(requireSession, requireRoles(EXPENSE_CHECK_ROLES));
+financeRouter.use(requireSession, requireRoles(PARTNERSHIP_VIEW_ROLES));
 
 financeRouter.get("/queue", async (req, res) => {
   emptyInput.parse(req.params);
