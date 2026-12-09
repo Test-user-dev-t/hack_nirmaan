@@ -80,12 +80,6 @@ async function main(): Promise<void> {
         },
       });
     }
-    // Give the demo programme lead the first programme, when that account exists and has none.
-    const lead = await prisma.user.findUnique({ where: { email: "program@nirman.org" }, select: { id: true } });
-    const first = await prisma.programTemplate.findUnique({ where: { name: STARTERS[0]?.name ?? "" }, select: { id: true } });
-    if (lead && first && !(await prisma.programLead.count({ where: { programId: first.id } }))) {
-      await prisma.programLead.create({ data: { programId: first.id, userId: lead.id } });
-    }
     console.log(`Program templates ready: ${STARTERS.map((s) => s.name).join(", ")}.`);
   } finally {
     await prisma.$disconnect();

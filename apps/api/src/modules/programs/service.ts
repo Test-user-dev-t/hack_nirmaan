@@ -1,10 +1,8 @@
 import { Prisma } from "@prisma/client";
 import {
-  ADMIN_ROLES,
   MANAGER_ROLES,
   ROLES,
   idSchema,
-  programLeadsSchema,
   programTemplateSchema,
   type ProgramTemplateDetail,
   type ProgramTemplateSummary,
@@ -12,7 +10,7 @@ import {
 import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { AuthorizationError, assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
 /* Program templates describe a kind of work. A project copies one when it is created, so changing
@@ -22,7 +20,6 @@ import { ProjectInputError } from "@/modules/projects/errors";
 const detailInclude = {
   kpis: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }] },
   milestones: { orderBy: [{ sortOrder: "asc" }, { dueAfterDays: "asc" }] },
-  leads: { orderBy: { createdAt: "asc" }, include: { user: { select: { name: true, email: true, disabledAt: true } } } },
   _count: { select: { projects: true } },
 } satisfies Prisma.ProgramTemplateInclude;
 
@@ -41,21 +38,11 @@ function toSummary(row: TemplateRow): ProgramTemplateSummary {
   };
 }
 
-export function toLeads(row: TemplateRow): ProgramTemplateDetail["leads"] {
-  return row.leads.map((lead) => ({
-    userId: lead.userId,
-    name: lead.user.name,
-    email: lead.user.email,
-    disabledAt: lead.user.disabledAt?.toISOString() ?? null,
-  }));
-}
-
 export { detailInclude, toSummary };
 
 function toDetail(row: TemplateRow): ProgramTemplateDetail {
   return {
     ...toSummary(row),
-    leads: toLeads(row),
     kpis: row.kpis.map((k) => ({
       id: k.id,
       name: k.name,
@@ -75,15 +62,6 @@ function toDetail(row: TemplateRow): ProgramTemplateDetail {
 
 function manager(user: AuthenticatedUser | null | undefined): AuthenticatedUser {
   assertHasRole(user, MANAGER_ROLES);
-  return user;
-}
-
-/** Admin and partnership edit any programme; a programme lead edits the ones they lead. */
-async function editor(user: AuthenticatedUser | null | undefined, programId: string): Promise<AuthenticatedUser> {
-  assertHasRole(user, [...MANAGER_ROLES, "program_lead"]);
-  if (user.role === "program_lead" && !(await prisma.programLead.count({ where: { programId, userId: user.id } }))) {
-    throw new AuthorizationError("You do not lead this programme.");
-  }
   return user;
 }
 
@@ -164,8 +142,8 @@ export async function updateProgramTemplate(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
+  const actor = manager(user);
   const id = idSchema.parse(templateId);
-  const actor = await editor(user, id);
   const data = programTemplateSchema.parse(input);
   try {
     return await prisma.$transaction(async (tx) => {
@@ -231,38 +209,3 @@ export async function setProgramTemplateArchived(
   });
 }
 
-/** Replace who leads a programme. Admin only; each person must be an active programme lead. */
-export async function setProgramLeads(
-  user: AuthenticatedUser | null | undefined,
-  programId: string,
-  input: unknown,
-  meta: AuditRequestMeta = {}
-): Promise<{ id: string; leadIds: string[] }> {
-  assertHasRole(user, ADMIN_ROLES);
-  const id = idSchema.parse(programId);
-  const data = programLeadsSchema.parse(input);
-  return prisma.$transaction(async (tx) => {
-    const program = await tx.programTemplate.findUnique({ where: { id }, select: { name: true } });
-    if (!program) throw notFound();
-    const people = await tx.user.findMany({
-      where: { id: { in: data.userIds }, role: "program_lead", disabledAt: null },
-      select: { id: true },
-    });
-    if (people.length !== data.userIds.length) {
-      throw new ProjectInputError("Each person must be an active user with the programme lead role.", "userIds");
-    }
-    const before = await tx.programLead.findMany({ where: { programId: id }, select: { userId: true } });
-    await tx.programLead.deleteMany({ where: { programId: id } });
-    await tx.programLead.createMany({ data: data.userIds.map((userId) => ({ programId: id, userId })) });
-    await writeAudit(tx, {
-      actorId: user.id,
-      entityType: "program_lead",
-      entityId: id,
-      action: "assign",
-      before: { userIds: before.map((row) => row.userId) },
-      after: { userIds: data.userIds, program: program.name },
-      ...meta,
-    });
-    return { id, leadIds: data.userIds };
-  });
-}

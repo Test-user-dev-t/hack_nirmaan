@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES, type FundOrigin, type KpiAggregation, type PartnerKind } from "./enums";
-import { idSchema, optionalText, requiredText } from "./projects";
+import { optionalText, requiredText } from "./projects";
 
 /* A program template is the starting shape of one kind of work (a school program, a lake
    restoration, a skilling batch). A project copies it when it is created, so editing a template
@@ -73,24 +73,8 @@ export interface ProgramTemplateSummary {
 }
 
 export interface ProgramTemplateDetail extends ProgramTemplateSummary {
-  leads: ProgramLeadRow[];
   kpis: ProgramTemplateKpi[];
   milestones: ProgramTemplateMilestone[];
-}
-
-/** Replace the people who lead a programme. They must hold the programme-lead role. */
-export const programLeadsSchema = z.object({
-  userIds: z
-    .array(idSchema)
-    .max(20)
-    .transform((ids) => [...new Set(ids)]),
-});
-
-export interface ProgramLeadRow {
-  userId: string;
-  name: string;
-  email: string;
-  disabledAt: string | null;
 }
 
 export interface ProgramRollupKpi {
@@ -128,7 +112,7 @@ export interface ProgramRollupProject {
 
 /** One programme across all its projects, funders and states. Read only. */
 export interface ProgramRollup {
-  program: ProgramTemplateSummary & { leads: ProgramLeadRow[] };
+  program: ProgramTemplateSummary;
   projects: ProgramRollupProject[];
   states: string[];
   siteCount: number;

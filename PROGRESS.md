@@ -91,3 +91,6 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Known: `apps/api/src/modules/projects/__tests__/routes.test.ts` has 11 failing tests that also fail on `main` before this change (sign-in cookie not accepted in tests); not caused by this slice. No new tests added (not asked).
 ## Next
 - UI for sites/activities, first check, finance queue, programme rollup; utilisation-certificate export; verify real funder report formats.
+
+## Done (five roles only)
+- Removed `program_lead` and `finance`; their duties folded into admin, partnership and ops (see DECISIONS). OpenAPI regenerated. Unused `program_lead` table remains until a contract migration.

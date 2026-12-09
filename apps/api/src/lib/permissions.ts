@@ -48,34 +48,24 @@ export async function isProjectMember(
   return membership !== null;
 }
 
-/** Does this programme lead lead the programme the project belongs to? */
-async function leadsProjectProgram(userId: string, projectId: string): Promise<boolean> {
-  const found = await prisma.project.count({
-    where: { id: projectId, programTemplate: { leads: { some: { userId } } } },
-  });
-  return found > 0;
-}
-
 /**
- * Staff reach a project in one of three ways: admin and finance across every project, a
- * programme lead across the projects of their programmes, and everyone else as a project member.
+ * Staff reach a project in one of two ways: admin across every project, and everyone else as a
+ * project member.
  */
 async function staffReachesProject(user: AuthenticatedUser, projectId: string): Promise<boolean> {
   if (ORG_WIDE_ROLES.includes(user.role)) return true;
-  if (user.role === "program_lead") return leadsProjectProgram(user.id, projectId);
   return isProjectMember(user.id, projectId);
 }
 
 /** The same rule as a database filter, for lists of projects. */
 export function staffProjectFilter(user: AuthenticatedUser): Prisma.ProjectWhereInput {
   if (ORG_WIDE_ROLES.includes(user.role)) return {};
-  if (user.role === "program_lead") return { programTemplate: { leads: { some: { userId: user.id } } } };
   return { members: { some: { userId: user.id } } };
 }
 
 /**
  * Enforce both role permission and project reach on the server.
- * Admin and finance reach every project, a programme lead the projects of their programmes;
+ * Admin reaches every project;
  * partnership and ops users must be explicit members of the target project in `project_member`.
  */
 export async function assertProjectAccess(
@@ -224,7 +214,7 @@ export async function resolveProjectAccess(
     const scope = await assertFieldScope(caller, projectId);
     return { role: caller.role, siteId: scope.siteId, isDonor: false };
   }
-  if (ORG_WIDE_ROLES.includes(caller.role) || (caller.role === "program_lead" && (await leadsProjectProgram(caller.id, projectId)))) {
+  if (ORG_WIDE_ROLES.includes(caller.role)) {
     return { role: caller.role, siteId: null, isDonor: false };
   }
   const row = await prisma.projectMember.findFirst({

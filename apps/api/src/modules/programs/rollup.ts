@@ -9,10 +9,10 @@ import {
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { prisma } from "@/lib/db";
-import { AuthorizationError, assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { loadMoneyTotals } from "@/modules/money/service";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
-import { detailInclude, toLeads, toSummary } from "./service";
+import { detailInclude, toSummary } from "./service";
 
 const ZERO = new Prisma.Decimal(0);
 
@@ -29,9 +29,6 @@ export async function getProgramRollup(
   const id = idSchema.parse(programId);
   const program = await prisma.programTemplate.findUnique({ where: { id }, include: detailInclude });
   if (!program) throw new ApiError(404, "not_found", "Programme not found.");
-  if (user.role === "program_lead" && !program.leads.some((lead) => lead.userId === user.id)) {
-    throw new AuthorizationError("You do not lead this programme.");
-  }
 
   const projects = await prisma.project.findMany({
     where: { programTemplateId: id },
@@ -112,7 +109,7 @@ export async function getProgramRollup(
   }
 
   return {
-    program: { ...toSummary(program), leads: toLeads(program) },
+    program: toSummary(program),
     projects: projects.map((p) => ({
       id: p.id,
       code: p.code,

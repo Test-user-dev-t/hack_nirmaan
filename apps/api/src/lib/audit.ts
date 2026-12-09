@@ -27,8 +27,7 @@ export type AuditEntityType =
   | "site"
   | "activity"
   | "submission_check"
-  | "expense_check"
-  | "program_lead";
+  | "expense_check";
 
 export type AuditAction =
   | "create"
