@@ -19,11 +19,12 @@ import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
 import { grantsRouter, partnersRouter } from "@/modules/partners/routes";
-import { financeRouter, moneyRouter } from "@/modules/money/routes";
+import { financeRouter, projectMoneyRouter } from "@/modules/money/routes";
 import { donorRouter } from "@/modules/donor/routes";
 import { fieldRouter } from "@/modules/field/routes";
 import { notificationsRouter } from "@/modules/notifications/routes";
 import { opsRouter } from "@/modules/ops/routes";
+import { oversightRouter } from "@/modules/oversight/routes";
 import { peopleRouter } from "@/modules/people/routes";
 import { reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
@@ -58,6 +59,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/reports", reportIssueRouter);
   app.use("/api/expense-checks", financeRouter);
   app.use("/api/ops", opsRouter);
+  app.use("/api/oversight", oversightRouter);
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/people", peopleRouter);
   app.use("/api/tasks", tasksRouter);
@@ -77,7 +79,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/projects/:id/submissions", submissionsRouter);
   app.use("/api/projects/:id/comments", commentsRouter);
   app.use("/api/projects/:id/reports", reportsRouter);
-  app.use("/api/projects/:id/money", moneyRouter);
+  app.use("/api/projects/:id", projectMoneyRouter);
   app.use("/api/projects", projectsRouter);
   app.use("/api", reviewsRouter);
 
