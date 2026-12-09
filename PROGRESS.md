@@ -149,3 +149,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Lane R3
+
+- Added project and opportunity interaction logs with filters, private image attachments and one-time mention acknowledgements. Added escalation creation by project staff, a project history for both teams, an admin inbox and one-time resolution. The existing inbox delivers alerts, and the audit log records the changes.
+- Verified all requested checks, including 173 API tests against PostgreSQL 16, 76 web tests, 21 shared tests and a live Azurite upload and download through an interaction.
+- Next, R5 connects the conversation and escalation screens, and R6 verifies the integrated journey. Storage currently accepts JPEG, PNG and WebP. Email forwarding is deferred by the requirements plan.
+- PR blocked by GitHub HTTP 403 on the lane branch push. The commit is available as a Git bundle based on `claude/req-r0`.
