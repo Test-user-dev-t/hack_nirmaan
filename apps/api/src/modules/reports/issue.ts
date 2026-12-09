@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { REPORT_ROLES, idSchema, type ReportIssueAudience } from "@nirman/shared";
-import { writeAudit } from "@/lib/audit";
+import { ApiError } from "@/http/errors";
+import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { reportIssued } from "@/modules/notifications/events";
 import { prisma } from "@/lib/db";
 import { AuthorizationError, assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
@@ -10,7 +11,7 @@ async function issuableSnapshot(user: AuthenticatedUser | null | undefined, snap
   assertHasRole(user, REPORT_ROLES);
   const snapshot = await prisma.reportSnapshot.findUnique({
     where: { id: idSchema.parse(snapshotId) },
-    select: { id: true, projectId: true, versionNo: true },
+    select: { id: true, projectId: true, versionNo: true, draftedById: true },
   });
   // An unknown id and someone else's project read the same, so ids cannot be probed.
   if (!snapshot) throw new AuthorizationError("You do not have access to this report.", 403);
@@ -45,11 +46,13 @@ export async function getIssueAudience(
  */
 export async function issueReport(
   user: AuthenticatedUser | null | undefined,
-  snapshotId: string
+  snapshotId: string,
+  meta: AuditRequestMeta = {},
 ): Promise<{ created: boolean; issuedAt: string; versionNo: number }> {
   const { actor, snapshot } = await issuableSnapshot(user, snapshotId);
   const existing = await prisma.reportIssue.findUnique({ where: { snapshotId: snapshot.id } });
   if (existing) return { created: false, issuedAt: existing.issuedAt.toISOString(), versionNo: snapshot.versionNo };
+  if (snapshot.draftedById) throw new ApiError(409, "conflict", "Use the report workflow to mark the finalised report as sent.");
   try {
     const row = await prisma.$transaction(async (tx) => {
       const issue = await tx.reportIssue.create({ data: { snapshotId: snapshot.id, issuedById: actor.id } });
@@ -59,6 +62,7 @@ export async function issueReport(
         entityId: issue.id,
         action: "issue",
         after: { snapshotId: snapshot.id, projectId: snapshot.projectId, versionNo: snapshot.versionNo },
+        ...meta,
       });
       return issue;
     });

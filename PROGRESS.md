@@ -149,3 +149,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Lane R4
+
+- Added admin team management and staff team and job-title assignment. Added Operations report drafting and submission, Partnerships finalisation and sent-date recording, and cadence-generated report dues for projects and grants.
+- Added Excel line-item preview and commit. The importer creates activity plans and sends spreadsheet statuses through the existing Partnership review queue.
+- Report reminder logic covers seven days, two days, and overdue. The integration lane needs to call it from the existing daily worker so reminders run automatically and proposal-derived cadences are reconciled.
+- Next, connect the R4 endpoints to the admin and project screens, and exercise them in the integrated Playwright journey.
+- GitHub rejected the lane branch push with HTTP 403, which blocked opening the PR. The merged branch is available as `REQ-R4.bundle`.

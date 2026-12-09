@@ -62,6 +62,7 @@ export async function readImportWorkbook(fileName: string, bytes: Buffer): Promi
   if (bytes.length > 8 * 1024 * 1024) throw new ApiError(413, "payload_too_large", "Spreadsheet files must be 8 MB or smaller.");
   const extension = fileName.toLowerCase().split(".").at(-1);
   let rows: string[][];
+  const excelRowNumbers: number[] = [];
   if (extension === "csv") {
     rows = parseCsv(bytes.toString("utf8"));
   } else if (extension === "xlsx") {
@@ -81,6 +82,7 @@ export async function readImportWorkbook(fileName: string, bytes: Buffer): Promi
       const cells: string[] = [];
       excelRow.eachCell({ includeEmpty: true }, (cell, column) => { cells[column - 1] = cellText(cell.value); });
       rows.push(cells.map((entry) => entry ?? ""));
+      excelRowNumbers.push(excelRow.number);
     });
   } else {
     throw new ApiError(400, "invalid_input", "Upload an .xlsx or .csv spreadsheet.");
@@ -99,7 +101,7 @@ export async function readImportWorkbook(fileName: string, bytes: Buffer): Promi
     return header;
   });
   const dataRows = rows.slice(1).map((cells, index) => ({
-    rowNumber: index + 2,
+    rowNumber: excelRowNumbers[index + 1] ?? index + 2,
     cells: headers.map((_header, column) => cells[column] ?? ""),
   })).filter((row) => row.cells.some((cell) => cell.trim() !== ""));
   if (!dataRows.length) throw new ApiError(400, "invalid_input", "The spreadsheet has no data rows.");
