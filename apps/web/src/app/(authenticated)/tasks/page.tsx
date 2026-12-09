@@ -16,22 +16,24 @@ async function TaskResults({ role, projectId }: { role: "partnership" | "ops"; p
     filters.set("scope", scope);
     return apiGet<{ items: TaskDto[] }>(`/api/tasks?${filters}`);
   }
-  try {
-    const [created, assigned, { projects }] = await Promise.all([
-      taskList("created"),
-      role === "ops" ? taskList("assigned") : { items: [] },
-      apiGet<{ projects: ProjectListItem[] }>("/api/projects"),
-    ]);
-    return <TasksView role={role} assigned={assigned.items} created={created.items} projects={projects} />;
-  } catch (error) {
+  const result = await Promise.all([
+    taskList("created"),
+    role === "ops" ? taskList("assigned") : { items: [] },
+    apiGet<{ projects: ProjectListItem[] }>("/api/projects"),
+  ]).catch((error: unknown) => {
     if (error instanceof ApiRequestError && error.status === 403) redirect("/forbidden");
     if (error instanceof ApiRequestError && error.status === 401) redirect("/login");
+    return null;
+  });
+  if (!result) {
     return (
       <Alert variant="error" role="alert" title="Could not load tasks">
         Refresh the page to try again.
       </Alert>
     );
   }
+  const [created, assigned, { projects }] = result;
+  return <TasksView role={role} assigned={assigned.items} created={created.items} projects={projects} />;
 }
 
 export default async function TasksPage({ searchParams }: { searchParams: Promise<{ projectId?: string | string[] }> }) {

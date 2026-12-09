@@ -3,10 +3,10 @@ import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const VARIANTS = {
-  info: { box: "border-indigo-200 bg-indigo-50 text-indigo-900", Icon: Info, icon: "text-indigo-700" },
-  success: { box: "border-indigo-200 bg-indigo-50 text-indigo-900", Icon: CheckCircle2, icon: "text-indigo-700" },
-  warning: { box: "border-indigo-200 bg-indigo-50 text-indigo-900", Icon: AlertTriangle, icon: "text-indigo-900" },
-  error: { box: "border-indigo-200 bg-indigo-50 text-indigo-800", Icon: XCircle, icon: "text-indigo-700" },
+  info: { box: "border-info/25 bg-info-soft text-ink", Icon: Info, icon: "text-info-ink" },
+  success: { box: "border-ok/25 bg-ok-soft text-ink", Icon: CheckCircle2, icon: "text-ok-ink" },
+  warning: { box: "border-warn/30 bg-warn-soft text-ink", Icon: AlertTriangle, icon: "text-warn-ink" },
+  error: { box: "border-bad/25 bg-bad-soft text-ink", Icon: XCircle, icon: "text-bad-ink" },
 } as const;
 
 /**

@@ -9,8 +9,8 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { NirmaanLogo } from "@/components/brand/logo";
-import { CommandPalette, openCommandPalette } from "./command-palette";
-import { NotificationBell } from "./notification-bell";
+import { openCommandPalette } from "./command-palette";
+import { NotificationBell } from "@/components/shell/notifications";
 import { LinkPendingIndicator } from "./link-pending-indicator";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { NAV_ICONS, ROLE_NAMES } from "./nav-items";
@@ -94,7 +94,7 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
 }
 
 /** Fixed sidebar on large screens; a top bar with a slide-in menu on phones and tablets. */
-export function Sidebar({ user }: { user: AuthenticatedUser }) {
+export function MobileMenu({ user }: { user: AuthenticatedUser }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const openButton = useRef<HTMLButtonElement>(null);
@@ -137,14 +137,6 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
   const panel = "flex h-full flex-col border-r border-slate-200 border-t-4 border-t-nirmaan-blue bg-white";
   return (
     <>
-      <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
-        <div className={panel}>
-          <div className="px-5 py-5"><Brand href={homeForRole(user.role)} /></div>
-          <NavLinks user={user} />
-          <UserBlock user={user} />
-        </div>
-      </aside>
-
       <div className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
         <Brand href={homeForRole(user.role)} compact />
         <div className="flex items-center gap-1">
@@ -171,7 +163,6 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
           </button>
         </div>
       </div>
-      <CommandPalette user={user} />
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" id="mobile-menu">
