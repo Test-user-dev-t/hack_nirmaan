@@ -1,0 +1,28 @@
+.page {
+  color-scheme: light dark;
+  --offline-background: var(--color-background, light-dark(var(--background), var(--foreground)));
+  --offline-foreground: var(--color-foreground, light-dark(var(--foreground), var(--background)));
+  background-color: var(--offline-background);
+  color: var(--offline-foreground);
+}
+
+.card {
+  background-color: var(--color-card, light-dark(var(--color-surface-container-lowest), var(--offline-background)));
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  color: var(--color-card-foreground, var(--offline-foreground));
+}
+
+.retry {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground, var(--color-on-primary, var(--color-surface-container-lowest)));
+}
+
+.retry:hover {
+  text-decoration: underline;
+}
+
+.retry:focus-visible {
+  outline: 2px solid var(--offline-foreground);
+  outline-offset: 2px;
+  box-shadow: none;
+}
