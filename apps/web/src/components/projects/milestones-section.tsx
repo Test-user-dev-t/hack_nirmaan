@@ -16,7 +16,7 @@ import {
   type MilestoneStatus,
   type ProjectDetail,
 } from "@nirman/shared";
-import { CommentsPanel } from "@/components/reviews/comments-panel";
+import { DiscussionSection } from "@/components/reviews/discussion-section";
 import { AddMilestoneForm } from "./add-milestone-form";
 import { ActivityPlanForm } from "./activity-plan-form";
 import { addActivityAction, updateActivityAction } from "@/lib/project-actions";
@@ -204,8 +204,11 @@ export function MilestonesSection({
         </CardContent>
       </Card>
       <div id="discussion" tabIndex={-1} className="scroll-mt-20 space-y-2">
-        {selectedId ? <Button type="button" variant="outline" size="sm" onClick={() => setSelectedId("")}>Show all discussions</Button> : null}
-        <CommentsPanel projectId={project.id} data={targeted} />
+        <DiscussionSection
+          projectId={project.id}
+          data={targeted}
+          actions={selectedId ? <Button type="button" variant="outline" size="sm" onClick={() => setSelectedId("")}>Show all discussions</Button> : null}
+        />
       </div>
     </SplitLayout>
   );

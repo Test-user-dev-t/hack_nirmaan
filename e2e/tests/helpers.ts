@@ -78,8 +78,8 @@ const EVIDENCE = {
   buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQykwHAAFzAOOPJ/lwAAAAAElFTkSuQmCC", "base64"),
 };
 
-/** Fill the existing operations wizard once the caller has opened the Progress tab. */
-export async function submitOpsProgress(page: Page, notes: string): Promise<{ monthStart: string; today: string; submissionUrl: string }> {
+/** Submit an operations update from the project workspace or the assigned task. */
+export async function submitOpsProgress(page: Page, notes: string, fromTask = false): Promise<{ monthStart: string; today: string; submissionUrl: string }> {
   // Let the form hydrate before typing, since React can otherwise reset date fields.
   await page.waitForLoadState("networkidle");
   const periodEnd = page.getByLabel("Period end");
@@ -98,16 +98,16 @@ export async function submitOpsProgress(page: Page, notes: string): Promise<{ mo
   await hadapsar.fill(String(last + 10));
   await next.click();
   await next.click();
-  await page.getByLabel("Notes (optional)").fill(notes);
+  await page.getByLabel(fromTask ? "Progress notes (optional)" : "Notes (optional)").fill(notes);
   await page.getByLabel(/^Add photos/).setInputFiles(EVIDENCE);
   await next.click();
-  await page.getByRole("button", { name: "Submit progress" }).click();
+  await page.getByRole("button", { name: fromTask ? "Send to Partnership" : "Submit progress" }).click();
 
   await expect(page).toHaveURL(/\/submissions\//);
   await expect(page.getByText("Submitted", { exact: true })).toBeVisible();
   const photo = page.getByRole("img", { name: EVIDENCE.name });
   await expect(photo).toBeVisible();
   await expect(photo).toHaveJSProperty("naturalWidth", 1);
-  await expect(page.getByText("No consent for reports", { exact: true })).toBeVisible();
+  await expect(page.getByText("No report consent", { exact: true })).toBeVisible();
   return { monthStart, today, submissionUrl: page.url() };
 }

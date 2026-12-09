@@ -130,8 +130,7 @@ test("partnership assigns a task, then operations opens it and submits progress"
   expect(started).toMatchObject({ id: task.id, status: "IN_PROGRESS" });
   await card.getByRole("link", { name: /Upload progress/ }).click();
   await expect(page.getByRole("heading", { name: /progress/i, level: 1 })).toBeVisible();
-  await page.goto(`${PROJECT}?tab=progress`);
-  await submitOpsProgress(page, `Attendance registers verified. ${randomUUID()}`);
+  await submitOpsProgress(page, `Attendance registers verified. ${randomUUID()}`, true);
 });
 
 test("partnership raises an extra-funds request and admin decides it", async ({ page }) => {
@@ -220,10 +219,10 @@ test.describe("field coordinator on a phone", () => {
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await page.getByRole("link", { name: "Submit progress" }).click();
     const notes = `Saturday lab attendance checked. ${randomUUID()}`;
-    await page.getByLabel("Parents reached").fill("7");
+    await page.getByLabel("Parents reached", { exact: true }).fill("7");
     await page.getByLabel("Update notes (optional)").fill(notes);
     await submit(page, page.getByRole("button", { name: "Submit update" }), "/api/field/submissions", { notes });
-    await expect(page.getByText(/update submitted/i)).toBeVisible();
+    await expect(page.getByText(/progress submitted/i)).toBeVisible();
   });
 });
 

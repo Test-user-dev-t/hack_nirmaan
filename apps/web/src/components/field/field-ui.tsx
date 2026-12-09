@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { FieldResult } from "./field-data";
 
 export const fieldMuted = "text-[#415c7c]";
-export const fieldControl = "min-h-11 border-[#cad7e5] bg-[#f5f8fc] text-base text-[#001832] shadow-none focus-visible:ring-[#003c7a]";
+export const fieldControl = "min-h-11 bg-slate-50 text-base text-slate-950 shadow-none";
 export const fieldPrimary = "min-h-11 bg-[#003c7a] px-3 text-white shadow-none hover:bg-[#002f60] focus-visible:ring-[#003c7a]";
 export const fieldOutline = "min-h-11 border-[#cad7e5] bg-white px-3 text-[#003c7a] shadow-none hover:bg-[#edf3fa] focus-visible:ring-[#003c7a]";
 

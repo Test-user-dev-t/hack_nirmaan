@@ -35,7 +35,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: PROJECT_NAME, level: 2 })).toBeVisible();
   await page.getByLabel(/^Approve/).check();
-  await page.getByRole("button", { name: "Approve update" }).click();
+  await page.getByRole("button", { name: "Save decision" }).click();
   await expect(page.getByText("Decision saved")).toBeVisible();
   // The decided update leaves the queue; its own page shows the decision.
   await page.goto(submissionUrl);

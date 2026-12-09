@@ -46,7 +46,7 @@ Phase: Stitch and the five-role workflows are integrated on `claude/final`.
 
 - Lane M1 merged the main and five-role backends into the Stitch workspace. The five roles have scoped navigation and dedicated workflows. Calendar has date and event-type filters, and the old report-calendar URL opens the report filter. The API launcher now uses the Windows shell on Windows.
 - The Stitch shell, sign-in layout and dashboard components use blue, yellow and white. The project workspace keeps scrolling tabs and adds commitments, evidence, history, report scheduling and activity discussion views.
-- Tested the merged migrations on clean PostgreSQL 16 and on databases from both source branches. Existing inbox messages retained their IDs, links and read status. Verified both demo seeds, API permissions and the notification inbox against Postgres.
+- Tested the merged migrations on clean PostgreSQL 16 and on databases from both source branches. Existing inbox messages retained their IDs, links and read status. Verified both demo seeds, API permissions and the notification inbox against Postgres. All requested checks pass, including 149 API tests and 76 web tests. All 32 Playwright tests passed. Nineteen mobile views across the five roles passed the axe and layout checks at a 390-pixel viewport, and the mobile menu returned keyboard focus.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
@@ -64,6 +64,7 @@ Phase: Stitch and the five-role workflows are integrated on `claude/final`.
 6. Continue matching the Stitch references on secondary screens and validate import mapping with a real Nirmaan spreadsheet.
 
 ## Blockers / waiting on
+- Lane M1 PR publication is blocked by GitHub denying the push to `claude/final` with HTTP 403.
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
 - Main added API pagination. Some portfolio, dashboard and review views still make one API call per row and should be measured against production-sized data.
 - Upload links allow overwriting a blob for 5 minutes, including after it was verified; tighten before relying on evidence
