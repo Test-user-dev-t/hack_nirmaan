@@ -54,6 +54,9 @@ model User {
   reportDuesCancelled  ReportDue[]       @relation("ReportDueCanceller")
 
   @@map("user")
+  notifications          Notification[]
+  pushSubscriptions      PushSubscription[]
+  notificationPreference NotificationPreference?
 }
 
 model Session {
@@ -935,4 +938,86 @@ model ReportMessage {
 
   @@index([snapshotId, partnerId, createdAt])
   @@map("report_message")
+}
+
+enum NotificationChannel {
+  PUSH
+  EMAIL
+}
+
+enum DeliveryStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// Something a person should know about. The in-app inbox is this table; push and email are
+/// extra ways of delivering the same row. Not a business record: only `readAt` ever changes.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      String
+  title     String
+  body      String
+  // A path inside the app (starts with "/"), never an outside address.
+  url       String
+  projectId String?
+  // The same event never notifies the same person twice.
+  dedupeKey String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  user       User                   @relation(fields: [userId], references: [id])
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notification")
+}
+
+/// How one notification went out on one extra channel. Failed rows are retried a few times.
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  notificationId String
+  channel        NotificationChannel
+  status         DeliveryStatus
+  error          String?
+  attempts       Int                 @default(1)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  notification Notification @relation(fields: [notificationId], references: [id])
+
+  @@unique([notificationId, channel])
+  @@map("notification_delivery")
+}
+
+/// A browser or installed app that agreed to receive push messages for one person.
+model PushSubscription {
+  id        String    @id @default(cuid())
+  userId    String
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+/// Whether a person wants push and email, on top of the in-app inbox which is always on.
+model NotificationPreference {
+  userId       String   @id
+  emailEnabled Boolean  @default(true)
+  pushEnabled  Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_preference")
 }

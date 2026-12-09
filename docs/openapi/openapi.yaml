@@ -4805,6 +4805,430 @@
               "schema":
                 "$ref": "#/components/schemas/Error"
       "x-roles": "admin"
+  "/api/notifications":
+    "get":
+      "tags":
+        - "Notifications"
+      "summary": "Own inbox, newest first. Query: limit, before (older), since (catch up after being offline), unreadOnly"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/unread-count":
+    "get":
+      "tags":
+        - "Notifications"
+      "summary": "Number of unread messages"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/{id}/read":
+    "post":
+      "tags":
+        - "Notifications"
+      "summary": "Mark one own message as read"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/read-all":
+    "post":
+      "tags":
+        - "Notifications"
+      "summary": "Mark all own messages as read"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/preferences":
+    "get":
+      "tags":
+        - "Notifications"
+      "summary": "Own push and email choices, and whether the server can send them"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+    "put":
+      "tags":
+        - "Notifications"
+      "summary": "Turn push or email on or off (the inbox is always on)"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "emailEnabled":
+                  "type": "boolean"
+                "pushEnabled":
+                  "type": "boolean"
+              "required":
+                - "emailEnabled"
+                - "pushEnabled"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/push/public-key":
+    "get":
+      "tags":
+        - "Notifications"
+      "summary": "The key a browser needs to register for push (null when push is not set up)"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/push/subscribe":
+    "post":
+      "tags":
+        - "Notifications"
+      "summary": "Register this device for push. Only the browsers' own push services are accepted"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "endpoint":
+                  "type": "string"
+                  "maxLength": 1000
+                "keys":
+                  "type": "object"
+                  "properties":
+                    "p256dh":
+                      "type": "string"
+                      "minLength": 10
+                      "maxLength": 200
+                    "auth":
+                      "type": "string"
+                      "minLength": 10
+                      "maxLength": 100
+                  "required":
+                    - "p256dh"
+                    - "auth"
+                "userAgent":
+                  "type": "string"
+                  "maxLength": 300
+              "required":
+                - "endpoint"
+                - "keys"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/notifications/push/unsubscribe":
+    "post":
+      "tags":
+        - "Notifications"
+      "summary": "Remove this device"
+      "description": "Who: any signed-in user (staff, field agent, funder contact), own inbox only. Order of checks: session, then role and project access, then input validation."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "endpoint":
+                  "type": "string"
+                  "maxLength": 1000
+              "required":
+                - "endpoint"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
   "/api/ops/overview":
     "get":
       "tags":

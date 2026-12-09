@@ -85,6 +85,6 @@ describe("reminders job (real Postgres)", () => {
     // On the 6th, rm-fine has also gone 14 days without an update, so its member is told too.
     expect(both.map((r) => r.written).sort()).toEqual([0, 4]);
     const row = await prisma.auditLog.findFirstOrThrow({ where: { entityId: "rm-ops:2026-12-05" } });
-    expect(row.afterJson).toMatchObject({ sent: false, alerts: [{ code: "RM-OVERDUE" }] });
+    expect(row.afterJson).toMatchObject({ sent: true, alerts: [{ code: "RM-OVERDUE" }] });
   });
 });

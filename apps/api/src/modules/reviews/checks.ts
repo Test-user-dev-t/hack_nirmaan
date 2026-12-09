@@ -8,6 +8,7 @@ import {
   type CheckQueueItem,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { firstCheckDone } from "@/modules/notifications/events";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -83,6 +84,14 @@ export async function createSubmissionCheck(
       ...meta,
     });
     return { id: check.id };
+  }).then((saved) => {
+    void firstCheckDone({
+      projectId: submission.projectId,
+      submissionId: submission.id,
+      submittedById: submission.submittedById,
+      passed: data.decision === "PASSED",
+    });
+    return saved;
   });
 }
 

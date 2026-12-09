@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { CHECK_REMINDER_DAYS, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
+import { notify } from "./service";
 import { computeProjectHealth } from "@/modules/dashboard/health";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
 
@@ -109,12 +110,20 @@ export function formatDigest(digest: Digest): string {
 }
 
 /**
- * NOT IMPLEMENTED: deliver a digest by email. Wire an email provider here later.
- * It returns false so the job records the digest and logs it, but never pretends to have sent it.
+ * Deliver a digest: it goes into the person's inbox (and from there by push and email when those
+ * are set up, via the delivery worker). Repeats for the same day are ignored.
  */
 export async function sendDigest(digest: Digest): Promise<boolean> {
-  void digest; // TODO: send to digest.email once an email provider is chosen.
-  return false;
+  const codes = digest.alerts.map((a) => a.code).join(", ");
+  await notify(prisma, {
+    userIds: [digest.userId],
+    kind: "daily_digest",
+    title: "Today's reminders",
+    body: `${digest.alerts.length} project(s) need attention: ${codes}.`,
+    url: "/dashboard",
+    dedupeKey: `digest:${digest.date}`,
+  });
+  return true;
 }
 
 export interface ReminderRun {
@@ -153,7 +162,7 @@ export async function runReminders(today: Date, log: (line: string) => void = co
           afterJson: { ...digest, sent } as unknown as Prisma.InputJsonObject,
         },
       });
-      log(formatDigest(digest) + (sent ? "" : "\n  (email sending is not set up yet; digest logged only)"));
+      log(formatDigest(digest) + (sent ? "\n  (sent to inbox)" : ""));
       written += 1;
     }
   });
