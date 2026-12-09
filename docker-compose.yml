@@ -24,6 +24,14 @@ services:
     volumes:
       - azurite:/data
 
+  # Catches every email the app sends, so nothing real leaves the machine. Local development only.
+  # Open http://localhost:8025 to read them. SMTP is on port 1025.
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   migrate:
     build:
       context: .
@@ -86,10 +94,20 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://nirman:nirman_dev_only@db:5432/nirman?schema=public
       APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Kolkata}
       REMINDER_CRON: ${REMINDER_CRON:-0 7 * * *}
+      DELIVERY_CRON: ${DELIVERY_CRON:-* * * * *}
+      # Inside Docker, email goes to Mailpit unless you point SMTP_URL somewhere else.
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-Nirmaan <no-reply@nirman.local>}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
 
   web:
     build:
