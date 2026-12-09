@@ -1,7 +1,7 @@
 import { Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SplitLayout } from "@/components/ui/split-layout";
+import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   FREQUENCY_LABELS,
@@ -87,24 +87,37 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
 }
 
 export function KpisSection({ project, canManage }: { project: ProjectDetail; canManage: boolean }) {
-  const aside = canManage ? (
-    <Card>
-      <CardHeader>
-        <CardTitle>Add KPI</CardTitle>
-        <CardDescription>What will be measured, and the target it is measured against.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <AddKpiForm projectId={project.id} milestones={project.milestones} />
-      </CardContent>
-    </Card>
-  ) : null;
   return (
-    <SplitLayout aside={aside} jumpLabel="Add a KPI">
+    <div className="space-y-4">
+      {canManage ? (
+        <div className="flex justify-end">
+          <FormDrawerButton
+            buttonLabel="Add KPI"
+            title="Add KPI"
+            description="What will be measured, and the initial donor commitment target."
+          >
+            <AddKpiForm projectId={project.id} milestones={project.milestones} />
+          </FormDrawerButton>
+        </div>
+      ) : null}
       {project.kpis.length === 0 ? (
-        <EmptyState icon={Target} title="No KPIs yet" description="KPIs are the numbers this project reports to donors." />
+        <EmptyState
+          icon={Target}
+          title="No KPIs yet"
+          description="KPIs are the numbers this project reports to donors."
+          action={
+            canManage ? (
+              <FormDrawerButton buttonLabel="Add KPI" title="Add KPI" variant="outline">
+                <AddKpiForm projectId={project.id} milestones={project.milestones} />
+              </FormDrawerButton>
+            ) : undefined
+          }
+        />
       ) : (
-        project.kpis.map((kpi) => <KpiCard key={kpi.id} projectId={project.id} kpi={kpi} canManage={canManage} />)
+        <div className="grid gap-4 lg:grid-cols-2">
+          {project.kpis.map((kpi) => <KpiCard key={kpi.id} projectId={project.id} kpi={kpi} canManage={canManage} />)}
+        </div>
       )}
-    </SplitLayout>
+    </div>
   );
 }

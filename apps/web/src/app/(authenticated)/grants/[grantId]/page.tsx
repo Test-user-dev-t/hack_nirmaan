@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Wallet } from "lucide-react";
 import {
   FUND_ORIGIN_LABELS,
   formatAmount,
@@ -10,9 +10,9 @@ import { GrantInstalmentsPanel } from "@/components/partners/grant-instalments-p
 import { Money, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
@@ -68,12 +68,25 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           </span>
         }
         actions={
-          grant.linkableProjects.length > 0 ? (
-            <a href="#link-project" className={buttonVariants()}>
-              <Plus aria-hidden="true" />
-              Allocate to project
-            </a>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            <FormDrawerButton
+              buttonLabel="Edit grant"
+              title="Grant details"
+              variant="outline"
+              description="Update grant title, agreement reference, sanctioned amount, or dates."
+            >
+              <GrantForm grant={grant} />
+            </FormDrawerButton>
+            {grant.linkableProjects.length > 0 ? (
+              <FormDrawerButton
+                buttonLabel="Allocate to project"
+                title="Link a project or change its amount"
+                description="Select a project and enter its total sanctioned allocation from this grant."
+              >
+                <FundingForm grantId={grant.id} projects={grant.linkableProjects} />
+              </FormDrawerButton>
+            ) : null}
+          </div>
         }
       />
 
@@ -148,10 +161,15 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         <CardHeader
           actions={
             grant.linkableProjects.length > 0 ? (
-              <a href="#link-project" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <Plus aria-hidden="true" />
-                Allocate
-              </a>
+              <FormDrawerButton
+                buttonLabel="Allocate"
+                title="Link a project or change its amount"
+                variant="outline"
+                size="sm"
+                description="Select a project and enter its total sanctioned allocation from this grant."
+              >
+                <FundingForm grantId={grant.id} projects={grant.linkableProjects} />
+              </FormDrawerButton>
             ) : undefined
           }
         >
@@ -163,13 +181,16 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
             <EmptyState
               icon={FolderKanban}
               title="No project is linked yet"
-              description="Allocate part or all of this grant to a project below."
+              description="Allocate part or all of this grant to a project to track utilization."
               action={
                 grant.linkableProjects.length > 0 ? (
-                  <a href="#link-project" className={buttonVariants({ variant: "outline" })}>
-                    <Plus aria-hidden="true" />
-                    Allocate to project
-                  </a>
+                  <FormDrawerButton
+                    buttonLabel="Allocate to project"
+                    title="Link a project or change its amount"
+                    variant="outline"
+                  >
+                    <FundingForm grantId={grant.id} projects={grant.linkableProjects} />
+                  </FormDrawerButton>
                 ) : undefined
               }
             />
@@ -209,35 +230,6 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           </>
         )}
       </Card>
-
-      {grant.linkableProjects.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Link a project or change its amount</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EmptyState
-              icon={FolderKanban}
-              title="No projects available to link"
-              description="You are not a member of any project."
-            />
-          </CardContent>
-        </Card>
-      ) : (
-        <FundingForm
-          grantId={grant.id}
-          projects={grant.linkableProjects}
-          cardId="link-project"
-          title="Link a project or change its amount"
-          description="Select a project and enter its total sanctioned allocation from this grant."
-        />
-      )}
-
-      <GrantForm
-        grant={grant}
-        title="Grant details"
-        description="Update the grant title, agreement reference, sanctioned amount, or dates."
-      />
     </>
   );
 }

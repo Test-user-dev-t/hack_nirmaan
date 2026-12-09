@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, FolderKanban, Handshake, Landmark, Plus } from "lucide-react";
+import { Building2, FolderKanban, Handshake, Landmark } from "lucide-react";
 import {
   FUND_ORIGIN_LABELS,
   PARTNER_KIND_LABELS,
@@ -11,8 +11,8 @@ import {
 import { formatCurrencyTotals } from "@/components/partners/money";
 import { PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { ListFilter, type FilterableRow } from "@/components/ui/list-filter";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
@@ -100,10 +100,13 @@ export default async function PartnersPage() {
         title="Partners"
         description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirmaan projects.`}
         actions={
-          <a href="#add-partner" className={buttonVariants()}>
-            <Plus aria-hidden="true" />
-            Add partner
-          </a>
+          <FormDrawerButton
+            buttonLabel="Add partner"
+            title="Add a partner"
+            description="Record the CSR or institutional funder and primary contact details."
+          >
+            <PartnerForm description="Partners hold grants and report obligations." />
+          </FormDrawerButton>
         }
       />
 
@@ -120,12 +123,16 @@ export default async function PartnersPage() {
         <EmptyState
           icon={Handshake}
           title="No partners yet"
-          description="No partners yet. Add the first one below."
+          description="No partners yet. Add your first CSR or institutional partner."
           action={
-            <a href="#add-partner" className={buttonVariants({ variant: "outline" })}>
-              <Plus aria-hidden="true" />
-              Add partner
-            </a>
+            <FormDrawerButton
+              buttonLabel="Add partner"
+              title="Add a partner"
+              variant="outline"
+              description="Record the CSR or institutional funder and primary contact details."
+            >
+              <PartnerForm />
+            </FormDrawerButton>
           }
         />
       ) : (
@@ -149,12 +156,6 @@ export default async function PartnersPage() {
           emptyTitle="No partners match"
         />
       )}
-
-      <PartnerForm
-        cardId="add-partner"
-        title="Add a partner"
-        description="Record the partner organisation and primary contact person."
-      />
     </>
   );
 }

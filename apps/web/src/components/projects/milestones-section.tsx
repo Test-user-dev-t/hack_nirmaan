@@ -2,7 +2,7 @@ import { AlertTriangle, CalendarClock, Clock, Flag } from "lucide-react";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SplitLayout } from "@/components/ui/split-layout";
+import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { cn } from "@/lib/utils";
 import {
   MILESTONE_STATUS_LABELS,
@@ -30,23 +30,24 @@ export function MilestonesSection({
   canSetup?: boolean;
   discussion?: React.ReactNode;
 }) {
-  const aside = canManage ? (
-    <Card>
-      <CardHeader>
-        <CardTitle>Add milestone</CardTitle>
-        <CardDescription>A dated checkpoint the project commits to.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <AddMilestoneForm projectId={project.id} />
-      </CardContent>
-    </Card>
-  ) : null;
-
   return (
     <div className="space-y-6">
-      <SplitLayout aside={aside} jumpLabel="Add a milestone">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
-          <CardHeader>
+          <CardHeader
+            actions={
+              canManage ? (
+                <FormDrawerButton
+                  buttonLabel="Add milestone"
+                  title="Add milestone"
+                  size="sm"
+                  description="A dated checkpoint the project commits to."
+                >
+                  <AddMilestoneForm projectId={project.id} />
+                </FormDrawerButton>
+              ) : undefined
+            }
+          >
             <CardTitle>Milestones</CardTitle>
             <CardDescription>In date order. Status is computed from today&rsquo;s date.</CardDescription>
           </CardHeader>
@@ -83,7 +84,7 @@ export function MilestonesSection({
           </CardContent>
         </Card>
         {discussion}
-      </SplitLayout>
+      </div>
       <DeliverySection project={project} canSetup={canSetup} />
     </div>
   );

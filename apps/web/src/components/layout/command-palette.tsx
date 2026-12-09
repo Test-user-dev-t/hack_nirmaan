@@ -6,17 +6,19 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   ArrowRight,
+  Building2,
+  CalendarDays,
   ClipboardCheck,
   CornerDownLeft,
   FolderKanban,
   Handshake,
+  Inbox,
   Layers,
   LayoutDashboard,
   Plus,
   Search,
   ShieldCheck,
   Smartphone,
-  Building2,
 } from "lucide-react";
 import {
   MANAGER_ROLES,
@@ -35,9 +37,11 @@ const MAX_PER_GROUP = 6;
 
 const PAGE_ICONS: Record<NavIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
+  inbox: Inbox,
   ops: Activity,
   projects: FolderKanban,
   reviews: ClipboardCheck,
+  calendar: CalendarDays,
   partners: Handshake,
   programs: Layers,
   admin: ShieldCheck,
@@ -47,9 +51,11 @@ const PAGE_ICONS: Record<NavIconKey, LucideIcon> = {
 
 const GO_KEYS: Record<string, string> = {
   d: "/dashboard",
+  i: "/inbox",
   o: "/ops",
   p: "/projects",
   r: "/reviews",
+  c: "/calendar",
   a: "/partners",
   t: "/programs",
   x: "/admin",

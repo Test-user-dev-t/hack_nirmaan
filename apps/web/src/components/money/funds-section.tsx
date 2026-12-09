@@ -3,8 +3,8 @@ import { Money } from "@/components/partners/money";
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, FileWarning, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { MoneyComparisonBar } from "@/components/ui/money-bar";
-import { SplitLayout } from "@/components/ui/split-layout";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
@@ -25,38 +25,37 @@ export async function FundsSection({
   const money = await apiGet<ProjectMoney>(`/api/projects/${encodeURIComponent(projectId)}/money`);
   const c = money.currency;
   const totalAllocated = money.grants.reduce((sum, g) => sum + Number(g.allocated), 0);
-  const aside =
-    canReceive || canSpend ? (
-      <>
-        {canReceive ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Record funds received</CardTitle>
-            </CardHeader>
-            <CardContent>
+
+  return (
+    <div className="space-y-6">
+      {canReceive || canSpend ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {canReceive ? (
+            <FormDrawerButton
+              buttonLabel="Record receipt"
+              title="Record funds received"
+              variant="outline"
+              description="Append a new grant tranche received into the project ledger."
+            >
               {money.grantOptions.length === 0 ? (
                 <p className="text-sm text-slate-500">Link a grant to this project before recording receipts.</p>
               ) : (
                 <ReceiptForm projectId={projectId} grants={money.grantOptions} />
               )}
-            </CardContent>
-          </Card>
-        ) : null}
-        {canSpend ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Record spending</CardTitle>
-            </CardHeader>
-            <CardContent>
+            </FormDrawerButton>
+          ) : null}
+          {canSpend ? (
+            <FormDrawerButton
+              buttonLabel="Record spending"
+              title="Record project expense"
+              description="Expenses are append-only; corrections supersede previous entries cleanly."
+            >
               <ExpenseForm projectId={projectId} milestones={money.milestoneOptions} />
-            </CardContent>
-          </Card>
-        ) : null}
-      </>
-    ) : null;
+            </FormDrawerButton>
+          ) : null}
+        </div>
+      ) : null}
 
-  return (
-    <div className="space-y-6">
       <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Received" value={`${c} ${formatAmount(money.received)}`} icon={ArrowDownToLine} tone="emerald" />
         <StatCard label="Spent" value={`${c} ${formatAmount(money.spent)}`} icon={ArrowUpFromLine} tone="amber" />
@@ -125,7 +124,7 @@ export async function FundsSection({
         )}
       </Card>
 
-      <SplitLayout aside={aside} jumpLabel="Record money received or spent">
+      <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader><CardTitle>Funds received</CardTitle><CardDescription>Money that has arrived from donors, newest first.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
@@ -213,7 +212,7 @@ export async function FundsSection({
           )}
         </CardContent>
       </Card>
-      </SplitLayout>
+      </div>
     </div>
   );
 }

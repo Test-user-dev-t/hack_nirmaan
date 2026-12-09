@@ -115,7 +115,7 @@ export function QueueDecision({
           variant={choice === "CHANGES_REQUESTED" ? "outline" : "default"}
           className={choice === "CHANGES_REQUESTED" ? "border-amber-400 text-amber-800 hover:bg-amber-50" : undefined}
         >
-          {busy ? "Saving..." : choice === "APPROVED" ? "Approve update" : choice === "CHANGES_REQUESTED" ? "Send back for changes" : "Save decision"}
+          {busy ? "Saving..." : "Save decision"}
         </Button>
         <p className="text-xs text-slate-500">
           {remainingAfter > 0 ? "Then opens the next update in the queue." : "This is the last update waiting."}

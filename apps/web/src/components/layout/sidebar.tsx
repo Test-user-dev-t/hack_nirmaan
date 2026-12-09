@@ -6,9 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   Building2,
+  CalendarDays,
   ClipboardCheck,
   FolderKanban,
   Handshake,
+  Inbox,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -30,9 +32,11 @@ import { NotificationBell } from "./notification-bell";
 
 const ICONS: Record<NavIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
+  inbox: Inbox,
   ops: Activity,
   projects: FolderKanban,
   reviews: ClipboardCheck,
+  calendar: CalendarDays,
   partners: Handshake,
   programs: Layers,
   admin: ShieldCheck,

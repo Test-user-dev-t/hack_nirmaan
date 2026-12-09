@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, ListTodo, MapPin, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Columns3, List, ListTodo, MapPin, Plus } from "lucide-react";
 import type { ActivityRow, ProjectDetail, SiteRow } from "@nirman/shared";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { ViewSwitcher } from "@/components/ui/view-switcher";
 import { toast } from "@/components/ui/toast";
 
 /** Delivery setup: manage Sites and Milestone Activities via /api/projects/:id/sites & activities. */
@@ -26,6 +28,9 @@ export function DeliverySection({
   const [sites, setSites] = useState<SiteRow[]>([]);
   const [activities, setActivities] = useState<ActivityRow[]>([]);
   const [showArchived, setShowArchived] = useState(false);
+  const [actView, setActView] = useState<"list" | "board">("list");
+  const [siteDrawer, setSiteDrawer] = useState(false);
+  const [actDrawer, setActDrawer] = useState(false);
 
   const [siteName, setSiteName] = useState("");
   const [district, setDistrict] = useState("");
@@ -66,6 +71,7 @@ export function DeliverySection({
       setSiteName("");
       setDistrict("");
       setStateName("");
+      setSiteDrawer(false);
       toast.success("Site added.");
       await reload(showArchived);
       router.refresh();
@@ -105,6 +111,7 @@ export function DeliverySection({
       setActTitle("");
       setActDue("");
       setActEvidence("");
+      setActDrawer(false);
       toast.success("Activity added.");
       await reload(showArchived);
       router.refresh();
@@ -147,7 +154,15 @@ export function DeliverySection({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader
+            actions={
+              canSetup ? (
+                <Button type="button" size="sm" variant="outline" onClick={() => setSiteDrawer(true)}>
+                  <Plus aria-hidden="true" /> Add site
+                </Button>
+              ) : undefined
+            }
+          >
             <CardTitle>Sites ({sites.length})</CardTitle>
             <CardDescription>Schools, training centres, or community hubs where work takes place.</CardDescription>
           </CardHeader>
@@ -181,41 +196,37 @@ export function DeliverySection({
                 ))}
               </ul>
             )}
-
-            {canSetup ? (
-              <form onSubmit={addSite} className="space-y-3 border-t border-slate-100 pt-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Add site</p>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <div>
-                    <Label htmlFor="site-name" className="text-xs">Site name</Label>
-                    <Input id="site-name" required value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder="ZPHS School" />
-                  </div>
-                  <div>
-                    <Label htmlFor="site-district" className="text-xs">District</Label>
-                    <Input id="site-district" value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="Pune" />
-                  </div>
-                  <div>
-                    <Label htmlFor="site-state" className="text-xs">State</Label>
-                    <Input id="site-state" value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="Maharashtra" />
-                  </div>
-                </div>
-                <Button type="submit" size="sm" loading={busy}>
-                  <Plus aria-hidden="true" /> Add site
-                </Button>
-              </form>
-            ) : null}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <ViewSwitcher<"list" | "board">
+                  label="Activities layout"
+                  value={actView}
+                  onChange={setActView}
+                  options={[
+                    { value: "list", label: "List", icon: List },
+                    { value: "board", label: "Board", icon: Columns3 },
+                  ]}
+                />
+                {canSetup && project.milestones.length > 0 ? (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setActDrawer(true)}>
+                    <Plus aria-hidden="true" /> Add activity
+                  </Button>
+                ) : null}
+              </div>
+            }
+          >
             <CardTitle>Activities ({activities.length})</CardTitle>
             <CardDescription>Deliverables tracked per milestone and site.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {activities.length === 0 ? (
               <p className="text-sm text-slate-500">No activities added yet.</p>
-            ) : (
+            ) : actView === "list" ? (
               <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {activities.map((a) => (
                   <li key={a.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
@@ -242,52 +253,116 @@ export function DeliverySection({
                   </li>
                 ))}
               </ul>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {project.milestones.map((m) => {
+                  const group = activities.filter((a) => a.milestoneId === m.id);
+                  return (
+                    <div key={m.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-700">{m.title}</p>
+                        <Badge variant="outline">{group.length}</Badge>
+                      </div>
+                      {group.length === 0 ? (
+                        <p className="text-xs text-slate-400">No activities under this milestone.</p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {group.map((a) => (
+                            <li key={a.id} className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs shadow-xs">
+                              <div className="flex items-start justify-between gap-1.5">
+                                <p className="font-medium text-slate-900">{a.title}</p>
+                                {a.archivedAt ? <Badge variant="secondary">Archived</Badge> : null}
+                              </div>
+                              <p className="mt-1 text-slate-500">
+                                {a.siteName ?? "Whole project"}
+                                {a.dueDate ? ` · Due ${a.dueDate}` : ""}
+                              </p>
+                              {canSetup ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void toggleActivity(a)}
+                                  className="mt-1.5 text-[11px] font-medium text-indigo-700 hover:underline"
+                                >
+                                  {a.archivedAt ? "Restore" : "Archive"}
+                                </button>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
-
-            {canSetup && project.milestones.length > 0 ? (
-              <form onSubmit={addActivity} className="space-y-3 border-t border-slate-100 pt-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Add activity</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div>
-                    <Label htmlFor="act-milestone" className="text-xs">Milestone</Label>
-                    <NativeSelect id="act-milestone" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
-                      {project.milestones.map((m) => (
-                        <option key={m.id} value={m.id}>{m.title}</option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                  <div>
-                    <Label htmlFor="act-site" className="text-xs">Site (optional)</Label>
-                    <NativeSelect id="act-site" value={actSiteId} onChange={(e) => setActSiteId(e.target.value)}>
-                      <option value="">Whole project</option>
-                      {activeSites.map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="act-title" className="text-xs">Activity title</Label>
-                    <Input id="act-title" required value={actTitle} onChange={(e) => setActTitle(e.target.value)} placeholder="Install smart board" />
-                  </div>
-                  <div>
-                    <Label htmlFor="act-due" className="text-xs">Due date</Label>
-                    <Input id="act-due" type="date" value={actDue} onChange={(e) => setActDue(e.target.value)} />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="act-evidence" className="text-xs">Expected evidence (optional)</Label>
-                  <Input id="act-evidence" value={actEvidence} onChange={(e) => setActEvidence(e.target.value)} placeholder="Attendance sheet & classroom photo" />
-                </div>
-                <Button type="submit" size="sm" loading={busy}>
-                  <Plus aria-hidden="true" /> Add activity
-                </Button>
-              </form>
-            ) : null}
           </CardContent>
         </Card>
       </div>
+
+      <Drawer open={siteDrawer} onOpenChange={setSiteDrawer}>
+        <DrawerContent title="Add site" description="Add a school, skilling centre, or community hub.">
+          <form onSubmit={addSite} className="space-y-4">
+            <div className="space-y-1">
+              <Label htmlFor="site-name">Site name</Label>
+              <Input id="site-name" required value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder="ZPHS School" />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="site-district">District</Label>
+                <Input id="site-district" value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="Pune" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="site-state">State</Label>
+                <Input id="site-state" value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="Maharashtra" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setSiteDrawer(false)}>Cancel</Button>
+              <Button type="submit" loading={busy}>Save site</Button>
+            </div>
+          </form>
+        </DrawerContent>
+      </Drawer>
+
+      <Drawer open={actDrawer} onOpenChange={setActDrawer}>
+        <DrawerContent title="Add activity" description="Attach a ground-level deliverable to a project milestone.">
+          <form onSubmit={addActivity} className="space-y-4">
+            <div className="space-y-1">
+              <Label htmlFor="act-milestone">Milestone</Label>
+              <NativeSelect id="act-milestone" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
+                {project.milestones.map((m) => (
+                  <option key={m.id} value={m.id}>{m.title}</option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="act-site">Site (optional)</Label>
+              <NativeSelect id="act-site" value={actSiteId} onChange={(e) => setActSiteId(e.target.value)}>
+                <option value="">Whole project</option>
+                {activeSites.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="act-title">Activity title</Label>
+              <Input id="act-title" required value={actTitle} onChange={(e) => setActTitle(e.target.value)} placeholder="Install smart board" />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="act-due">Due date</Label>
+              <Input id="act-due" type="date" value={actDue} onChange={(e) => setActDue(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="act-evidence">Expected evidence (optional)</Label>
+              <Input id="act-evidence" value={actEvidence} onChange={(e) => setActEvidence(e.target.value)} placeholder="Attendance sheet & classroom photo" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setActDrawer(false)}>Cancel</Button>
+              <Button type="submit" loading={busy}>Save activity</Button>
+            </div>
+          </form>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

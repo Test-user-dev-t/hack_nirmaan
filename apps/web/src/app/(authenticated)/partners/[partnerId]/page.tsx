@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
+import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, User, Wallet } from "lucide-react";
 import { formatDate, type PartnerDetail } from "@nirman/shared";
 import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
@@ -54,16 +55,27 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
           )
         }
         actions={
-          <>
-          <Link href={`/partners/${partner.id}/report`} className={buttonVariants({ variant: "outline" })}>
-            <FileText aria-hidden="true" />
-            Partner report
-          </Link>
-          <a href="#add-grant" className={buttonVariants()}>
-            <Plus aria-hidden="true" />
-            Add grant
-          </a>
-          </>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/partners/${partner.id}/report`} className={buttonVariants({ variant: "outline" })}>
+              <FileText aria-hidden="true" />
+              Partner report
+            </Link>
+            <FormDrawerButton
+              buttonLabel="Edit partner"
+              title="Edit partner details"
+              variant="outline"
+              description="Update organisation name or primary contact details."
+            >
+              <PartnerForm partnerId={partner.id} values={partner} />
+            </FormDrawerButton>
+            <FormDrawerButton
+              buttonLabel="Add grant"
+              title="Add a grant"
+              description="Record sanctioned grant amount, currency, and agreement period."
+            >
+              <GrantForm partnerId={partner.id} />
+            </FormDrawerButton>
+          </div>
         }
       />
 
@@ -88,12 +100,16 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
             <EmptyState
               icon={Landmark}
               title="No grants yet"
-              description="Add a grant below to record funds committed by this partner."
+              description="Add a grant to record funds committed by this partner."
               action={
-                <a href="#add-grant" className={buttonVariants({ variant: "outline" })}>
-                  <Plus aria-hidden="true" />
-                  Add grant
-                </a>
+                <FormDrawerButton
+                  buttonLabel="Add grant"
+                  title="Add a grant"
+                  variant="outline"
+                  description="Record sanctioned grant amount, currency, and agreement period."
+                >
+                  <GrantForm partnerId={partner.id} />
+                </FormDrawerButton>
               }
             />
           </CardContent>
@@ -140,13 +156,6 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
           </>
         )}
       </Card>
-
-      <GrantForm
-        partnerId={partner.id}
-        cardId="add-grant"
-        title="Add a grant"
-        description="Record the sanctioned grant amount, currency, and agreement period."
-      />
 
       <Card className="overflow-hidden">
         <CardHeader>
@@ -203,13 +212,6 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
           </>
         )}
       </Card>
-
-      <PartnerForm
-        partnerId={partner.id}
-        values={partner}
-        title="Partner details"
-        description="Update the organisation name or primary contact."
-      />
     </>
   );
 }
