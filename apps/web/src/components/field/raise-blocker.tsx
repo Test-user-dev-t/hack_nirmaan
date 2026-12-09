@@ -50,8 +50,9 @@ export function RaiseBlocker({ activityId, onSaved }: { activityId?: string; onS
     <FieldCard>
       <form method="post" className="space-y-2" onSubmit={submit}>
         <Label htmlFor={id}>What is blocking the work?</Label>
-        <Textarea className={fieldControl} id={id} required maxLength={1000} value={body} disabled={saving} onChange={(event) => setBody(event.target.value)} />
-        {error ? <Alert variant="error" role="alert">{error}</Alert> : null}
+        <Textarea className={fieldControl} id={id} required maxLength={1000} value={body} disabled={saving}
+          aria-describedby={error ? `${id}-error` : undefined} onChange={(event) => { setBody(event.target.value); setError(null); }} />
+        {error ? <Alert id={`${id}-error`} variant="error" role="alert">{error}</Alert> : null}
         {saved ? <Alert variant="success" role="status">Blocker sent to Operations.</Alert> : null}
         <Button type="submit" className={fieldPrimary} loading={saving} disabled={online === false}>Report blocker</Button>
       </form>

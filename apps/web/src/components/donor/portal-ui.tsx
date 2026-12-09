@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export const DONOR_CARD = "border-[#d5d3c9] text-[#1a1d1b] shadow-none";
 export const DONOR_MUTED = "text-[#4a524d]";
-export const DONOR_LINK = "text-[#126967] underline-offset-4 hover:underline";
+export const DONOR_LINK = "text-on-surface underline underline-offset-4";
 
 export function DonorHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (

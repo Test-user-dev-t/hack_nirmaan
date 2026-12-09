@@ -184,7 +184,7 @@ export default async function ProjectDetailPage({
           })}
         </ul>
       </nav>
-      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}`} fallback={<PageLoading label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} />}>
+      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}`} fallback={<PageLoading section label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} />}>
         <Section tab={tab} project={project} user={user} corrects={corrects} />
       </Suspense>
     </div>

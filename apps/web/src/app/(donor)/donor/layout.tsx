@@ -20,7 +20,7 @@ export default function DonorLayout({ children }: { children: ReactNode }) {
         <p className="hidden text-sm font-medium text-[#4a524d] lg:block">Donor portal</p>
         <DonorSignOut />
       </header>
-      <aside className="border-b border-[#d5d3c9] bg-white px-4 py-1 sm:px-6 lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:h-dvh lg:border-r lg:border-b-0 lg:px-4 lg:py-5">
+      <aside aria-label="Donor sidebar" className="border-b border-[#d5d3c9] bg-white px-4 py-1 sm:px-6 lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:h-dvh lg:border-r lg:border-b-0 lg:px-4 lg:py-5">
         <Link href="/donor" className="mb-6 hidden items-center gap-2.5 rounded-lg px-2 lg:flex">
           <NirmaanMark />
           <span>

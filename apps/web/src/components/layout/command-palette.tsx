@@ -3,19 +3,18 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, CornerDownLeft, FolderKanban, Handshake, Plus, Search } from "lucide-react";
+import { ArrowRight, CornerDownLeft, FolderKanban, Handshake, Plus, Search, X } from "lucide-react";
 import { MANAGER_ROLES, ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import { Button } from "@/components/ui/button";
 import { apiGet } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
+import { trapDialogFocus } from "@/lib/dialog-focus";
 import { FIELD_TABS, navigationForRole } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ICONS } from "./nav-items";
 
 const OPEN_EVENT = "nirman:open-command-palette";
 const MAX_PER_GROUP = 6;
-
-/** "G then D" style shortcuts, checked against the role's pages. */
-const GO_KEYS: Record<string, string> = { d: "/dashboard", p: "/projects", r: "/reviews" };
 
 interface Command {
   id: string;
@@ -30,11 +29,6 @@ interface Command {
 /** Ask the palette to open, e.g. from a "Search" button. */
 export function openCommandPalette(): void {
   window.dispatchEvent(new Event(OPEN_EVENT));
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
 interface SearchData {
@@ -118,17 +112,15 @@ function filterCommands(commands: Command[], query: string): Command[] {
   });
 }
 
-/**
- * Ctrl+K (or /) opens a search box that jumps to any page, project or partner.
- * "G then D/P/R" goes to Overview, Projects, or Review queue when present in the role's navigation.
- */
+/** Ctrl+K or Command+K opens the workspace search. */
 export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const optionsRef = useRef<HTMLUListElement>(null);
   const listId = useId();
   const canSeeProjects = hasRole(user, ROLES);
   const canSeePartners = hasRole(user, MANAGER_ROLES);
@@ -141,52 +133,32 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   );
 
   const show = useCallback(() => {
-    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    if (!dialog || document.querySelector("dialog:modal")) return;
     setQuery("");
     setActive(0);
+    dialog.showModal();
+    inputRef.current?.focus();
     setOpen(true);
   }, []);
 
-  const close = useCallback(() => {
-    setOpen(false);
-    returnFocus.current?.focus();
-  }, []);
+  const close = useCallback(() => dialogRef.current?.close(), []);
 
   const go = useCallback(
     (href: string) => {
-      setOpen(false);
-      returnFocus.current?.focus();
+      close();
       router.push(href);
     },
-    [router]
+    [close, router]
   );
 
-  // Global keys: Ctrl/Cmd+K toggles, "/" opens, "G then X" navigates.
   useEffect(() => {
-    let pendingG = 0;
     function onKey(event: KeyboardEvent): void {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        if (!open && document.querySelector("dialog:modal")) return;
         event.preventDefault();
         if (open) close();
         else show();
-        return;
-      }
-      if (open || isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === "/") {
-        event.preventDefault();
-        show();
-        return;
-      }
-      const key = event.key.toLowerCase();
-      if (key === "g") {
-        pendingG = Date.now();
-        return;
-      }
-      const target = GO_KEYS[key];
-      if (target && Date.now() - pendingG < 1000) {
-        pendingG = 0;
-        const allowed = navigationForRole(user.role).some((item) => item.href === target);
-        if (allowed) router.push(target);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -195,31 +167,20 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_EVENT, show);
     };
-  }, [open, show, close, router, user.role]);
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
-
-  if (!open) return null;
+  }, [open, show, close]);
 
   function onInputKey(event: React.KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((i) => (results.length ? (i + 1) % results.length : 0));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActive((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+      if (!results.length) return;
+      const offset = event.key === "ArrowDown" ? 1 : -1;
+      const next = (active + offset + results.length) % results.length;
+      setActive(next);
+      optionsRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter") {
       event.preventDefault();
       const choice = results[active];
       if (choice) go(choice.href);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-    } else if (event.key === "Tab") {
-      // The search box is the only stop inside the dialog.
-      event.preventDefault();
     }
   }
 
@@ -227,10 +188,16 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   let lastGroup = "";
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[12vh] print:hidden" role="dialog" aria-modal="true" aria-label="Search and jump">
-      <div className="motion-fade absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
-      <div className="toast-in relative w-full max-w-xl overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg">
-        <div className="flex items-center gap-3 border-b border-outline-variant px-4">
+    <dialog
+      ref={dialogRef}
+      aria-label="Search and jump"
+      onClose={() => setOpen(false)}
+      onClick={(event) => { if (event.target === event.currentTarget) close(); }}
+      onKeyDown={trapDialogFocus}
+      className="toast-in fixed top-[12dvh] mx-auto w-[calc(100%-2rem)] max-w-xl overflow-auto rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface shadow-lg backdrop:bg-black/40 print:hidden"
+    >
+      <div>
+        <div className="flex items-center gap-3 border-b border-outline-variant px-4 py-2">
           <Search className="h-5 w-5 shrink-0 text-outline" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -247,9 +214,11 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             aria-controls={listId}
             aria-activedescendant={results[active] ? optionId(active) : undefined}
             aria-autocomplete="list"
-            className="h-14 w-full bg-transparent text-sm text-on-surface placeholder:text-outline focus:outline-none"
+            className="h-11 min-w-0 flex-1 rounded-sm bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant"
           />
-          <kbd className="hidden rounded-sm border border-outline-variant px-1.5 py-0.5 text-[11px] font-medium text-on-surface-variant sm:inline">Esc</kbd>
+          <Button type="button" variant="ghost" size="icon" aria-label="Close search" onClick={close}>
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         {!data || data.message || results.length === 0 ? (
@@ -257,7 +226,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             {!data ? "Loading search results…" : data.message ?? <>Nothing matches &ldquo;{query}&rdquo;.</>}
           </p>
         ) : null}
-        <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
+        <ul ref={optionsRef} id={listId} role="listbox" aria-label="Results" className="max-h-[50dvh] overflow-y-auto p-2">
           {results.map((command, i) => {
             const heading = command.group !== lastGroup ? command.group : null;
             lastGroup = command.group;
@@ -301,13 +270,8 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
           <span className="inline-flex items-center gap-1">
             <CornerDownLeft className="h-3 w-3" aria-hidden="true" /> to open
           </span>
-          {user.role === "partnership" ? (
-            <span className="ml-auto">
-              <kbd>G</kbd> then <kbd>D</kbd> for Overview, <kbd>P</kbd> for Projects or <kbd>R</kbd> for Review queue
-            </span>
-          ) : null}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

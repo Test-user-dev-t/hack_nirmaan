@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { requireServerSession } from "@/lib/session";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
@@ -8,8 +7,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (user.role !== "admin") redirect("/forbidden");
 
   return (
-    <div className="space-y-6 rounded-xl bg-[#faf9f6] p-2 sm:p-4">
-      <AdminNav />
+    <div className="space-y-6 rounded-xl bg-surface p-2 sm:p-4">
       {children}
     </div>
   );

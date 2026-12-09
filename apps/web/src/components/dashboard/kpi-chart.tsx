@@ -4,8 +4,8 @@ import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table"
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { KpiProgress } from "@nirman/shared";
 
-const SERIES = "#1d4ed8";
-const INK = "#475569";
+const SERIES = "var(--color-primary)";
+const INK = "var(--color-on-surface-variant)";
 
 interface Row {
   name: string;
@@ -42,15 +42,15 @@ export function KpiChart({ kpis }: { kpis: KpiProgress[] }) {
   return (
     <figure className="space-y-3">
       <figcaption className="text-sm font-medium text-slate-800">Achieved against target, per KPI</figcaption>
-      {/* The table below carries the data for assistive tech; inert keeps the chart out of the tab order too. */}
-      <div aria-hidden="true" inert style={{ height: 72 + rows.length * 44 }}>
+      {/* The chart is visual; the table exposes the same data to keyboard and screen-reader users. */}
+      <div aria-hidden="true" style={{ height: 72 + rows.length * 44 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24, top: 24, bottom: 8 }} barCategoryGap={10}>
-            <CartesianGrid horizontal={false} stroke="#e2e8f0" />
+          <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24, top: 24, bottom: 8 }} barCategoryGap={10} accessibilityLayer={false}>
+            <CartesianGrid horizontal={false} stroke="var(--color-outline-variant)" />
             <XAxis type="number" domain={[0, Math.ceil(max / 25) * 25]} tickFormatter={(v: number) => `${v}%`} stroke={INK} fontSize={12} />
             <YAxis type="category" dataKey="name" width={120} stroke={INK} fontSize={11} />
-            <Tooltip content={<ChartTooltip />} cursor={{ fill: "#f1f5f9" }} />
-            <ReferenceLine x={100} stroke="#334155" strokeDasharray="4 3" label={{ value: "Target", position: "top", fill: INK, fontSize: 12 }} />
+            <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--color-surface-container-low)" }} isAnimationActive={false} />
+            <ReferenceLine x={100} stroke={INK} strokeDasharray="4 3" label={{ value: "Target", position: "top", fill: INK, fontSize: 12 }} />
             <Bar dataKey="percent" fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
@@ -67,7 +67,7 @@ export function KpiChart({ kpis }: { kpis: KpiProgress[] }) {
         <TBody>
           {kpis.map((kpi) => (
             <TR key={kpi.kpiId}>
-              <TD className="font-medium text-slate-900">{kpi.name}</TD>
+              <TH scope="row" className="whitespace-normal text-sm normal-case tracking-normal text-on-surface">{kpi.name}</TH>
               <TD className={numeric}>{kpi.achieved} {kpi.unit}</TD>
               <TD className={numeric}>{kpi.target ?? "Not set"}</TD>
               <TD className={numeric}>{kpi.percentOfTarget === null ? "–" : `${kpi.percentOfTarget}%`}</TD>

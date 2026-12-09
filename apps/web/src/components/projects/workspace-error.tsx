@@ -17,16 +17,19 @@ export function WorkspaceError({ title, backHref, reset }: { title: string; back
   }
 
   return (
-    <EmptyState
-      icon={AlertCircle}
-      title={title}
-      description="Try loading this page again."
-      action={
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button type="button" onClick={retry}>Try again</Button>
-          {backHref ? <Link href={backHref} className={buttonVariants({ variant: "outline" })}>Back to projects</Link> : null}
-        </div>
-      }
-    />
+    <div role="alert">
+      <EmptyState
+        icon={AlertCircle}
+        title={title}
+        heading="h1"
+        description="Try loading this page again."
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button type="button" onClick={retry}>Try again</Button>
+            {backHref ? <Link href={backHref} className={buttonVariants({ variant: "outline" })}>Back to projects</Link> : null}
+          </div>
+        }
+      />
+    </div>
   );
 }

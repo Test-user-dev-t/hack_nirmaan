@@ -92,55 +92,58 @@ export function FieldUpdateDetail({ id }: { id: string }) {
   const load = useCallback(() => getUpdate(id), [id]);
   const update = useFieldResource(load);
   const site = useFieldResource(getToday);
+  const ready = update.result.state === "ready" ? update.result.data.update : null;
 
   return (
-    <FieldData resource={update}>
-      {({ update }) => (
-        <>
-          <FieldHeading title={update.periodLabel} subtitle={`Submitted ${fieldDate(update.submittedAt)}`} back={{ href: "/field/alerts", label: "Alerts" }} />
-          <FieldCard className="space-y-2">
-            <UpdateBadge update={update} />
-            {update.reviewerComment ? <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{update.reviewerComment}</p> : null}
-            {update.notes ? <p className={cn("text-sm whitespace-pre-wrap [overflow-wrap:anywhere]", fieldMuted)}>{update.notes}</p> : null}
-            {update.corrected ? null : (
-              <FieldLink variant="outline" href={`/field/submit?correct=${encodeURIComponent(update.id)}`}>Correct update</FieldLink>
-            )}
-          </FieldCard>
-          <FieldData resource={site}>
-            {(data) => (
-              <FieldCard className="space-y-3">
-                <h2 className="text-sm font-semibold">Reported progress</h2>
-                <dl className="space-y-2 text-sm">
-                  {update.activities.map((row) => (
-                    <div key={row.activityId} className="break-words">
-                      <dt className="font-medium">{data.activities.find((activity) => activity.id === row.activityId)?.title ?? "Previous activity"}</dt>
-                      <dd className={fieldMuted}>{FIELD_OUTCOME_LABELS[row.outcome]}{row.note ? ` · ${row.note}` : ""}</dd>
-                    </div>
-                  ))}
-                  {update.values.map((row) => {
-                    const kpi = data.kpis.find((kpi) => kpi.id === row.kpiId);
-                    return (
-                      <div key={row.kpiId} className="break-words">
-                        <dt className="font-medium">{kpi?.name ?? "Previous indicator"}</dt>
-                        <dd className={cn("tabular-nums", fieldMuted)}>{row.value} {kpi?.unit}</dd>
+    <>
+      <FieldHeading title={ready?.periodLabel ?? "Update details"} subtitle={ready ? `Submitted ${fieldDate(ready.submittedAt)}` : undefined} back={{ href: "/field/alerts", label: "Alerts" }} />
+      <FieldData resource={update}>
+        {({ update }) => (
+          <>
+            <FieldCard className="space-y-2">
+              <UpdateBadge update={update} />
+              {update.reviewerComment ? <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{update.reviewerComment}</p> : null}
+              {update.notes ? <p className={cn("text-sm whitespace-pre-wrap [overflow-wrap:anywhere]", fieldMuted)}>{update.notes}</p> : null}
+              {update.corrected ? null : (
+                <FieldLink variant="outline" href={`/field/submit?correct=${encodeURIComponent(update.id)}`}>Correct update</FieldLink>
+              )}
+            </FieldCard>
+            <FieldData resource={site}>
+              {(data) => (
+                <FieldCard className="space-y-3">
+                  <h2 className="text-sm font-semibold">Reported progress</h2>
+                  <dl className="space-y-2 text-sm">
+                    {update.activities.map((row) => (
+                      <div key={row.activityId} className="break-words">
+                        <dt className="font-medium">{data.activities.find((activity) => activity.id === row.activityId)?.title ?? "Previous activity"}</dt>
+                        <dd className={fieldMuted}>{FIELD_OUTCOME_LABELS[row.outcome]}{row.note ? ` · ${row.note}` : ""}</dd>
                       </div>
-                    );
-                  })}
-                  {update.expenses.map((expense, index) => (
-                    <div key={index} className="[overflow-wrap:anywhere]">
-                      <dt className="font-medium">{expense.category}</dt>
-                      <dd className={cn("tabular-nums", fieldMuted)}>
-                        {Number(expense.amount).toLocaleString("en-IN", { style: "currency", currency: "INR" })}
-                        {expense.note ? ` · ${expense.note}` : ""}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </FieldCard>
-            )}
-          </FieldData>
-        </>
-      )}
-    </FieldData>
+                    ))}
+                    {update.values.map((row) => {
+                      const kpi = data.kpis.find((kpi) => kpi.id === row.kpiId);
+                      return (
+                        <div key={row.kpiId} className="break-words">
+                          <dt className="font-medium">{kpi?.name ?? "Previous indicator"}</dt>
+                          <dd className={cn("tabular-nums", fieldMuted)}>{row.value} {kpi?.unit}</dd>
+                        </div>
+                      );
+                    })}
+                    {update.expenses.map((expense, index) => (
+                      <div key={index} className="[overflow-wrap:anywhere]">
+                        <dt className="font-medium">{expense.category}</dt>
+                        <dd className={cn("tabular-nums", fieldMuted)}>
+                          {Number(expense.amount).toLocaleString("en-IN", { style: "currency", currency: "INR" })}
+                          {expense.note ? ` · ${expense.note}` : ""}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </FieldCard>
+              )}
+            </FieldData>
+          </>
+        )}
+      </FieldData>
+    </>
   );
 }

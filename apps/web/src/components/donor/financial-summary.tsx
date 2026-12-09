@@ -17,16 +17,14 @@ export function FinancialSummary({ money }: { money: DonorMoney }) {
       <CardContent className="space-y-4 px-4 sm:px-5">
         <dl className="space-y-3">
           {rows.map(({ label, amount, color }) => (
-            <div key={label} className="space-y-2 rounded-lg border border-[#d5d3c9] bg-[#faf9f6] p-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <dt className="text-sm font-medium text-[#4a524d]">{label}</dt>
-                <dd className="break-all text-lg font-semibold text-[#003629] tabular-nums">
-                  {formatDonorMoney(amount, money.currency)}
-                </dd>
-              </div>
-              <div className="h-1.5 rounded-full bg-[#ecebe4]" aria-hidden="true">
-                <div className={`h-full rounded-full ${color}`} style={{ width: progressWidth(max ? (Number(amount) / max) * 100 : 0) }} />
-              </div>
+            <div key={label} className="relative flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg border border-outline-variant bg-surface p-3 pb-7">
+              <dt className="text-sm font-medium text-on-surface-variant">{label}</dt>
+              <dd className="break-all text-lg font-semibold text-on-surface tabular-nums">
+                {formatDonorMoney(amount, money.currency)}
+                <span className="absolute inset-x-3 bottom-3 block h-1.5 rounded-full bg-surface-container" aria-hidden="true">
+                  <span className={`block h-full rounded-full ${color}`} style={{ width: progressWidth(max ? (Number(amount) / max) * 100 : 0) }} />
+                </span>
+              </dd>
             </div>
           ))}
         </dl>

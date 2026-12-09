@@ -14,7 +14,7 @@ import { homeForRole } from "@/lib/navigation";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
-const INPUT_STYLE = "border-outline-variant bg-surface-container-lowest text-on-surface shadow-none placeholder:text-outline focus-visible:border-secondary focus-visible:ring-secondary/30 aria-invalid:border-error";
+const INPUT_STYLE = "border-outline bg-surface-container-lowest text-on-surface shadow-none placeholder:text-on-surface-variant focus-visible:border-secondary focus-visible:ring-secondary/30 aria-invalid:border-error";
 
 export function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -79,7 +79,7 @@ export function LoginForm() {
           aria-describedby={fieldErrors.email ? "email-error" : undefined}
           className={INPUT_STYLE}
         />
-        {fieldErrors.email ? <p id="email-error" role="alert" className="text-xs text-error">{fieldErrors.email}</p> : null}
+        <p id="email-error" aria-live="polite" className="text-xs text-error empty:!m-0">{fieldErrors.email}</p>
       </div>
 
       <div className="space-y-1.5">
@@ -94,7 +94,7 @@ export function LoginForm() {
           aria-describedby={fieldErrors.password ? "password-error" : undefined}
           className={INPUT_STYLE}
         />
-        {fieldErrors.password ? <p id="password-error" role="alert" className="text-xs text-error">{fieldErrors.password}</p> : null}
+        <p id="password-error" aria-live="polite" className="text-xs text-error empty:!m-0">{fieldErrors.password}</p>
       </div>
 
       <label className="flex min-h-8 items-center gap-2 text-[13px] text-on-surface-variant">

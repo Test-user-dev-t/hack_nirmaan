@@ -8,13 +8,13 @@ import { ApiRequestError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import type { FieldResult } from "./field-data";
 
-export const fieldMuted = "text-[#4a524d]";
-export const fieldControl = "min-h-11 border-[#d5d3c9] bg-[#faf9f6] text-base text-[#1a1d1b] shadow-none focus-visible:ring-[#126967]";
-export const fieldPrimary = "min-h-11 bg-[#003629] px-3 text-white shadow-none hover:bg-[#1b4d3e] focus-visible:ring-[#126967]";
-export const fieldOutline = "min-h-11 border-[#d5d3c9] bg-white px-3 text-[#003629] shadow-none hover:bg-[#f4f3ee] focus-visible:ring-[#126967]";
+export const fieldMuted = "text-on-surface-variant";
+export const fieldControl = "min-h-11 border-outline bg-surface text-base text-on-surface shadow-none";
+export const fieldPrimary = "min-h-11 min-w-11 bg-primary-container px-3 text-on-primary-container shadow-none hover:bg-primary";
+export const fieldOutline = "min-h-11 min-w-11 border-outline bg-surface-container-lowest px-3 text-on-surface shadow-none hover:bg-surface-container-low";
 
 export function FieldCard({ className, ...props }: ComponentProps<typeof Card>) {
-  return <Card className={cn("border-[#d5d3c9] bg-white p-3.5 text-[#1a1d1b] shadow-none", className)} {...props} />;
+  return <Card className={cn("border-outline-variant bg-surface-container-lowest p-3.5 text-on-surface shadow-none", className)} {...props} />;
 }
 
 export function FieldLink({ variant = "default", className, ...props }: ComponentProps<typeof Link> & { variant?: "default" | "outline" }) {
@@ -25,7 +25,7 @@ export function FieldHeading({ title, subtitle, back }: { title: string; subtitl
   return (
     <header className="space-y-1">
       {back ? (
-        <Link href={back.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-sm font-medium text-[#126967] hover:underline">
+        <Link href={back.href} className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg pr-3 text-sm font-medium text-on-surface underline">
           <ArrowLeft aria-hidden="true" className="size-4" /> {back.label}
         </Link>
       ) : null}
@@ -35,10 +35,11 @@ export function FieldHeading({ title, subtitle, back }: { title: string; subtitl
   );
 }
 
-export function FieldLoading() {
+export function FieldLoading({ page = false }: { page?: boolean }) {
   return (
     <FieldCard className="flex items-center gap-2 text-sm" role="status">
-      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Loading…
+      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+      {page ? <h1>Loading ImpactHub Field…</h1> : "Loading…"}
     </FieldCard>
   );
 }
@@ -78,7 +79,7 @@ export function FieldData<T>({ resource, children }: {
 
 export function FieldEmpty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <FieldCard className="space-y-1 bg-[#f4f3ee]">
+    <FieldCard className="space-y-1 bg-surface-container-low">
       <p className="text-sm font-semibold">{title}</p>
       {children ? <p className={cn("text-[13px]", fieldMuted)}>{children}</p> : null}
     </FieldCard>

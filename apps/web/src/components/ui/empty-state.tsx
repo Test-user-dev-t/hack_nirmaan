@@ -5,11 +5,13 @@ import type { LucideIcon } from "lucide-react";
 export function EmptyState({
   icon: Icon,
   title,
+  heading: Heading = "p",
   description,
   action,
 }: {
   icon: LucideIcon;
   title: string;
+  heading?: "p" | "h1";
   description?: ReactNode;
   action?: ReactNode;
 }) {
@@ -18,7 +20,7 @@ export function EmptyState({
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400 shadow-card" aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
-      <p className="mt-3 text-sm font-semibold text-slate-900">{title}</p>
+      <Heading className="mt-3 text-sm font-semibold text-slate-900">{title}</Heading>
       {description ? <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>

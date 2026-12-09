@@ -21,7 +21,7 @@ function Preview({ file }: { file: File }) {
 
   return url ? (
     <div className="relative h-28">
-      <Image src={url} alt="Attached evidence preview" fill unoptimized className="object-cover" />
+      <Image src={url} alt={`Evidence preview: ${file.name}`} fill unoptimized className="object-cover" />
     </div>
   ) : null;
 }
@@ -86,7 +86,7 @@ export function FieldPhotos({ photos, onChange, disabled }: {
             </label>
           </div>
         ))}
-        {error ? <Alert variant="error" role="alert">{error}</Alert> : null}
+        {error ? <Alert id={`${id}-photo-error`} variant="error" role="alert">{error}</Alert> : null}
         {full ? <p className={cn("text-[13px]", fieldMuted)}>Maximum of {MAX_EVIDENCE_PHOTOS} photos attached.</p> : null}
         <div className="grid grid-cols-2 gap-2">
           {[
@@ -98,6 +98,7 @@ export function FieldPhotos({ photos, onChange, disabled }: {
               (disabled || full) && "cursor-default opacity-50"
             )}>
               <input id={`${id}-${key}`} className="sr-only" type="file" accept={ALLOWED_IMAGE_MIME_TYPES.join(",")}
+                aria-describedby={error ? `${id}-photo-error` : undefined}
                 capture={key === "camera" ? "environment" : undefined} multiple={key === "attach"} disabled={disabled || full} onChange={pick} />
               <Icon className="size-4 shrink-0" aria-hidden="true" /> {label}
             </label>

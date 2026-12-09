@@ -82,70 +82,76 @@ function CalendarGrid({
   byDate: Map<string, CalendarItem[]>;
 }) {
   return (
-    <div role="table" aria-labelledby="calendar-period" className="overflow-hidden rounded-lg border border-stone-300">
-      <div role="row" className="grid grid-cols-7 bg-stone-100">
-        {WEEKDAYS.map((day) => (
-          <div key={day} role="columnheader" className="px-0.5 py-2 text-center text-xs font-semibold text-slate-700">
-            <span className="sr-only">{day}</span>
-            <span aria-hidden="true">{day.slice(0, 3)}</span>
-          </div>
-        ))}
-      </div>
-      {Array.from({ length: period.days.length / 7 }, (_, week) => (
-        <div key={period.days[week * 7]} role="row" className="grid grid-cols-7 divide-x divide-stone-200 border-t border-stone-200">
-          {period.days.slice(week * 7, week * 7 + 7).map((date) => {
-            const visible = date >= period.from && date <= period.to;
-            const items = byDate.get(date) ?? [];
-            const dateLabel = formatDate(date);
-            const dateNumber = Number(date.slice(-2));
-            return (
-              <div
-                key={date}
-                role="cell"
-                className={cn(
-                  "min-h-12 min-w-0 p-0.5 md:min-h-24 md:p-1.5",
-                  !visible && "bg-stone-50 text-slate-500",
-                  date === today && "bg-emerald-50",
-                )}
-              >
-                <time dateTime={date} aria-current={date === today ? "date" : undefined} className="sr-only">
-                  {dateLabel}
-                </time>
-                {items.length ? (
-                  <a
-                    href={`#events-${date}`}
-                    aria-label={`${dateLabel}, ${items.length} ${items.length === 1 ? "event" : "events"}`}
-                    className="flex min-h-11 flex-col items-center justify-center gap-1 rounded text-xs font-semibold tabular-nums hover:bg-stone-100 focus-visible:-outline-offset-2 md:hidden"
+    <div className="overflow-hidden rounded-lg border border-stone-300">
+      <table className="w-full table-fixed border-collapse">
+        <caption className="sr-only">Calendar for {period.label}</caption>
+        <thead>
+          <tr className="bg-stone-100">
+            {WEEKDAYS.map((day) => (
+              <th key={day} scope="col" className="px-0.5 py-2 text-center text-xs font-semibold text-slate-700">
+                <span className="sr-only">{day}</span>
+                <span aria-hidden="true">{day.slice(0, 3)}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: period.days.length / 7 }, (_, week) => (
+            <tr key={period.days[week * 7]} className="divide-x divide-stone-200 border-t border-stone-200">
+              {period.days.slice(week * 7, week * 7 + 7).map((date) => {
+                const visible = date >= period.from && date <= period.to;
+                const items = byDate.get(date) ?? [];
+                const dateLabel = formatDate(date);
+                const dateNumber = Number(date.slice(-2));
+                return (
+                  <td
+                    key={date}
+                    className={cn(
+                      "h-12 align-top p-0.5 md:h-24 md:p-1.5",
+                      !visible && "bg-stone-50 text-slate-500",
+                      date === today && "bg-emerald-50",
+                    )}
                   >
-                    <span>{dateNumber}</span>
-                    <span aria-hidden="true" className="flex gap-0.5">
-                      {[...new Set(items.map((item) => item.kind))].map((kind) => (
-                        <span key={kind} className={cn("size-1 rounded-full", KINDS[kind].color, "bg-current!")} />
-                      ))}
-                    </span>
-                  </a>
-                ) : null}
-                <span aria-hidden="true" className={cn("py-1 text-center text-xs tabular-nums md:px-1 md:text-left", items.length ? "hidden md:block" : "block")}>
-                  {dateNumber}
-                </span>
-                <ul className="hidden space-y-1 md:block">
-                  {items.map((item) => (
-                    <li key={eventKey(item)}>
-                      <Link
-                        href={item.href}
-                        title={item.title}
-                        className={cn("block truncate rounded px-1 py-1 text-xs font-medium underline-offset-2 hover:underline focus-visible:-outline-offset-2", KINDS[item.kind].color)}
+                    <time dateTime={date} aria-current={date === today ? "date" : undefined} className="sr-only">
+                      {dateLabel}
+                    </time>
+                    {items.length ? (
+                      <a
+                        href={`#events-${date}`}
+                        aria-label={`${dateLabel}, ${items.length} ${items.length === 1 ? "event" : "events"}`}
+                        className="flex min-h-11 flex-col items-center justify-center gap-1 rounded text-xs font-semibold tabular-nums hover:bg-stone-100 focus-visible:-outline-offset-2 md:hidden"
                       >
-                        <span className="sr-only">{KINDS[item.kind].label} · </span>{item.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-      ))}
+                        <span>{dateNumber}</span>
+                        <span aria-hidden="true" className="flex gap-0.5">
+                          {[...new Set(items.map((item) => item.kind))].map((kind) => (
+                            <span key={kind} className={cn("size-1 rounded-full", KINDS[kind].color, "bg-current!")} />
+                          ))}
+                        </span>
+                      </a>
+                    ) : null}
+                    <span aria-hidden="true" className={cn("py-1 text-center text-xs tabular-nums md:px-1 md:text-left", items.length ? "hidden md:block" : "block")}>
+                      {dateNumber}
+                    </span>
+                    <ul className="hidden space-y-1 md:block">
+                      {items.map((item) => (
+                        <li key={eventKey(item)}>
+                          <Link
+                            href={item.href}
+                            title={item.title}
+                            className={cn("block truncate rounded px-1 py-1 text-xs font-medium underline-offset-2 hover:underline focus-visible:-outline-offset-2", KINDS[item.kind].color)}
+                          >
+                            <span className="sr-only">{KINDS[item.kind].label} · </span>{item.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

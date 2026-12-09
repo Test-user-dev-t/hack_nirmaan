@@ -10,6 +10,7 @@ export interface NavItem {
 const NAV_ITEMS = {
   admin: [
     { href: "/admin/accounts", label: "Accounts", icon: "accounts" },
+    { href: "/admin", label: "Overview", icon: "dashboard" },
     { href: "/admin/account-requests", label: "Account requests", icon: "accountRequest" },
     { href: "/admin/requests", label: "Change requests", icon: "requests" },
     { href: "/admin/audit", label: "Audit", icon: "audit" },

@@ -8,7 +8,8 @@ export default function AdminError({ reset }: { reset: () => void }) {
   const router = useRouter();
 
   return (
-    <Alert title="Could not load this page" variant="error" role="alert">
+    <Alert variant="error" role="alert">
+      <h1 className="font-semibold">Could not load this page</h1>
       <Button variant="outline" onClick={() => { router.refresh(); reset(); }}>Try again</Button>
     </Alert>
   );

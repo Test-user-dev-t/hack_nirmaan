@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Data table. Scrolls sideways on small screens instead of squeezing columns. */
 export function Table({ className, caption, ...props }: React.TableHTMLAttributes<HTMLTableElement> & { caption?: string }) {
   return (
-    <div className="-mx-px overflow-x-auto">
+    <div className="relative -mx-px overflow-x-auto focus-visible:-outline-offset-2" tabIndex={caption ? 0 : undefined} role={caption ? "region" : undefined} aria-label={caption}>
       <table className={cn("w-full border-collapse text-left text-sm", className)} {...props}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {props.children}

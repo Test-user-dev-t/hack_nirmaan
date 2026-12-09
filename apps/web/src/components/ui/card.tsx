@@ -22,8 +22,8 @@ export function CardHeader({
 }
 
 /** Card title heading. */
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-base font-semibold leading-6 text-slate-900", className)} {...props} />;
+export function CardTitle({ as: Heading = "h2", className, ...props }: React.HTMLAttributes<HTMLHeadingElement> & { as?: "h2" | "h3" }) {
+  return <Heading className={cn("text-base font-semibold leading-6 text-slate-900", className)} {...props} />;
 }
 
 /** Card subtitle / description text. */

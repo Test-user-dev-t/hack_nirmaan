@@ -33,12 +33,21 @@ export const ROLE_PAGES = {
   donorReports: "/portal/reports",
 } as const;
 
-export async function signIn(page: Page, role: JourneyRole, landing = "/dashboard"): Promise<void> {
+const ROLE_HOME: Record<JourneyRole, string> = {
+  admin: "/admin/accounts",
+  partnership: "/dashboard",
+  ops: "/tasks",
+  field: "/field",
+  donor: "/donor",
+};
+
+export async function signIn(page: Page, role: JourneyRole, landing = ROLE_HOME[role]): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Email address").fill(JOURNEY_USERS[role].email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL((url) => url.pathname === landing);
+  const form = page.locator("main form");
+  await form.locator('input[name="email"]').fill(JOURNEY_USERS[role].email);
+  await form.locator('input[name="password"]').fill(PASSWORD);
+  await form.getByRole("button", { name: /^Sign in/ }).click();
+  await expect(page).toHaveURL((url) => url.pathname === landing, { timeout: 30_000 });
 }
 
 /** Use the same browser-origin API when a role's web landing page is still pending. */

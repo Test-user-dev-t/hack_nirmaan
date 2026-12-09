@@ -32,9 +32,7 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
                 <span className="font-medium text-slate-800">Request correction</span>
               </label>
             </div>
-            {state.fieldErrors.decision ? (
-              <p id="decision-error" className="text-sm text-red-700">{state.fieldErrors.decision}</p>
-            ) : null}
+            <p id="decision-error" aria-live="polite" className="text-sm text-error empty:!m-0">{state.fieldErrors.decision}</p>
           </fieldset>
           <Field idPrefix="review" name="comment" label="Comment (required when requesting a correction)" state={state}>
             {(props) => <Textarea {...props} maxLength={2000} />}

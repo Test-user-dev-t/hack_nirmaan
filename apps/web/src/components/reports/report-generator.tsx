@@ -81,7 +81,7 @@ export function ReportGenerator({ projectId, projectName, partners, defaultPerio
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(15rem,1fr)_minmax(0,2.6fr)]">
       <Card className="border-stone-200 print:hidden">
         <CardHeader>
-          <CardTitle>Report configuration</CardTitle>
+          <CardTitle as="h3">Report configuration</CardTitle>
           <CardDescription>Choose a reporting period and preview the approved data.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -135,7 +135,7 @@ export function ReportGenerator({ projectId, projectName, partners, defaultPerio
         {previewIsCurrent && preview ? (
           <>
             <Badge variant="info"><Eye aria-hidden="true" /> Draft preview</Badge>
-            <ReportView data={preview.report.data} photos={preview.report.photos} />
+            <ReportView data={preview.report.data} photos={preview.report.photos} preview />
           </>
         ) : (
           <EmptyState icon={Eye} title="Report preview" description="Choose a period to see the report here." />

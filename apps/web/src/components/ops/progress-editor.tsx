@@ -127,7 +127,7 @@ async function ProjectSubmission({ projectId, task, corrects, userId }: { projec
     loadOperationsData(apiGet<{ project: ProjectDetail }>(path), "Could not load the project."),
     loadOperationsData(apiGet<SubmissionFormContext>(`${path}/submissions/form${query}`), "Could not load the submission form."),
     loadOperationsData(apiGet<{ activities: ActivityRow[] }>(`${path}/activities`), "Could not load the activities linked to milestones."),
-    loadOperationsData(apiGet<KpiProgress[]>(`/api/dashboard/projects/${encodeURIComponent(projectId)}/kpis`), "Could not load approved project totals."),
+    loadOperationsData(apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(projectId)}/kpis`), "Could not load approved project totals."),
   ]);
   if (!project.data || !context.data || !activities.data) {
     return <LoadProblem problem={project.problem ?? context.problem ?? activities.problem ?? "Could not load the progress form."} href="/progress" />;
@@ -163,7 +163,7 @@ async function ProjectSubmission({ projectId, task, corrects, userId }: { projec
             taskActivityId: task?.activityId ?? undefined,
             milestones: selection.milestones.map(({ id, title }) => ({ id, title })),
             activityMilestones: Object.fromEntries(activities.data.activities.map(({ id, milestoneId }) => [id, milestoneId])),
-            approvedTotals: Object.fromEntries((approved.data ?? []).filter(({ aggregation }) => aggregation === "INCREMENTAL")
+            approvedTotals: Object.fromEntries((approved.data?.kpis ?? []).filter(({ aggregation }) => aggregation === "INCREMENTAL")
               .map(({ kpiId, achieved }) => [kpiId, achieved])),
             targets: Object.fromEntries(selection.kpis.map(({ id, current }) => [id, current?.targetValue ?? null])),
           }}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { trapDialogFocus } from "@/lib/dialog-focus";
 
 export function AdminDialog({
   title,
@@ -19,10 +20,14 @@ export function AdminDialog({
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
+    const trigger = document.activeElement;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      element?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
   }, []);
 
   return (
@@ -30,6 +35,7 @@ export function AdminDialog({
       ref={dialog}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      onKeyDown={trapDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();

@@ -33,11 +33,9 @@ export function LabelledField({
           {hint}
         </p>
       ) : null}
-      {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-red-700">
-          {error}
-        </p>
-      ) : null}
+      <p id={`${id}-error`} aria-live="polite" className="text-xs font-medium text-error empty:!m-0">
+        {error}
+      </p>
     </div>
   );
 }

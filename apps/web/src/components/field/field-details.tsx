@@ -143,7 +143,6 @@ function TaskDetail({ initial, site }: { initial: TaskDto; site?: FieldToday }) 
 
   return (
     <>
-      <FieldHeading title="Task details" back={{ href: "/field/tasks", label: "Tasks" }} />
       <FieldCard className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">{task.title}</h2>
@@ -166,23 +165,21 @@ export function FieldTaskDetail({ id }: { id: string }) {
   const site = useFieldResource(getToday);
 
   return (
-    <FieldData resource={tasks}>
-      {({ items }) => {
-        const task = items.find((item) => item.id === id);
-        if (task) return (
-          <>
-            <TaskDetail key={task.id} initial={task} site={site.result.state === "ready" ? site.result.data : undefined} />
-            <FieldData resource={site}>{() => null}</FieldData>
-          </>
-        );
-        return (
-          <>
-            <FieldHeading title="Task details" back={{ href: "/field/tasks", label: "Tasks" }} />
-            <FieldEmpty title="Task unavailable">This task is no longer on your assigned list.</FieldEmpty>
-          </>
-        );
-      }}
-    </FieldData>
+    <>
+      <FieldHeading title="Task details" back={{ href: "/field/tasks", label: "Tasks" }} />
+      <FieldData resource={tasks}>
+        {({ items }) => {
+          const task = items.find((item) => item.id === id);
+          if (!task) return <FieldEmpty title="Task unavailable">This task is no longer on your assigned list.</FieldEmpty>;
+          return (
+            <>
+              <TaskDetail key={task.id} initial={task} site={site.result.state === "ready" ? site.result.data : undefined} />
+              <FieldData resource={site}>{() => null}</FieldData>
+            </>
+          );
+        }}
+      </FieldData>
+    </>
   );
 }
 

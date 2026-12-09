@@ -52,8 +52,8 @@ export async function ProjectEvidencePreview({ projectId, submissionId }: { proj
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {submission.evidence.slice(0, 3).map((photo) => (
               <li key={photo.id} className="min-w-0 rounded-lg border border-slate-200 p-3 text-sm">
-                <a href={photo.readUrl} className="block break-words font-semibold text-indigo-700 hover:underline">
-                  <Image unoptimized src={photo.readUrl} alt="" width={640} height={360} className="mb-2 aspect-video w-full rounded-md bg-slate-50 object-cover" />
+                <a href={photo.readUrl} aria-label={`Open evidence photo ${photo.fileName}`} className="block break-words font-semibold text-indigo-700 hover:underline">
+                  <Image unoptimized src={photo.readUrl} alt={`Field evidence: ${photo.fileName}`} width={640} height={360} className="mb-2 aspect-video w-full rounded-md bg-slate-50 object-cover" />
                   {photo.fileName}
                 </a>
                 <p className="mt-1 text-slate-600">{photo.consentForReports ? "Donor-report consent recorded" : "Internal evidence"}</p>

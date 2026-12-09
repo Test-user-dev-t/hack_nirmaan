@@ -8,18 +8,20 @@ import {
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 
 /** A report on screen: the same tables the PDF and Excel files use, styled like a printed sheet. */
-export function ReportView({ data, photos }: { data: ReportData; photos: ReportPhoto[] }) {
+export function ReportView({ data, photos, preview = false }: { data: ReportData; photos: ReportPhoto[]; preview?: boolean }) {
   const order = ["kpis", "funding", "money", "spending", "notes", "milestones"];
   const tables = reportTables(data).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   const funders = [...new Set(data.funding.map((row) => row.partner))];
   const completed = data.milestones.filter((row) => row.status === "done").length;
+  const Title = preview ? "h3" : "h2";
+  const SectionTitle = preview ? "h4" : "h3";
 
   return (
     <article className="mx-auto max-w-4xl rounded-xl border border-stone-200 bg-white p-4 text-sm text-slate-800 sm:p-6 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
       <header className="space-y-4 border-b border-slate-200 pb-6">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-900">Nirmaan{funders.length ? ` · ${funders.join(" · ")}` : ""}</p>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">CSR impact report — {data.project.name}</h2>
+          <Title className="text-2xl font-semibold tracking-tight text-slate-900">CSR impact report — {data.project.name}</Title>
           {data.project.description ? (
             <p className="max-w-3xl text-sm text-slate-600">{data.project.description}</p>
           ) : null}
@@ -40,7 +42,7 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
       </header>
 
       <section className="space-y-2 border-b border-slate-200 py-5">
-        <h3 className="text-base font-semibold">Executive summary</h3>
+        <SectionTitle className="text-base font-semibold">Executive summary</SectionTitle>
         <p>{data.approvedSubmissions === 0
           ? "No progress updates were approved for this reporting period."
           : `${data.approvedSubmissions} approved ${data.approvedSubmissions === 1 ? "update" : "updates"} in this reporting period.`}
@@ -55,7 +57,7 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
           );
           return (
             <section key={table.key} className="space-y-3 py-6 print:break-inside-avoid">
-              <h3 className="text-base font-semibold text-slate-900">{table.title}</h3>
+              <SectionTitle className="text-base font-semibold text-slate-900">{table.title}</SectionTitle>
               {table.rows.length === 0 ? (
                 <p className="text-sm text-slate-500">{table.empty}</p>
               ) : (
@@ -90,7 +92,7 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
         })}
 
         <section className="space-y-3 pt-6 print:break-inside-avoid">
-          <h3 className="text-base font-semibold text-slate-900">Approved photographic evidence</h3>
+          <SectionTitle className="text-base font-semibold text-slate-900">Approved photographic evidence</SectionTitle>
           {photos.length === 0 ? (
             <p className="text-sm text-slate-500">No photos with consent in this period.</p>
           ) : (

@@ -1,0 +1,21 @@
+/* Keep focus visible on inputs and controls that replace the browser outline. */
+:where(a[href], button, input:not(.sr-only), select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline-color: var(--color-on-surface, var(--foreground));
+  outline-style: solid;
+  outline-width: 2px;
+}
+
+:where(label):has(input.sr-only:focus-visible) {
+  outline: 2px solid var(--color-on-surface, var(--foreground));
+  outline-offset: 2px;
+}
+
+/* Keep focused content clear of the sticky staff header and the field toolbar. */
+#main :focus-visible,
+#main {
+  scroll-margin-top: 4rem;
+}
+
+#field-main :focus-visible {
+  scroll-margin-bottom: calc(4rem + env(safe-area-inset-bottom));
+}

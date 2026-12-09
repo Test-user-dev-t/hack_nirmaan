@@ -96,7 +96,7 @@ export function RequestDecision({
                 Reject
               </Label>
             </div>
-            {fields.decision && <p id="decision-error" className="text-xs text-red-700">{fields.decision}</p>}
+            <p id="decision-error" aria-live="polite" className="text-xs text-error empty:!m-0">{fields.decision}</p>
           </fieldset>
           <LabelledField id="decision-note" label="Decision note" error={fields.note}>
             {(props) => <Textarea {...props} name="note" rows={3} required />}

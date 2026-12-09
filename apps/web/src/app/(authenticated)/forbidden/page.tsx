@@ -3,6 +3,7 @@ import { ShieldAlert } from "lucide-react";
 import type { Role } from "@nirman/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { homeForRole } from "@/lib/navigation";
 import { requireServerSession } from "@/lib/session";
 
 const ROLE_NAMES: Record<Role, string> = {
@@ -35,8 +36,8 @@ export default async function ForbiddenPage() {
           Projects are only visible to their members, and some actions depend on your role.
         </p>
         <div className="mt-6">
-          <Link href="/dashboard" className={buttonVariants()}>
-            Go to dashboard
+          <Link href={homeForRole(user.role)} className={buttonVariants()}>
+            Return to your workspace
           </Link>
         </div>
       </div>

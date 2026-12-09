@@ -4,7 +4,7 @@ import { activeNavItem, FIELD_TABS, homeForRole, navigationForRole } from "./nav
 
 const expected: Record<Role, string[]> = {
   admin: [
-    "Accounts /admin/accounts", "Account requests /admin/account-requests",
+    "Accounts /admin/accounts", "Overview /admin", "Account requests /admin/account-requests",
     "Change requests /admin/requests", "Audit /admin/audit",
   ],
   partnership: [

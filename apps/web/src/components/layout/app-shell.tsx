@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, PanelLeft, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { Button } from "@/components/ui/button";
+import { trapDialogFocus } from "@/lib/dialog-focus";
 import { activeNavItem, FIELD_TABS, homeForRole, navigationForRole } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AppMain } from "./app-main";
@@ -46,21 +47,6 @@ function FieldTabs({ pathname }: { pathname: string }) {
       </div>
     </nav>
   );
-}
-
-function trapMenuKeys(event: KeyboardEvent<HTMLDialogElement>): void {
-  event.stopPropagation();
-  if (event.key !== "Tab") return;
-  const items = event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
-  const first = items[0];
-  const last = items[items.length - 1];
-  if (event.shiftKey && document.activeElement === first && last) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last && first) {
-    event.preventDefault();
-    first.focus();
-  }
 }
 
 /** The signed-in frame persists across routes in the authenticated layout. */
@@ -116,6 +102,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
       </a>
       <aside
         id="desktop-sidebar"
+        aria-label="Workspace sidebar"
         className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-width) flex-col border-r border-outline-variant bg-surface-container-lowest lg:flex print:!hidden"
       >
         <div className={cn("flex h-14 shrink-0 items-center px-4", collapsed && "justify-center px-0")}>
@@ -139,7 +126,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
             >
               <PanelLeft aria-hidden="true" />
             </Button>
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[13px]">
+            <nav aria-label="Workspace breadcrumb" className="flex min-w-0 items-center gap-2 text-[13px]">
               <Link href={homeForRole(user.role)} className="shrink-0 rounded-xs text-on-surface-variant hover:underline">Nirmaan ImpactHub</Link>
               {current ? (
                 <>
@@ -156,11 +143,14 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
               variant="outline"
               size="icon"
               className={cn(ICON_BUTTON, "lg:w-60 lg:justify-start lg:bg-surface lg:px-3")}
-              aria-label="Search (Ctrl or Command + K)"
-              onClick={openCommandPalette}
+              aria-keyshortcuts="Control+K Meta+K"
+              onClick={(event) => {
+                event.currentTarget.focus();
+                openCommandPalette();
+              }}
             >
               <Search aria-hidden="true" />
-              <span className="hidden flex-1 text-left text-[13px] lg:inline">Search</span>
+              <span className="sr-only flex-1 text-left text-[13px] lg:not-sr-only">Search</span>
               <kbd className="hidden rounded-sm border border-outline-variant px-1 font-mono text-[10px] lg:inline" aria-hidden="true">Ctrl K</kbd>
             </Button>
             {isField ? (
@@ -199,7 +189,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
           onClick={(event) => {
             if (event.target === event.currentTarget) menu.current?.close();
           }}
-          onKeyDown={trapMenuKeys}
+          onKeyDown={trapDialogFocus}
           className="motion-slide-in fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface-container-lowest text-on-surface backdrop:bg-black/40 print:hidden"
         >
           <div className="flex h-full flex-col">

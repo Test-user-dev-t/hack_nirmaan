@@ -20,8 +20,11 @@ export default async function LoginPage() {
   if (session) redirect(homeForRole(session.user.role));
 
   return (
-    <main className="impacthub grid min-h-dvh grid-rows-[auto_1fr] bg-surface text-sm text-on-surface lg:grid-cols-12 lg:grid-rows-1">
-      <section
+    <div className="impacthub grid min-h-dvh grid-rows-[auto_1fr] bg-surface text-sm text-on-surface lg:grid-cols-12 lg:grid-rows-1">
+      <a href="#login-main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface-container-lowest focus:px-4 focus:py-2 focus:font-medium">
+        Skip to content
+      </a>
+      <header
         aria-label="About Nirmaan ImpactHub"
         className="flex flex-col gap-8 bg-primary p-4 text-white sm:px-8 lg:col-span-5 lg:justify-between lg:p-10"
       >
@@ -51,9 +54,9 @@ export default async function LoginPage() {
         <p className="hidden text-[11px] font-semibold text-on-primary-container lg:block">
           Nirmaan Organization · Operations and Partnerships Portal
         </p>
-      </section>
+      </header>
 
-      <section className="flex items-start justify-center p-4 pt-8 sm:p-8 lg:col-span-7 lg:items-center">
+      <main id="login-main" tabIndex={-1} className="flex items-start justify-center p-4 pt-8 sm:p-8 lg:col-span-7 lg:items-center">
         {issue ? (
           <SessionUnavailable forbidden={issue.forbidden} />
         ) : (
@@ -63,12 +66,12 @@ export default async function LoginPage() {
               <p className="leading-5 text-on-surface-variant">Use the email and password for your workspace account.</p>
             </div>
             <LoginForm />
-            <p className="border-t border-outline-variant pt-4 text-xs leading-4 text-on-surface-variant">
+            <footer className="border-t border-outline-variant pt-4 text-xs leading-4 text-on-surface-variant">
               Need help signing in? Contact your workspace administrator.
-            </p>
+            </footer>
           </Card>
         )}
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

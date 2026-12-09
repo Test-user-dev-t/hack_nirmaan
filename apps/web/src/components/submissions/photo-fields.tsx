@@ -83,7 +83,7 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previews.get(photo.key)} alt={`Preview of ${photo.file.name}`} className="h-full w-full object-cover" />
                   {photo.consent ? (
-                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[11px] font-medium text-white">
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary-container px-2 py-0.5 text-[11px] font-medium text-on-primary-container">
                       <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                       Report OK
                     </span>

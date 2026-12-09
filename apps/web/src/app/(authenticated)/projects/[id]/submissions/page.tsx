@@ -61,7 +61,7 @@ export default async function SubmissionHistoryPage({ params }: { params: Promis
                     {item.supersededById ? <span className="mt-1 block text-xs">Correction submitted</span> : null}
                   </TD>
                   <TD>
-                    {item.photoCount ? <Link href={`${href}#evidence`} className="underline" aria-label={`View evidence for ${period}`}>{item.photoCount} {item.photoCount === 1 ? "photo" : "photos"}</Link> : "None"}
+                    {item.photoCount ? <Link href={`${href}#evidence`} className="underline">{item.photoCount} {item.photoCount === 1 ? "photo" : "photos"}<span className="sr-only"> for {period}</span></Link> : "None"}
                   </TD>
                 </TR>
               ),
