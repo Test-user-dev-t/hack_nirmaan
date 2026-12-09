@@ -12,6 +12,7 @@ import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
+import { notifyUsers, projectMemberIds } from "@/modules/notifications/service";
 
 const commentInclude = {
   author: { select: { name: true } },
@@ -126,6 +127,17 @@ export async function createComment(
       entityId: comment.id,
       action: "create",
       after: { projectId: id, ...data },
+    });
+    const memberIds = await projectMemberIds(tx, id, actor.id);
+    const targetPath = data.submissionId
+      ? `/projects/${id}/submissions/${data.submissionId}`
+      : `/projects/${id}?tab=milestones`;
+    await notifyUsers(tx, memberIds, {
+      projectId: id,
+      kind: data.isBlocker ? "BLOCKER" : "COMMENT",
+      title: data.isBlocker ? "A project blocker was reported" : "New project discussion",
+      body: data.body.slice(0, 240),
+      href: targetPath,
     });
     return { id: comment.id };
   });

@@ -33,6 +33,7 @@ model User {
   expensesRecorded     ExpenseEntry[]              @relation("ExpenseRecorder")
   reportsGenerated     ReportSnapshot[]            @relation("ReportGenerator")
   auditEntries         AuditLog[]                  @relation("AuditActor")
+  notifications        Notification[]
 
   @@map("user")
 }
@@ -248,6 +249,7 @@ model Project {
   fundReceipts    FundReceipt[]
   expenses        ExpenseEntry[]
   reportSnapshots ReportSnapshot[]
+  notifications   Notification[]
 
   @@index([status])
   @@map("project")
@@ -528,6 +530,35 @@ model Comment {
   @@index([projectId, createdAt])
   @@index([isBlocker, resolvedAt])
   @@map("comment")
+}
+
+enum NotificationKind {
+  SUBMISSION
+  REVIEW
+  COMMENT
+  BLOCKER
+  REMINDER
+  PLAN
+}
+
+// In-app messages for coordination. Dedupe keys make scheduled reminders idempotent.
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  projectId  String?
+  kind       NotificationKind
+  title      String
+  body       String
+  href       String
+  dedupeKey  String?          @unique
+  createdAt  DateTime         @default(now())
+  readAt     DateTime?
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notification")
 }
 
 // ---------------------------- BUDGET (P1, APPEND-ONLY) ----------------------

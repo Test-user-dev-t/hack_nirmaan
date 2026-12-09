@@ -32,6 +32,8 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 - Wave 2 UI (`feat/ui-foundation`): toasts and loading buttons, motion, role-based "Your work", Ctrl+K command palette, review queue split view with comparison against the last approved update, guided 5-step progress form (agy #33), axe WCAG 2.1 AA suite (agy #34) passing, Nirmaan brand (blue, logo mark), impact counters on the dashboard, verification trail on each update, printable CSR partner report (`/partners/[id]/report`), Nirmaan-style demo data with a second CSR partner.
 - Signed-in navigation: moved protected pages into a shared `(authenticated)` route group so `AppShell` and the sidebar persist across page navigation; loading fallbacks now render only page content (no duplicate sidebar); retained route-specific widths and added regression tests.
 - Stitch screen alignment: applied the `stitch_nirmaan_impacthub_platform` warm-neutral / forest-green tokens, light navigation rail, desktop breadcrumb and search bar, wider 1440px content frame, matching sign-in treatment, and a workspace header with horizontally scrollable project tabs. Existing routes continue to use API-backed project and progress data.
+- CSR activity and progress workflow: added audited activity planning with project-member owners, due dates, sites, and expected evidence; milestone status now reflects latest approved activity updates. Added a CSV/XLSX project-plan importer with column mapping, validation preview, error-row download, duplicate handling, and an audit record; imported progress still uses submit/review. Added persisted in-app notifications for submissions, reviews, comments, blockers, assignments, and daily reminders, plus 30-second data refresh in the signed-in workspace. Applied the notification migration locally.
+- Verification for the CSR workflow: `npm run typecheck`, `npm run lint`, and `npm run build` pass. The production build no longer needs network access for Google Fonts. Local development stack is running at `http://localhost:3000`.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
@@ -47,7 +49,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 4. Remaining slices in `docs/BUILD_PLAN.md`
 5. Accessibility audit with axe (agy, Task H)
 6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
-7. Continue matching the Stitch references on secondary screens, then implement absent screens only when their supporting routes and API slices are agreed
+7. Continue matching the Stitch references on secondary screens and use a real Nirmaan spreadsheet to validate the import mapping against live data
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged

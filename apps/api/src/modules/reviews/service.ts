@@ -11,6 +11,7 @@ import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
+import { notifyUsers } from "@/modules/notifications/service";
 
 /**
  * Approve a submission or ask for changes. Each decision is a new review row; the newest one
@@ -24,7 +25,7 @@ export async function createReview(
   assertHasRole(user, ROLES);
   const submission = await prisma.submission.findUnique({
     where: { id: idSchema.parse(submissionId) },
-    select: { id: true, projectId: true, supersededBy: { select: { id: true } } },
+    select: { id: true, projectId: true, submittedById: true, periodStart: true, periodEnd: true, project: { select: { code: true } }, supersededBy: { select: { id: true } } },
   });
   if (!submission) throw new ApiError(404, "not_found", "Submission not found.");
 
@@ -46,6 +47,16 @@ export async function createReview(
       action: "review",
       after: { submissionId: submission.id, projectId: submission.projectId, ...data },
     });
+    if (submission.submittedById !== actor.id) {
+      const approved = data.decision === "APPROVED";
+      await notifyUsers(tx, [submission.submittedById], {
+        projectId: submission.projectId,
+        kind: "REVIEW",
+        title: approved ? "Progress update approved" : "Changes requested on your update",
+        body: `${submission.project.code} · ${toDateOnly(submission.periodStart)} to ${toDateOnly(submission.periodEnd)}${data.comment ? ` · ${data.comment}` : ""}`,
+        href: `/projects/${submission.projectId}/submissions/${submission.id}`,
+      });
+    }
     return { id: review.id };
   });
 }

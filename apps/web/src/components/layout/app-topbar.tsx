@@ -1,11 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { Search } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { RefreshCw, Search } from "lucide-react";
+import { useEffect } from "react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { Avatar } from "@/components/ui/avatar";
 import { ROLE_NAMES } from "./nav-items";
 import { openCommandPalette } from "./command-palette";
+import { NotificationBell } from "./notification-bell";
 
 const PAGE_TITLES: Array<[string, string]> = [
   ["/dashboard", "Dashboard"],
@@ -28,6 +30,13 @@ function titleForPath(pathname: string): string {
 
 export function AppTopbar({ user }: { user: AuthenticatedUser }) {
   const pathname = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [router]);
   return (
     <header className="sticky top-0 z-20 hidden h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 lg:flex print:hidden">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
@@ -46,6 +55,11 @@ export function AppTopbar({ user }: { user: AuthenticatedUser }) {
           <kbd className="rounded border border-slate-200 bg-white px-1.5 text-[10px]">Ctrl K</kbd>
           <span className="sr-only">(Ctrl+K)</span>
         </button>
+        <span className="hidden items-center gap-1 text-[11px] text-slate-500 xl:inline-flex" title="Project data refreshes every 30 seconds">
+          <RefreshCw className="h-3 w-3" aria-hidden="true" />
+          Live · 30 sec
+        </span>
+        <NotificationBell />
         <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
           <Avatar name={user.name} />
           <div className="max-w-40">

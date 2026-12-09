@@ -74,6 +74,17 @@ export const addMilestoneSchema = z.object({
   targetDate: dateField("Due date"),
 });
 
+const nullableId = z.string().trim().max(64).nullish().transform((value) => value || null);
+const optionalDate = z.union([dateField("Due date"), z.literal("").transform(() => null)]).nullish().transform((value) => value || null);
+
+export const saveActivitySchema = z.object({
+  title: requiredText("Activity title", 200),
+  ownerId: nullableId,
+  dueDate: optionalDate,
+  siteId: nullableId,
+  expectedEvidence: optionalText(500),
+});
+
 export const addKpiSchema = z.object({
   name: requiredText("KPI name", 200),
   unit: requiredText("Unit", 50),

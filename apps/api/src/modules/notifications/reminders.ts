@@ -3,6 +3,7 @@ import { toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { computeProjectHealth } from "@/modules/dashboard/health";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
+import { notifyUsers } from "./service";
 
 export interface ProjectAlert {
   projectId: string;
@@ -130,6 +131,20 @@ export async function runReminders(today: Date, log: (line: string) => void = co
         continue;
       }
       const sent = await sendDigest(digest);
+      for (const alert of digest.alerts) {
+        const details = [
+          alert.overdueMilestones.length ? `${alert.overdueMilestones.length} overdue milestone${alert.overdueMilestones.length === 1 ? "" : "s"}` : null,
+          alert.staleDays !== null ? `no update for ${alert.staleDays} days` : null,
+        ].filter(Boolean).join("; ");
+        await notifyUsers(tx, [digest.userId], {
+          projectId: alert.projectId,
+          kind: "REMINDER",
+          title: `${alert.code} needs attention`,
+          body: details || "Review the current project status.",
+          href: `/projects/${alert.projectId}`,
+          dedupeKey: `reminder:${date}:${digest.userId}:${alert.projectId}`,
+        });
+      }
       await tx.auditLog.create({
         data: {
           actorId: null,

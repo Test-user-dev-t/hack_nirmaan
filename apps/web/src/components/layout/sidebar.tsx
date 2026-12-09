@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { NirmaanLogo } from "@/components/brand/logo";
 import { CommandPalette, openCommandPalette } from "./command-palette";
+import { NotificationBell } from "./notification-bell";
 import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
 
 const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
@@ -142,6 +143,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
       <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
         <Brand />
         <div className="flex items-center gap-1">
+          <NotificationBell />
           <button
             type="button"
             onClick={openCommandPalette}

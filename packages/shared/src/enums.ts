@@ -21,6 +21,9 @@ export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 export const ACTIVITY_STATES = ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED"] as const;
 export type ActivityState = (typeof ACTIVITY_STATES)[number];
 
+export const NOTIFICATION_KINDS = ["SUBMISSION", "REVIEW", "COMMENT", "BLOCKER", "REMINDER", "PLAN"] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
 /** Computed from the latest review of a submission. Never stored. */
 export type SubmissionState = "submitted" | "approved" | "changes_requested";
 

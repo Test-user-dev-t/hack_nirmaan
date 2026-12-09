@@ -8,6 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { assertGrantCovers } from "@/modules/partners/allocation";
 import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
+import { notifyUsers } from "@/modules/notifications/service";
 import {
   MANAGER_ROLES,
   addKpiSchema,
@@ -16,6 +17,7 @@ import {
   createProjectSchema,
   idSchema,
   parseRole,
+  saveActivitySchema,
   toDateOnly,
 } from "@nirman/shared";
 
@@ -155,6 +157,111 @@ export async function addMilestone(
       },
     });
     return { id: milestone.id };
+  });
+}
+
+/** Add a planned activity under a milestone, with an optional project member owner and site. */
+export async function addActivity(
+  user: AuthenticatedUser | null | undefined,
+  projectId: string,
+  milestoneId: string,
+  input: unknown
+): Promise<{ id: string }> {
+  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const projectKey = idSchema.parse(projectId);
+  const milestoneKey = idSchema.parse(milestoneId);
+  const data = saveActivitySchema.parse(input);
+  const milestone = await prisma.milestone.findFirst({
+    where: { id: milestoneKey, projectId: projectKey },
+    select: { id: true },
+  });
+  if (!milestone) throw new ProjectInputError("That milestone is not part of this project.");
+
+  if (data.ownerId) {
+    const member = await prisma.projectMember.count({ where: { projectId: projectKey, userId: data.ownerId } });
+    if (!member) throw new ProjectInputError("Choose a member of this project.", "ownerId");
+  }
+  if (data.siteId) {
+    const site = await prisma.site.count({ where: { id: data.siteId, projectId: projectKey } });
+    if (!site) throw new ProjectInputError("Choose a site from this project.", "siteId");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const sortOrder = (await tx.activity.count({ where: { milestoneId: milestoneKey } })) + 1;
+    const activity = await tx.activity.create({ data: { ...data, milestoneId: milestoneKey, sortOrder } });
+    await writeAudit(tx, {
+      actorId: actor.id,
+      entityType: "activity",
+      entityId: activity.id,
+      action: "create",
+      after: { projectId: projectKey, milestoneId: milestoneKey, ...data },
+    });
+    if (data.ownerId && data.ownerId !== actor.id) {
+      await notifyUsers(tx, [data.ownerId], {
+        projectId: projectKey,
+        kind: "PLAN",
+        title: "You were assigned an activity",
+        body: data.title,
+        href: `/projects/${projectKey}?tab=milestones`,
+      });
+    }
+    return { id: activity.id };
+  });
+}
+
+/** Update planning details for an activity. Submitted progress remains append-only. */
+export async function updateActivity(
+  user: AuthenticatedUser | null | undefined,
+  projectId: string,
+  activityId: string,
+  input: unknown
+): Promise<{ id: string }> {
+  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const projectKey = idSchema.parse(projectId);
+  const activityKey = idSchema.parse(activityId);
+  const data = saveActivitySchema.parse(input);
+  const activity = await prisma.activity.findFirst({
+    where: { id: activityKey, milestone: { projectId: projectKey } },
+    select: { id: true, milestoneId: true, title: true, ownerId: true, dueDate: true, siteId: true, expectedEvidence: true },
+  });
+  if (!activity) throw new ProjectInputError("That activity is not part of this project.");
+
+  if (data.ownerId) {
+    const member = await prisma.projectMember.count({ where: { projectId: projectKey, userId: data.ownerId } });
+    if (!member) throw new ProjectInputError("Choose a member of this project.", "ownerId");
+  }
+  if (data.siteId) {
+    const site = await prisma.site.count({ where: { id: data.siteId, projectId: projectKey } });
+    if (!site) throw new ProjectInputError("Choose a site from this project.", "siteId");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.activity.update({ where: { id: activityKey }, data });
+    await writeAudit(tx, {
+      actorId: actor.id,
+      entityType: "activity",
+      entityId: activityKey,
+      action: "update_plan",
+      before: {
+        milestoneId: activity.milestoneId,
+        title: activity.title,
+        ownerId: activity.ownerId,
+        dueDate: activity.dueDate ? toDateOnly(activity.dueDate) : null,
+        siteId: activity.siteId,
+        expectedEvidence: activity.expectedEvidence,
+      },
+      after: { projectId: projectKey, ...data },
+    });
+    if (data.ownerId && data.ownerId !== actor.id && data.ownerId !== activity.ownerId) {
+      await notifyUsers(tx, [data.ownerId], {
+        projectId: projectKey,
+        kind: "PLAN",
+        title: "You were assigned an activity",
+        body: data.title,
+        href: `/projects/${projectKey}?tab=milestones`,
+      });
+    }
+    return { id: activityKey };
   });
 }
 

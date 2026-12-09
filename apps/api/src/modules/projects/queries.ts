@@ -11,6 +11,7 @@ import { parseRole } from "@nirman/shared";
 import { computeMilestoneStatus, nextMilestoneDate } from "./status";
 import { today } from "./today";
 import { idSchema } from "@nirman/shared";
+import { loadApprovedProgress } from "@/modules/progress/approved-data";
 
 function uniqueNames(funding: { grant: { partner: { name: string } } }[]): string[] {
   return [...new Set(funding.map((row) => row.grant.partner.name))];
@@ -84,7 +85,19 @@ export async function getProjectDetail(
         orderBy: { user: { name: "asc" } },
         include: { user: { select: { name: true, email: true } } },
       },
-      milestones: { orderBy: [{ targetDate: "asc" }, { sortOrder: "asc" }] },
+      sites: { orderBy: { name: "asc" }, select: { id: true, name: true } },
+      milestones: {
+        orderBy: [{ targetDate: "asc" }, { sortOrder: "asc" }],
+        include: {
+          activities: {
+            orderBy: [{ dueDate: "asc" }, { sortOrder: "asc" }],
+            include: {
+              owner: { select: { id: true, name: true } },
+              site: { select: { id: true, name: true } },
+            },
+          },
+        },
+      },
       kpis: {
         orderBy: { name: "asc" },
         include: {
@@ -98,6 +111,8 @@ export async function getProjectDetail(
     },
   });
   if (!project) return null;
+
+  const approved = await loadApprovedProgress(project.id);
 
   return {
     id: project.id,
@@ -121,12 +136,25 @@ export async function getProjectDetail(
       email: member.user.email,
       role: member.role,
     })),
+    sites: project.sites,
     milestones: project.milestones.map((milestone) => ({
       id: milestone.id,
       title: milestone.title,
       description: milestone.description,
       targetDate: toDateOnly(milestone.targetDate),
       status: computeMilestoneStatus(milestone.targetDate, currentDate),
+      isComplete: milestone.activities.length > 0 && milestone.activities.every((activity) => approved.activityStates.get(activity.id) === "COMPLETED"),
+      activities: milestone.activities.map((activity) => ({
+        id: activity.id,
+        title: activity.title,
+        ownerId: activity.ownerId,
+        ownerName: activity.owner?.name ?? null,
+        dueDate: activity.dueDate ? toDateOnly(activity.dueDate) : null,
+        siteId: activity.siteId,
+        siteName: activity.site?.name ?? null,
+        expectedEvidence: activity.expectedEvidence,
+        status: approved.activityStates.get(activity.id) ?? null,
+      })),
     })),
     kpis: project.kpis.map((kpi) => {
       // Versions are sorted newest first: the first one is the current commitment.

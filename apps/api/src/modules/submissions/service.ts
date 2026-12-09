@@ -15,6 +15,7 @@ import { today } from "@/modules/projects/today";
 import { verifyUploadedPhoto } from "@/modules/storage/verify";
 import { loadReportingContext, type ReportingContext } from "./context";
 import { composeNotes } from "./notes";
+import { notifyUsers } from "@/modules/notifications/service";
 
 type Submission = ReturnType<ReturnType<typeof createSubmissionSchema>["parse"]>;
 
@@ -137,6 +138,26 @@ export async function createSubmission(
           evidence: photos.map(({ blobKey, consentForReports }) => ({ blobKey, consentForReports })),
         },
       });
+      const reviewers = await tx.user.findMany({
+        where: {
+          id: { not: actor.id },
+          OR: [
+            { role: "admin" },
+            { role: "partnership", projectMemberships: { some: { projectId: id } } },
+          ],
+        },
+        select: { id: true },
+      });
+      const project = await tx.project.findUnique({ where: { id }, select: { code: true, name: true } });
+      if (project) {
+        await notifyUsers(tx, reviewers.map(({ id: userId }) => userId), {
+          projectId: id,
+          kind: "SUBMISSION",
+          title: "Progress update ready for review",
+          body: `${project.code} · ${project.name} · ${toDateOnly(data.periodStart)} to ${toDateOnly(data.periodEnd)}`,
+          href: "/reviews",
+        });
+      }
       return { id: submission.id };
     });
   } catch (error) {

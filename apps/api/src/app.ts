@@ -14,6 +14,7 @@ import { moneyRouter } from "@/modules/money/routes";
 import { reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
 import { submissionsRouter } from "@/modules/submissions/routes";
+import { notificationsRouter } from "@/modules/notifications/routes";
 
 /** Build the HTTP app. CORS is deliberately not enabled: browsers reach it through the web proxy. */
 export function createApp(env: Record<string, string | undefined> = process.env): Express {
@@ -36,6 +37,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
     res.json({ user: res.locals.user, sessionId: res.locals.sessionId });
   });
   app.use("/api/storage", storageRouter);
+  app.use("/api/notifications", notificationsRouter);
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/partners", partnersRouter);
   app.use("/api/grants", grantsRouter);
