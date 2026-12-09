@@ -1,5 +1,7 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
 import type { AuthenticatedUser } from "@/lib/permissions";
-import { AuthorizationError } from "@/lib/permissions";
+import { AuthorizationError, staffProjectFilter } from "@/lib/permissions";
 
 /** Check whether a user owns the target blob key namespace. */
 export function isOwnedBlobKey(userId: string, blobName: string): boolean {
@@ -23,36 +25,38 @@ export function assertOwnedBlobKey(
   return user;
 }
 
+/** Blob names of photos attached to updates in projects this staff member belongs to. */
+async function projectPhotoNames(user: AuthenticatedUser): Promise<string[]> {
+  const rows = await prisma.evidence.findMany({
+    where: { submission: { project: staffProjectFilter(user) } },
+    select: { blobKey: true },
+  });
+  return rows.map((row) => row.blobKey);
+}
+
 /**
- * Determine whether an authenticated user may request a read SAS URL for a photo.
- * Admin and partnership roles can review uploaded photos; ops can view their own uploads.
+ * Which uploaded photos a staff member may see: admin all; everyone else their own uploads, and
+ * for partnership also photos attached to updates in projects they are a member of.
  */
-export function canReadPhoto(
-  user: AuthenticatedUser | null | undefined,
-  uploadedById: string
-): boolean {
-  if (!user) {
-    return false;
-  }
-  if (user.role === "admin" || user.role === "partnership") {
-    return true;
-  }
-  return user.id === uploadedById;
+export async function photoVisibility(user: AuthenticatedUser): Promise<Prisma.UploadedPhotoWhereInput> {
+  if (user.role === "admin") return {};
+  if (user.role !== "partnership") return { uploadedById: user.id };
+  return { OR: [{ uploadedById: user.id }, { blobName: { in: await projectPhotoNames(user) } }] };
 }
 
 /** Enforce read access for an uploaded photo on the server. */
-export function assertCanReadPhoto(
+export async function assertCanReadPhoto(
   user: AuthenticatedUser | null | undefined,
-  uploadedById: string
-): AuthenticatedUser {
+  photo: { blobName: string; uploadedById: string }
+): Promise<AuthenticatedUser> {
   if (!user) {
     throw new AuthorizationError("Authentication required.", 401);
   }
-  if (!canReadPhoto(user, uploadedById)) {
-    throw new AuthorizationError(
-      "You do not have permission to view this photo.",
-      403
-    );
+  const allowed = await prisma.uploadedPhoto.count({
+    where: { blobName: photo.blobName, AND: [await photoVisibility(user)] },
+  });
+  if (allowed === 0) {
+    throw new AuthorizationError("You do not have permission to view this photo.", 403);
   }
   return user;
 }

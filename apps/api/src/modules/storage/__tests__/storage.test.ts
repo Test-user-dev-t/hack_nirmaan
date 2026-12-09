@@ -46,20 +46,6 @@ const opsUserA: AuthenticatedUser = {
   role: "ops",
 };
 
-const opsUserB: AuthenticatedUser = {
-  id: "user-ops-b",
-  email: "ops-b@nirman.org",
-  name: "Ops B",
-  role: "ops",
-};
-
-const partnershipUser: AuthenticatedUser = {
-  id: "user-part",
-  email: "partnership@nirman.org",
-  name: "Partnership",
-  role: "partnership",
-};
-
 const PNG_MAGIC = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const HTML_BYTES = new TextEncoder().encode("<html>oops</html>");
 
@@ -107,18 +93,14 @@ describe("storage validation and permissions", () => {
       assertOwnedBlobKey(opsUserA, "uploads/user-ops-a/file.png")
     ).not.toThrow();
 
-    expect(() => assertCanReadPhoto(null, opsUserA.id)).toThrowError(
+  });
+
+  it("refuses a photo read to a logged-out caller before touching the database", async () => {
+    await expect(assertCanReadPhoto(null, { blobName: "uploads/user-ops-a/file.png", uploadedById: opsUserA.id })).rejects.toBeInstanceOf(
       AuthorizationError
     );
-
-    expect(() => assertCanReadPhoto(opsUserB, opsUserA.id)).toThrowError(
-      AuthorizationError
-    );
-
-    expect(() => assertCanReadPhoto(opsUserA, opsUserA.id)).not.toThrow();
-    expect(() =>
-      assertCanReadPhoto(partnershipUser, opsUserA.id)
-    ).not.toThrow();
+    // Who may read which photo (own uploads, partnership by project membership) is tested against
+    // Postgres in modules/hardening.
   });
 
   it("rejects logged-out requests on all storage endpoints with 401", async () => {

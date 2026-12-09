@@ -1,16 +1,22 @@
 import { Prisma } from "@prisma/client";
 import {
   FIELD_OUTCOME_STATE,
+  clientIdSchema,
+  fieldBlockerSchema,
   fieldSubmissionSchema,
   findBaseline,
   isLowerValue,
   toDateOnly,
+  type FieldBlocker,
   type FieldUpdate,
 } from "@nirman/shared";
+import { ApiError } from "@/http/errors";
+import { blockerRaised, fieldUpdateReceived } from "@/modules/notifications/events";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertExpenseCategory } from "@/modules/catalog/service";
 import { AuthorizationError, assertFieldScope, assertSameSite, type AuthenticatedUser, type FieldScope } from "@/lib/permissions";
+import { assertSpendAllowed } from "@/modules/money/restrictions";
 import { encodeExpense } from "@/modules/money/encoding";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
 import { ProjectInputError } from "@/modules/projects/errors";
@@ -18,6 +24,12 @@ import { today } from "@/modules/projects/today";
 import { verifyUploadedPhoto } from "@/modules/storage/verify";
 import { composeNotes } from "@/modules/submissions/notes";
 import { assignedActivitiesWhere, findOwnUpdate, ownUpdatesWhere } from "./queries";
+
+const MAX_BLOCKERS_PER_DAY = 30;
+
+async function siteNameOf(siteId: string): Promise<string | null> {
+  return (await prisma.site.findUnique({ where: { id: siteId }, select: { name: true } }))?.name ?? null;
+}
 
 type FieldSubmission = ReturnType<ReturnType<typeof fieldSubmissionSchema>["parse"]>;
 
@@ -67,9 +79,19 @@ async function saveFieldUpdate(
   user: AuthenticatedUser | null | undefined,
   input: unknown,
   supersedesId: string | null
-): Promise<{ id: string }> {
+): Promise<{ id: string; duplicate: boolean }> {
   const scope = await assertFieldScope(user);
   assertSiteInBody(scope, input);
+  // A replay of an update that already arrived returns that update, before any other check:
+  // the figures may have moved on since, but the retry must not fail or store it twice.
+  const clientId = readClientId(input);
+  if (clientId) {
+    const already = await prisma.submission.findUnique({
+      where: { submittedById_clientId: { submittedById: scope.user.id, clientId } },
+      select: { id: true },
+    });
+    if (already) return { id: already.id, duplicate: true };
+  }
   if (supersedesId) await assertOwnLatest(scope, supersedesId);
 
   const progress = await loadApprovedProgress(scope.projectId);
@@ -78,7 +100,10 @@ async function saveFieldUpdate(
   assertSameSite(scope, data.siteId);
   const { kpis, siteName } = await assertAssigned(scope, data);
   // Only the categories open today can be used for new spending.
-  for (const row of data.expenses) await assertExpenseCategory(row.category, "expenses");
+  for (const row of data.expenses) {
+    await assertExpenseCategory(row.category, "expenses");
+    await assertSpendAllowed(prisma, scope.projectId, row.category, "expenses");
+  }
 
   const photos: Prisma.EvidenceUncheckedCreateWithoutSubmissionInput[] = [];
   for (const photo of data.evidence) {
@@ -112,6 +137,8 @@ async function saveFieldUpdate(
           notes,
           supersedesId,
           submittedById: scope.user.id,
+          clientId: data.clientId ?? null,
+          clientCapturedAt: data.capturedAt ?? null,
           kpiValues: { create: data.values.map((row) => ({ kpiId: row.kpiId, siteId: scope.siteId, value: row.value })) },
           activityStates: {
             create: data.activities.map((row) => ({
@@ -148,6 +175,8 @@ async function saveFieldUpdate(
           periodStart: toDateOnly(data.periodStart),
           periodEnd: toDateOnly(data.periodEnd),
           supersedesId,
+          clientId: data.clientId ?? null,
+          clientCapturedAt: data.capturedAt?.toISOString() ?? null,
           notes,
           values: data.values,
           activities: data.activities,
@@ -155,14 +184,31 @@ async function saveFieldUpdate(
           evidence: photos.map(({ blobKey, consentForReports }) => ({ blobKey, consentForReports })),
         },
       });
-      return { id: submission.id };
+      return { id: submission.id, duplicate: false };
+    }).then(async (saved) => {
+      void fieldUpdateReceived(scope.projectId, saved.id, siteName);
+      return saved;
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      // Two copies of the same update arrived together: the first one won, which is the same outcome.
+      if (clientId) {
+        const winner = await prisma.submission.findUnique({
+          where: { submittedById_clientId: { submittedById: scope.user.id, clientId } },
+          select: { id: true },
+        });
+        if (winner) return { id: winner.id, duplicate: true };
+      }
       throw new ProjectInputError("This update or one of its photos was already sent. Reload to see your updates.");
     }
     throw error;
   }
+}
+
+function readClientId(input: unknown): string | null {
+  const raw = typeof input === "object" && input !== null ? (input as { clientId?: unknown }).clientId : undefined;
+  const parsed = clientIdSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }
 
 export function createFieldUpdate(user: AuthenticatedUser | null | undefined, input: unknown) {
@@ -178,4 +224,90 @@ export async function getFieldUpdate(user: AuthenticatedUser | null | undefined,
   const found = await findOwnUpdate(user, submissionId);
   if (!found) throw new AuthorizationError("You can only see your own updates.", 403);
   return found;
+}
+
+/**
+ * Raise a problem about the coordinator's own site, as it happens. It becomes an open blocker that
+ * staff see on the project (and in the ops overview) and resolve with the existing resolve step.
+ * Sending the same clientId again returns the first one.
+ */
+export async function raiseFieldBlocker(
+  user: AuthenticatedUser | null | undefined,
+  input: unknown
+): Promise<{ id: string; duplicate: boolean }> {
+  const scope = await assertFieldScope(user);
+  const clientId = readClientId(input);
+  if (clientId) {
+    const already = await prisma.comment.findUnique({
+      where: { authorId_clientId: { authorId: scope.user.id, clientId } },
+      select: { id: true },
+    });
+    if (already) return { id: already.id, duplicate: true };
+  }
+  const data = fieldBlockerSchema.parse(input);
+  const raisedToday = await prisma.comment.count({
+    where: { authorId: scope.user.id, isBlocker: true, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (raisedToday >= MAX_BLOCKERS_PER_DAY) {
+    throw new ApiError(429, "rate_limited", "You have raised a lot of blockers today. Ask your operations manager to follow up.");
+  }
+  if (data.activityId) {
+    const assigned = await prisma.activity.count({ where: { id: data.activityId, ...assignedActivitiesWhere(scope) } });
+    if (!assigned) throw new ProjectInputError("That activity is not assigned to you.", "activityId");
+  }
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const row = await tx.comment.create({
+        data: {
+          projectId: scope.projectId,
+          siteId: scope.siteId,
+          activityId: data.activityId,
+          authorId: scope.user.id,
+          body: data.body,
+          isBlocker: true,
+          clientId: data.clientId ?? null,
+        },
+      });
+      await writeAudit(tx, {
+        actorId: scope.user.id,
+        entityType: "comment",
+        entityId: row.id,
+        action: "create",
+        after: { source: "field", projectId: scope.projectId, siteId: scope.siteId, activityId: data.activityId, isBlocker: true, body: data.body },
+      });
+      return { id: row.id, duplicate: false };
+    }).then(async (saved) => {
+      void blockerRaised(scope.projectId, saved.id, await siteNameOf(scope.siteId));
+      return saved;
+    });
+  } catch (error) {
+    if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const winner = await prisma.comment.findUnique({
+        where: { authorId_clientId: { authorId: scope.user.id, clientId } },
+        select: { id: true },
+      });
+      if (winner) return { id: winner.id, duplicate: true };
+    }
+    throw error;
+  }
+}
+
+/** The coordinator's own blockers, open ones first. */
+export async function listFieldBlockers(user: AuthenticatedUser | null | undefined): Promise<FieldBlocker[]> {
+  const scope = await assertFieldScope(user);
+  const rows = await prisma.comment.findMany({
+    where: { authorId: scope.user.id, projectId: scope.projectId, isBlocker: true },
+    orderBy: { createdAt: "desc" },
+    include: { activity: { select: { title: true } } },
+  });
+  return rows
+    .map((row) => ({
+      id: row.id,
+      body: row.body,
+      activityTitle: row.activity?.title ?? null,
+      raisedAt: row.createdAt.toISOString(),
+      resolved: row.resolvedAt !== null,
+      resolvedAt: row.resolvedAt?.toISOString() ?? null,
+    }))
+    .sort((a, b) => Number(a.resolved) - Number(b.resolved));
 }

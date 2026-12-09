@@ -9,12 +9,14 @@ import {
   type CommentsResponse,
 } from "@nirman/shared";
 import { writeAudit } from "@/lib/audit";
+import { blockerResolved } from "@/modules/notifications/events";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
 const commentInclude = {
   author: { select: { name: true } },
+  site: { select: { name: true } },
   resolvedBy: { select: { name: true } },
   milestone: { select: { id: true, title: true } },
   activity: { select: { id: true, title: true } },
@@ -46,6 +48,7 @@ function toDto(row: CommentRow): CommentDto {
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     resolvedByName: row.resolvedBy?.name ?? null,
     target: targetOf(row),
+    siteName: row.site?.name ?? null,
   };
 }
 
@@ -160,5 +163,10 @@ export async function resolveComment(
       after: { resolvedAt: resolvedAt.toISOString(), resolvedById: actor.id },
     });
     return { resolvedAt: resolvedAt.toISOString() };
+  }).then(async (saved) => {
+    // A blocker a field agent raised: tell them it was sorted.
+    const raised = await prisma.comment.findUnique({ where: { id: commentKey }, select: { isBlocker: true, author: { select: { id: true, role: true } } } });
+    if (raised?.isBlocker && raised.author.role === "field") void blockerResolved(id, commentKey, raised.author.id);
+    return saved;
   });
 }

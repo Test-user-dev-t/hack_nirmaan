@@ -5,6 +5,7 @@
  */
 import cron from "node-cron";
 import { prisma } from "@/lib/db";
+import { deliverPending } from "@/modules/notifications/deliver";
 import { runReminders } from "@/modules/notifications/reminders";
 import { today } from "@/modules/projects/today";
 
@@ -16,6 +17,15 @@ async function runOnce(): Promise<void> {
   console.log(
     `Reminders for ${result.date}: ${result.written} digest(s) written, ${result.alreadyDone} already done, ${result.alerts} project(s) need attention.`
   );
+  await deliver();
+}
+
+/** Send what the inbox holds by push and email. Cheap when nothing is waiting or nothing is set up. */
+async function deliver(): Promise<void> {
+  const sent = await deliverPending();
+  if (sent.pushSent || sent.emailSent || sent.failed) {
+    console.log(`Notifications: ${sent.pushSent} push, ${sent.emailSent} email, ${sent.failed} failed.`);
+  }
 }
 
 if (process.argv.includes("--once")) {
@@ -31,10 +41,17 @@ if (process.argv.includes("--once")) {
     timezone,
     noOverlap: true,
   });
-  console.log(`Reminders worker started: "${schedule}" (${timezone}).`);
+  const deliverySchedule = process.env.DELIVERY_CRON || "* * * * *";
+  if (!cron.validate(deliverySchedule)) throw new Error(`DELIVERY_CRON is not a valid cron expression: ${deliverySchedule}`);
+  const deliveryTask = cron.schedule(deliverySchedule, () => deliver().catch((error: unknown) => console.error("Notification delivery failed:", error)), {
+    timezone,
+    noOverlap: true,
+  });
+  console.log(`Reminders worker started: "${schedule}" (${timezone}); notification delivery: "${deliverySchedule}".`);
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
       void task.stop();
+      void deliveryTask.stop();
       void prisma.$disconnect().finally(() => process.exit(0));
     });
   }

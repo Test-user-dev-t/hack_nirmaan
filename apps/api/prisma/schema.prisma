@@ -45,7 +45,6 @@ model User {
   reportAcknowledgements ReportAcknowledgement[]
   reportMessages         ReportMessage[]
 
-  programLeads     ProgramLead[]     @relation("ProgramLeadUser")
   submissionChecks SubmissionCheck[] @relation("SubmissionChecker")
   expenseChecks    ExpenseCheck[]    @relation("ExpenseChecker")
 
@@ -55,6 +54,9 @@ model User {
   reportDuesCancelled  ReportDue[]       @relation("ReportDueCanceller")
 
   @@map("user")
+  notifications          Notification[]
+  pushSubscriptions      PushSubscription[]
+  notificationPreference NotificationPreference?
 }
 
 model Session {
@@ -217,6 +219,8 @@ model DonorGrant {
   // Set when the funder pays per unit, such as Rs 2,500 per child.
   unitCost         Decimal?   @db.Decimal(14, 2)
   unitLabel        String?
+  // Expense categories this money may be spent on. Empty = any category.
+  allowedCategories String[] @default([])
   totalAmount      Decimal   @db.Decimal(14, 2)
   currency         String    @default("INR")
   startDate        DateTime  @db.Date
@@ -263,7 +267,6 @@ model ProgramTemplate {
   kpis       KpiTemplate[]
   milestones MilestoneTemplate[]
   projects   Project[]
-  leads      ProgramLead[]
 
   @@map("program_template")
 }
@@ -398,6 +401,7 @@ model Site {
   members     ProjectMember[]
   submissions Submission[]
   expenses    ExpenseEntry[]
+  comments    Comment[]
 
   @@unique([projectId, name])
   @@map("site")
@@ -535,6 +539,10 @@ model Submission {
   supersedesId  String?  @unique
   // Set for a field coordinator's site-level update; null for a project-wide update.
   siteId        String?
+  // Chosen by the sending app so that sending the same update twice stores it once.
+  clientId         String?
+  // When the coordinator's phone says it was written. submittedAt (server time) is the one that counts.
+  clientCapturedAt DateTime?
 
   project      Project     @relation(fields: [projectId], references: [id])
   submittedBy  User        @relation("SubmissionAuthor", fields: [submittedById], references: [id])
@@ -550,6 +558,7 @@ model Submission {
   comments       Comment[]
   expenses       ExpenseEntry[]
 
+  @@unique([submittedById, clientId])
   @@index([projectId, periodStart])
   @@index([siteId])
   @@map("submission")
@@ -642,7 +651,11 @@ model Comment {
   resolvedAt   DateTime?
   resolvedById String?
   createdAt    DateTime  @default(now())
+  // Set when a field coordinator raises it: the site it is about, and the app's own id for replays.
+  siteId       String?
+  clientId     String?
 
+  site       Site?       @relation(fields: [siteId], references: [id])
   project    Project     @relation(fields: [projectId], references: [id])
   milestone  Milestone?  @relation(fields: [milestoneId], references: [id])
   activity   Activity?   @relation(fields: [activityId], references: [id])
@@ -650,6 +663,7 @@ model Comment {
   author     User        @relation("CommentAuthor", fields: [authorId], references: [id])
   resolvedBy User?       @relation("CommentResolver", fields: [resolvedById], references: [id])
 
+  @@unique([authorId, clientId])
   @@index([projectId, createdAt])
   @@index([isBlocker, resolvedAt])
   @@map("comment")
@@ -857,20 +871,6 @@ enum ExpenseCheckDecision {
   QUERIED
 }
 
-/// Who leads a programme. A programme lead reads every project in the programme.
-model ProgramLead {
-  programId String
-  userId    String
-  createdAt DateTime @default(now())
-
-  program ProgramTemplate @relation(fields: [programId], references: [id])
-  user    User            @relation("ProgramLeadUser", fields: [userId], references: [id])
-
-  @@id([programId, userId])
-  @@index([userId])
-  @@map("program_lead")
-}
-
 /// The operations manager's first check of a field update, before the partnership manager's final
 /// review. It never counts towards approved data; only a review does. Append-only.
 model SubmissionCheck {
@@ -938,4 +938,86 @@ model ReportMessage {
 
   @@index([snapshotId, partnerId, createdAt])
   @@map("report_message")
+}
+
+enum NotificationChannel {
+  PUSH
+  EMAIL
+}
+
+enum DeliveryStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// Something a person should know about. The in-app inbox is this table; push and email are
+/// extra ways of delivering the same row. Not a business record: only `readAt` ever changes.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      String
+  title     String
+  body      String
+  // A path inside the app (starts with "/"), never an outside address.
+  url       String
+  projectId String?
+  // The same event never notifies the same person twice.
+  dedupeKey String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  user       User                   @relation(fields: [userId], references: [id])
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notification")
+}
+
+/// How one notification went out on one extra channel. Failed rows are retried a few times.
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  notificationId String
+  channel        NotificationChannel
+  status         DeliveryStatus
+  error          String?
+  attempts       Int                 @default(1)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  notification Notification @relation(fields: [notificationId], references: [id])
+
+  @@unique([notificationId, channel])
+  @@map("notification_delivery")
+}
+
+/// A browser or installed app that agreed to receive push messages for one person.
+model PushSubscription {
+  id        String    @id @default(cuid())
+  userId    String
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+/// Whether a person wants push and email, on top of the in-app inbox which is always on.
+model NotificationPreference {
+  userId       String   @id
+  emailEnabled Boolean  @default(true)
+  pushEnabled  Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_preference")
 }

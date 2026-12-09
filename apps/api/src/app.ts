@@ -17,6 +17,7 @@ import { grantsRouter, partnersRouter } from "@/modules/partners/routes";
 import { financeRouter, moneyRouter } from "@/modules/money/routes";
 import { donorRouter } from "@/modules/donor/routes";
 import { fieldRouter } from "@/modules/field/routes";
+import { notificationsRouter } from "@/modules/notifications/routes";
 import { opsRouter } from "@/modules/ops/routes";
 import { peopleRouter } from "@/modules/people/routes";
 import { reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
@@ -50,6 +51,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/reports", reportIssueRouter);
   app.use("/api/expense-checks", financeRouter);
   app.use("/api/ops", opsRouter);
+  app.use("/api/notifications", notificationsRouter);
   app.use("/api/people", peopleRouter);
   app.use("/api/audit", auditRouter);
   app.use("/api/catalog", catalogRouter);

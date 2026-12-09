@@ -9,7 +9,7 @@ import {
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { prisma } from "@/lib/db";
-import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, staffProjectFilter, type AuthenticatedUser } from "@/lib/permissions";
 import { loadMoneyTotals } from "@/modules/money/service";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
 import { detailInclude, toSummary } from "./service";
@@ -31,7 +31,8 @@ export async function getProgramRollup(
   if (!program) throw new ApiError(404, "not_found", "Programme not found.");
 
   const projects = await prisma.project.findMany({
-    where: { programTemplateId: id },
+    // Admin sees every project of the programme; others only the projects they are a member of.
+    where: { programTemplateId: id, ...staffProjectFilter(user) },
     orderBy: { code: "asc" },
     include: {
       sites: { where: { archivedAt: null }, select: { state: true } },

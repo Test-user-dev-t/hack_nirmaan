@@ -7,6 +7,8 @@ import {
   staffReportReplySchema,
   type ReportThread,
 } from "@nirman/shared";
+import { ApiError } from "@/http/errors";
+import { funderQuestion, funderReply } from "@/modules/notifications/events";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -24,6 +26,7 @@ import {
  */
 
 const STAFF_LABEL = "Nirmaan team";
+const MAX_FUNDER_MESSAGES_PER_DAY = 20;
 
 /** The funder (partner) this contact belongs to for this project, after checking the report is theirs and issued. */
 async function funderSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string) {
@@ -115,9 +118,18 @@ export async function askAboutReport(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
-  const { caller, snapshot, partnerId } = await funderSnapshot(user, snapshotId);
+  const { caller, snapshot, partnerId, funderName } = await funderSnapshot(user, snapshotId);
   const data = reportMessageSchema.parse(input);
-  return postMessage(caller.id, snapshot, partnerId, true, data.body, meta);
+  // A funder contact may send a limited number of messages a day, so the thread cannot be flooded.
+  const sentToday = await prisma.reportMessage.count({
+    where: { authorId: caller.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (sentToday >= MAX_FUNDER_MESSAGES_PER_DAY) {
+    throw new ApiError(429, "rate_limited", "You have sent a lot of messages today. Please try again tomorrow.");
+  }
+  const saved = await postMessage(caller.id, snapshot, partnerId, true, data.body, meta);
+  void funderQuestion(snapshot.projectId, saved.id, funderName);
+  return saved;
 }
 
 async function postMessage(
@@ -187,5 +199,7 @@ export async function replyToFunder(
     where: { id: data.partnerId, grants: { some: { funding: { some: { projectId: snapshot.projectId } } } } },
   });
   if (!funds) throw new AuthorizationError("That funder does not fund this project.", 403);
-  return postMessage(actor.id, snapshot, data.partnerId, false, data.body, meta);
+  const saved = await postMessage(actor.id, snapshot, data.partnerId, false, data.body, meta);
+  void funderReply(snapshot.projectId, saved.id, data.partnerId);
+  return saved;
 }

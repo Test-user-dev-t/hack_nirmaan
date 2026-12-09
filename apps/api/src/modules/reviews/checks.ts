@@ -1,11 +1,14 @@
 import {
   CHECKER_ROLES,
+  CHECK_ESCALATION_DAYS,
+  ESCALATED_CHECKER_ROLES,
   idSchema,
   submissionCheckSchema,
   toDateOnly,
   type CheckQueueItem,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { firstCheckDone } from "@/modules/notifications/events";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -21,6 +24,10 @@ import { ProjectInputError } from "@/modules/projects/errors";
    partnership manager reviews it. The first check is recorded apart from reviews, so it can never
    make an update count as approved. Updates entered by staff go straight to review. */
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CHECK_ROLES = [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES];
+const waitingDaysSince = (sentAt: Date) => Math.floor((Date.now() - sentAt.getTime()) / DAY_MS);
+
 /**
  * Record the first check of a field update. Once only: if it asks for changes, the coordinator
  * sends a corrected update, which gets its own check.
@@ -31,20 +38,25 @@ export async function createSubmissionCheck(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
-  assertHasRole(user, CHECKER_ROLES);
+  assertHasRole(user, CHECK_ROLES);
   const submission = await prisma.submission.findUnique({
     where: { id: idSchema.parse(submissionId) },
     select: {
       id: true,
       projectId: true,
       submittedById: true,
+      submittedAt: true,
       submittedBy: { select: { role: true } },
       supersededBy: { select: { id: true } },
       _count: { select: { reviews: true, checks: true } },
     },
   });
   if (!submission) throw new ApiError(404, "not_found", "Submission not found.");
-  const actor = await assertProjectAccess(user, submission.projectId, CHECKER_ROLES);
+  const actor = await assertProjectAccess(user, submission.projectId, CHECK_ROLES);
+  // Operations checks first. The partnership manager may step in only after the escalation time.
+  if (!CHECKER_ROLES.includes(actor.role) && waitingDaysSince(submission.submittedAt) < CHECK_ESCALATION_DAYS) {
+    throw new AuthorizationError(`Operations has ${CHECK_ESCALATION_DAYS} days to check this update first.`);
+  }
   if (submission.submittedById === actor.id) {
     throw new AuthorizationError("Maker-checker control: you cannot check your own submission.");
   }
@@ -72,6 +84,14 @@ export async function createSubmissionCheck(
       ...meta,
     });
     return { id: check.id };
+  }).then((saved) => {
+    void firstCheckDone({
+      projectId: submission.projectId,
+      submissionId: submission.id,
+      submittedById: submission.submittedById,
+      passed: data.decision === "PASSED",
+    });
+    return saved;
   });
 }
 
@@ -79,9 +99,12 @@ export async function createSubmissionCheck(
 export async function listCheckQueue(
   user: AuthenticatedUser | null | undefined
 ): Promise<CheckQueueItem[]> {
-  assertHasRole(user, CHECKER_ROLES);
+  assertHasRole(user, CHECK_ROLES);
+  // The partnership manager sees only the updates that have waited past the escalation time.
+  const escalatedOnly = !CHECKER_ROLES.includes(user.role);
   const rows = await prisma.submission.findMany({
     where: {
+      ...(escalatedOnly ? { submittedAt: { lte: new Date(Date.now() - CHECK_ESCALATION_DAYS * DAY_MS) } } : {}),
       submittedBy: { role: "field" },
       checks: { none: {} },
       reviews: { none: {} },
@@ -106,5 +129,7 @@ export async function listCheckQueue(
     submittedAt: row.submittedAt.toISOString(),
     submittedByName: row.submittedBy.name,
     isCorrection: row.supersedesId !== null,
+    waitingDays: waitingDaysSince(row.submittedAt),
+    escalated: waitingDaysSince(row.submittedAt) >= CHECK_ESCALATION_DAYS,
   }));
 }

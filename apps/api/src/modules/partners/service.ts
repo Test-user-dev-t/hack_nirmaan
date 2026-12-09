@@ -56,6 +56,8 @@ function toGrantSummary(row: GrantRow): GrantSummary {
     onBehalfOf: row.onBehalfOf,
     unitCost: row.unitCost?.toFixed(2) ?? null,
     unitLabel: row.unitLabel,
+    allowedCategories: row.allowedCategories,
+    unitsFunded: row.unitCost && !row.unitCost.isZero() ? row.totalAmount.div(row.unitCost).floor().toString() : null,
     currency: row.currency,
     totalAmount: row.totalAmount.toFixed(2),
     allocated: allocated.toFixed(2),
@@ -164,7 +166,7 @@ export async function getGrant(user: AuthenticatedUser | null | undefined, grant
   const row = await prisma.donorGrant.findUnique({ where: { id: idSchema.parse(grantId) }, include: grantInclude });
   if (!row) throw notFound("Grant");
   const projects = await prisma.project.findMany({
-    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id } } },
+    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id, role: { not: "VIEWER" } } } },
     orderBy: { code: "asc" },
     select: { id: true, code: true, name: true },
   });
@@ -207,6 +209,7 @@ export async function updateGrant(
       onBehalfOf: before.onBehalfOf,
       unitCost: before.unitCost?.toFixed(2) ?? null,
       unitLabel: before.unitLabel,
+      allowedCategories: before.allowedCategories,
       totalAmount: before.totalAmount.toFixed(2),
       currency: before.currency,
       startDate: before.startDate,

@@ -40,8 +40,14 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3000
 
     steps:
+      - name: Configure Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # Use the stable PR head ref instead of an object ID, which checkout may treat as a branch.
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
