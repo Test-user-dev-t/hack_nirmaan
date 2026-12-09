@@ -47,7 +47,7 @@ function History({ projectId, submissions }: { projectId: string; submissions: S
                 {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
               </Link>
               {item.supersedesId ? <span className="block text-xs text-slate-500">Correction of an earlier submission</span> : null}
-              {item.supersededById ? <span className="block text-xs text-amber-700">Corrected by a newer submission</span> : null}
+              {item.supersededById ? <span className="block text-xs text-indigo-900">Corrected by a newer submission</span> : null}
             </TD>
             <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
             <TD className="hidden md:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
@@ -108,7 +108,7 @@ export async function ProgressSection({
             {form.context ? (
               <SubmissionForm key={form.context.correcting?.id ?? "new"} projectId={projectId} context={form.context} />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-indigo-700">
                 {form.problem}{" "}
                 <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
                   Back to the form

@@ -29,7 +29,11 @@ export type AuditEntityType =
   | "submission_check"
   | "expense_check"
   | "report_acknowledgement"
-  | "report_message";
+  | "report_message"
+  | "spreadsheet_import"
+  | "task"
+  | "change_request"
+  | "account_request";
 
 export type AuditAction =
   | "create"
@@ -51,7 +55,10 @@ export type AuditAction =
   | "archive"
   | "restore"
   | "check"
-  | "assign";
+  | "assign"
+  | "update_plan"
+  | "import_create"
+  | "import_project_plan";
 
 export interface AuditRequestMeta {
   ipAddress?: string;

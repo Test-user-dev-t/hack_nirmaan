@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 
 const TONES = {
   indigo: "bg-indigo-50 text-indigo-600",
-  emerald: "bg-emerald-50 text-emerald-600",
-  amber: "bg-amber-50 text-amber-600",
-  red: "bg-red-50 text-red-600",
+  emerald: "bg-indigo-50 text-indigo-700",
+  amber: "bg-nirmaan-yellow text-indigo-950",
+  red: "bg-indigo-50 text-indigo-700",
   slate: "bg-slate-100 text-slate-600",
 } as const;
 
@@ -51,12 +51,12 @@ export function StatCard({
       ) : null}
     </>
   );
-  const frame = "block rounded-xl border border-slate-200 bg-white p-4 shadow-card sm:p-5";
+  const frame = "block rounded-xl border border-slate-200 border-t-4 border-t-nirmaan-blue bg-white p-4 shadow-card sm:p-5";
   if (!href) return <div className={frame}>{body}</div>;
   return (
     <Link
       href={href}
-      className={cn(frame, "group transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md")}
+      className={cn(frame, "group transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-indigo-400 hover:border-t-nirmaan-blue hover:shadow-md")}
     >
       {body}
     </Link>

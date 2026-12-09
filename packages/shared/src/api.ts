@@ -71,6 +71,20 @@ export interface MilestoneDto {
   description: string | null;
   targetDate: string;
   status: MilestoneStatus;
+  isComplete: boolean;
+  activities: ActivityDto[];
+}
+
+export interface ActivityDto {
+  id: string;
+  title: string;
+  ownerId: string | null;
+  ownerName: string | null;
+  dueDate: string | null;
+  siteId: string | null;
+  siteName: string | null;
+  expectedEvidence: string | null;
+  status: ActivityState | null;
 }
 
 export interface KpiDto {
@@ -108,6 +122,7 @@ export interface ProjectDetail {
     amount: string;
   }[];
   members: { id: string; name: string; email: string; role: ProjectRole }[];
+  sites: { id: string; name: string }[];
   milestones: MilestoneDto[];
   kpis: KpiDto[];
 }
@@ -173,6 +188,22 @@ export interface CommentsResponse {
   comments: CommentDto[];
   /** What can be commented on in this view. */
   targets: CommentTarget[];
+}
+
+export interface NotificationDto {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  href: string;
+  projectCode: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface NotificationListResponse {
+  unreadCount: number;
+  notifications: NotificationDto[];
 }
 
 export interface ReviewQueueItem {

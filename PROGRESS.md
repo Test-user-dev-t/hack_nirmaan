@@ -3,7 +3,7 @@
 Last updated: 2026-12-09 (by: AI)
 
 ## Status snapshot
-Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
+Phase: Stitch and the five-role workflows are integrated on `claude/final`.
 
 ## Done
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
@@ -35,9 +35,18 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 - Wave 2 UI (`feat/ui-foundation`): toasts and loading buttons, motion, role-based "Your work", Ctrl+K command palette, review queue split view with comparison against the last approved update, guided 5-step progress form (agy #33), axe WCAG 2.1 AA suite (agy #34) passing, Nirmaan brand (blue, logo mark), impact counters on the dashboard, verification trail on each update, printable CSR partner report (`/partners/[id]/report`), Nirmaan-style demo data with a second CSR partner.
 - Signed-in navigation: moved protected pages into a shared `(authenticated)` route group so `AppShell` and the sidebar persist across page navigation; loading fallbacks now render only page content (no duplicate sidebar); retained route-specific widths and added regression tests.
+- Stitch screen alignment: applied the `stitch_nirmaan_impacthub_platform` warm-neutral / forest-green tokens, light navigation rail, desktop breadcrumb and search bar, wider 1440px content frame, matching sign-in treatment, and a workspace header with horizontally scrollable project tabs. Existing routes continue to use API-backed project and progress data.
+- CSR activity and progress workflow: added audited activity planning with project-member owners, due dates, sites, and expected evidence; milestone status now reflects latest approved activity updates. Added a CSV/XLSX project-plan importer with column mapping, validation preview, error-row download, duplicate handling, and an audit record; imported progress still uses submit/review. Added persisted in-app notifications for submissions, reviews, comments, blockers, assignments, and daily reminders, plus 30-second data refresh in the signed-in workspace. Applied the notification migration locally.
+- Verification for the CSR workflow: `npm run typecheck`, `npm run lint`, and `npm run build` pass. The production build no longer needs network access for Google Fonts. Local development stack is running at `http://localhost:3000`.
+- PWA and interaction polish: added the installable manifest, 192/512 app icons, install prompt controls, a safe offline fallback and connection notice; no private pages or API data are cached. Added per-link pending indicators, notification loading feedback, and spinner states for sign-in, sign-out, and blocker resolution. Existing entrance/menu/toast motion respects reduced-motion preferences.
+- Official Nirmaan branding: replaced the temporary ImpactHub mark with the Nirmaan.org wordmark and favicon; primary controls, charts, login, report, PWA chrome, and neutral surfaces now use the public site's blue/cyan/yellow and white/gray palette.
 - Field coordinator and funder roles, API and schema only (`feat/18-roles`): expand-only migration `20261209070115_field_and_donor_roles` (`FIELD` project role, `siteId` on member/submission/expense, `submissionId` on expense, `partner_contact`, append-only `report_issue`, partial unique indexes, FIELD-needs-site check); `field` and `donor` user roles; global route boundary (donors read-only, outside roles only reach their own surface); `/api/field/*` (today, site-scoped updates, own history, corrections), `/api/donor/*` (overview, project, issued reports, redacted downloads), `POST /api/reports/:snapshotId/issue`, admin `/api/people`; demo seed with two coordinators, two funder contacts and one issued + one unissued report. Checked by hand against the live API.
 - CSR audit & governance controls, schema and API only (`feat/19-csr-governance`): expand-only migration `20261209073000_csr_audit_and_governance` (`user.disabledAt`/`disabledReason`/`disabledById`, `audit_log.ipAddress`/`userAgent` + actor index, immutable `audit_log_append_only` trigger, DB-level `review_maker_checker` trigger forbidding self-reviews); session + sign-in blocking for disabled accounts (`databaseHooks.session.create.before`, `resolveSession`); runtime maker-checker guard in `createReview` and `listReviewQueue`; expanded admin `/api/people` (create staff, role changes with last-admin/self guards, soft disable/enable with immediate session revocation, donor contact revoke); project team governance (`GET/POST/DELETE /api/projects/:id/members`); admin read-only audit feed (`GET /api/audit`); updated `seed.ts` (reset disabled state on core demo logins) and `seed-roles.ts` (added `compliance@nirman.org`, disabled `former.ops@nirman.org`, and initial governance audit entries). Applied migrations, ran `db:seed` + `db:seed:demo` idempotently, and verified live Postgres endpoints/triggers. Tests and web UI updates deferred per user request.
 - UI refresh: refined shared page headers, cards, tables, forms, stats and empty states across the screens; added persistent collapsible navigation, dark appearance, larger-text controls and a data-backed dashboard journey. Zero approved outcome values are not presented as impact. Code review only; tests, lint and screenshots were skipped at the user's request.
+
+- Lane M1 merged the main and five-role backends into the Stitch workspace. The five roles have scoped navigation and dedicated workflows. Calendar has date and event-type filters, and the old report-calendar URL opens the report filter. The API launcher now uses the Windows shell on Windows.
+- The Stitch shell, sign-in layout and dashboard components use blue, yellow and white. The project workspace keeps scrolling tabs and adds commitments, evidence, history, report scheduling and activity discussion views.
+- Tested the merged migrations on clean PostgreSQL 16 and on databases from both source branches. Existing inbox messages retained their IDs, links and read status. Verified both demo seeds, API permissions and the notification inbox against Postgres. All requested checks pass, including 149 API tests and 76 web tests. All 32 Playwright tests passed. Nineteen mobile views across the five roles passed the axe and layout checks at a 390-pixel viewport, and the mobile menu returned keyboard focus.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
@@ -52,10 +61,12 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 3. Remaining slices in `docs/BUILD_PLAN.md`
 4. Accessibility audit with axe (agy, Task H)
 5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+6. Continue matching the Stitch references on secondary screens and validate import mapping with a real Nirmaan spreadsheet.
 
 ## Blockers / waiting on
+- Lane M1 PR publication is blocked by GitHub denying the push to `claude/final` with HTTP 403.
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
-- Lists have search but no pagination, and the dashboard, partners and review-queue pages make one API call per row; both need API work before real data volumes
+- Main added API pagination. Some portfolio, dashboard and review views still make one API call per row and should be measured against production-sized data.
 - Upload links allow overwriting a blob for 5 minutes, including after it was verified; tighten before relying on evidence
 - Abandoned uploads are never cleaned up from Blob storage
 - API Docker image is large (about 1.2 GB): the production install pulls in optional peer packages such as `next`; trim before deploying
@@ -124,6 +135,13 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Paged: projects, funders, a project's updates, sites, reports, comments, first-check queue, review queue, spending queue, field agent's own updates, photos, funder reports. Shared `pageQuerySchema`, `apps/api/src/lib/pagination.ts`, OpenAPI documents `limit`/`cursor`/`q`. 11 new tests. No schema change, no UI.
 - Note for the UI: lists now return at most 50 rows by default; screens must follow `page.nextCursor`.
 
+## Lane R0
+
+- Added the schema, migration, shared Zod contracts and audited seed examples for the seven opportunity stages and the project workflows from the Nirmaan meeting.
+- Verified migration deployment on fresh PostgreSQL 16 and the status backfill on a pre-R0 database with approved, rejected and pending requests. Running the seed twice produced seven opportunities and seven opportunity creation audit entries.
+- All requested checks passed, with 165 API tests, 76 web tests and 21 shared tests.
+- Next, R1–R4 implement the API workflows and feature-flag enforcement, R5 connects the screens, and R6 runs the integrated journey. The demo donor decisions use illustrative Blob keys.
+- Blocker for opening the PR. GitHub rejected the lane branch push with HTTP 403. The merged branch is available as a Git bundle.
 ## Done (email templates)
 - HTML + text emails with a Nirmaan header, per-kind button and label, a list-style daily digest. Logo and brand colours can be dropped into `email-template.ts` later (neutral teal text header for now).
 

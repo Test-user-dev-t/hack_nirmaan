@@ -82,6 +82,19 @@ export async function assertProjectAccess(
   return user;
 }
 
+/** Check a project named in input before Zod validates the rest of the request. */
+export async function assertProjectInputAccess(
+  user: AuthenticatedUser,
+  projectId: unknown,
+  allowedRoles: readonly Role[]
+): Promise<void> {
+  assertHasRole(user, allowedRoles);
+  if (typeof projectId !== "string" || !projectId.trim()) return;
+  const id = projectId.trim();
+  if (user.role === "field") await assertFieldScope(user, id);
+  else await assertProjectAccess(user, id, allowedRoles);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Field coordinators and donors. Everything about who may reach what lives below; routes and
 // services call these functions and never build their own access queries.
@@ -230,6 +243,8 @@ const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const NOTIFICATION_PATH = /^\/api\/notifications(\/|$)/;
 const FIELD_PATHS = [/^\/api\/me$/, /^\/api\/field(\/|$)/, /^\/api\/storage\/upload-url$/, NOTIFICATION_PATH];
 const DONOR_PATHS = [/^\/api\/me$/, /^\/api\/donor(\/|$)/, NOTIFICATION_PATH];
+const FIELD_TASK_READ = /^\/api\/tasks\/?$/;
+const FIELD_TASK_WRITE = /^\/api\/tasks\/[^/]+\/status\/?$/;
 /** The only writes a donor may make: confirm a report was read, and ask a question about it. */
 const DONOR_WRITES = [
   /^\/api\/donor\/reports\/[^/]+\/(acknowledge|messages)$/,
@@ -249,6 +264,10 @@ export function routeRefusal(role: Role, method: string, path: string): string |
     return "Funder access is read-only, apart from confirming a report, asking about it, and managing their own notifications.";
   }
   if (role === "donor") return DONOR_PATHS.some((p) => p.test(path)) ? null : "This is not part of the funder portal.";
-  if (role === "field") return FIELD_PATHS.some((p) => p.test(path)) ? null : "This is not part of the field app.";
+  if (role === "field") {
+    const taskRead = READ_METHODS.has(method.toUpperCase()) && FIELD_TASK_READ.test(path);
+    const taskWrite = method.toUpperCase() === "POST" && FIELD_TASK_WRITE.test(path);
+    return taskRead || taskWrite || FIELD_PATHS.some((p) => p.test(path)) ? null : "This is not part of the field app.";
+  }
   return OUTSIDE_ONLY.some((p) => p.test(path)) ? "This page is for field coordinators and funders." : null;
 }

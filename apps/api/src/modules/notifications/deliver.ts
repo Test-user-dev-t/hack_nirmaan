@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import * as webpush from "web-push";
 import type { NotificationChannel } from "@prisma/client";
-import { EMAIL_KINDS, type NotificationKind } from "@nirman/shared";
+import { EMAIL_KINDS, IN_APP_NOTIFICATION_KINDS, type NotificationKind } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { renderEmail } from "./email-template";
 import { appUrl, emailConfig, pushConfig } from "./config";
@@ -126,7 +126,9 @@ export async function deliverPending(limit = 200): Promise<DeliveryRun> {
     run.considered += 1;
 
     if (!settled(row, "PUSH")) {
-      if (!push) {
+      if (IN_APP_NOTIFICATION_KINDS.some((kind) => kind === row.kind)) {
+        await skip(row, "PUSH", "in-app message");
+      } else if (!push) {
         await skip(row, "PUSH", "push not set up");
       } else {
         const result = await sendPush(row, push);

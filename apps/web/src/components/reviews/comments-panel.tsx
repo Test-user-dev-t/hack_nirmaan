@@ -33,7 +33,7 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
   }
   return (
     <div className="space-y-2">
-      <Button type="button" variant="outline" size="sm" onClick={resolve} disabled={busy}>
+      <Button type="button" variant="outline" size="sm" onClick={resolve} loading={busy}>
         {busy ? "Resolving..." : "Mark resolved"}
       </Button>
       {error ? <Alert variant="error" role="alert">{error}</Alert> : null}
@@ -116,7 +116,7 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                     )}
                   </Field>
                 )}
-                {single && state.fieldErrors.target ? <p className="text-sm text-red-700">{state.fieldErrors.target}</p> : null}
+                {single && state.fieldErrors.target ? <p className="text-sm text-indigo-700">{state.fieldErrors.target}</p> : null}
                 <Field idPrefix="comment" name="body" label="Comment" state={state}>
                   {(props) => <Textarea {...props} maxLength={2000} />}
                 </Field>

@@ -1,108 +1,133 @@
-import Link from "next/link";
-import { BarChart3, Building2, CalendarRange, FileText, Flag, LayoutGrid, Target, Users, Wallet, type LucideIcon } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { BarChart3, Building2, CalendarRange, FileClock, FilePenLine, FileText, Flag, Image, LayoutGrid, MapPin, Target, Users, Wallet } from "lucide-react";
 import {
-  MANAGER_ROLES,
-  PROJECT_STATUS_LABELS,
-  PROJECT_TABS,
-  EXPENSE_ROLES,
-  RECEIPT_ROLES,
-  REPORT_ROLES,
-  SUBMITTER_ROLES,
-  formatDate,
-  hasRole,
-  projectTabSchema,
-  type ProjectDetail,
-  type ProjectTab,
+  EXPENSE_ROLES, FIELD_SETUP_ROLES, MANAGER_ROLES, PROJECT_STATUS_LABELS, RECEIPT_ROLES, REPORT_ROLES, ROLES, SUBMITTER_ROLES,
+  formatDate, hasRole,
+  type ActivityRow, type AuthenticatedUser, type CommentsResponse, type KpiProgress, type ProjectDetail,
+  type ProjectMoney, type ReportDueRow, type ReportListItem, type SiteRow, type SubmissionListItem,
 } from "@nirman/shared";
+import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
+import { FundsSection } from "@/components/money/funds-section";
+import { PageLoading } from "@/components/page-loading";
+import { CommitmentsSection } from "@/components/projects/commitments-section";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
-import { OverviewSection } from "@/components/projects/overview-section";
-import { ProjectGlance } from "@/components/projects/project-glance";
+import { ProjectEvidence, ProjectEvidencePreview, ProjectHistory, ProjectReportSchedule } from "@/components/projects/project-records";
+import { ProjectSectionLink } from "@/components/projects/project-section-link";
+import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
+import { ProjectWorkspaceOverview } from "@/components/projects/project-workspace-overview";
 import { TeamSection } from "@/components/projects/team-section";
-import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
-import { DiscussionSection } from "@/components/reviews/discussion-section";
-import { FundsSection } from "@/components/money/funds-section";
+import { ProjectGlance } from "@/components/projects/project-glance";
+import { LinkPendingIndicator } from "@/components/layout/link-pending-indicator";
 import { ReportsSection } from "@/components/reports/reports-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { handleAccessError } from "@/lib/access";
+import { ApiRequestError } from "@/lib/api-error";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const TAB_LABELS: Record<ProjectTab, string> = {
-  overview: "Overview",
-  milestones: "Milestones",
-  kpis: "KPIs",
-  progress: "Progress",
-  funds: "Funds",
-  reports: "Reports",
-  team: "Team",
-};
+const TABS = [
+  { key: "overview", Icon: LayoutGrid, label: "Overview" },
+  { key: "commitments", Icon: FilePenLine, label: "Commitments" },
+  { key: "milestones", Icon: Flag, label: "Milestones & activities" },
+  { key: "kpis", Icon: Target, label: "Indicators" },
+  { key: "progress", Icon: BarChart3, label: "Progress" },
+  { key: "evidence", Icon: Image, label: "Evidence" },
+  { key: "funds", Icon: Wallet, label: "Finance" },
+  { key: "reports", Icon: FileText, label: "Reports" },
+  { key: "history", Icon: FileClock, label: "History" },
+  { key: "team", Icon: Users, label: "Team" },
+] as const;
 
-const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
-  overview: LayoutGrid,
-  milestones: Flag,
-  kpis: Target,
-  progress: BarChart3,
-  funds: Wallet,
-  reports: FileText,
-  team: Users,
-};
+type WorkspaceTab = (typeof TABS)[number]["key"];
 
-function tabCount(tab: ProjectTab, project: ProjectDetail): number | null {
-  if (tab === "milestones") return project.milestones.length;
-  if (tab === "kpis") return project.kpis.length;
-  if (tab === "team") return project.members.length;
-  return null;
+function projectTab(tab: string | string[] | undefined): WorkspaceTab {
+  if (tab === "indicators") return "kpis";
+  if (tab === "finance") return "funds";
+  return TABS.find((item) => item.key === tab)?.key ?? "overview";
 }
 
-/** Outsiders get the same "not found" page as a missing project, so nothing is revealed. */
-async function loadProject(id: string): Promise<ProjectDetail> {
-  try {
-    const path = `/api/projects/${encodeURIComponent(id)}`;
-    return (await apiGet<{ project: ProjectDetail }>(path)).project;
-  } catch (error) {
-    handleAccessError(error);
-  }
+function projectData(id: string) {
+  const base = `/api/projects/${encodeURIComponent(id)}`;
+  return {
+    activities: () => apiGet<{ activities: ActivityRow[] }>(`${base}/activities`),
+    comments: () => apiGet<CommentsResponse>(`${base}/comments`),
+    dues: () => apiGet<{ dues: ReportDueRow[] }>(`${base}/reports/dues`),
+    finances: () => apiGet<ProjectMoney>(`${base}/money`),
+    kpis: () => apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(id)}/kpis`),
+    reports: () => apiGet<{ reports: ReportListItem[] }>(`${base}/reports`),
+    submissions: () => apiGet<{ submissions: SubmissionListItem[] }>(`${base}/submissions`),
+  };
 }
 
-interface SectionProps {
-  tab: ProjectTab;
+async function Section({ tab, project, user, corrects }: {
+  tab: WorkspaceTab;
   project: ProjectDetail;
-  canManage: boolean;
-  canSubmit: boolean;
-  canReport: boolean;
-  canReceive: boolean;
-  canSpend: boolean;
+  user: AuthenticatedUser;
   corrects: string | undefined;
-}
-
-function Section({ tab, project, canManage, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
+}) {
+  const canManage = hasRole(user, MANAGER_ROLES);
+  const projectId = project.id;
+  const data = projectData(projectId);
   switch (tab) {
-    case "milestones":
-      return (
-        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} />} />
-      );
+    case "commitments":
+      return <CommitmentsSection project={project} canManage={canManage} />;
+    case "milestones": {
+      const [{ activities }, discussion] = await Promise.all([data.activities(), data.comments()]).catch(handleAccessError);
+      return <MilestonesSection key={projectId} project={project} canManage={canManage} canPlan={hasRole(user, FIELD_SETUP_ROLES)} activities={activities} discussion={discussion} />;
+    }
     case "kpis":
-      return <KpisSection project={project} canManage={canManage} />;
-    case "progress":
-      return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
-    case "funds":
-      return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} />;
-    case "reports":
-      return <ReportsSection projectId={project.id} canGenerate={canReport} />;
-    case "team":
-      return <TeamSection project={project} />;
-    default:
       return (
         <div className="space-y-4">
-          <ProjectGlance project={project} />
-          <OverviewSection project={project} />
-          <KpiProgressCard projectId={project.id} />
+          <KpiProgressCard projectId={projectId} />
+          <KpisSection project={project} canManage={canManage} />
         </div>
       );
+    case "progress":
+      return <ProgressSection projectId={projectId} canSubmit={hasRole(user, SUBMITTER_ROLES)} corrects={corrects} />;
+    case "evidence": {
+      const { submissions } = await data.submissions().catch(handleAccessError);
+      const latest = submissions.find((row) => row.state === "approved" && row.photoCount > 0);
+      return (
+        <div className="space-y-4">
+          {latest ? <ProjectEvidencePreview projectId={projectId} submissionId={latest.id} /> : null}
+          <ProjectEvidence projectId={projectId} submissions={submissions} />
+        </div>
+      );
+    }
+    case "funds":
+      return <FundsSection projectId={projectId} canReceive={hasRole(user, RECEIPT_ROLES)} canSpend={hasRole(user, EXPENSE_ROLES)} />;
+    case "reports": {
+      const { dues } = await data.dues().catch(handleAccessError);
+      return (
+        <div className="space-y-4">
+          <ProjectReportSchedule dues={dues} projectId={projectId} />
+          <ReportsSection projectId={projectId} canGenerate={hasRole(user, REPORT_ROLES)} />
+        </div>
+      );
+    }
+    case "history": {
+      const [{ submissions }, { reports }] = await Promise.all([data.submissions(), data.reports()]).catch(handleAccessError);
+      return <ProjectHistory project={project} submissions={submissions} reports={reports} />;
+    }
+    case "team":
+      return <TeamSection project={project} />;
+    case "overview": {
+      const [{ kpis }, finances, comments, { submissions }] = await Promise.all([
+        data.kpis(), data.finances(), data.comments(), data.submissions(),
+      ]).catch(handleAccessError);
+      return (
+        <>
+          <ProjectGlance project={project} />
+          <ProjectWorkspaceOverview project={project} kpis={kpis} finances={finances} comments={comments} submissions={submissions} />
+          <KpiProgressCard projectId={projectId} />
+        </>
+      );
+    }
   }
 }
 
@@ -114,69 +139,73 @@ export default async function ProjectDetailPage({
   searchParams: Promise<{ tab?: string | string[]; corrects?: string | string[] }>;
 }) {
   const { user } = await requireServerSession();
-  const { id } = await params;
-  const project = await loadProject(id);
-  const query = await searchParams;
-  const tab = projectTabSchema.parse(query.tab);
+  if (!hasRole(user, ROLES)) redirect("/forbidden");
+
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { project } = await apiGet<{ project: ProjectDetail }>(`/api/projects/${encodeURIComponent(id)}`).catch((error: unknown) => {
+    if (error instanceof ApiRequestError && error.status === 403) notFound();
+    return handleAccessError(error);
+  });
+  const { sites } = await apiGet<{ sites: SiteRow[] }>(`/api/projects/${encodeURIComponent(project.id)}/sites`).catch(handleAccessError);
+  const locations = [...new Set(sites.flatMap((site) => !site.archivedAt && site.state ? [site.state] : []))];
+  const path = `/projects/${encodeURIComponent(project.id)}`;
+  const tab = projectTab(query.tab);
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
+  const pm = project.members.filter((item) => item.role === "PARTNERSHIP_MANAGER").map((item) => item.name).join(", ");
+  const ops = project.members.filter((item) => item.role === "OPS_MANAGER").map((item) => item.name).join(", ");
 
   return (
-    <>
-        <PageHeader
-          crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code }]}
-          title={<span className="break-words">{project.name}</span>}
-          meta={<ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />}
-          description={
-            <span className="flex flex-wrap gap-x-5 gap-y-1">
-              <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4 text-slate-400" aria-hidden="true" />{project.partners.join(", ") || "No partner"}</span>
-              <span className="inline-flex items-center gap-1.5"><CalendarRange className="h-4 w-4 text-slate-400" aria-hidden="true" />{formatDate(project.startDate)} to {formatDate(project.endDate)}</span>
-              <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-slate-400" aria-hidden="true" />{project.members.length} team members</span>
-            </span>
-          }
-        />
-
-        <nav aria-label="Project sections" className="sm:border-b sm:border-slate-200">
-          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-slate-100 p-1.5 sm:flex sm:gap-6 sm:rounded-none sm:bg-transparent sm:p-0">
-            {PROJECT_TABS.map((item) => {
-              const Icon = TAB_ICONS[item];
-              const count = tabCount(item, project);
-              const active = item === tab;
-              return (
-                <Link
-                  key={item}
-                  href={`/projects/${project.id}?tab=${item}`}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors",
-                    "sm:-mb-px sm:min-h-0 sm:flex-row sm:gap-2 sm:rounded-none sm:border-b-2 sm:px-1 sm:py-3 sm:text-sm",
-                    active
-                      ? "bg-white text-indigo-700 shadow-sm sm:border-indigo-600 sm:bg-transparent sm:shadow-none"
-                      : "text-slate-600 hover:text-slate-900 sm:border-transparent sm:text-slate-500 sm:hover:border-slate-300 sm:hover:text-slate-800"
-                  )}
-                >
-                  <Icon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
-                  {TAB_LABELS[item]}
-                  {count === null ? null : (
-                    <span className={cn("hidden rounded-full px-1.5 text-xs tabular-nums sm:inline", active ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")}>
-                      {count}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-
-        <Section
-          tab={tab}
-          project={project}
-          canManage={hasRole(user, MANAGER_ROLES)}
-          canSubmit={hasRole(user, SUBMITTER_ROLES)}
-          canReport={hasRole(user, REPORT_ROLES)}
-          canReceive={hasRole(user, RECEIPT_ROLES)}
-          canSpend={hasRole(user, EXPENSE_ROLES)}
-          corrects={corrects}
-        />
-    </>
+    <div className="space-y-6" data-project-section={tab}>
+      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+      <PageHeader
+        crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code }]}
+        title={<span className="break-words">{project.name}</span>}
+        meta={<ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />}
+        description={
+          <span className="flex flex-wrap gap-x-4 gap-y-2">
+            <span className="inline-flex items-center gap-1.5"><Building2 className="size-4 shrink-0" aria-hidden="true" />{project.partners.join(", ") || "No CSR partner"}</span>
+            {locations.length ? <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 shrink-0" aria-hidden="true" />{locations.join(", ")}</span> : null}
+            <span className="inline-flex items-center gap-1.5 tabular-nums"><CalendarRange className="size-4 shrink-0" aria-hidden="true" />{formatDate(project.startDate)} – {formatDate(project.endDate)}</span>
+            <ProjectSectionLink href={`${path}#team`} className="inline-flex items-center gap-1.5 text-indigo-700 hover:underline"><Users className="size-4 shrink-0" aria-hidden="true" />PM · {pm || "Unassigned"} / Ops · {ops || "Unassigned"}</ProjectSectionLink>
+          </span>
+        }
+        actions={
+          <>
+            {hasRole(user, MANAGER_ROLES) ? <ProjectSectionLink href={`${path}?tab=commitments`} className={buttonVariants({ variant: "outline" })}><FilePenLine aria-hidden="true" /> Log commitment change</ProjectSectionLink> : null}
+            {hasRole(user, REPORT_ROLES) ? <ProjectSectionLink href={`${path}?tab=reports`} className={buttonVariants()}><FileText aria-hidden="true" /> Generate donor report</ProjectSectionLink> : null}
+          </>
+        }
+      />
+      <nav aria-label="Project sections" className="border-t border-slate-200 pt-1">
+        <div className="flex gap-5 overflow-x-auto px-1">
+          {TABS.map(({ key, label, Icon }) => {
+            const active = key === tab;
+            const count = key === "milestones" ? project.milestones.length
+              : key === "kpis" ? project.kpis.length
+              : key === "team" ? project.members.length : null;
+            return (
+              <ProjectSectionLink
+                key={key}
+                aria-current={active ? "page" : undefined}
+                href={key === "overview" ? path : `${path}?tab=${key}`}
+                className={cn(
+                  "flex min-h-11 shrink-0 items-center gap-2 rounded-none border-b-2 px-1 py-3 text-xs font-medium transition-colors sm:text-sm",
+                  active ? "rounded-t-md border-nirmaan-yellow bg-nirmaan-blue px-2 text-white" : "border-transparent text-slate-500 hover:border-indigo-400 hover:text-slate-900"
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+                {count === null ? null : <span className="rounded-full bg-indigo-50 px-1.5 text-xs text-indigo-700 tabular-nums">{count}</span>}
+                <LinkPendingIndicator />
+              </ProjectSectionLink>
+            );
+          })}
+        </div>
+      </nav>
+      </section>
+      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}`} fallback={<PageLoading label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} />}>
+        <Section tab={tab} project={project} user={user} corrects={corrects} />
+      </Suspense>
+    </div>
   );
 }

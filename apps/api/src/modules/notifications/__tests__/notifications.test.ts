@@ -123,6 +123,26 @@ describe("notifications (real Postgres)", () => {
     });
   });
 
+  it("removes project alerts from the inbox when project access is withdrawn", async () => {
+    await notify(prisma, {
+      userIds: [ops.id],
+      kind: "PLAN",
+      title: "Project activity",
+      body: "Activity details",
+      url: `/projects/${P}`,
+      projectId: P,
+      dedupeKey: "scope-test",
+    });
+    const [item] = await inbox(ops);
+    expect(item).toMatchObject({ href: `/projects/${P}`, projectCode: "NT-1" });
+
+    await prisma.projectMember.deleteMany({ where: { userId: ops.id, projectId: P } });
+    expect(await inbox(ops)).toEqual([]);
+    expect(await unreadCount(ops)).toEqual({ unreadCount: 0 });
+    await expect(markRead(ops, item!.id)).rejects.toMatchObject({ status: 404 });
+    expect(await markAllRead(ops)).toEqual({ marked: 0 });
+  });
+
   describe("route boundary", () => {
     it("gives every role an inbox, and lets a funder change only their own notification settings", () => {
       expect(routeRefusal("field", "GET", "/api/notifications")).toBeNull();

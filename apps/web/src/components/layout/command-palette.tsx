@@ -3,18 +3,19 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, ClipboardCheck, CornerDownLeft, FolderKanban, Handshake, LayoutDashboard, Plus, Search } from "lucide-react";
-import { MANAGER_ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import { ArrowRight, CornerDownLeft, FolderKanban, Handshake, Plus, Search } from "lucide-react";
+import { MANAGER_ROLES, ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
 import { apiGet } from "@/lib/api-client";
+import { ApiRequestError } from "@/lib/api-error";
+import { FIELD_TABS, navigationForRole } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV_ICONS } from "./nav-items";
 
 const OPEN_EVENT = "nirman:open-command-palette";
 const MAX_PER_GROUP = 6;
-const PAGE_ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
 
 /** "G then D" style shortcuts, checked against the role's pages. */
-const GO_KEYS: Record<string, string> = { d: "/dashboard", p: "/projects", r: "/reviews", a: "/partners" };
+const GO_KEYS: Record<string, string> = { d: "/dashboard", p: "/projects", r: "/reviews" };
 
 interface Command {
   id: string;
@@ -36,30 +37,51 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-function useData(open: boolean, canSeePartners: boolean) {
-  const [projects, setProjects] = useState<ProjectListItem[] | null>(null);
-  const [partners, setPartners] = useState<PartnerListItem[]>([]);
+interface SearchData {
+  projects: ProjectListItem[];
+  partners: PartnerListItem[];
+  message?: string;
+}
+
+const EMPTY_DATA: SearchData = { projects: [], partners: [] };
+
+function useData(open: boolean, canSeeProjects: boolean, canSeePartners: boolean): SearchData | null {
+  const [data, setData] = useState<SearchData | null>(null);
   useEffect(() => {
-    if (!open || projects) return;
-    apiGet<{ projects: ProjectListItem[] }>("/api/projects")
-      .then((r) => setProjects(r.projects))
-      .catch(() => setProjects([]));
-    if (canSeePartners) {
-      apiGet<{ partners: PartnerListItem[] }>("/api/partners")
-        .then((r) => setPartners(r.partners))
-        .catch(() => setPartners([]));
+    if (!open || !canSeeProjects) return;
+    let cancelled = false;
+    setData(null);
+
+    async function loadData(): Promise<void> {
+      const [projects, partners] = await Promise.allSettled([
+        apiGet<{ projects: ProjectListItem[] }>("/api/projects"),
+        canSeePartners ? apiGet<{ partners: PartnerListItem[] }>("/api/partners") : Promise.resolve({ partners: [] }),
+      ]);
+      if (cancelled) return;
+      const errors = [projects, partners].flatMap((result) => result.status === "rejected" ? [result.reason as unknown] : []);
+      const forbidden = errors.some((error) => error instanceof ApiRequestError && error.status === 403);
+      setData({
+        projects: projects.status === "fulfilled" ? projects.value.projects : [],
+        partners: partners.status === "fulfilled" ? partners.value.partners : [],
+        message: forbidden
+          ? "Some search results are outside your access."
+          : errors.length ? "Could not load all search results. Reopen search to try again." : undefined,
+      });
     }
-  }, [open, projects, canSeePartners]);
-  return { projects, partners };
+    void loadData();
+    return () => { cancelled = true; };
+  }, [open, canSeeProjects, canSeePartners]);
+  return canSeeProjects ? data : EMPTY_DATA;
 }
 
 function buildCommands(user: AuthenticatedUser, projects: ProjectListItem[], partners: PartnerListItem[]): Command[] {
-  const pages: Command[] = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role)).map((item) => ({
+  const items = user.role === "field" ? FIELD_TABS : navigationForRole(user.role);
+  const pages: Command[] = items.map((item) => ({
     id: `page-${item.href}`,
     group: "Pages",
     label: item.label,
     href: item.href,
-    icon: PAGE_ICONS[item.icon],
+    icon: NAV_ICONS[item.icon],
     keywords: item.label,
   }));
   const actions: Command[] = hasRole(user, MANAGER_ROLES)
@@ -92,13 +114,13 @@ function filterCommands(commands: Command[], query: string): Command[] {
     const text = command.keywords.toLowerCase();
     if (!words.every((word) => text.includes(word))) return false;
     counts[command.group] = (counts[command.group] ?? 0) + 1;
-    return counts[command.group]! <= MAX_PER_GROUP;
+    return command.group === "Pages" || counts[command.group]! <= MAX_PER_GROUP;
   });
 }
 
 /**
  * Ctrl+K (or /) opens a search box that jumps to any page, project or partner.
- * "G then D/P/R/A" go straight to Dashboard, Projects, Review queue, Partners.
+ * "G then D/P/R" goes to Overview, Projects, or Review queue when present in the role's navigation.
  */
 export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   const router = useRouter();
@@ -108,12 +130,14 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const listId = useId();
-  const canSeePartners = NAV_ITEMS.some((item) => item.href === "/partners" && (!item.roles || item.roles.includes(user.role)));
-  const { projects, partners } = useData(open, canSeePartners);
+  const canSeeProjects = hasRole(user, ROLES);
+  const canSeePartners = hasRole(user, MANAGER_ROLES);
+  const data = useData(open, canSeeProjects, canSeePartners);
+  const searchLabel = canSeePartners ? "Search pages, projects and partners" : canSeeProjects ? "Search pages and projects" : "Search pages";
 
   const results = useMemo(
-    () => filterCommands(buildCommands(user, projects ?? [], partners), query),
-    [user, projects, partners, query]
+    () => filterCommands(buildCommands(user, data?.projects ?? [], data?.partners ?? []), query),
+    [user, data, query]
   );
 
   const show = useCallback(() => {
@@ -131,6 +155,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   const go = useCallback(
     (href: string) => {
       setOpen(false);
+      returnFocus.current?.focus();
       router.push(href);
     },
     [router]
@@ -160,7 +185,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
       const target = GO_KEYS[key];
       if (target && Date.now() - pendingG < 1000) {
         pendingG = 0;
-        const allowed = NAV_ITEMS.some((item) => item.href === target && (!item.roles || item.roles.includes(user.role)));
+        const allowed = navigationForRole(user.role).some((item) => item.href === target);
         if (allowed) router.push(target);
       }
     }
@@ -203,10 +228,10 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[12vh] print:hidden" role="dialog" aria-modal="true" aria-label="Search and jump">
-      <div className="motion-fade absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]" onClick={close} aria-hidden="true" />
-      <div className="toast-in relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl ring-1 ring-black/5">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4">
-          <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+      <div className="motion-fade absolute inset-0 bg-slate-950/40" onClick={close} aria-hidden="true" />
+      <div className="toast-in relative w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+        <div className="flex items-center gap-3 border-b border-slate-200 px-4">
+          <Search className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
           <input
             ref={inputRef}
             value={query}
@@ -215,27 +240,24 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
               setActive(0);
             }}
             onKeyDown={onInputKey}
-            placeholder="Search projects, partners and pages"
-            aria-label="Search projects, partners and pages"
+            placeholder={searchLabel}
+            aria-label={searchLabel}
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={results[active] ? optionId(active) : undefined}
             aria-autocomplete="list"
-            className="h-14 w-full bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            className="h-14 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
           />
-          <kbd className="hidden rounded border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-500 sm:inline">Esc</kbd>
+          <kbd className="hidden rounded-sm border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 sm:inline">Esc</kbd>
         </div>
 
+        {!data || data.message || results.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-slate-600" role="status">
+            {!data ? "Loading search results…" : data.message ?? <>Nothing matches &ldquo;{query}&rdquo;.</>}
+          </p>
+        ) : null}
         <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
-          {projects === null && results.length <= 4 ? (
-            <li className="px-3 py-6 text-center text-sm text-slate-500" role="presentation">Loading projects...</li>
-          ) : null}
-          {projects !== null && results.length === 0 ? (
-            <li className="px-3 py-6 text-center text-sm text-slate-500" role="presentation">
-              Nothing matches &ldquo;{query}&rdquo;.
-            </li>
-          ) : null}
           {results.map((command, i) => {
             const heading = command.group !== lastGroup ? command.group : null;
             lastGroup = command.group;
@@ -243,7 +265,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             return (
               <li key={command.id} role="presentation">
                 {heading ? (
-                  <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400" aria-hidden="true">
+                  <p className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-600 uppercase" aria-hidden="true">
                     {heading}
                   </p>
                 ) : null}
@@ -255,40 +277,35 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
                   onClick={() => go(command.href)}
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
-                    i === active ? "bg-indigo-50 text-indigo-900" : "text-slate-700"
+                    i === active ? "bg-indigo-50 text-indigo-700" : "text-slate-600"
                   )}
                 >
-                  <Icon className={cn("h-4 w-4 shrink-0", i === active ? "text-indigo-600" : "text-slate-400")} aria-hidden="true" />
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {command.label}
-                    <span className="sr-only">, {command.group.toLowerCase().replace(/s$/, "")}</span>
+                    <span className="sr-only">, {command.group.slice(0, -1).toLowerCase()}</span>
                   </span>
-                  {command.hint ? <span className="shrink-0 text-xs text-slate-500">{command.hint}</span> : null}
-                  {i === active ? <ArrowRight className="h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" /> : null}
+                  {command.hint ? <span className="shrink-0 font-mono text-xs text-slate-600">{command.hint}</span> : null}
+                  {i === active ? <ArrowRight className="size-4 shrink-0" aria-hidden="true" /> : null}
                 </div>
               </li>
             );
           })}
         </ul>
 
-        <div className="hidden items-center gap-4 border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[11px] text-slate-500 sm:flex">
+        <div className="hidden items-center gap-4 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-600 sm:flex">
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-slate-200 bg-white px-1">↑</kbd>
-            <kbd className="rounded border border-slate-200 bg-white px-1">↓</kbd> to move
+            <kbd className="rounded-sm border border-slate-200 bg-white px-1">↑</kbd>
+            <kbd className="rounded-sm border border-slate-200 bg-white px-1">↓</kbd> to move
           </span>
           <span className="inline-flex items-center gap-1">
             <CornerDownLeft className="h-3 w-3" aria-hidden="true" /> to open
           </span>
-          <span className="ml-auto">
-            Shortcuts: <kbd className="rounded border border-slate-200 bg-white px-1">G</kbd> then{" "}
-            <kbd className="rounded border border-slate-200 bg-white px-1">D</kbd> dashboard,{" "}
-            <kbd className="rounded border border-slate-200 bg-white px-1">P</kbd> projects
-            {canSeePartners ? (
-              <>
-                , <kbd className="rounded border border-slate-200 bg-white px-1">R</kbd> reviews
-              </>
-            ) : null}
-          </span>
+          {user.role === "partnership" ? (
+            <span className="ml-auto">
+              <kbd>G</kbd> then <kbd>D</kbd> for Overview, <kbd>P</kbd> for Projects or <kbd>R</kbd> for Review queue
+            </span>
+          ) : null}
         </div>
       </div>
     </div>

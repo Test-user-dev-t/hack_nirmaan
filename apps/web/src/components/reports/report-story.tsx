@@ -44,9 +44,9 @@ export function ReportStory({ data }: { data: ReportData }) {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0b1d45] via-[#0f2a66] to-[#1d4ed8] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-amber-400/20 blur-3xl print:hidden" aria-hidden="true" />
-        <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300 print:text-indigo-700">
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#003c7a] via-[#2c5495] to-[#003366] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-nirmaan-yellow/20 blur-3xl print:hidden" aria-hidden="true" />
+        <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-50 print:text-indigo-700">
           Report to {partners.join(" and ") || "our partners"}
         </p>
         <p className="relative mt-2 max-w-2xl text-lg font-semibold leading-snug sm:text-xl">
@@ -59,8 +59,8 @@ export function ReportStory({ data }: { data: ReportData }) {
             : "work continued"}
           , with {done} of {data.milestones.length} milestones complete.
         </p>
-        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-blue-50 ring-1 ring-white/15 print:bg-transparent print:px-0 print:text-slate-600 print:ring-0">
-          <BadgeCheck className="h-3.5 w-3.5 text-emerald-300 print:text-emerald-700" aria-hidden="true" />
+        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-indigo-50 ring-1 ring-white/15 print:bg-transparent print:px-0 print:text-slate-600 print:ring-0">
+          <BadgeCheck className="h-3.5 w-3.5 text-indigo-50 print:text-indigo-700" aria-hidden="true" />
           Built only from {data.approvedSubmissions} approved {data.approvedSubmissions === 1 ? "update" : "updates"}, each checked by a reviewer
         </p>
       </div>
@@ -93,9 +93,9 @@ export function ReportStory({ data }: { data: ReportData }) {
           ) : (
             <ul className="space-y-2">
               {changed.slice(0, MAX_KPIS).map((k) => (
-                <li key={k.name} className="flex items-baseline justify-between gap-3 rounded-lg bg-emerald-50/60 px-3 py-2">
+                <li key={k.name} className="flex items-baseline justify-between gap-3 rounded-lg bg-indigo-50/60 px-3 py-2">
                   <span className="text-slate-700">{k.name}</span>
-                  <span className="font-semibold tabular-nums text-emerald-800">
+                  <span className="font-semibold tabular-nums text-indigo-800">
                     {k.aggregation === "INCREMENTAL" ? "+" : ""}
                     {NUMBER.format(Number(k.inPeriod))} <span className="text-xs font-normal text-slate-500">{k.unit}</span>
                   </span>
@@ -104,7 +104,7 @@ export function ReportStory({ data }: { data: ReportData }) {
             </ul>
           )}
           {latestNote ? (
-            <blockquote className="border-l-4 border-amber-300 pl-3 text-slate-600 italic">&ldquo;{latestNote.text}&rdquo;</blockquote>
+            <blockquote className="border-l-4 border-indigo-300 pl-3 text-slate-600 italic">&ldquo;{latestNote.text}&rdquo;</blockquote>
           ) : null}
         </Chapter>
 
@@ -124,7 +124,7 @@ export function ReportStory({ data }: { data: ReportData }) {
                   </div>
                   {pct !== null ? (
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                      <div className={cn("motion-bar h-full rounded-full", pct >= 100 ? "bg-emerald-500" : "bg-indigo-600")} style={{ width: `${Math.min(100, pct)}%` }} />
+                      <div className={cn("motion-bar h-full rounded-full", pct >= 100 ? "bg-indigo-500" : "bg-indigo-600")} style={{ width: `${Math.min(100, pct)}%` }} />
                     </div>
                   ) : null}
                 </li>
@@ -132,7 +132,7 @@ export function ReportStory({ data }: { data: ReportData }) {
             })}
           </ul>
           <p className="flex items-center gap-1.5 text-slate-600">
-            <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
+            <Sparkles className="h-4 w-4 text-indigo-900" aria-hidden="true" />
             {done} of {data.milestones.length} milestones completed, {data.photos.length} consented{" "}
             {data.photos.length === 1 ? "photo" : "photos"} as evidence.
           </p>
@@ -161,7 +161,7 @@ export function ReportStory({ data }: { data: ReportData }) {
                     <li key={c.category} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-xs">
                       <span className="truncate text-slate-600">{c.category}</span>
                       <span className="h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                        <span className="motion-bar block h-full rounded-full bg-amber-400" style={{ width: `${(Number(c.inPeriod) / categoryMax) * 100}%` }} />
+                        <span className="motion-bar block h-full rounded-full bg-nirmaan-yellow" style={{ width: `${(Number(c.inPeriod) / categoryMax) * 100}%` }} />
                       </span>
                       <span className="tabular-nums text-slate-900">{money(m.currency, c.inPeriod)}</span>
                     </li>

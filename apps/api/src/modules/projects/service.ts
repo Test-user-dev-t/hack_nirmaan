@@ -10,7 +10,9 @@ import { countableSubmissions } from "@/modules/progress/approved-data";
 import { assertGrantCovers } from "@/modules/partners/allocation";
 import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
+import { notifyUsers } from "@/modules/notifications/service";
 import {
+  FIELD_SETUP_ROLES,
   MANAGER_ROLES,
   ROLES,
   addKpiSchema,
@@ -19,6 +21,7 @@ import {
   createProjectSchema,
   idSchema,
   parseRole,
+  saveActivitySchema,
   toDateOnly,
 } from "@nirman/shared";
 
@@ -245,6 +248,62 @@ export async function addMilestone(
       },
     });
     return { id: milestone.id };
+  });
+}
+
+/** Update planning details for an activity. Submitted progress remains append-only. */
+export async function updateActivity(
+  user: AuthenticatedUser | null | undefined,
+  projectId: string,
+  activityId: string,
+  input: unknown
+): Promise<{ id: string }> {
+  const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
+  const projectKey = idSchema.parse(projectId);
+  const activityKey = idSchema.parse(activityId);
+  const data = saveActivitySchema.parse(input);
+  const activity = await prisma.activity.findFirst({
+    where: { id: activityKey, milestone: { projectId: projectKey } },
+    select: { id: true, milestoneId: true, title: true, ownerId: true, dueDate: true, siteId: true, expectedEvidence: true },
+  });
+  if (!activity) throw new ProjectInputError("That activity is not part of this project.");
+
+  if (data.ownerId) {
+    const member = await prisma.projectMember.count({ where: { projectId: projectKey, userId: data.ownerId, role: { not: "VIEWER" }, siteId: null, user: { disabledAt: null } } });
+    if (!member) throw new ProjectInputError("Choose a member of this project.", "ownerId");
+  }
+  if (data.siteId) {
+    const site = await prisma.site.count({ where: { id: data.siteId, projectId: projectKey, archivedAt: null } });
+    if (!site) throw new ProjectInputError("Choose a site from this project.", "siteId");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.activity.update({ where: { id: activityKey }, data });
+    await writeAudit(tx, {
+      actorId: actor.id,
+      entityType: "activity",
+      entityId: activityKey,
+      action: "update_plan",
+      before: {
+        milestoneId: activity.milestoneId,
+        title: activity.title,
+        ownerId: activity.ownerId,
+        dueDate: activity.dueDate ? toDateOnly(activity.dueDate) : null,
+        siteId: activity.siteId,
+        expectedEvidence: activity.expectedEvidence,
+      },
+      after: { projectId: projectKey, ...data },
+    });
+    if (data.ownerId && data.ownerId !== actor.id && data.ownerId !== activity.ownerId) {
+      await notifyUsers(tx, [data.ownerId], {
+        projectId: projectKey,
+        kind: "PLAN",
+        title: "You were assigned an activity",
+        body: data.title,
+        href: `/projects/${projectKey}?tab=milestones`,
+      });
+    }
+    return { id: activityKey };
   });
 }
 

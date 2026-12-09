@@ -43,7 +43,7 @@ function Ring({ percent }: { percent: number }) {
         strokeLinecap="round"
         pathLength={100}
         strokeDasharray={`${filled} 100`}
-        className={cn("motion-ring", filled >= 100 ? "stroke-emerald-500" : "stroke-indigo-600")}
+        className={cn("motion-ring", filled >= 100 ? "stroke-indigo-500" : "stroke-indigo-600")}
       />
     </svg>
   );
@@ -88,7 +88,7 @@ export async function ProjectGlance({ project }: { project: ProjectDetail }) {
         {milestone ? (
           <>
             <p className="font-semibold text-slate-900">{milestone.title}</p>
-            <p className={cn("mt-1 flex items-center gap-1.5", milestone.status === "overdue" ? "font-medium text-red-700" : "text-slate-600")}>
+            <p className={cn("mt-1 flex items-center gap-1.5", milestone.status === "overdue" ? "font-medium text-indigo-700" : "text-slate-600")}>
               <CalendarClock className="h-4 w-4" aria-hidden="true" />
               {milestone.status === "overdue" ? `Was due ${formatDate(milestone.targetDate)}` : `Due ${formatDate(milestone.targetDate)}`}
             </p>
@@ -102,7 +102,7 @@ export async function ProjectGlance({ project }: { project: ProjectDetail }) {
         {row?.latestSubmissionAt ? (
           <>
             <p className="font-semibold text-slate-900">{formatDate(row.latestSubmissionAt)}</p>
-            <p className={cn("mt-1", stale ? "font-medium text-amber-700" : "text-slate-600")}>
+            <p className={cn("mt-1", stale ? "font-medium text-indigo-900" : "text-slate-600")}>
               {relativeDays(row.latestSubmissionAt, summary.today)}
               {stale ? ", time for a new update" : ""}
             </p>

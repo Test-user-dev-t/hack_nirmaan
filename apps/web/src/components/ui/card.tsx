@@ -23,7 +23,7 @@ export function CardHeader({
 
 /** Card title heading. */
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-base font-semibold leading-6 text-slate-900", className)} {...props} />;
+  return <h2 className={cn("flex items-baseline gap-2 text-base font-semibold leading-6 text-slate-900 before:size-2 before:shrink-0 before:rounded-sm before:bg-nirmaan-yellow", className)} {...props} />;
 }
 
 /** Card subtitle / description text. */

@@ -35,11 +35,36 @@ npm run db:seed:demo   # approved updates, an overdue and a stale project
 npm run dev            # web on http://localhost:3000, API on :4000
 ```
 
-Demo logins (password `NirmanDemo123!`): `admin@nirman.org`, `partnership@nirman.org`,
-`ops@nirman.org`. A five-minute walkthrough is in `docs/DEMO.md`.
+## Install as an app
+
+Open the app over HTTPS or on `localhost`. In supported browsers, choose **Install ImpactHub**
+from the signed-in sidebar or mobile toolbar. On iPhone or iPad, use Safari's Share menu and
+choose **Add to Home Screen**. The service worker only provides an offline fallback page; it does
+not cache signed-in pages, project data, or API responses.
 
 Reminders run as a separate process: `npm run worker` (daily) or `npm run worker:once`.
 
+## Roles and demo logins
+
+The normal seed creates `admin@nirman.org`, `partnership@nirman.org` and `ops@nirman.org`
+with password `NirmanDemo123!`. For a separate dataset with all five roles, run the following
+after applying the migrations.
+
+```bash
+npm run db:seed:5roles -w @nirman/api
+```
+
+| Role | Five-role demo login | What they do |
+| --- | --- | --- |
+| Admin (`admin`) | `demo.admin@nirman.org` | Creates accounts with basic details, deactivates or removes accounts, approves field staff accounts and decides change requests. Removal disables and hides the account. |
+| Partnership (`partnership`) | `demo.partnership@nirman.org` | Uses Overview, opens project details from Projects, reviews updates in the Review queue, raises requests, assigns tasks to Operations and filters report deadlines in Calendar. |
+| Operations (`ops`) | `demo.ops@nirman.org` | Works on tasks from Partnership, uploads progress for Partnership, assigns tasks to Field, requests field staff accounts when needed and uses Calendar. |
+| Field (`field`) | `demo.field@nirman.org` | Works on tasks assigned by Operations and submits site updates from a phone. |
+| Donor (`donor`) | `demo.donor@example.org` | Views funding, impact and issued donor reports in the read-only portal. |
+
+The five-role demo uses `NirmanDemo123!` by default. Set `DEMO_PASSWORD` in your local `.env`
+to use another password for these five accounts. Follow the [five-minute demo](docs/DEMO.md)
+for setup and the walkthrough.
 ### Trying email locally (Mailpit)
 
 Mailpit catches every email the app sends, so nothing reaches a real inbox.

@@ -1,6 +1,6 @@
 import express, { type Request, type RequestHandler, type Response } from "express";
-import { assertProjectAccess, routeRefusal, type AuthenticatedUser } from "@/lib/permissions";
-import { ROLES } from "@nirman/shared";
+import { assertHasRole, assertProjectAccess, routeRefusal, type AuthenticatedUser } from "@/lib/permissions";
+import { ROLES, type Role } from "@nirman/shared";
 import { resolveSession } from "@/modules/auth/session";
 import { ApiError } from "./errors";
 
@@ -39,6 +39,14 @@ export const roleBoundary: RequestHandler = async (req, res, next) => {
 
 export function currentUser(res: Response): AuthenticatedUser {
   return res.locals.user as AuthenticatedUser;
+}
+
+/** Refuse callers with the wrong role before parsing a request body. */
+export function requireRoles(roles: readonly Role[]): RequestHandler {
+  return (_req, res, next) => {
+    assertHasRole(currentUser(res), roles);
+    next();
+  };
 }
 
 /** Step 2 on project routes: the user must belong to the project (admins always do). */

@@ -1,4 +1,6 @@
-import { apiPost } from "./api-client";
+"use server";
+
+import { apiPost, apiPut } from "./api-client";
 import { toFormState, type FormState } from "./form-state";
 
 /* Form submit handlers. The API does all permission checks and validation. */
@@ -39,6 +41,29 @@ export async function addMilestoneAction(
   formData: FormData
 ): Promise<FormState> {
   return save(`${projectPath(projectId)}/milestones`, fields(formData), "Milestone added.");
+}
+
+export async function addActivityAction(
+  projectId: string,
+  milestoneId: string,
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  return save(`${projectPath(projectId)}/milestones/${encodeURIComponent(milestoneId)}/activities`, fields(formData), "Activity added to the plan.");
+}
+
+export async function updateActivityAction(
+  projectId: string,
+  activityId: string,
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  try {
+    await apiPut(`${projectPath(projectId)}/activities/${encodeURIComponent(activityId)}`, fields(formData));
+  } catch (error) {
+    return toFormState(error);
+  }
+  return { ok: true, message: "Activity plan updated.", fieldErrors: {} };
 }
 
 export async function addKpiAction(

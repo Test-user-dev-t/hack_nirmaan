@@ -8,8 +8,12 @@ import {
   type CommentsResponse,
   type ProjectDetail,
   type ReportListItem,
-  type SubmissionDetail,
+  type ReviewQueueItem,
 } from "@nirman/shared";
+import { EvidenceGallery } from "@/components/submissions/evidence-gallery";
+import { ClarificationForm } from "@/components/reviews/clarification-form";
+import { KpiComparison } from "@/components/reviews/review-detail";
+import { loadComparison, loadSubmission } from "@/components/reviews/review-data";
 import { CommentsPanel } from "@/components/reviews/comments-panel";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
@@ -21,15 +25,6 @@ import { Alert } from "@/components/ui/alert";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
-
-async function loadSubmission(projectId: string, submissionId: string): Promise<SubmissionDetail> {
-  const path = `/api/projects/${encodeURIComponent(projectId)}/submissions/${encodeURIComponent(submissionId)}`;
-  try {
-    return (await apiGet<{ submission: SubmissionDetail }>(path)).submission;
-  } catch (error) {
-    handleAccessError(error);
-  }
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -49,7 +44,8 @@ export default async function SubmissionPage({
 }) {
   const { user } = await requireServerSession();
   const { id, submissionId } = await params;
-  const [item, comments, project, reports] = await Promise.all([
+  const reviewer = hasRole(user, REVIEWER_ROLES);
+  const [item, comments, project, reports, reviewQueue] = await Promise.all([
     loadSubmission(id, submissionId),
     apiGet<CommentsResponse>(
       `/api/projects/${encodeURIComponent(id)}/comments?submissionId=${encodeURIComponent(submissionId)}`
@@ -59,7 +55,12 @@ export default async function SubmissionPage({
     apiGet<{ reports: ReportListItem[] }>(`/api/projects/${encodeURIComponent(id)}/reports`)
       .then((r) => r.reports)
       .catch(() => null),
-  ]);
+    reviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue") : null,
+  ]).catch(handleAccessError);
+  const comparison = reviewer ? await loadComparison(id, item).catch(handleAccessError) : null;
+  const canReview = reviewer && !item.supersededById && (
+    item.reviews.length > 0 || reviewQueue?.queue.some((entry) => entry.submissionId === item.id)
+  );
   const latest = item.reviews[0];
   const history = `/projects/${id}?tab=progress`;
   const link = (target: string) => `/projects/${id}/submissions/${target}`;
@@ -67,7 +68,7 @@ export default async function SubmissionPage({
   return (
     <>
         <PageHeader
-          crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code, href: `/projects/${id}` }, { label: "Progress", href: history }, { label: "Update" }]}
+          crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code, href: `/projects/${id}` }, { label: "Submission history", href: `/projects/${id}/submissions` }, { label: "Update" }]}
           title={`${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}`}
           meta={<StateBadge state={item.state} />}
           description={
@@ -79,7 +80,7 @@ export default async function SubmissionPage({
                 </span>
               ) : null}
               {item.supersededById ? (
-                <span className="block text-amber-700">
+                <span className="block text-indigo-900">
                   This was corrected by a <Link href={link(item.supersededById)} className="underline">newer submission</Link>.
                 </span>
               ) : null}
@@ -103,8 +104,9 @@ export default async function SubmissionPage({
           </Alert>
         ) : null}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-6">
+        {comparison ? <KpiComparison {...comparison} /> : (
         <Section title="KPI values">
           {item.values.length === 0 ? <p className="text-slate-500">No values in this submission.</p> : (
             <ul className="divide-y divide-slate-100">
@@ -117,6 +119,8 @@ export default async function SubmissionPage({
             </ul>
           )}
         </Section>
+
+        )}
 
         <Section title="Activity status">
           {item.activities.length === 0 ? <p className="text-slate-500">No activity updates.</p> : (
@@ -135,26 +139,13 @@ export default async function SubmissionPage({
           <p className="whitespace-pre-wrap break-words">{item.notes ?? <span className="text-slate-500">No notes.</span>}</p>
         </Section>
 
-        <Section title="Photo evidence">
-          {item.evidence.length === 0 ? <p className="text-slate-500">No photos.</p> : (
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {item.evidence.map((photo) => (
-                <li key={photo.id} className="overflow-hidden rounded-md border border-slate-200">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.readUrl} alt={photo.fileName} className="h-48 w-full object-cover" />
-                  <div className="p-2">
-                    <p className="break-all font-medium">{photo.fileName}</p>
-                    <p className="text-slate-600">
-                      {photo.consentForReports ? "Consent given for reports" : "No consent for reports"}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
+        <div id="evidence">
+          <Section title={`Supporting evidence (${item.evidence.length})`}>
+            <EvidenceGallery submissions={[item]} />
+          </Section>
         </div>
-        <div className="space-y-6">
+        </div>
+        <div className="min-w-0 space-y-6">
         <Section title="Verification trail">
           <VerificationTrail projectId={id} item={item} reports={reports} />
         </Section>
@@ -173,10 +164,16 @@ export default async function SubmissionPage({
               ))}
             </ol>
           )}
-          {hasRole(user, REVIEWER_ROLES) && !item.supersededById ? (
+          {canReview ? (
             <div className="mt-4 border-t border-slate-200 pt-4">
               <h3 className="mb-3 font-semibold">{item.reviews.length ? "Change the decision" : "Your decision"}</h3>
               <ReviewForm submissionId={item.id} />
+              {item.reviews.length === 0 ? (
+                <details className="mt-4 rounded-lg border border-slate-200 p-3">
+                  <summary className="cursor-pointer font-medium text-indigo-900">Request clarification</summary>
+                  <div className="pt-3"><ClarificationForm projectId={id} submissionId={item.id} /></div>
+                </details>
+              ) : null}
             </div>
           ) : null}
         </Section>

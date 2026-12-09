@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-const WIDTHS = { narrow: "max-w-3xl", default: "max-w-6xl", wide: "max-w-7xl" } as const;
+const WIDTHS = { narrow: "max-w-3xl", default: "max-w-[1440px]", wide: "max-w-[1440px]" } as const;
 
 function widthForPath(pathname: string): keyof typeof WIDTHS {
   if (
@@ -21,7 +21,7 @@ export function AppMain({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <main id="main" className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", WIDTHS[widthForPath(pathname)])}>
+    <main id="main" className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-6 lg:py-6", WIDTHS[widthForPath(pathname)])}>
       {children}
     </main>
   );

@@ -15,6 +15,8 @@ interface Op {
   summary: string;
   who: Access;
   body?: z.ZodType;
+  query?: z.ZodType;
+  success?: 200 | 201;
   /** Body schema is large or built in code; documented as a free object. */
   freeBody?: boolean;
   /** A list that comes a page at a time (limit, cursor, page block). */
@@ -125,6 +127,20 @@ const ops: Op[] = [
   { m: "get", p: "/api/notifications/push/public-key", tag: "Notifications", summary: "The key a browser needs to register for push (null when push is not set up)", who: "any signed-in user (staff, field agent, funder contact), own inbox only" },
   { m: "post", p: "/api/notifications/push/subscribe", tag: "Notifications", summary: "Register this device for push. Only the browsers' own push services are accepted", who: "any signed-in user (staff, field agent, funder contact), own inbox only", body: S.pushSubscribeSchema },
   { m: "post", p: "/api/notifications/push/unsubscribe", tag: "Notifications", summary: "Remove this device", who: "any signed-in user (staff, field agent, funder contact), own inbox only", body: S.pushUnsubscribeSchema },
+  { m: "get", p: "/api/tasks", tag: "Tasks", summary: "Tasks assigned to or created by the caller on accessible projects", who: "partnership, ops, field", query: S.taskQuerySchema },
+  { m: "post", p: "/api/tasks", tag: "Tasks", summary: "Assign a task. Partnership assigns to Operations and Operations assigns to Field", who: "partnership, ops (project membership required)", body: S.createTaskSchema, success: 201 },
+  { m: "post", p: "/api/tasks/{id}/status", tag: "Tasks", summary: "Append a status event as the assignee or creator", who: "partnership, ops, field (project membership required)", body: S.taskStatusUpdateSchema },
+
+  { m: "get", p: "/api/requests", tag: "Change requests", summary: "Change requests for accessible projects", who: STAFF, query: S.changeRequestQuerySchema },
+  { m: "post", p: "/api/requests", tag: "Change requests", summary: "Raise a change request", who: "partnership, ops (project membership required)", body: S.createChangeRequestSchema, success: 201 },
+  { m: "post", p: "/api/requests/{id}/decision", tag: "Change requests", summary: "Approve or reject a change request once. The raiser cannot decide", who: "admin", body: S.requestDecisionSchema },
+
+  { m: "get", p: "/api/account-requests", tag: "Account requests", summary: "All field account requests for Admin, own requests on accessible projects for Operations", who: "admin, ops", query: S.accountRequestQuerySchema },
+  { m: "post", p: "/api/account-requests", tag: "Account requests", summary: "Request a field account for a site on the project", who: "ops (project membership required)", body: S.createAccountRequestSchema, success: 201 },
+  { m: "post", p: "/api/account-requests/{id}/decision", tag: "Account requests", summary: "Decide once. Approval creates a site-scoped login and returns its temporary password once", who: "admin", body: S.requestDecisionSchema },
+
+  { m: "get", p: "/api/calendar", tag: "Calendar", summary: "Dated events on accessible projects, inclusive of both dates. Tasks are scoped to the caller. Instalments are visible to Admin and Partnership", who: STAFF, query: S.calendarQuerySchema },
+
   { m: "get", p: "/api/ops/overview", tag: "Operations", summary: "What to chase: sites not reported, changes requested, awaiting first check, blockers, spending", who: "admin, partnership, ops" },
   { m: "get", p: "/api/dashboard/summary", tag: "Dashboard", summary: "Dashboard summary", who: STAFF },
   { m: "get", p: "/api/dashboard/projects/{id}/kpis", tag: "Dashboard", summary: "KPI progress of a project", who: STAFF },
@@ -189,7 +205,15 @@ function pageParams(path: string) {
 
 const paths: Record<string, Record<string, unknown>> = {};
 for (const op of ops) {
-  const params = [...op.p.matchAll(/\{(\w+)\}/g)].map((x) => ({ name: x[1], in: "path", required: true, schema: { type: "string" } }));
+  const pathParams = [...op.p.matchAll(/\{(\w+)\}/g)].map((x) => ({ name: x[1], in: "path", required: true, schema: { type: "string" } }));
+  const query = op.query ? z.toJSONSchema(op.query, { io: "input", unrepresentable: "any" }) : undefined;
+  const queryParams = Object.entries(query?.properties ?? {}).map(([name, schema]) => ({
+    name,
+    in: "query",
+    required: query?.required?.includes(name) ?? false,
+    schema,
+  }));
+  const params = [...pathParams, ...queryParams];
   const body = op.body
     ? { schema: z.toJSONSchema(op.body, { io: "input", unrepresentable: "any" }) }
     : op.freeBody
@@ -201,7 +225,7 @@ for (const op of ops) {
     description: `Who: ${op.who}.` + (op.who === "public" ? "" : " Order of checks: session, then role and project access, then input validation."),
     ...(params.length || op.paged ? { parameters: [...params, ...(op.paged ? pageParams(op.p) : [])] } : {}),
     ...(body ? { requestBody: { required: true, content: { "application/json": body } } } : {}),
-    responses: { "200": { description: "OK" }, ...(op.who === "public" ? {} : errors) },
+    responses: { [op.success ?? 200]: { description: op.success === 201 ? "Created" : "OK" }, ...(op.who === "public" ? {} : errors) },
     ...(op.who === "public" ? { security: [] } : {}),
     "x-roles": op.who,
   };

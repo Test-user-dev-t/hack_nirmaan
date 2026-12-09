@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import type { Role } from "@nirman/shared";
+import { seedDemoOpportunities } from "./seed-opportunities";
+import { seedDemoWorkflows } from "./seed-workflows";
 import { assertSeedAllowed } from "../src/modules/auth/seed-guard";
 
 const prisma = new PrismaClient();
@@ -35,6 +37,12 @@ const DEMO_USERS: readonly SeedUser[] = [
     name: "Field Operations",
     role: "ops",
     password: DEMO_PASSWORD,
+  },
+  {
+    email: "field.hadapsar@nirman.org",
+    name: "Sunita Jadhav",
+    role: "field",
+    password: "NirmanDemo123!",
   },
 ];
 
@@ -406,14 +414,17 @@ async function main(): Promise<void> {
   const adminId = userIdsByRole.get("admin");
   const partnershipId = userIdsByRole.get("partnership");
   const opsId = userIdsByRole.get("ops");
-  if (!adminId || !partnershipId || !opsId) {
+  const fieldId = userIdsByRole.get("field");
+  if (!adminId || !partnershipId || !opsId || !fieldId) {
     throw new Error("Missing required demo user IDs after seeding users.");
   }
 
   await seedDemoProject({ adminId, partnershipId, opsId });
   await seedDemoReporting({ partnershipId, opsId });
+  await seedDemoWorkflows(prisma, { adminId, partnershipId, opsId, fieldId });
+  await seedDemoOpportunities(prisma, { partnershipId, opsId });
   console.log(
-    "Seeded demo users (admin, partnership, ops) and demo project NIR-2026-01."
+    "Seeded demo users (admin, partnership, ops, field), project NIR-2026-01, workflow examples and seven pipeline stages."
   );
 }
 

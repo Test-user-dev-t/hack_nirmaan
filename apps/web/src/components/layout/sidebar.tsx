@@ -3,50 +3,36 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-react";
+import { LoaderCircle, LogOut, Menu, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { NirmaanLogo } from "@/components/brand/logo";
 import { CommandPalette, openCommandPalette } from "./command-palette";
-import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
+import { NotificationBell } from "./notification-bell";
+import { LinkPendingIndicator } from "./link-pending-indicator";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
+import { NAV_ICONS, ROLE_NAMES } from "./nav-items";
+import { activeNavItem, homeForRole, navigationForRole } from "@/lib/navigation";
 
-const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
-
-function Brand() {
+function Brand({ href, compact = false }: { href: string; compact?: boolean }) {
   return (
-    <Link href="/dashboard" className="rounded-lg">
-      <NirmaanLogo />
+    <Link href={href} className="rounded-lg">
+      <NirmaanLogo tone="light" size={compact ? "sm" : "md"} />
     </Link>
-  );
-}
-
-/** Opens the Ctrl+K search. Shows the shortcut so people learn it. */
-function SearchButton() {
-  return (
-    <div className="px-3 pb-3">
-      <button
-        type="button"
-        onClick={openCommandPalette}
-        className="flex w-full items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-slate-200"
-      >
-        <Search className="h-4 w-4" aria-hidden="true" />
-        <span className="flex-1 text-left">Search</span>
-        <kbd className="rounded border border-white/15 px-1.5 text-[10px] font-medium text-slate-400" aria-hidden="true">Ctrl K</kbd>
-        <span className="sr-only">(Ctrl+K)</span>
-      </button>
-    </div>
   );
 }
 
 function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const items = navigationForRole(user.role);
+  const current = activeNavItem(items, pathname.startsWith("/grants/") ? "/partners" : pathname);
   return (
-    <nav aria-label="Main" className="flex-1 space-y-1 px-3">
-      {NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role)).map((item) => {
-        const Icon = ICONS[item.icon];
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/partners" && pathname.startsWith("/grants"));
+    <nav aria-label="Main" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-1">
+      {items.map((item) => {
+        const Icon = NAV_ICONS[item.icon];
+        const active = current?.href === item.href;
         return (
           <Link
             key={item.href}
@@ -54,12 +40,13 @@ function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: 
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white"
+              "group flex min-h-11 items-center gap-3 rounded-lg border-l-4 border-transparent px-3 py-2 text-sm font-medium transition-colors",
+              active ? "border-nirmaan-yellow bg-nirmaan-blue text-white hover:bg-indigo-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
-            <Icon className={cn("h-[18px] w-[18px]", active ? "text-indigo-300" : "text-slate-400 group-hover:text-slate-200")} aria-hidden="true" />
+            <Icon className={cn("h-[18px] w-[18px]", active ? "text-white" : "text-slate-400 group-hover:text-slate-700")} aria-hidden="true" />
             {item.label}
+            <LinkPendingIndicator />
           </Link>
         );
       })}
@@ -81,24 +68,25 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
     }
   }
   return (
-    <div className="border-t border-white/10 p-3">
+    <div className="border-t border-slate-200 p-3">
       <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-        <Avatar name={user.name} tone="dark" />
+        <Avatar name={user.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-white">{user.name}</p>
-          <p className="truncate text-xs text-slate-400">{user.email}</p>
-          <span data-testid="user-role-badge" className="mt-1 inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-300">
+          <p className="truncate text-sm font-medium text-slate-900">{user.name}</p>
+          <p className="truncate text-xs text-slate-500">{user.email}</p>
+          <span data-testid="user-role-badge" className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600">
             {ROLE_NAMES[user.role]}
           </span>
         </div>
       </div>
+      <InstallAppButton />
       <button
         type="button"
         onClick={signOut}
         disabled={signingOut}
-        className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-60"
+        className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
       >
-        <LogOut className="h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
+        {signingOut ? <LoaderCircle className="h-[18px] w-[18px] animate-spin text-slate-500" aria-hidden="true" /> : <LogOut className="h-[18px] w-[18px] text-slate-500" aria-hidden="true" />}
         {signingOut ? "Signing out..." : "Sign out"}
       </button>
     </div>
@@ -146,25 +134,26 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const panel = "flex h-full flex-col bg-slate-900";
+  const panel = "flex h-full flex-col border-r border-slate-200 border-t-4 border-t-nirmaan-blue bg-white";
   return (
     <>
       <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
         <div className={panel}>
-          <div className="px-5 py-5"><Brand /></div>
-          <SearchButton />
+          <div className="px-5 py-5"><Brand href={homeForRole(user.role)} /></div>
           <NavLinks user={user} />
           <UserBlock user={user} />
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-800 bg-slate-900 px-4 lg:hidden">
-        <Brand />
+      <div className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+        <Brand href={homeForRole(user.role)} compact />
         <div className="flex items-center gap-1">
+          <NotificationBell />
+          <InstallAppButton compact />
           <button
             type="button"
             onClick={openCommandPalette}
-            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
           >
             <Search className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Search</span>
@@ -175,7 +164,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Open menu</span>
@@ -189,8 +178,8 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
           <div className="motion-fade absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-hidden="true" />
           <div ref={dialog} className={cn(panel, "motion-slide-in relative w-72 max-w-[85%]")}>
             <div className="flex items-center justify-between px-5 py-4">
-              <Brand />
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-300 hover:bg-white/10" autoFocus>
+              <Brand href={homeForRole(user.role)} />
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" autoFocus>
                 <X className="h-5 w-5" aria-hidden="true" />
                 <span className="sr-only">Close menu</span>
               </button>

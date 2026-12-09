@@ -12,7 +12,7 @@ export type KpiType = (typeof KPI_TYPES)[number];
 export const KPI_AGGREGATIONS = ["CUMULATIVE", "INCREMENTAL"] as const;
 export type KpiAggregation = (typeof KPI_AGGREGATIONS)[number];
 
-export const REPORTING_FREQUENCIES = ["MONTHLY", "QUARTERLY"] as const;
+export const REPORTING_FREQUENCIES = ["MONTHLY", "QUARTERLY", "YEARLY"] as const;
 export type ReportingFrequency = (typeof REPORTING_FREQUENCIES)[number];
 
 export const REVIEW_DECISIONS = ["APPROVED", "CHANGES_REQUESTED"] as const;
@@ -53,6 +53,9 @@ export type ExpenseCheckDecision = (typeof EXPENSE_CHECK_DECISIONS)[number];
 
 export const ACTIVITY_STATES = ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "COMPLETED"] as const;
 export type ActivityState = (typeof ACTIVITY_STATES)[number];
+
+export const IN_APP_NOTIFICATION_KINDS = ["SUBMISSION", "REVIEW", "COMMENT", "BLOCKER", "REMINDER", "PLAN"] as const;
+export type InAppNotificationKind = (typeof IN_APP_NOTIFICATION_KINDS)[number];
 
 /** Computed from the latest review of a submission. Never stored. */
 export type SubmissionState = "submitted" | "approved" | "changes_requested";

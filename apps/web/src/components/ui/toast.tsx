@@ -53,7 +53,7 @@ export const toast = {
 };
 
 const ICONS = { success: CheckCircle2, error: XCircle, info: Info } as const;
-const ICON_COLOURS = { success: "text-emerald-600", error: "text-red-600", info: "text-indigo-600" } as const;
+const ICON_COLOURS = { success: "text-indigo-700", error: "text-indigo-700", info: "text-indigo-600" } as const;
 
 function ToastCard({ item }: { item: ToastItem }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

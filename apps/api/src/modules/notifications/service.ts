@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
   appPathSchema,
+  ROLES,
   notificationListQuerySchema,
   notificationPreferenceSchema,
   pushSubscribeSchema,
   pushUnsubscribeSchema,
+  type InAppNotificationKind,
   type NotificationItem,
   type NotificationKind,
   type NotificationList,
@@ -12,14 +15,14 @@ import {
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { prisma } from "@/lib/db";
-import type { AuthenticatedUser } from "@/lib/permissions";
+import { donorProjectIds, staffProjectFilter, type AuthenticatedUser } from "@/lib/permissions";
 import { emailConfig, pushConfig } from "./config";
 
 type Db = Pick<Prisma.TransactionClient, "notification" | "user">;
 
 export interface NotifyInput {
   userIds: readonly string[];
-  kind: NotificationKind;
+  kind: NotificationKind | InAppNotificationKind;
   title: string;
   body: string;
   /** A path inside the app. */
@@ -51,6 +54,35 @@ export async function notify(db: Db, input: NotifyInput): Promise<number> {
   return result.count;
 }
 
+/** Coordination messages may contain project details and are delivered only to the inbox. */
+export async function notifyUsers(
+  tx: Prisma.TransactionClient,
+  recipients: readonly string[],
+  message: {
+    projectId: string;
+    kind: InAppNotificationKind;
+    title: string;
+    body: string;
+    href: string;
+    dedupeKey?: string;
+  }
+): Promise<void> {
+  const { href, dedupeKey, ...input } = message;
+  await notify(tx, { ...input, url: href, userIds: recipients, dedupeKey: dedupeKey ?? randomUUID() });
+}
+
+export async function projectMemberIds(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  exceptUserId: string
+): Promise<string[]> {
+  const members = await tx.projectMember.findMany({
+    where: { projectId, userId: { not: exceptUserId }, role: { not: "VIEWER" }, user: { role: { in: [...ROLES] } } },
+    select: { userId: true },
+  });
+  return members.map(({ userId }) => userId);
+}
+
 /**
  * Tell people about something that already happened, without ever failing the action itself: a
  * broken inbox must not undo an approval.
@@ -64,23 +96,39 @@ export async function notifySafely(input: NotifyInput | Promise<NotifyInput | nu
   }
 }
 
-const toItem = (row: Prisma.NotificationGetPayload<object>): NotificationItem => ({
+const toItem = (row: Prisma.NotificationGetPayload<object>, projectCodes: ReadonlyMap<string, string>): NotificationItem => ({
   id: row.id,
   kind: row.kind,
   title: row.title,
   body: row.body,
   url: row.url,
+  href: row.url,
+  projectCode: row.projectId ? projectCodes.get(row.projectId) ?? null : null,
   projectId: row.projectId,
   createdAt: row.createdAt.toISOString(),
   readAt: row.readAt?.toISOString() ?? null,
 });
 
+async function inboxFilter(user: AuthenticatedUser): Promise<Prisma.NotificationWhereInput> {
+  if (user.role === "admin") return { userId: user.id };
+  const projects = user.role === "donor"
+    ? await donorProjectIds(user.id)
+    : (await prisma.project.findMany({
+        where: user.role === "field"
+          ? { members: { some: { userId: user.id, role: "FIELD", siteId: { not: null } } } }
+          : staffProjectFilter(user),
+        select: { id: true },
+      })).map(({ id }) => id);
+  return { userId: user.id, OR: [{ projectId: null }, { projectId: { in: projects } }] };
+}
+
 /** The caller's own inbox, newest first. */
 export async function listNotifications(user: AuthenticatedUser, query: unknown): Promise<NotificationList> {
+  const where = await inboxFilter(user);
   const q = notificationListQuerySchema.parse(query);
   const rows = await prisma.notification.findMany({
     where: {
-      userId: user.id,
+      ...where,
       ...(q.unreadOnly ? { readAt: null } : {}),
       ...(q.before || q.since
         ? { createdAt: { ...(q.before ? { lt: new Date(q.before) } : {}), ...(q.since ? { gt: new Date(q.since) } : {}) } }
@@ -90,29 +138,35 @@ export async function listNotifications(user: AuthenticatedUser, query: unknown)
     take: q.limit + 1,
   });
   const page = rows.slice(0, q.limit);
+  const projects = await prisma.project.findMany({
+    where: { id: { in: page.flatMap(({ projectId }) => projectId ? [projectId] : []) } },
+    select: { id: true, code: true },
+  });
+  const projectCodes = new Map(projects.map(({ id, code }) => [id, code]));
   return {
-    notifications: page.map(toItem),
-    unreadCount: await prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+    notifications: page.map((row) => toItem(row, projectCodes)),
+    unreadCount: await prisma.notification.count({ where: { ...where, readAt: null } }),
     nextBefore: rows.length > q.limit ? (page[page.length - 1]?.createdAt.toISOString() ?? null) : null,
   };
 }
 
 export async function unreadCount(user: AuthenticatedUser): Promise<{ unreadCount: number }> {
-  return { unreadCount: await prisma.notification.count({ where: { userId: user.id, readAt: null } }) };
+  return { unreadCount: await prisma.notification.count({ where: { ...(await inboxFilter(user)), readAt: null } }) };
 }
 
 /** Mark one of the caller's own messages as read. Someone else's reads as missing. */
 export async function markRead(user: AuthenticatedUser, id: string): Promise<{ readAt: string }> {
+  const scope = await inboxFilter(user);
   const readAt = new Date();
-  const result = await prisma.notification.updateMany({ where: { id, userId: user.id, readAt: null }, data: { readAt } });
-  if (result.count === 0 && !(await prisma.notification.count({ where: { id, userId: user.id } }))) {
+  const result = await prisma.notification.updateMany({ where: { ...scope, id, readAt: null }, data: { readAt } });
+  if (result.count === 0 && !(await prisma.notification.count({ where: { ...scope, id } }))) {
     throw new ApiError(404, "not_found", "Notification not found.");
   }
   return { readAt: readAt.toISOString() };
 }
 
 export async function markAllRead(user: AuthenticatedUser): Promise<{ marked: number }> {
-  const result = await prisma.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
+  const result = await prisma.notification.updateMany({ where: { ...(await inboxFilter(user)), readAt: null }, data: { readAt: new Date() } });
   return { marked: result.count };
 }
 

@@ -16,8 +16,8 @@ interface TrailStep {
 }
 
 const DOT: Record<Tone, string> = {
-  done: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  warning: "bg-amber-50 text-amber-700 ring-amber-200",
+  done: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  warning: "bg-indigo-50 text-indigo-900 ring-indigo-200",
   pending: "bg-white text-slate-500 ring-slate-200",
 };
 

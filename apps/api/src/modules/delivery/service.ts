@@ -1,3 +1,4 @@
+import { notifyUsers } from "@/modules/notifications/service";
 import type { PageRequest } from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
 import {
@@ -196,7 +197,7 @@ async function assertActivityLinks(
   }
   if (links.ownerId) {
     const owner = await tx.projectMember.findFirst({
-      where: { projectId, userId: links.ownerId, siteId: null, user: { disabledAt: null } },
+      where: { projectId, userId: links.ownerId, role: { not: "VIEWER" }, siteId: null, user: { disabledAt: null } },
       select: { id: true },
     });
     if (!owner) throw new ProjectInputError("The owner must be an active member of this project.", "ownerId");
@@ -228,6 +229,15 @@ export async function createActivity(
       after: { projectId: pid, milestoneId: mid, title: data.title, ownerId: data.ownerId, siteId: data.siteId, dueDate: data.dueDate ? toDateOnly(data.dueDate) : null },
       ...meta,
     });
+    if (data.ownerId && data.ownerId !== actor.id) {
+      await notifyUsers(tx, [data.ownerId], {
+        projectId: pid,
+        kind: "PLAN",
+        title: "You were assigned an activity",
+        body: data.title,
+        href: `/projects/${pid}?tab=milestones`,
+      });
+    }
     return { id: row.id };
   });
 }

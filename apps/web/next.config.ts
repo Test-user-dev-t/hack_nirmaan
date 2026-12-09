@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   transpilePackages: ["@nirman/shared"],
+  async redirects() {
+    return [{ source: "/donor/:path*", destination: "/portal/:path*", permanent: false }];
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
   },

@@ -28,7 +28,7 @@ notificationsRouter.get("/unread-count", async (_req, res) => {
 });
 
 notificationsRouter.post("/read-all", jsonBody, async (_req, res) => {
-  res.json(await markAllRead(currentUser(res)));
+  res.json({ ok: true, ...await markAllRead(currentUser(res)) });
 });
 
 notificationsRouter.get("/preferences", async (_req, res) => {
@@ -52,5 +52,5 @@ notificationsRouter.post("/push/unsubscribe", jsonBody, async (req, res) => {
 });
 
 notificationsRouter.post("/:id/read", jsonBody, async (req, res) => {
-  res.json(await markRead(currentUser(res), String(req.params.id)));
+  res.json({ ok: true, ...await markRead(currentUser(res), String(req.params.id)) });
 });

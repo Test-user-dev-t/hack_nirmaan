@@ -98,6 +98,8 @@ export interface NotificationItem {
   body: string;
   /** A path inside the app. */
   url: string;
+  href: string;
+  projectCode: string | null;
   projectId: string | null;
   createdAt: string;
   readAt: string | null;

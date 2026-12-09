@@ -1,20 +1,20 @@
+import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { CommentsResponse } from "@nirman/shared";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { apiGet } from "@/lib/api-server";
 import { CommentsPanel } from "./comments-panel";
 
 /** Comments and blockers on the project's milestones and activities. */
-export async function DiscussionSection({ projectId }: { projectId: string }) {
-  const data = await apiGet<CommentsResponse>(`/api/projects/${encodeURIComponent(projectId)}/comments`);
+export function DiscussionSection({ projectId, data, actions }: { projectId: string; data: CommentsResponse; actions?: ReactNode }) {
   const openBlockers = data.comments.filter((c) => c.isBlocker && !c.resolvedAt).length;
 
   return (
     <Card>
       <CardHeader
-        actions={
-          openBlockers > 0 ? (
+        actions={<>
+          {actions}
+          {openBlockers > 0 ? (
             <Badge variant="danger">
               <AlertTriangle aria-hidden="true" />
               {openBlockers} open {openBlockers === 1 ? "blocker" : "blockers"}
@@ -24,8 +24,8 @@ export async function DiscussionSection({ projectId }: { projectId: string }) {
               <CheckCircle2 aria-hidden="true" />
               No open blockers
             </Badge>
-          ) : undefined
-        }
+          ) : null}
+        </>}
       >
         <CardTitle>Comments and blockers</CardTitle>
         <CardDescription>Discuss progress or raise blockers on milestones and activities.</CardDescription>

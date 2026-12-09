@@ -1,0 +1,7 @@
+@media (width < 640px) {
+  .workspace :is(th, td) {
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
