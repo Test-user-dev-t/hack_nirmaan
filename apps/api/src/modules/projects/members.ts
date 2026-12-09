@@ -14,6 +14,37 @@ import { prisma } from "@/lib/db";
 import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "./errors";
 
+/**
+ * Refuse a change that would leave a project with no active Partnership Manager. Used when an
+ * account is disabled or moved to a role that cannot manage projects.
+ */
+export async function assertNotLastPartnershipManager(
+  tx: Prisma.TransactionClient,
+  userId: string
+): Promise<void> {
+  const held = await tx.projectMember.findMany({
+    where: { userId, role: "PARTNERSHIP_MANAGER" },
+    select: { projectId: true, project: { select: { code: true, name: true } } },
+  });
+  for (const { projectId, project } of held) {
+    const others = await tx.projectMember.count({
+      where: {
+        projectId,
+        role: "PARTNERSHIP_MANAGER",
+        userId: { not: userId },
+        user: { disabledAt: null },
+      },
+    });
+    if (others === 0) {
+      throw new ApiError(
+        409,
+        "conflict",
+        `This person is the only Partnership Manager on ${project.code} · ${project.name}. Add another one first.`
+      );
+    }
+  }
+}
+
 /** List every member assigned to a project along with their org role and optional site scope. */
 export async function listProjectMembers(
   user: AuthenticatedUser | null | undefined,

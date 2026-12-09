@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
+import { assertInstalmentOpen } from "@/modules/partners/instalments";
 import { countableSubmissions } from "@/modules/progress/approved-data";
 import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
 import { decodeExpense, encodeExpense, reversalReference, reversedReceiptId } from "./encoding";
@@ -117,6 +118,7 @@ export async function getProjectMoney(
     amount: row.amount.toFixed(2),
     receivedOn: toDateOnly(row.receivedOn),
     reference: row.reference,
+    instalmentId: row.instalmentId,
     recordedByName: row.recordedBy.name,
     createdAt: row.createdAt.toISOString(),
     reversesId: reversedReceiptId(row.reference),
@@ -164,6 +166,7 @@ export async function recordReceipt(
   const data = receiptSchema.parse(input);
   notInFuture(data.receivedOn, "receivedOn");
   await assertGrantFundsProject(id, data.grantId);
+  if (data.instalmentId) await assertInstalmentOpen(prisma, data.instalmentId, data.grantId);
   return prisma.$transaction(async (tx) => {
     const row = await tx.fundReceipt.create({ data: { ...data, projectId: id, recordedById: actor.id } });
     await writeAudit(tx, { actorId: actor.id, entityType: "fund_receipt", entityId: row.id, action: "create", after: { projectId: id, ...data } });
@@ -185,10 +188,11 @@ export async function correctReceipt(
   const id = idSchema.parse(projectId);
   const originalId = idSchema.parse(receiptId);
   const data = receiptCorrectionSchema.parse(input);
-  const replacement = data.cancel === true ? null : { grantId: data.grantId, amount: data.amount, receivedOn: data.receivedOn, reference: data.reference };
+  const replacement = data.cancel === true ? null : { grantId: data.grantId, amount: data.amount, receivedOn: data.receivedOn, reference: data.reference, instalmentId: data.instalmentId };
   if (replacement) {
     notInFuture(replacement.receivedOn, "receivedOn");
     await assertGrantFundsProject(id, replacement.grantId);
+    if (replacement.instalmentId) await assertInstalmentOpen(prisma, replacement.instalmentId, replacement.grantId);
   }
 
   return prisma.$transaction(async (tx) => {
@@ -208,6 +212,8 @@ export async function correctReceipt(
         amount: original.amount.negated(),
         receivedOn: original.receivedOn,
         reference,
+        // The reversal settles the same instalment as the original, so the two net to nothing.
+        instalmentId: original.instalmentId,
         recordedById: actor.id,
       },
     });

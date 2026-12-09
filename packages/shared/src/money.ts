@@ -19,6 +19,8 @@ export const receiptSchema = z.object({
   amount: amount("Amount").refine((value) => Number(value) > 0, "Amount must be more than 0."),
   receivedOn: dateField("Date received"),
   reference: optionalText(100),
+  /** The scheduled instalment this money settles, if any. */
+  instalmentId: idSchema.nullish().or(z.literal("")).transform((value) => value || null),
 });
 
 /** Correct a receipt: cancel it, or cancel it and record the right figures. */
@@ -48,6 +50,8 @@ export interface ReceiptRow {
   amount: string;
   receivedOn: string;
   reference: string | null;
+  /** The scheduled instalment this receipt settles, when it was linked to one. */
+  instalmentId: string | null;
   recordedByName: string;
   createdAt: string;
   /** Set on a reversal row: the receipt it cancels. */

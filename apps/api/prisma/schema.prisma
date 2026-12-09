@@ -43,6 +43,11 @@ model User {
   partnerContactsInvited PartnerContact[] @relation("PartnerContactInvitedBy")
   reportsIssued          ReportIssue[]    @relation("ReportIssuedBy")
 
+  instalmentsScheduled GrantInstalment[] @relation("InstalmentCreator")
+  instalmentsCancelled GrantInstalment[] @relation("InstalmentCanceller")
+  reportDuesScheduled  ReportDue[]       @relation("ReportDueCreator")
+  reportDuesCancelled  ReportDue[]       @relation("ReportDueCanceller")
+
   @@map("user")
 }
 
@@ -204,6 +209,8 @@ model DonorGrant {
   partner      Partner          @relation(fields: [partnerId], references: [id])
   funding      ProjectFunding[]
   fundReceipts FundReceipt[]
+  instalments  GrantInstalment[]
+  reportDues   ReportDue[]
 
   @@index([partnerId])
   @@map("donor_grant")
@@ -279,6 +286,7 @@ model Project {
   fundReceipts    FundReceipt[]
   expenses        ExpenseEntry[]
   reportSnapshots ReportSnapshot[]
+  reportDues      ReportDue[]
 
   @@index([status])
   @@map("project")
@@ -584,13 +592,17 @@ model FundReceipt {
   reference       String?
   documentBlobKey String?
   recordedById    String
+  // The scheduled instalment this money settles. Optional: a receipt may arrive unscheduled.
+  instalmentId    String?
   createdAt       DateTime @default(now())
 
   project    Project    @relation(fields: [projectId], references: [id])
   grant      DonorGrant @relation(fields: [grantId], references: [id])
   recordedBy User       @relation("FundReceiptRecorder", fields: [recordedById], references: [id])
+  instalment GrantInstalment? @relation(fields: [instalmentId], references: [id])
 
   @@index([projectId])
+  @@index([instalmentId])
   @@map("fund_receipt")
 }
 
@@ -682,4 +694,60 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("audit_log")
+}
+
+/// One expected payment from a funder under a grant. The plan is not money: what has arrived is
+/// the sum of fund receipts linked to it. A schedule row is never edited; a wrong one is cancelled
+/// and a new one added.
+model GrantInstalment {
+  id            String    @id @default(cuid())
+  grantId       String
+  label         String
+  dueOn         DateTime  @db.Date
+  amount        Decimal   @db.Decimal(14, 2)
+  createdById   String
+  createdAt     DateTime  @default(now())
+  cancelledAt   DateTime?
+  cancelReason  String?
+  cancelledById String?
+
+  grant       DonorGrant    @relation(fields: [grantId], references: [id])
+  createdBy   User          @relation("InstalmentCreator", fields: [createdById], references: [id])
+  cancelledBy User?         @relation("InstalmentCanceller", fields: [cancelledById], references: [id])
+  receipts    FundReceipt[]
+
+  @@index([grantId, dueOn])
+  @@map("grant_instalment")
+}
+
+enum ReportDueKind {
+  PROGRESS
+  UTILISATION
+  ANNUAL
+}
+
+/// A report the funder expects for a project and period, by a date. Whether it was met is read
+/// from the issued report snapshots, never stored. Never edited; cancelled and re-added instead.
+model ReportDue {
+  id            String        @id @default(cuid())
+  projectId     String
+  grantId       String?
+  kind          ReportDueKind
+  periodStart   DateTime      @db.Date
+  periodEnd     DateTime      @db.Date
+  dueOn         DateTime      @db.Date
+  createdById   String
+  createdAt     DateTime      @default(now())
+  cancelledAt   DateTime?
+  cancelReason  String?
+  cancelledById String?
+
+  project     Project     @relation(fields: [projectId], references: [id])
+  grant       DonorGrant? @relation(fields: [grantId], references: [id])
+  createdBy   User        @relation("ReportDueCreator", fields: [createdById], references: [id])
+  cancelledBy User?       @relation("ReportDueCanceller", fields: [cancelledById], references: [id])
+
+  @@index([projectId, dueOn])
+  @@index([grantId])
+  @@map("report_due")
 }
