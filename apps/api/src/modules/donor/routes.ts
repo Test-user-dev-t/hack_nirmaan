@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { reportFormatSchema } from "@nirman/shared";
-import { currentUser, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
+import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { acknowledgeReport, askAboutReport, getDonorThread } from "./feedback";
 import { downloadDonorReport, getDonorOverview, getDonorProject, listDonorReports } from "./service";
 
 /**
@@ -29,4 +31,17 @@ donorRouter.get("/reports/:snapshotId/download", async (req, res) => {
   res.setHeader("Content-Disposition", `attachment; filename="${file.fileName.replace(/[^\w.-]/g, "_")}"`);
   res.setHeader("Cache-Control", "private, no-store");
   res.send(file.body);
+});
+
+donorRouter.get("/reports/:snapshotId/thread", async (req, res) => {
+  res.json(await getDonorThread(currentUser(res), String(req.params.snapshotId)));
+});
+
+donorRouter.post("/reports/:snapshotId/acknowledge", jsonBody, async (req, res) => {
+  const result = await acknowledgeReport(currentUser(res), String(req.params.snapshotId), req.body, auditMeta(req));
+  res.status(result.created ? 201 : 200).json(result);
+});
+
+donorRouter.post("/reports/:snapshotId/messages", jsonBody, async (req, res) => {
+  res.status(201).json(await askAboutReport(currentUser(res), String(req.params.snapshotId), req.body, auditMeta(req)));
 });

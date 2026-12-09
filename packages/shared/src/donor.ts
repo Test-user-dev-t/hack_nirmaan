@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { KpiAggregation } from "./enums";
+import { idSchema } from "./projects";
 
 /*
  * The funder portal. Verified figures only: no submissions, reviews, comments or staff names.
@@ -118,6 +120,46 @@ export interface DonorReportItem {
   periodStart: string;
   periodEnd: string;
   issuedOn: string;
+  /** When this contact (or a colleague at the same funder) confirmed they read it; null if not yet. */
+  acknowledgedAt: string | null;
+  messageCount: number;
+}
+
+/** A funder contact confirms they received and read an issued report. */
+export const acknowledgeReportSchema = z.object({
+  note: z.string().trim().max(500, "Keep the note under 500 characters.").optional().transform((v) => v || null),
+});
+
+/** A question or reply on an issued report. */
+export const reportMessageSchema = z.object({
+  body: z.string().trim().min(1, "Write your message.").max(2000, "Keep the message under 2000 characters."),
+});
+
+/** Staff reply to one funder's thread. */
+export const staffReportReplySchema = reportMessageSchema.extend({ partnerId: idSchema });
+
+export interface ReportMessageRow {
+  id: string;
+  /** A funder sees "Nirmaan team" for staff; staff see real names. */
+  authorName: string;
+  fromFunder: boolean;
+  body: string;
+  createdAt: string;
+}
+
+export interface ReportAcknowledgementRow {
+  /** Staff only see who; the funder sees "you" and colleagues by name too. */
+  name: string;
+  funderName: string;
+  note: string | null;
+  createdAt: string;
+}
+
+/** One report's conversation with one funder. */
+export interface ReportThread {
+  funderName: string;
+  acknowledgements: ReportAcknowledgementRow[];
+  messages: ReportMessageRow[];
 }
 
 /** What staff see about issuing on a report snapshot. */

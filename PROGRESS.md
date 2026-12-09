@@ -94,3 +94,8 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Done (five roles only)
 - Removed `program_lead` and `finance`; their duties folded into admin, partnership and ops (see DECISIONS). OpenAPI regenerated. Unused `program_lead` table remains until a contract migration.
+
+## Done (donor acknowledge and questions: API and schema only)
+- `POST /api/donor/reports/:id/acknowledge`, `GET /api/donor/reports/:id/thread`, `POST /api/donor/reports/:id/messages`; staff `GET /api/reports/:id/threads`, `POST /api/reports/:id/replies` (admin, partnership). Migration `20261209160000_donor_feedback`. Donor report list now carries `acknowledgedAt` and `messageCount`.
+## Next
+- Funder email notifications (report issued, instalment overdue) on the existing reminders worker; UI for the portal thread.

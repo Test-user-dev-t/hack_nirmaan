@@ -42,6 +42,8 @@ model User {
   partnerContacts        PartnerContact[] @relation("PartnerContactUser")
   partnerContactsInvited PartnerContact[] @relation("PartnerContactInvitedBy")
   reportsIssued          ReportIssue[]    @relation("ReportIssuedBy")
+  reportAcknowledgements ReportAcknowledgement[]
+  reportMessages         ReportMessage[]
 
   programLeads     ProgramLead[]     @relation("ProgramLeadUser")
   submissionChecks SubmissionCheck[] @relation("SubmissionChecker")
@@ -173,6 +175,8 @@ model Partner {
 
   grants   DonorGrant[]
   contacts PartnerContact[]
+  reportAcknowledgements ReportAcknowledgement[]
+  reportMessages         ReportMessage[]
 
   @@map("partner")
 }
@@ -726,6 +730,8 @@ model ReportSnapshot {
   project     Project       @relation(fields: [projectId], references: [id])
   generatedBy User          @relation("ReportGenerator", fields: [generatedById], references: [id])
   issue       ReportIssue?
+  acknowledgements ReportAcknowledgement[]
+  messages         ReportMessage[]
 
   @@unique([projectId, periodStart, periodEnd, versionNo])
   @@map("report_snapshot")
@@ -896,4 +902,40 @@ model ExpenseCheck {
 
   @@index([expenseId, checkedAt])
   @@map("expense_check")
+}
+
+/// A funder contact confirming they received and read an issued report. Append-only.
+model ReportAcknowledgement {
+  id         String   @id @default(cuid())
+  snapshotId String
+  userId     String
+  partnerId  String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  snapshot ReportSnapshot @relation(fields: [snapshotId], references: [id])
+  user     User           @relation(fields: [userId], references: [id])
+  partner  Partner        @relation(fields: [partnerId], references: [id])
+
+  @@unique([snapshotId, userId])
+  @@map("report_acknowledgement")
+}
+
+/// One message in the thread between one funder and Nirmaan about an issued report. Append-only;
+/// the thread is (snapshotId, partnerId), so one funder never sees another's.
+model ReportMessage {
+  id         String   @id @default(cuid())
+  snapshotId String
+  partnerId  String
+  authorId   String
+  fromFunder Boolean
+  body       String
+  createdAt  DateTime @default(now())
+
+  snapshot ReportSnapshot @relation(fields: [snapshotId], references: [id])
+  partner  Partner        @relation(fields: [partnerId], references: [id])
+  author   User           @relation(fields: [authorId], references: [id])
+
+  @@index([snapshotId, partnerId, createdAt])
+  @@map("report_message")
 }
