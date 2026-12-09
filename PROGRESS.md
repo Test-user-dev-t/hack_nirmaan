@@ -123,3 +123,6 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 ## Done (pagination)
 - Paged: projects, funders, a project's updates, sites, reports, comments, first-check queue, review queue, spending queue, field agent's own updates, photos, funder reports. Shared `pageQuerySchema`, `apps/api/src/lib/pagination.ts`, OpenAPI documents `limit`/`cursor`/`q`. 11 new tests. No schema change, no UI.
 - Note for the UI: lists now return at most 50 rows by default; screens must follow `page.nextCursor`.
+
+## Done (email templates)
+- HTML + text emails with a Nirmaan header, per-kind button and label, a list-style daily digest. Logo and brand colours can be dropped into `email-template.ts` later (neutral teal text header for now).
