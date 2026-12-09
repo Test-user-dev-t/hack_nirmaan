@@ -7,3 +7,4 @@ cd "$(dirname "$0")"
 ./03-database.sh --seed
 ./04-deploy.sh
 ./05-status.sh
+./06-access.sh
