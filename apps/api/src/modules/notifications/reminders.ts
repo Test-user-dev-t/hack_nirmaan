@@ -77,12 +77,21 @@ export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
   return alerts;
 }
 
-/** One digest per user: their own projects' alerts; admins get every project's. */
+/** One digest per staff user: their own projects' alerts; admins get every project's. */
 export async function buildDigests(today: Date, alerts: readonly ProjectAlert[]): Promise<Digest[]> {
   if (alerts.length === 0) return [];
+  // Staff only: field agents and funders have their own messages, disabled accounts get nothing,
+  // and a view-only membership does not make a project "theirs".
   const users = await prisma.user.findMany({
+    where: { role: { in: ["admin", "partnership", "ops"] }, disabledAt: null },
     orderBy: { email: "asc" },
-    select: { id: true, name: true, email: true, role: true, projectMemberships: { select: { projectId: true } } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      projectMemberships: { where: { role: { not: "VIEWER" } }, select: { projectId: true } },
+    },
   });
   return users
     .map((user) => {
