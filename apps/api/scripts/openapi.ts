@@ -65,7 +65,9 @@ const ops: Op[] = [
   { m: "get", p: "/api/field/today", tag: "Field", summary: "What a field coordinator reports now", who: "field" },
   { m: "get", p: "/api/field/submissions", tag: "Field", summary: "Own updates and their state", who: "field" },
   { m: "get", p: "/api/field/submissions/{submissionId}", tag: "Field", summary: "One own update", who: "field" },
-  { m: "post", p: "/api/field/submissions", tag: "Field", summary: "Send a monthly update", who: "field", freeBody: true },
+  { m: "post", p: "/api/field/submissions", tag: "Field", summary: "Send a monthly update. Include a clientId (8-64 characters) so a retry returns the first copy (200) instead of storing it twice (201 on first send). capturedAt is the phone's own time; the server records its own", who: "field", freeBody: true },
+  { m: "get", p: "/api/field/blockers", tag: "Field", summary: "Own blockers, open first", who: "field" },
+  { m: "post", p: "/api/field/blockers", tag: "Field", summary: "Raise a blocker about your site as it happens (staff see it and resolve it). clientId makes retries safe", who: "field", body: S.fieldBlockerSchema },
   { m: "post", p: "/api/field/submissions/{submissionId}/correct", tag: "Field", summary: "Correct an update (new row)", who: "field", freeBody: true },
 
   { m: "get", p: "/api/checks/queue", tag: "Review", summary: "Field updates waiting for the first check", who: "admin, ops" },
