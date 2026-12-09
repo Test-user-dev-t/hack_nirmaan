@@ -93,6 +93,10 @@ export interface ProjectDetail {
   status: ProjectStatus;
   startDate: string;
   endDate: string;
+  /** What one place of work is called in this project: "School", "Village", "Lake". */
+  siteLabel: string;
+  /** The program template the project was started from, if any. */
+  programName: string | null;
   partners: string[];
   funding: {
     grantId: string;
@@ -109,6 +113,8 @@ export interface ProjectDetail {
 export interface CreateProjectOptions {
   grants: { id: string; label: string }[];
   users: { id: string; name: string; email: string; role: Role }[];
+  /** Program templates a new project can start from. */
+  programs: { id: string; name: string; siteLabel: string }[];
 }
 
 export interface SubmissionListItem {

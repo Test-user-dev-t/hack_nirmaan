@@ -6,7 +6,6 @@ import {
   idSchema,
   reportDueSchema,
   toDateOnly,
-  type ReportDueKind,
   type ReportDueRow,
   type ReportDueStatus,
 } from "@nirman/shared";
@@ -23,7 +22,7 @@ interface DueInput {
   id: string;
   projectId: string;
   grantId: string | null;
-  kind: ReportDueKind;
+  reportKind: { key: string; label: string };
   periodStart: Date;
   periodEnd: Date;
   dueOn: Date;
@@ -59,7 +58,8 @@ export async function toReportDueRows(dues: readonly DueInput[], asOf: Date = to
       id: due.id,
       projectId: due.projectId,
       grantId: due.grantId,
-      kind: due.kind,
+      kind: due.reportKind.key,
+      kindLabel: due.reportKind.label,
       periodStart: toDateOnly(due.periodStart),
       periodEnd: toDateOnly(due.periodEnd),
       dueOn: toDateOnly(due.dueOn),
@@ -81,6 +81,7 @@ export async function listReportDues(
   const rows = await prisma.reportDue.findMany({
     where: { projectId: idSchema.parse(projectId) },
     orderBy: [{ dueOn: "asc" }, { createdAt: "asc" }],
+    include: { reportKind: { select: { key: true, label: true } } },
   });
   return { dues: await toReportDueRows(rows) };
 }
@@ -98,8 +99,11 @@ export async function addReportDue(
   if (data.grantId && !(await prisma.projectFunding.count({ where: { projectId: id, grantId: data.grantId } }))) {
     throw new ProjectInputError("This grant does not fund this project.", "grantId");
   }
+  const kind = await prisma.reportKind.findFirst({ where: { key: data.kind, archivedAt: null }, select: { id: true } });
+  if (!kind) throw new ProjectInputError("Choose one of the available report kinds.", "kind");
+  const { kind: kindKey, ...dates } = data;
   return prisma.$transaction(async (tx) => {
-    const row = await tx.reportDue.create({ data: { ...data, projectId: id, createdById: actor.id } });
+    const row = await tx.reportDue.create({ data: { ...dates, kindId: kind.id, projectId: id, createdById: actor.id } });
     await writeAudit(tx, {
       actorId: actor.id,
       entityType: "report_due",
@@ -108,7 +112,7 @@ export async function addReportDue(
       after: {
         projectId: id,
         grantId: data.grantId,
-        kind: data.kind,
+        kind: kindKey,
         periodStart: toDateOnly(data.periodStart),
         periodEnd: toDateOnly(data.periodEnd),
         dueOn: toDateOnly(data.dueOn),
@@ -143,7 +147,7 @@ export async function cancelReportDue(
       entityType: "report_due",
       entityId: id,
       action: "cancel",
-      before: { kind: row.kind, dueOn: toDateOnly(row.dueOn) },
+      before: { kindId: row.kindId, dueOn: toDateOnly(row.dueOn) },
       after: { cancelledAt: now.toISOString(), reason: data.reason },
       ...meta,
     });

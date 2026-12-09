@@ -40,6 +40,15 @@ export function decimalField(label: string, wholeDigits: number, decimals: numbe
     );
 }
 
+/** Which template KPIs a new project takes up, with the target each needs. */
+export const kpiTargetSchema = z.object({
+  templateKpiId: idSchema,
+  targetValue: decimalField("Target", 14, 4),
+  /** Defaults to the project end date. */
+  deadline: z.iso.date("Deadline must be a valid date.").transform(parseDateOnly).optional(),
+});
+export type KpiTargetInput = z.input<typeof kpiTargetSchema>;
+
 export const createProjectSchema = z
   .object({
     code: requiredText("Project code", 32)
@@ -62,6 +71,9 @@ export const createProjectSchema = z
       .array(idSchema)
       .max(100)
       .transform((ids) => [...new Set(ids)]),
+    /** Start from a program template: its milestones, site name and chosen KPIs are copied in. */
+    programTemplateId: idSchema.nullish().or(z.literal("")).transform((value) => value || null),
+    kpiTargets: z.array(kpiTargetSchema).max(50).default([]),
   })
   .refine((data) => data.endDate >= data.startDate, {
     path: ["endDate"],

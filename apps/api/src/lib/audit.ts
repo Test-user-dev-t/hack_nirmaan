@@ -20,7 +20,10 @@ export type AuditEntityType =
   | "partner_contact"
   | "user"
   | "grant_instalment"
-  | "report_due";
+  | "report_due"
+  | "program_template"
+  | "expense_category"
+  | "report_kind";
 
 export type AuditAction =
   | "create"
@@ -37,7 +40,9 @@ export type AuditAction =
   | "revoke"
   | "remove"
   | "role_change"
-  | "cancel";
+  | "cancel"
+  | "archive"
+  | "restore";
 
 export interface AuditRequestMeta {
   ipAddress?: string;

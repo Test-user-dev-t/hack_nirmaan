@@ -71,14 +71,33 @@ export async function createProject(
   const memberIds = new Set(data.memberIds);
   if (user.role !== "admin") memberIds.add(user.id);
 
-  const [grant, members] = await Promise.all([
+  const [grant, members, template] = await Promise.all([
     prisma.donorGrant.findUnique({ where: { id: data.grantId } }),
     prisma.user.findMany({
       // Field coordinators and funder contacts are never added here: they have their own scoped access.
       where: { id: { in: [...memberIds] }, role: { in: [...ROLES] } },
       select: { id: true, role: true },
     }),
+    data.programTemplateId
+      ? prisma.programTemplate.findUnique({
+          where: { id: data.programTemplateId },
+          include: { kpis: true, milestones: { orderBy: { sortOrder: "asc" } } },
+        })
+      : null,
   ]);
+  if (data.programTemplateId && (!template || template.archivedAt)) {
+    throw new ProjectInputError("That program template is not available.", "programTemplateId");
+  }
+  const templateKpiIds = new Set(template?.kpis.map((kpi) => kpi.id));
+  if (!template && data.kpiTargets.length > 0) {
+    throw new ProjectInputError("Choose a program template to take KPIs from.", "kpiTargets");
+  }
+  if (new Set(data.kpiTargets.map((row) => row.templateKpiId)).size !== data.kpiTargets.length) {
+    throw new ProjectInputError("Each KPI can be chosen only once.", "kpiTargets");
+  }
+  if (data.kpiTargets.some((row) => !templateKpiIds.has(row.templateKpiId))) {
+    throw new ProjectInputError("One of the KPIs is not part of that program template.", "kpiTargets");
+  }
   if (!grant) {
     throw new ProjectInputError("That partner grant no longer exists.", "grantId");
   }
@@ -96,6 +115,8 @@ export async function createProject(
           description: data.description,
           startDate: data.startDate,
           endDate: data.endDate,
+          programTemplateId: template?.id ?? null,
+          ...(template ? { siteLabel: template.siteLabel } : {}),
           createdById: user.id,
           funding: { create: { grantId: grant.id, amount: data.fundingAmount } },
           members: {
@@ -106,12 +127,14 @@ export async function createProject(
           },
         },
       });
+      if (template) await copyTemplateInto(tx, project, template, data.kpiTargets, user.id);
       await writeAudit(tx, {
         actorId: user.id,
         entityType: "project",
         entityId: project.id,
         action: "create",
         after: {
+          programTemplateId: template?.id ?? null,
           code: project.code,
           name: project.name,
           description: project.description,
@@ -128,6 +151,67 @@ export async function createProject(
     "A project with this code already exists.",
     "code"
   );
+}
+
+const DAY_MS = 86_400_000;
+
+type TemplateWithParts = Prisma.ProgramTemplateGetPayload<{ include: { kpis: true; milestones: true } }>;
+
+/**
+ * Copy a program template into a new project: its milestones (dated from the project's start and
+ * never past its end), and the KPIs the manager chose, each with commitment version 1. KPIs
+ * not chosen are skipped, because a commitment needs a target and the template has none.
+ */
+async function copyTemplateInto(
+  tx: Prisma.TransactionClient,
+  project: { id: string; startDate: Date; endDate: Date },
+  template: TemplateWithParts,
+  targets: readonly { templateKpiId: string; targetValue: string; deadline?: Date | undefined }[],
+  actorId: string
+): Promise<void> {
+  for (const [index, milestone] of template.milestones.entries()) {
+    const due = new Date(project.startDate.getTime() + milestone.dueAfterDays * DAY_MS);
+    await tx.milestone.create({
+      data: {
+        projectId: project.id,
+        title: milestone.title,
+        description: milestone.description,
+        targetDate: due.getTime() > project.endDate.getTime() ? project.endDate : due,
+        sortOrder: index + 1,
+      },
+    });
+  }
+  for (const target of targets) {
+    const source = template.kpis.find((kpi) => kpi.id === target.templateKpiId);
+    if (!source) continue;
+    const kpi = await tx.kpi.create({
+      data: {
+        projectId: project.id,
+        name: source.name,
+        unit: source.unit,
+        type: source.type,
+        aggregation: source.aggregation,
+        frequency: source.frequency,
+      },
+    });
+    const commitment = await tx.commitmentVersion.create({
+      data: {
+        kpiId: kpi.id,
+        version: 1,
+        targetValue: target.targetValue,
+        deadline: target.deadline ?? project.endDate,
+        reason: INITIAL_COMMITMENT_REASON,
+        changedById: actorId,
+      },
+    });
+    await writeAudit(tx, {
+      actorId,
+      entityType: "kpi",
+      entityId: kpi.id,
+      action: "create",
+      after: { projectId: project.id, name: kpi.name, unit: kpi.unit, fromTemplate: template.id, commitment: commitmentJson(commitment) },
+    });
+  }
 }
 
 export async function addMilestone(

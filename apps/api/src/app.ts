@@ -6,6 +6,8 @@ import { normalizeClientIp, requireSession, roleBoundary } from "@/http/middlewa
 import { authRateLimit } from "@/http/rate-limit";
 import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
 import { auditRouter } from "@/modules/audit/routes";
+import { catalogRouter } from "@/modules/catalog/routes";
+import { programsRouter } from "@/modules/programs/routes";
 import { dashboardRouter } from "@/modules/dashboard/routes";
 import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
@@ -46,6 +48,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/reports", reportIssueRouter);
   app.use("/api/people", peopleRouter);
   app.use("/api/audit", auditRouter);
+  app.use("/api/catalog", catalogRouter);
+  app.use("/api/programs", programsRouter);
   app.use("/api/storage", storageRouter);
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/partners", partnersRouter);

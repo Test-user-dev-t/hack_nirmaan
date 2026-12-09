@@ -1,6 +1,5 @@
 import type { ActivityState, Prisma } from "@prisma/client";
 import {
-  EXPENSE_CATEGORIES,
   fieldOutcomeFor,
   periodLabel,
   reportableMonths,
@@ -11,6 +10,7 @@ import {
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { assertFieldScope, type AuthenticatedUser, type FieldScope } from "@/lib/permissions";
+import { activeExpenseCategoryNames } from "@/modules/catalog/service";
 import { decodeExpense } from "@/modules/money/encoding";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
 import { today } from "@/modules/projects/today";
@@ -137,7 +137,7 @@ export async function getFieldToday(user: AuthenticatedUser | null | undefined):
       lastVerified: baselines.find((row) => row.kpiId === kpi.id)?.value ?? null,
     })),
     baselines,
-    expenseCategories: EXPENSE_CATEGORIES,
+    expenseCategories: await activeExpenseCategoryNames(),
     recent: own.slice(0, 5),
   };
 }

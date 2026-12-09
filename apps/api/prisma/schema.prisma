@@ -233,12 +233,18 @@ model ProjectFunding {
 
 // ---------------------------- PROGRAM TEMPLATES (P1) ------------------------
 model ProgramTemplate {
-  id          String  @id @default(cuid())
-  name        String  @unique
+  id          String    @id @default(cuid())
+  name        String    @unique
   description String?
+  // What one place of work is called in this kind of program: "School", "Village", "Lake", "Centre".
+  siteLabel   String    @default("Site")
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
 
-  kpis     KpiTemplate[]
-  projects Project[]
+  kpis       KpiTemplate[]
+  milestones MilestoneTemplate[]
+  projects   Project[]
 
   @@map("program_template")
 }
@@ -251,11 +257,55 @@ model KpiTemplate {
   type        KpiType
   aggregation KpiAggregation
   frequency   ReportingFrequency @default(MONTHLY)
+  sortOrder   Int                @default(0)
 
   template ProgramTemplate @relation(fields: [templateId], references: [id])
 
   @@unique([templateId, name])
   @@map("kpi_template")
+}
+
+/// A starting milestone for a kind of program. Copied into a project when it is created from the
+/// template; editing the template never changes a project that already exists.
+model MilestoneTemplate {
+  id           String  @id @default(cuid())
+  templateId   String
+  title        String
+  description  String?
+  // Days after the project's start date that this milestone falls due.
+  dueAfterDays Int
+  sortOrder    Int     @default(0)
+
+  template ProgramTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, title])
+  @@map("milestone_template")
+}
+
+/// What spending can be filed under. Names are kept in past expenses, so a category is archived,
+/// never renamed or deleted.
+model ExpenseCategory {
+  id         String    @id @default(cuid())
+  name       String    @unique
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@map("expense_category")
+}
+
+/// The kinds of report a funder can ask for. `key` is the stable code the API uses.
+model ReportKind {
+  id         String    @id @default(cuid())
+  key        String    @unique
+  label      String
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  dues ReportDue[]
+
+  @@map("report_kind")
 }
 
 // ---------------------------- PROJECTS --------------------------------------
@@ -269,6 +319,8 @@ model Project {
   programTemplateId String?
   startDate         DateTime      @db.Date
   endDate           DateTime      @db.Date
+  // Copied from the program template at creation, so later template edits do not rename it.
+  siteLabel         String        @default("Site")
   createdById       String
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
@@ -732,7 +784,9 @@ model ReportDue {
   id            String        @id @default(cuid())
   projectId     String
   grantId       String?
-  kind          ReportDueKind
+  // Deprecated: replaced by kindId. Kept nullable for one release (expand/contract), then dropped.
+  kind          ReportDueKind?
+  kindId        String
   periodStart   DateTime      @db.Date
   periodEnd     DateTime      @db.Date
   dueOn         DateTime      @db.Date
@@ -744,10 +798,12 @@ model ReportDue {
 
   project     Project     @relation(fields: [projectId], references: [id])
   grant       DonorGrant? @relation(fields: [grantId], references: [id])
+  reportKind  ReportKind  @relation(fields: [kindId], references: [id])
   createdBy   User        @relation("ReportDueCreator", fields: [createdById], references: [id])
   cancelledBy User?       @relation("ReportDueCanceller", fields: [cancelledById], references: [id])
 
   @@index([projectId, dueOn])
   @@index([grantId])
+  @@index([kindId])
   @@map("report_due")
 }

@@ -9,6 +9,7 @@ import {
 } from "@nirman/shared";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { assertExpenseCategory } from "@/modules/catalog/service";
 import { AuthorizationError, assertFieldScope, assertSameSite, type AuthenticatedUser, type FieldScope } from "@/lib/permissions";
 import { encodeExpense } from "@/modules/money/encoding";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
@@ -76,6 +77,8 @@ async function saveFieldUpdate(
   const data = fieldSubmissionSchema({ today: toDateOnly(today()), baselines }).parse(input);
   assertSameSite(scope, data.siteId);
   const { kpis, siteName } = await assertAssigned(scope, data);
+  // Only the categories open today can be used for new spending.
+  for (const row of data.expenses) await assertExpenseCategory(row.category, "expenses");
 
   const photos: Prisma.EvidenceUncheckedCreateWithoutSubmissionInput[] = [];
   for (const photo of data.evidence) {

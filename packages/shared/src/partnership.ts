@@ -14,18 +14,12 @@ export const cancelPlanSchema = z.object({
   reason: requiredText("Reason", 500),
 });
 
-export const REPORT_DUE_KINDS = ["PROGRESS", "UTILISATION", "ANNUAL"] as const;
-export type ReportDueKind = (typeof REPORT_DUE_KINDS)[number];
-
-export const REPORT_DUE_KIND_LABELS: Record<ReportDueKind, string> = {
-  PROGRESS: "Progress report",
-  UTILISATION: "Utilisation certificate",
-  ANNUAL: "Annual report",
-};
+/** The stable code of a report kind, such as UTILISATION. The live list is in the database. */
+export type ReportDueKind = string;
 
 export const reportDueSchema = z
   .object({
-    kind: z.enum(REPORT_DUE_KINDS, "Choose the kind of report."),
+    kind: z.string("Choose the kind of report.").trim().min(1, "Choose the kind of report.").max(60),
     grantId: idSchema.nullish().or(z.literal("")).transform((value) => value || null),
     periodStart: dateField("Period start"),
     periodEnd: dateField("Period end"),
@@ -81,6 +75,7 @@ export interface ReportDueRow {
   projectId: string;
   grantId: string | null;
   kind: ReportDueKind;
+  kindLabel: string;
   periodStart: string;
   periodEnd: string;
   dueOn: string;
@@ -118,6 +113,7 @@ export interface FunderNextReport {
   projectId: string | null;
   projectLabel: string;
   kind: ReportDueKind;
+  kindLabel: string;
   dueOn: string;
   status: ReportDueStatus;
 }

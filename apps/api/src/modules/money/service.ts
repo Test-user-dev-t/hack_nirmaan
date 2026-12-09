@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
+import { activeExpenseCategoryNames, assertExpenseCategory } from "@/modules/catalog/service";
 import { assertInstalmentOpen } from "@/modules/partners/instalments";
 import { countableSubmissions } from "@/modules/progress/approved-data";
 import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
@@ -86,7 +87,7 @@ export async function getProjectMoney(
 ): Promise<ProjectMoney> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
-  const [totals, funding, receipts, expenses, milestones] = await Promise.all([
+  const [totals, funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
     loadMoneyTotals(id),
     loadFunding(id),
     prisma.fundReceipt.findMany({
@@ -104,6 +105,7 @@ export async function getProjectMoney(
       },
     }),
     prisma.milestone.findMany({ where: { projectId: id }, orderBy: { targetDate: "asc" }, select: { id: true, title: true } }),
+    activeExpenseCategoryNames(),
   ]);
 
   const reversedBy = new Map<string, string>();
@@ -145,6 +147,7 @@ export async function getProjectMoney(
     grants: totals.grants,
     receipts: receiptRows,
     expenses: expenseRows,
+    expenseCategories,
     grantOptions: funding.funding.map((f) => ({ id: f.grantId, label: `${f.partnerName}: ${f.title}` })),
     milestoneOptions: milestones.map((m) => ({ id: m.id, label: m.title })),
   };
@@ -241,6 +244,7 @@ export async function recordExpense(
   const actor = await assertProjectAccess(user, projectId, EXPENSE_ROLES);
   const id = idSchema.parse(projectId);
   const data = expenseSchema.parse(input);
+  await assertExpenseCategory(data.category);
   notInFuture(data.spentOn, "spentOn");
   if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
     throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");
