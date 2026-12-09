@@ -5,25 +5,27 @@ import {
   type ReportData,
   type ReportPhoto,
 } from "@nirman/shared";
-import { ReportStory } from "./report-story";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 
 /** A report on screen: the same tables the PDF and Excel files use, styled like a printed sheet. */
 export function ReportView({ data, photos }: { data: ReportData; photos: ReportPhoto[] }) {
-  const tables = reportTables(data);
+  const order = ["kpis", "funding", "money", "spending", "notes", "milestones"];
+  const tables = reportTables(data).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  const funders = [...new Set(data.funding.map((row) => row.partner))];
+  const completed = data.milestones.filter((row) => row.status === "done").length;
 
   return (
-    <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-800 shadow-card sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+    <article className="mx-auto max-w-4xl rounded-xl border border-stone-200 bg-white p-4 text-sm text-slate-800 sm:p-6 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
       <header className="space-y-4 border-b border-slate-200 pb-6">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Donor progress report</p>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{data.project.name}</h2>
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-900">Nirmaan{funders.length ? ` · ${funders.join(" · ")}` : ""}</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">CSR impact report — {data.project.name}</h2>
           {data.project.description ? (
             <p className="max-w-3xl text-sm text-slate-600">{data.project.description}</p>
           ) : null}
         </div>
 
-        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-1 gap-4 rounded-lg border border-stone-200 bg-stone-50 p-4 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Project code</dt>
             <dd className="mt-1 font-medium text-slate-900">{data.project.code}</dd>
@@ -34,20 +36,17 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
               {formatDate(data.period.start)} to {formatDate(data.period.end)}
             </dd>
           </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Approved updates</dt>
-            <dd className="mt-1 font-medium text-slate-900 tabular-nums">{data.approvedSubmissions} in period</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Privacy</dt>
-            <dd className="mt-1 font-medium text-slate-900">Aggregate totals only</dd>
-          </div>
         </dl>
       </header>
 
-      <div className="pt-6">
-        <ReportStory data={data} />
-      </div>
+      <section className="space-y-2 border-b border-slate-200 py-5">
+        <h3 className="text-base font-semibold">Executive summary</h3>
+        <p>{data.approvedSubmissions === 0
+          ? "No progress updates were approved for this reporting period."
+          : `${data.approvedSubmissions} approved ${data.approvedSubmissions === 1 ? "update" : "updates"} in this reporting period.`}
+          {data.milestones.length ? ` ${completed} of ${data.milestones.length} milestones complete by the end of the period.` : ""}
+        </p>
+      </section>
 
       <div className="divide-y divide-slate-200">
         {tables.map((table) => {
@@ -76,7 +75,7 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
                         {row.map((cell, colIndex) => (
                           <TD
                             key={colIndex}
-                            className={typeof cell === "string" && !isNumericCol[colIndex] ? "align-top" : `${numeric} align-top`}
+                            className={typeof cell === "string" && !isNumericCol[colIndex] ? "whitespace-pre-wrap break-words align-top" : `${numeric} align-top`}
                           >
                             {cellText(cell)}
                           </TD>
@@ -91,7 +90,7 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
         })}
 
         <section className="space-y-3 pt-6 print:break-inside-avoid">
-          <h3 className="text-base font-semibold text-slate-900">Photos (shared with consent)</h3>
+          <h3 className="text-base font-semibold text-slate-900">Approved photographic evidence</h3>
           {photos.length === 0 ? (
             <p className="text-sm text-slate-500">No photos with consent in this period.</p>
           ) : (

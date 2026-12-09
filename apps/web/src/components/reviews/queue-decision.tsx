@@ -77,7 +77,7 @@ export function QueueDecision({
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                Approve
+                Approve for donor report
               </span>
               <span className="mt-0.5 block text-slate-600">The numbers and evidence are correct.</span>
             </span>
@@ -87,7 +87,7 @@ export function QueueDecision({
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
                 <RotateCcw className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                Request changes
+                Request correction
               </span>
               <span className="mt-0.5 block text-slate-600">The field team must send a correction.</span>
             </span>
@@ -95,7 +95,7 @@ export function QueueDecision({
         </div>
         {missingChoice ? (
           <p id="queue-decision-missing" className="text-sm font-medium text-red-700">
-            Choose Approve or Request changes first.
+            Choose Approve or Request correction first.
           </p>
         ) : null}
         {state.fieldErrors.decision ? <p className="text-sm text-red-700">{state.fieldErrors.decision}</p> : null}
@@ -112,10 +112,10 @@ export function QueueDecision({
         <Button
           type="submit"
           loading={busy}
+          className={choice === "APPROVED" ? "bg-emerald-900 hover:bg-emerald-800" : undefined}
           variant={choice === "CHANGES_REQUESTED" ? "outline" : "default"}
-          className={choice === "CHANGES_REQUESTED" ? "border-amber-400 text-amber-800 hover:bg-amber-50" : undefined}
         >
-          {busy ? "Saving..." : choice === "APPROVED" ? "Approve update" : choice === "CHANGES_REQUESTED" ? "Send back for changes" : "Save decision"}
+          {busy ? "Saving..." : "Save decision"}
         </Button>
         <p className="text-xs text-slate-500">
           {remainingAfter > 0 ? "Then opens the next update in the queue." : "This is the last update waiting."}

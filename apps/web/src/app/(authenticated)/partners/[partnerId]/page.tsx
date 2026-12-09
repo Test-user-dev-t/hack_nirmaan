@@ -1,6 +1,9 @@
+import { PartnerDeadlines } from "@/components/partners/partner-portfolio";
+import { apiGet } from "@/lib/api-server";
+import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
-import { formatDate, type PartnerDetail } from "@nirman/shared";
+import { formatDate, type FunderPortfolio, type PartnerDetail } from "@nirman/shared";
 import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +19,11 @@ import { cn } from "@/lib/utils";
 export default async function PartnerPage({ params }: { params: Promise<{ partnerId: string }> }) {
   await requireManagerSession();
   const { partnerId } = await params;
-  const { partner } = await getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`);
+  const [{ partner }, portfolio] = await Promise.all([
+    getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`),
+    apiGet<FunderPortfolio>("/api/partners/portfolio").catch(() => null),
+  ]);
+  const deadlines = portfolio?.funders.find((row) => row.partnerId === partnerId);
 
   const committed = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.totalAmount })));
   const allocated = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.allocated })));
@@ -77,6 +84,10 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
           tone={remaining.isOverAllocated ? "red" : remaining.hasRemaining ? "emerald" : "slate"}
         />
       </section>
+
+      {deadlines ? <PartnerDeadlines portfolio={deadlines} /> : (
+        <Alert variant="warning" role="status">Partnership deadlines could not be loaded.</Alert>
+      )}
 
       <Card className="overflow-hidden">
         <CardHeader>

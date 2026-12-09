@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { EXPENSE_CATEGORIES, type ExpenseRow, type ProjectMoney, type ReceiptRow } from "@nirman/shared";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { type GrantInstalments, type ExpenseRow, type ProjectMoney, type ReceiptRow } from "@nirman/shared";
 import { ActionForm, Field } from "@/components/projects/form-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,14 +48,39 @@ function Select({ props, options, placeholder, value }: { props: object; options
   );
 }
 
-function ReceiptFields({ grants, values, prefix }: { grants: Options; values?: ReceiptRow; prefix: string }) {
+function ReceiptFields({ grants, schedules, values, prefix }: { grants: Options; schedules: GrantInstalments[]; values?: ReceiptRow; prefix: string }) {
+  const [grantId, setGrantId] = useState(values?.grantId ?? "");
+  const form = useContext(StateContext);
+  useEffect(() => {
+    if (form?.ok) setGrantId(values?.grantId ?? "");
+  }, [form, values?.grantId]);
+  const instalments = schedules.find((schedule) => schedule.grantId === grantId)?.instalments.filter((row) => !row.cancelledAt);
+  const existingLink = values?.grantId === grantId ? values?.instalmentId : null;
   return (
     <ActionFormFields>
       {(state) => (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field idPrefix={prefix} name="grantId" label="Grant" state={state}>
-            {(props) => <Select props={props} options={grants} placeholder="Choose a grant" value={values?.grantId} />}
+            {(props) => (
+              <NativeSelect {...props} defaultValue={values?.grantId ?? ""} required onChange={(event) => setGrantId(event.target.value)}>
+                <option value="">Choose a grant</option>
+                {grants.map((grant) => <option key={grant.id} value={grant.id}>{grant.label}</option>)}
+              </NativeSelect>
+            )}
           </Field>
+          {instalments?.length || existingLink ? (
+            <Field idPrefix={prefix} name="instalmentId" label="Funding tranche (optional)" state={state}>
+              {(props) => (
+                <NativeSelect key={grantId} {...props} defaultValue={existingLink ?? ""}>
+                  <option value="">Unscheduled receipt</option>
+                  {existingLink && !instalments?.some((row) => row.id === existingLink) ? (
+                    <option value={existingLink}>Keep original tranche</option>
+                  ) : null}
+                  {instalments?.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
+                </NativeSelect>
+              )}
+            </Field>
+          ) : null}
           <Field idPrefix={prefix} name="amount" label="Amount received" state={state}>
             {(props) => <Input {...props} inputMode="decimal" defaultValue={values?.amount} />}
           </Field>
@@ -71,15 +96,15 @@ function ReceiptFields({ grants, values, prefix }: { grants: Options; values?: R
   );
 }
 
-export function ReceiptForm({ projectId, grants }: { projectId: string; grants: Options }) {
+export function ReceiptForm({ projectId, grants, schedules }: { projectId: string; grants: Options; schedules: GrantInstalments[] }) {
   return (
     <StatefulForm action={receiptAction.bind(null, projectId)} submitLabel="Record receipt">
-      <ReceiptFields grants={grants} prefix="receipt" />
+      <ReceiptFields grants={grants} schedules={schedules} prefix="receipt" />
     </StatefulForm>
   );
 }
 
-function ExpenseFields({ milestones, values, prefix, correcting }: { milestones: Options; values?: ExpenseRow; prefix: string; correcting?: boolean }) {
+function ExpenseFields({ milestones, categories, values, prefix, correcting }: { milestones: Options; categories: string[]; values?: ExpenseRow; prefix: string; correcting?: boolean }) {
   return (
     <ActionFormFields>
       {(state) => (
@@ -90,9 +115,9 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
               {(props) => (
                 <Select
                   props={props}
-                  options={EXPENSE_CATEGORIES.map((c) => ({ id: c, label: c }))}
+                  options={categories.map((c) => ({ id: c, label: c }))}
                   placeholder="Choose a category"
-                  value={values?.category}
+                  value={values && categories.includes(values.category) ? values.category : ""}
                 />
               )}
             </Field>
@@ -115,10 +140,10 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
   );
 }
 
-export function ExpenseForm({ projectId, milestones }: { projectId: string; milestones: Options }) {
+export function ExpenseForm({ projectId, milestones, categories }: { projectId: string; milestones: Options; categories: string[] }) {
   return (
     <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Record expense">
-      <ExpenseFields milestones={milestones} prefix="expense" />
+      <ExpenseFields milestones={milestones} categories={categories} prefix="expense" />
     </StatefulForm>
   );
 }
@@ -127,11 +152,13 @@ export function ExpenseForm({ projectId, milestones }: { projectId: string; mile
 export function CorrectEntry({
   projectId,
   money,
+  schedules = [],
   receipt,
   expense,
 }: {
   projectId: string;
-  money: Pick<ProjectMoney, "grantOptions" | "milestoneOptions">;
+  money: Pick<ProjectMoney, "grantOptions" | "milestoneOptions" | "expenseCategories">;
+  schedules?: GrantInstalments[];
   receipt?: ReceiptRow;
   expense?: ExpenseRow;
 }) {
@@ -150,7 +177,7 @@ export function CorrectEntry({
           </p>
           {receipt ? (
             <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction" footer="inline">
-              <ReceiptFields grants={money.grantOptions} values={receipt} prefix={`fix-${id}`} />
+              <ReceiptFields grants={money.grantOptions} schedules={schedules} values={receipt} prefix={`fix-${id}`} />
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="cancel" className="h-4 w-4 accent-indigo-600" />
                 Cancel this receipt only (the money was never received)
@@ -158,7 +185,7 @@ export function CorrectEntry({
             </StatefulForm>
           ) : (
             <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction" footer="inline">
-              <ExpenseFields milestones={money.milestoneOptions} values={expense} prefix={`fix-${id}`} correcting />
+              <ExpenseFields milestones={money.milestoneOptions} categories={money.expenseCategories} values={expense} prefix={`fix-${id}`} correcting />
             </StatefulForm>
           )}
         </div>

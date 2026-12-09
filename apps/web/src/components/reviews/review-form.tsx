@@ -20,7 +20,7 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
                   required
                 />
-                <span className="font-medium text-slate-800">Approve: the numbers and evidence are correct</span>
+                <span className="font-medium text-slate-800">Approve for donor report</span>
               </label>
               <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
                 <input
@@ -29,14 +29,14 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
                   value="CHANGES_REQUESTED"
                   className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
                 />
-                <span className="font-medium text-slate-800">Request changes: ops must send a correction</span>
+                <span className="font-medium text-slate-800">Request correction</span>
               </label>
             </div>
             {state.fieldErrors.decision ? (
               <p id="decision-error" className="text-sm text-red-700">{state.fieldErrors.decision}</p>
             ) : null}
           </fieldset>
-          <Field idPrefix="review" name="comment" label="Comment (required when requesting changes)" state={state}>
+          <Field idPrefix="review" name="comment" label="Comment (required when requesting a correction)" state={state}>
             {(props) => <Textarea {...props} maxLength={2000} />}
           </Field>
         </>

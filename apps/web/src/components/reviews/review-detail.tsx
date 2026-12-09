@@ -1,14 +1,16 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, ImageIcon, Minus, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, Minus, Sparkles } from "lucide-react";
 import { ACTIVITY_STATE_LABELS, formatDate, type SubmissionDetail } from "@nirman/shared";
+import { EvidenceGallery } from "@/components/submissions/evidence-gallery";
+import { StateBadge } from "@/components/submissions/state-badge";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { Change, ComparedValue } from "./review-comparison";
 
-const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 });
 const show = (value: string) => NUMBER.format(Number(value));
 
 const CHANGE: Record<Change, { icon: LucideIcon; word: string; variant: "success" | "warning" | "secondary" | "info" }> = {
@@ -50,7 +52,6 @@ export function ReviewDetail({
   children: React.ReactNode;
 }) {
   const fullPage = `/projects/${projectId}/submissions/${submission.id}`;
-  const decreases = compared.filter((row) => row.change === "down").length;
 
   return (
     <div className="space-y-4">
@@ -62,7 +63,7 @@ export function ReviewDetail({
             </Link>
           }
         >
-          <p className="text-xs font-medium text-slate-500">{projectCode}</p>
+          <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-medium text-slate-500">{projectCode}</p><StateBadge state={submission.state} /></div>
           <h2 id="review-detail-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
             {projectName}
           </h2>
@@ -78,64 +79,19 @@ export function ReviewDetail({
         ) : null}
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Figures</CardTitle>
-          <CardDescription>
-            {baseline
-              ? `Compared with the update approved for ${formatDate(baseline.periodStart)} to ${formatDate(baseline.periodEnd)}.`
-              : "There is no earlier approved update to compare with."}
-            {decreases > 0 ? ` ${decreases} ${decreases === 1 ? "figure is" : "figures are"} lower than before: check the explanation in the notes.` : ""}
-          </CardDescription>
-        </CardHeader>
-        {compared.length === 0 ? (
-          <CardContent className="pt-0 text-sm text-slate-500">No KPI figures in this update.</CardContent>
-        ) : (
-          <CardContent className="pt-0">
-            <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 sm:grid">
-              <span>KPI</span>
-              <span className="text-right">Last approved</span>
-              <span aria-hidden="true" />
-              <span className="text-right">This update</span>
-              <span>Change</span>
-            </div>
-            <ul className="space-y-2" aria-label="KPI figures in this update compared with the last approved update">
-              {compared.map((row) => (
-                <li
-                  key={`${row.kpiName}-${row.siteName ?? ""}`}
-                  className={cn(
-                    "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem]",
-                    row.change === "down" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"
-                  )}
-                >
-                  <span className="col-span-2 min-w-0 sm:col-span-1">
-                    <span className="block font-medium text-slate-900">{row.kpiName}</span>
-                    <span className="block text-xs text-slate-500">{row.siteName ?? "All sites"}</span>
-                  </span>
-                  <span className="rounded-lg bg-slate-50 px-3 py-2 text-left sm:text-right">
-                    <span className="block text-[11px] text-slate-500 sm:hidden">Last approved</span>
-                    <span className="tabular-nums text-slate-600">{row.previous === null ? "None" : show(row.previous)}</span>
-                  </span>
-                  <ArrowRight className="hidden h-4 w-4 text-slate-400 sm:block" aria-hidden="true" />
-                  <span className="rounded-lg bg-indigo-50 px-3 py-2 text-left sm:text-right">
-                    <span className="block text-[11px] text-indigo-700 sm:hidden">This update</span>
-                    <span className="text-base font-semibold tabular-nums text-slate-900">{show(row.value)}</span>{" "}
-                    <span className="text-xs text-slate-500">{row.unit}</span>
-                  </span>
-                  <span className="col-span-2 sm:col-span-1">
-                    <ChangeBadge row={row} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        )}
-      </Card>
+      {children ? (
+        <Card className="border-emerald-200">
+          <CardHeader><CardTitle>Your decision</CardTitle></CardHeader>
+          <CardContent className="pt-0">{children}</CardContent>
+        </Card>
+      ) : null}
+
+      <KpiComparison baseline={baseline} compared={compared} />
 
       {submission.activities.length > 0 || submission.notes ? (
         <Card>
           <CardHeader>
-            <CardTitle>Activities and notes</CardTitle>
+            <CardTitle>Operations notes and activities</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-0 text-sm">
             {submission.activities.length > 0 ? (
@@ -164,42 +120,70 @@ export function ReviewDetail({
 
       <Card>
         <CardHeader>
-          <CardTitle>Photo evidence</CardTitle>
-          <CardDescription>Only photos marked with consent can appear in donor reports.</CardDescription>
+          <CardTitle>Supporting evidence ({submission.evidence.length})</CardTitle>
+          <CardDescription>New donor reports use approved photos with recorded consent.</CardDescription>
         </CardHeader>
-        <CardContent className="pt-0">
-          {submission.evidence.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-slate-500">
-              <ImageIcon className="h-4 w-4" aria-hidden="true" />
-              No photos with this update.
-            </p>
-          ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {submission.evidence.map((photo) => (
-                <li key={photo.id} className="overflow-hidden rounded-lg border border-slate-200">
-                  <a href={photo.readUrl} target="_blank" rel="noreferrer" className="block">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.readUrl} alt={photo.fileName} className="h-28 w-full object-cover" />
-                  </a>
-                  <div className="p-2">
-                    <Badge variant={photo.consentForReports ? "success" : "secondary"}>
-                      {photo.consentForReports ? "Consent given" : "Internal only"}
-                    </Badge>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="border-indigo-200">
-        <CardHeader>
-          <CardTitle>Your decision</CardTitle>
-          <CardDescription>Decisions are kept permanently. A sent-back update is fixed with a correction.</CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0">{children}</CardContent>
+        <CardContent className="pt-0"><EvidenceGallery key={submission.id} submissions={[submission]} /></CardContent>
       </Card>
     </div>
+  );
+}
+
+export function KpiComparison({ baseline, compared }: { baseline: SubmissionDetail | null; compared: ComparedValue[] }) {
+  const decreases = compared.filter((row) => row.change === "down").length;
+  return (
+    <Card className="@container">
+      <CardHeader>
+        <CardTitle>Side-by-side KPI verification</CardTitle>
+        <CardDescription>
+          {baseline
+            ? `Compared with the update approved for ${formatDate(baseline.periodStart)} to ${formatDate(baseline.periodEnd)}.`
+            : "There is no earlier approved update to compare with."}
+          {decreases > 0 ? ` ${decreases} ${decreases === 1 ? "figure is" : "figures are"} lower than before. Check the Operations notes.` : ""}
+        </CardDescription>
+      </CardHeader>
+      {compared.length === 0 ? (
+        <CardContent className="pt-0 text-sm text-slate-500">No KPI figures in this update.</CardContent>
+      ) : (
+        <CardContent className="pt-0">
+          <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_minmax(5rem,0.9fr)] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 @min-[38rem]:grid">
+            <span>KPI</span>
+            <span className="text-right">Last approved</span>
+            <span aria-hidden="true" />
+            <span className="text-right">This update</span>
+            <span>Change</span>
+          </div>
+          <ul className="space-y-2" aria-label="KPI figures in this update compared with the last approved update">
+            {compared.map((row) => (
+              <li
+                key={`${row.kpiName}-${row.siteName ?? ""}`}
+                className={cn(
+                  "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 @min-[38rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_minmax(5rem,0.9fr)]",
+                  row.change === "down" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"
+                )}
+              >
+                <span className="col-span-2 min-w-0 @min-[38rem]:col-span-1">
+                  <span className="block font-medium text-slate-900">{row.kpiName}</span>
+                  <span className="block text-xs text-slate-500">{row.siteName ?? "All sites"}</span>
+                </span>
+                <span className="rounded-lg bg-slate-50 px-3 py-2 text-left @min-[38rem]:text-right">
+                  <span className="block text-[11px] text-slate-500 @min-[38rem]:hidden">Last approved</span>
+                  <span className="break-words tabular-nums text-slate-600">{row.previous === null ? "Not reported" : `${show(row.previous)} ${row.unit}`}</span>
+                </span>
+                <ArrowRight className="hidden h-4 w-4 text-slate-400 @min-[38rem]:block" aria-hidden="true" />
+                <span className="rounded-lg bg-emerald-50 px-3 py-2 text-left @min-[38rem]:text-right">
+                  <span className="block text-[11px] text-emerald-800 @min-[38rem]:hidden">This update</span>
+                  <span className="break-words text-base font-semibold tabular-nums text-slate-900">{show(row.value)}</span>{" "}
+                  <span className="text-xs text-slate-500">{row.unit}</span>
+                </span>
+                <span className="col-span-2 @min-[38rem]:col-span-1">
+                  <ChangeBadge row={row} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      )}
+    </Card>
   );
 }
