@@ -4,8 +4,8 @@ import { Prisma } from "@prisma/client";
 import {
   FIELD_SETUP_ROLES,
   ROLES,
-  activitySchema,
   activityUpdateSchema,
+  saveLineItemSchema,
   idSchema,
   siteSchema,
   siteUpdateSchema,
@@ -214,7 +214,7 @@ export async function createActivity(
   const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
   const pid = idSchema.parse(projectId);
   const mid = idSchema.parse(milestoneId);
-  const data = activitySchema.parse(input);
+  const data = saveLineItemSchema.parse(input);
   return prisma.$transaction(async (tx) => {
     const milestone = await tx.milestone.findFirst({ where: { id: mid, projectId: pid }, select: { id: true } });
     if (!milestone) throw new ApiError(404, "not_found", "Milestone not found.");
@@ -226,7 +226,13 @@ export async function createActivity(
       entityType: "activity",
       entityId: row.id,
       action: "create",
-      after: { projectId: pid, milestoneId: mid, title: data.title, ownerId: data.ownerId, siteId: data.siteId, dueDate: data.dueDate ? toDateOnly(data.dueDate) : null },
+      after: {
+        projectId: pid, milestoneId: mid, title: row.title, ownerId: row.ownerId, siteId: row.siteId,
+        expectedEvidence: row.expectedEvidence,
+        dueDate: row.dueDate ? toDateOnly(row.dueDate) : null,
+        startDate: row.startDate ? toDateOnly(row.startDate) : null,
+        budgetAmount: row.budgetAmount?.toFixed(2) ?? null,
+      },
       ...meta,
     });
     if (data.ownerId && data.ownerId !== actor.id) {

@@ -35,12 +35,14 @@ export function MilestonesSection({
   canPlan,
   activities,
   discussion,
+  owners,
 }: {
   project: ProjectDetail;
   canManage: boolean;
   canPlan: boolean;
   activities: ActivityRow[];
   discussion: CommentsResponse;
+  owners: { id: string; name: string }[];
 }) {
   const [view, setView] = useState<"list" | "kanban" | "timeline">("list");
   const [selectedId, setSelectedId] = useState("");
@@ -171,7 +173,7 @@ export function MilestonesSection({
                                   <ActivityPlanForm
                                     action={updateActivityAction.bind(null, project.id, activity.id)}
                                     submitLabel="Save activity"
-                                    members={project.members.map(({ id, name }) => ({ id, name }))}
+                                    members={owners}
                                     sites={project.sites}
                                     activity={activity}
                                   />
@@ -188,7 +190,7 @@ export function MilestonesSection({
                               <ActivityPlanForm
                                 action={addActivityAction.bind(null, project.id, milestone.id)}
                                 submitLabel="Add activity"
-                                members={project.members.map(({ id, name }) => ({ id, name }))}
+                                members={owners}
                                 sites={project.sites}
                               />
                             </div>

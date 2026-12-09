@@ -1,6 +1,7 @@
 import { FIELD_SETUP_ROLES } from "@nirman/shared";
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
+import { z } from "zod";
 import { currentUser, jsonBody, requireProjectAccess, requireRoles, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import {
@@ -17,6 +18,7 @@ import {
 
 const projectId = (params: object) => String((params as { id?: string }).id);
 const param = (value: unknown) => String(value);
+const emptyQuery = z.strictObject({});
 
 /** Mounted at /api/projects/:id/sites. Read: project staff. Write: operations and partnership. */
 export const sitesRouter = Router({ mergeParams: true });
@@ -64,6 +66,7 @@ export const milestoneActivitiesRouter = Router({ mergeParams: true });
 milestoneActivitiesRouter.use(requireSession, requireProjectAccess);
 
 milestoneActivitiesRouter.post("/:milestoneId/activities", requireRoles(FIELD_SETUP_ROLES), jsonBody, async (req, res) => {
+  emptyQuery.parse(req.query);
   res
     .status(201)
     .json(await createActivity(currentUser(res), projectId(req.params), param(req.params.milestoneId), req.body, auditMeta(req)));

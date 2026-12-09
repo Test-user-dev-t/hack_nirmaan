@@ -11,7 +11,7 @@
  * - A new indicator, "Parents reached", only the coordinators report, with one target change.
  * - Funder contacts: Sahyog Foundation (may see money) and Lakshya Trust (may not). Lakshya Trust is
  *   a new demo partner that co-funds NIR-2026-04.
- * - Two report snapshots of NIR-2026-01 for the same period: version 1 issued, version 2 not.
+ * - A sent report for NIR-2026-01 and its earlier finalised version for portal access checks.
  */
 import { randomUUID } from "node:crypto";
 import { deflateSync } from "node:zlib";
@@ -19,8 +19,7 @@ import type { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import { toDateOnly, type AuthenticatedUser, type ExpenseCategory, type Role } from "@nirman/shared";
 import { encodeExpense } from "../src/modules/money/encoding";
-import { issueReport } from "../src/modules/reports/issue";
-import { generateReport } from "../src/modules/reports/service";
+import { advanceReport, draftReport } from "../src/modules/reports/workflow";
 import { uploadBlob } from "../src/modules/storage/blob";
 
 const PASSWORD = process.env.SEED_PASSWORD?.trim() || "NirmanDemo123!";
@@ -387,16 +386,21 @@ async function funders(prisma: PrismaClient, adminId: string): Promise<void> {
   }
 }
 
-/** Version 1 issued to the funder, version 2 generated for the same period but not issued. */
-async function reports(prisma: PrismaClient, partnership: AuthenticatedUser): Promise<void> {
+async function reports(prisma: PrismaClient, ops: AuthenticatedUser, partnership: AuthenticatedUser): Promise<void> {
   const period = { periodStart: toDateOnly(monthStart(-4)), periodEnd: toDateOnly(monthEnd(-2)) };
-  const existing = await prisma.reportSnapshot.count({
+  const existing = await prisma.reportSnapshot.findMany({
     where: { projectId: PROJECT, periodStart: monthStart(-4), periodEnd: monthEnd(-2) },
+    orderBy: { versionNo: "desc" },
+    include: { issue: true },
   });
-  if (existing > 0) return;
-  const first = await generateReport(partnership, PROJECT, period);
-  await issueReport(partnership, first.id);
-  await generateReport(partnership, PROJECT, period);
+  if (existing.some(({ issue }) => issue) && existing.some(({ issue, status }) => !issue && status === "FINALISED")) return;
+
+  let report = existing.find(({ draftedById }) => draftedById) ?? await draftReport(ops, PROJECT, period, {});
+  if (report.status === "DRAFT") report = await advanceReport(ops, report.id, "submit", {}, {}, {});
+  if (report.status === "SUBMITTED") report = await advanceReport(partnership, report.id, "finalise", {}, {}, {});
+  if (report.status === "FINALISED") {
+    await advanceReport(partnership, report.id, "sent", {}, { sentToDonorAt: new Date().toISOString() }, {});
+  }
 }
 
 async function governance(prisma: PrismaClient, adminId: string): Promise<void> {
@@ -445,13 +449,18 @@ async function governance(prisma: PrismaClient, adminId: string): Promise<void> 
 export async function seedFieldAndDonorDemo(prisma: PrismaClient): Promise<void> {
   const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@nirman.org" } });
   const partnership = await prisma.user.findUniqueOrThrow({ where: { email: "partnership@nirman.org" } });
+  const ops = await prisma.user.findUniqueOrThrow({ where: { email: "ops@nirman.org" } });
   await fieldTeam(prisma, { adminId: admin.id, partnershipId: partnership.id });
   await funders(prisma, admin.id);
-  await reports(prisma, { id: partnership.id, email: partnership.email, name: partnership.name, role: "partnership" });
+  await reports(
+    prisma,
+    { id: ops.id, email: ops.email, name: ops.name, role: "ops" },
+    { id: partnership.id, email: partnership.email, name: partnership.name, role: "partnership" },
+  );
   await governance(prisma, admin.id);
   console.log(
     "Seeded field coordinators (field.hadapsar@nirman.org, field.wagholi@nirman.org), funder contacts " +
       "(donor.sahyog@example.org, donor.lakshya@example.org), and governance demo accounts " +
-      "(compliance@nirman.org, disabled former.ops@nirman.org); report v1 issued, v2 not."
+      "(compliance@nirman.org, disabled former.ops@nirman.org), plus finalised and sent report versions."
   );
 }

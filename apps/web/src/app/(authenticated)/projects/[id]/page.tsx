@@ -5,7 +5,7 @@ import {
   EXPENSE_ROLES, FIELD_SETUP_ROLES, MANAGER_ROLES, PARTNERSHIP_VIEW_ROLES, PROJECT_STATUS_LABELS, RECEIPT_ROLES, ROLES, SUBMITTER_ROLES,
   formatDate, hasRole, pageQuerySchema,
   type ActivityRow, type AuthenticatedUser, type CommentsResponse, type KpiProgress, type ProjectDetail,
-  type ProjectMoney, type ReportDueRow, type ReportListItem, type SiteRow, type SubmissionListItem,
+  type ProjectMemberDto, type ProjectMoney, type ReportDueRow, type ReportListItem, type SiteRow, type SubmissionListItem,
 } from "@nirman/shared";
 import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { FundsSection } from "@/components/money/funds-section";
@@ -67,6 +67,7 @@ function projectData(id: string) {
     dues: () => apiGet<{ dues: ReportDueRow[] }>(`${base}/reports/dues`),
     finances: () => apiGet<ProjectMoney>(`${base}/money`),
     kpis: () => apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(id)}/kpis`),
+    members: () => apiGet<{ members: ProjectMemberDto[] }>(`${base}/members`),
     reports: () => apiGet<{ reports: ReportListItem[] }>(`${base}/reports`),
     submissions: () => apiGet<{ submissions: SubmissionListItem[] }>(`${base}/submissions`),
   };
@@ -88,8 +89,16 @@ async function Section({ tab, project, user, corrects, interactionType, cursor, 
     case "commitments":
       return <CommitmentsSection project={project} canManage={canManage} />;
     case "milestones": {
-      const [{ activities }, discussion] = await Promise.all([data.activities(), data.comments()]).catch(handleAccessError);
-      return <MilestonesSection key={projectId} project={project} canManage={canManage} canPlan={hasRole(user, FIELD_SETUP_ROLES)} activities={activities} discussion={discussion} />;
+      const canPlan = hasRole(user, FIELD_SETUP_ROLES);
+      const [{ activities }, discussion, { members }] = await Promise.all([
+        data.activities(),
+        data.comments(),
+        canPlan ? data.members() : { members: [] },
+      ]).catch(handleAccessError);
+      const owners = members
+        .filter(({ disabledAt, siteId, projectRole }) => !disabledAt && !siteId && projectRole !== "VIEWER")
+        .map(({ userId, name }) => ({ id: userId, name }));
+      return <MilestonesSection key={projectId} project={project} canManage={canManage} canPlan={canPlan} activities={activities} discussion={discussion} owners={owners} />;
     }
     case "kpis":
       return (

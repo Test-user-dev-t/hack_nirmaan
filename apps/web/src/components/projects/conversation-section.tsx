@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   formatDate, interactionQuerySchema, INTERACTION_TYPES, type AuthenticatedUser, type InteractionDto, type ProjectMemberDto,
 } from "@nirman/shared";
@@ -70,11 +69,11 @@ export async function ConversationSection({ projectId, user, type, cursor }: {
       <CardContent className="space-y-4">
         <nav aria-label="Filter conversations by type" className="flex flex-wrap gap-2">
           {[undefined, ...INTERACTION_TYPES].map((option) => (
-            <Link key={option ?? "all"} href={option ? `${href}&type=${option}` : href}
+            <a key={option ?? "all"} href={option ? `${href}&type=${option}` : href}
               aria-current={option === typeFilter ? "page" : undefined}
               className={buttonVariants({ variant: option === typeFilter ? "default" : "outline", size: "sm" })}>
               {option ? INTERACTION_LABELS[option] : "All types"}
-            </Link>
+            </a>
           ))}
         </nav>
         {result.state === "ready" && result.data.items.length ? (
@@ -83,8 +82,8 @@ export async function ConversationSection({ projectId, user, type, cursor }: {
           </ul>
         ) : <WorkflowState state={result.state === "ready" ? "empty" : result.state} empty={typeFilter ? "No interactions of this type." : "No interactions logged yet."} error="Could not load the conversation. Refresh to try again." />}
         <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {query.success && query.data.cursor ? <Link href={typeFilter ? `${href}&type=${typeFilter}` : href} className="text-sm underline">Latest interactions</Link> : null}
-          {next ? <Link href={`${href}&${new URLSearchParams({ ...(typeFilter ? { type: typeFilter } : {}), cursor: next })}`} className="text-sm underline">Older interactions</Link> : null}
+          {query.success && query.data.cursor ? <a href={typeFilter ? `${href}&type=${typeFilter}` : href} className="text-sm underline">Latest interactions</a> : null}
+          {next ? <a href={`${href}&${new URLSearchParams({ ...(typeFilter ? { type: typeFilter } : {}), cursor: next })}`} className="text-sm underline">Older interactions</a> : null}
         </div>
       </CardContent>
     </Card>

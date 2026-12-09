@@ -47,12 +47,12 @@ async function createTask(request: APIRequestContext, title: string, assigneeId:
 
 async function reportPair(request: APIRequestContext): Promise<{ issued: ReportListItem; unissued: ReportListItem }> {
   const { reports } = await getJson<{ reports: ReportListItem[] }>(request, `${PROJECT_API}/reports`);
-  for (const issued of reports.filter((report) => report.issue && report.versionNo === 1)) {
-    const unissued = reports.find((report) => !report.issue && report.versionNo === 2 &&
+  for (const issued of reports.filter((report) => report.issue)) {
+    const unissued = reports.find((report) => !report.issue &&
       report.periodStart === issued.periodStart && report.periodEnd === issued.periodEnd);
     if (unissued) return { issued, unissued };
   }
-  throw new Error("Expected the seeded issued v1 and unissued v2 report for the same period. Run npm run db:seed:demo.");
+  throw new Error("Expected a seeded issued and unissued report for the same period. Run npm run db:seed:demo.");
 }
 
 test("partnership opens the detailed project view from Projects", async ({ page }) => {

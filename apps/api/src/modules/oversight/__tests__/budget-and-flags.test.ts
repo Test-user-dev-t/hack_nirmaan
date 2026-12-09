@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 import { today } from "@/modules/projects/today";
 
 const app = createApp();
-const roles = { admin: "admin", ops: "ops", outsider: "ops", partnership: "partnership" } as const;
+const roles = { admin: "admin", ops: "ops", outsider: "ops", partnership: "partnership", field: "field" } as const;
 type User = keyof typeof roles;
 const cookies = new Map<User, string>();
 const projectId = "budget-project";
@@ -88,6 +88,7 @@ afterAll(async () => {
 describe("project budget and admin oversight on Postgres", () => {
   it("scopes spending and budget plans to the project and keeps corrections in their line item", async () => {
     await get("outsider", budgetUrl).expect(403);
+    await get("field", budgetUrl).expect(403);
     await patch("outsider", planUrl, { budgetAmount: "100" }).expect(403);
     await patch("admin", planUrl, { budgetAmount: "100" }).expect(403);
     await patch("ops", planUrl, { startDate: "2027-01-01" }).expect(400);
@@ -111,7 +112,9 @@ describe("project budget and admin oversight on Postgres", () => {
       expect.objectContaining({ id: original.id, supersededById: corrected.id, activityId, milestoneId }),
       expect.objectContaining({ id: corrected.id, activityId, milestoneId, amount: "80.00" }),
     ]));
-    expect((await get("ops", budgetUrl).expect(200)).body).toMatchObject({
+    const budget = await get("ops", budgetUrl).expect(200);
+    expect((await get("admin", budgetUrl).expect(200)).body).toEqual(budget.body);
+    expect(budget.body).toMatchObject({
       projectId, currency: "INR", milestones: [{
         milestoneId, budgetAmount: "150.00", spentAmount: "105.05", lineItems: [
           { activityId, budgetAmount: "100.00", spentAmount: "80.00", status: "WARNING" },
@@ -126,6 +129,7 @@ describe("project budget and admin oversight on Postgres", () => {
   it("flags current evidence gaps, queries, thresholds, overdue reports and three requests in 90 days", async () => {
     await request(app).get(flagsUrl).expect(401);
     await get("ops", flagsUrl).expect(403);
+    await get("outsider", flagsUrl).expect(403);
     await get("partnership", `${flagsUrl}?extra=1`).expect(403);
     await get("admin", `${flagsUrl}?extra=1`).expect(400);
     await post("admin", flagsUrl, {}).expect(404);

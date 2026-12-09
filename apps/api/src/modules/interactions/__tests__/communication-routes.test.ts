@@ -207,6 +207,8 @@ it("signs a read-only link only for an attachment on a visible interaction", asy
     expect(url.pathname.endsWith(attachment)).toBe(true);
     expect(url.searchParams.get("sp")).toBe("r");
     expect(Date.parse(signed.body.expiresAt)).toBeGreaterThan(Date.now());
+    await get("admin", `${path}?blobName=${attachment}`).expect(200);
+    await get("field", `${path}?blobName=${attachment}`).expect(403);
     await get("outsider", `${path}?blobName=${attachment}`).expect(403);
     await get("ops", `${path}?blobName=uploads/other/site.png`).expect(404);
     await get("ops", `${path}?blobName=${attachment}&extra=true`).expect(400);
@@ -249,9 +251,12 @@ it("keeps the global escalation inbox admin-only and the project history member-
     expect.arrayContaining([created.body, elsewhere.body]),
   );
   expect((await get("partnership", projectEscalations).expect(200)).body.items).toEqual([created.body]);
+  expect((await get("admin", projectEscalations).expect(200)).body.items).toEqual([created.body]);
+  await get("field", projectEscalations).expect(403);
   await get("outsider", projectEscalations).expect(403);
   await get("partnership", `${projectEscalations}?projectId=${otherProjectId}`).expect(400);
   await get("ops", "/api/escalations?status=invalid").expect(403);
+  await get("outsider", "/api/escalations").expect(403);
   await get("admin", "/api/escalations?status=invalid").expect(400);
 });
 
@@ -260,6 +265,7 @@ it("allows only Admin to record one resolution, preserves the original and alert
   const id: string = created.body.id;
   const path = `/api/escalations/${id}/resolve`;
   await post("partnership", path, {}).expect(403);
+  await post("outsider", path, {}).expect(403);
   await post("admin", path, { resolution: " " }).expect(400);
   const resolution = "Agree on the site plan in the next review.";
   const responses = await Promise.all([

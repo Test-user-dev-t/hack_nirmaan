@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDate, type ChangeRequestStatus, type ChangeRequestWorkflowDto } from "@nirman/shared";
 import { moneyLabel } from "@/components/partners/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { changeRequestHref } from "@/components/workflow/endpoints";
 import { REQUEST_KIND_LABELS } from "./request-form-data";
 
 export const REQUEST_STATUS_LABELS: Record<ChangeRequestStatus, string> = {
@@ -35,7 +36,7 @@ export function RequestsView({ requests }: { requests: ChangeRequestWorkflowDto[
       <Card className="border-nirmaan-blue/20 text-nirmaan-blue">
         <CardHeader actions={<RequestStatusChip status={request.status} />}>
           <CardTitle className="break-words text-nirmaan-blue">
-            <Link className="underline underline-offset-4" href={`/requests/${encodeURIComponent(request.id)}?${new URLSearchParams({ projectId: request.projectId })}`}>{REQUEST_KIND_LABELS[request.kind]} · {request.projectName}</Link>
+            <Link className="underline underline-offset-4" href={changeRequestHref(request.id, request.projectId)}>{REQUEST_KIND_LABELS[request.kind]} · {request.projectName}</Link>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2"><RequestSummary request={request} /></CardContent>

@@ -91,25 +91,31 @@ afterAll(async () => {
 describe("R4 API routes", () => {
   it("allows only admin to list, create, read, change and delete teams and manage staff profiles", async () => {
     const body = { name: "Delivery Pune", role: "ops" };
-    await call("ops", "get", "/api/teams").expect(403);
-    await call("ops", "post", "/api/teams").send(body).expect(403);
+    for (const actor of ["ops", "outsider"] as const) {
+      await call(actor, "get", "/api/teams").expect(403);
+      await call(actor, "post", "/api/teams").send(body).expect(403);
+    }
     const created = await call("admin", "post", "/api/teams").send(body).expect(201);
     const id: string = created.body.team.id;
     const path = `/api/teams/${id}`;
     await call("admin", "post", "/api/teams").send(body).expect(409);
     const list = await call("admin", "get", "/api/teams?role=ops&limit=1&q=Pune").expect(200);
     expect(list.body.teams).toEqual([created.body.team]);
-    await call("ops", "get", path).expect(403);
+    for (const actor of ["ops", "outsider"] as const) {
+      await call(actor, "get", path).expect(403);
+      await call(actor, "patch", path).send({ name: "Delivery Nagpur" }).expect(403);
+      await call(actor, "delete", path).expect(403);
+    }
     const read = await call("admin", "get", path).expect(200);
     expect(read.body.team).toEqual(created.body.team);
-    await call("ops", "patch", path).send({ name: "Delivery Nagpur" }).expect(403);
     await call("admin", "patch", path).send({ name: "Delivery Nagpur" }).expect(200);
-    await call("ops", "delete", path).expect(403);
 
     const assignment = `/api/people/${actorId("ops")}/team`;
     const update = { teamId: id, jobTitle: "Area coordinator" };
-    await call("ops", "get", assignment).expect(403);
-    await call("ops", "patch", assignment).send(update).expect(403);
+    for (const actor of ["ops", "outsider"] as const) {
+      await call(actor, "get", assignment).expect(403);
+      await call(actor, "patch", assignment).send(update).expect(403);
+    }
     await call("admin", "patch", `/api/people/${actorId("partnership")}/team`).send(update).expect(400);
     await call("admin", "patch", assignment).send(update).expect(200);
     const profile = await call("admin", "get", assignment).expect(200);
@@ -129,6 +135,7 @@ describe("R4 API routes", () => {
     await call("outsider", "get", `${projectReports}/workflow`).expect(403);
     await call("partnership", "post", `${projectReports}/draft`).send(period).expect(403);
     await call("otherOps", "post", `${projectReports}/draft`).send(period).expect(403);
+    await call("admin", "post", `${projectReports}/draft`).send(period).expect(403);
     await call("ops", "post", `${projectReports}/draft`).send({ ...period, extra: true }).expect(400);
     for (const approved of [true, false]) {
       await prisma.submission.create({
@@ -143,12 +150,15 @@ describe("R4 API routes", () => {
     const draftId: string = draft.body.id;
     expect(draft.body).toMatchObject({ status: "DRAFT", versionNo: 1, draftedById: actorId("ops") });
     const detail = await call("ops", "get", `${projectReports}/${draftId}`).expect(200);
+    await call("outsider", "get", `${projectReports}/${draftId}`).expect(403);
+    await call("admin", "get", `${projectReports}/${draftId}`).expect(200);
     expect(detail.body.report.data.approvedSubmissions).toBe(1);
     expect(detail.body.report.data.notes.map((note: { text: string }) => note.text)).toEqual(["Approved work"]);
     await call("ops", "get", `${projectReports}/${draftId}/download`).expect(409);
     await call("partnership", "post", `/api/reports/${draftId}/issue`).send({}).expect(409);
     await call("partnership", "post", `/api/reports/${draftId}/submit`).send({}).expect(403);
     await call("otherOps", "post", `/api/reports/${draftId}/submit`).send({}).expect(403);
+    await call("admin", "post", `/api/reports/${draftId}/submit`).send({}).expect(403);
     const submitted = await call("ops", "post", `/api/reports/${draftId}/submit`).send({}).expect(201);
     const submittedId: string = submitted.body.id;
     expect(submitted.body).toMatchObject({ status: "SUBMITTED", versionNo: 2 });
@@ -167,6 +177,7 @@ describe("R4 API routes", () => {
     const sentToDonorAt = new Date(Date.now() - 1000).toISOString();
     await call("ops", "post", `/api/reports/${finalId}/sent`).send({ sentToDonorAt }).expect(403);
     await call("outsider", "post", `/api/reports/${finalId}/sent`).send({ sentToDonorAt }).expect(403);
+    await call("admin", "post", `/api/reports/${finalId}/sent`).send({ sentToDonorAt }).expect(403);
     await call("partnership", "post", `/api/reports/${finalId}/sent`).send({ sentToDonorAt: "tomorrow" }).expect(400);
     const sent = await call("partnership", "post", `/api/reports/${finalId}/sent`).send({ sentToDonorAt }).expect(201);
     expect(sent.body).toMatchObject({ status: "SENT", versionNo: 4, sentToDonorAt });
@@ -177,6 +188,9 @@ describe("R4 API routes", () => {
     expect(await prisma.auditLog.count({ where: { entityType: "report_snapshot" } })).toBe(4);
     const workflow = await call("admin", "get", `${projectReports}/workflow?status=SENT`).expect(200);
     expect(workflow.body.reports).toEqual([sent.body]);
+    await call("ops", "get", `${projectReports}/workflow`).expect(200);
+    await call("outsider", "get", `${projectReports}/${sent.body.id}/download`).expect(403);
+    await call("admin", "get", `${projectReports}/${sent.body.id}/download`).expect(200);
     const download = await call("ops", "get", `${projectReports}/${sent.body.id}/download`).expect(200);
     expect(download.headers["content-disposition"]).toContain("-v3.pdf");
   });

@@ -7,7 +7,11 @@ import { interactionApi } from "./endpoints";
 export function AcknowledgeButton({ id }: { id: string }) {
   return <WorkflowForm
     label="Acknowledge"
-    onSave={() => apiPost(`${interactionApi(id)}/ack`, {})}
+    refreshAfterSave={false}
+    onSave={async () => {
+      await apiPost(`${interactionApi(id)}/ack`, {});
+      window.location.reload();
+    }}
     success="Acknowledged."
   />;
 }

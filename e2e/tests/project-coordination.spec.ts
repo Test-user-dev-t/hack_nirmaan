@@ -24,11 +24,17 @@ test("project staff log a call, acknowledge it and escalate a blocker", async ({
     page.getByRole("button", { name: "Log interaction" }).click(),
   ]);
   expect(created.ok()).toBe(true);
-  const { id } = await created.json() as { id: string };
+  const logged = page.getByRole("listitem").filter({ has: page.getByText(summary, { exact: true }) });
+  await expect(logged).toBeVisible();
+  const cardId = await logged.getAttribute("id");
+  expect(cardId).toMatch(/^interaction-.+/);
+  const id = cardId!.slice("interaction-".length);
   expect((await page.request.post(`/api/interactions/${id}/ack`, { data: {} })).status()).toBe(403);
   await page.getByRole("link", { name: "Meeting", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("type") === "MEETING");
   await expect(page.getByText(summary, { exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Call", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("type") === "CALL");
   await expect(page.getByText(summary, { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Escalate", exact: true }).click();

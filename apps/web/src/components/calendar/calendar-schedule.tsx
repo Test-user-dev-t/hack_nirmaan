@@ -80,12 +80,12 @@ export function CalendarControls({ period, type, showInstalments }: {
           const Icon = kind ? KINDS[kind].icon : CalendarDays;
           const active = type === kind;
           return (
-            <Link key={kind ?? "all"} href={calendarHref(date, view, kind)}
+            <a key={kind ?? "all"} href={calendarHref(date, view, kind)}
               aria-current={active ? "true" : undefined}
               className={buttonVariants({ variant: active ? "default" : "outline", size: "sm", className: cn("rounded-full", active && "border-b-2 border-nirmaan-yellow") })}>
               <Icon aria-hidden="true" />
               {kind ? KINDS[kind].label : "All events"}
-            </Link>
+            </a>
           );
         })}
       </nav>

@@ -17,6 +17,10 @@ export function changeRequestApi(id: string) {
   return `/api/requests/${encodeURIComponent(id)}`;
 }
 
+export function changeRequestHref(id: string, projectId: string) {
+  return `/requests/${encodeURIComponent(id)}?${new URLSearchParams({ projectId })}`;
+}
+
 export function reportApi(id: string) {
   return `/api/reports/${encodeURIComponent(id)}`;
 }

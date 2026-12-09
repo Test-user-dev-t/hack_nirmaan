@@ -1,20 +1,22 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { changeRequestKindSchema, type ActivityRow, type CreateChangeRequestWorkflowInput, type ProjectListItem } from "@nirman/shared";
+import { changeRequestKindSchema, type ActivityRow, type ChangeRequestWorkflowDto, type CreateChangeRequestWorkflowInput, type ProjectListItem } from "@nirman/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { AttachmentField, uploadAttachments, WorkflowForm } from "@/components/workflow/actions";
-import { projectApi } from "@/components/workflow/endpoints";
+import { changeRequestHref, projectApi } from "@/components/workflow/endpoints";
 import { loadWorkflow, type WorkflowResult } from "@/components/workflow/load";
 import { WorkflowState } from "@/components/workflow/state";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { readRequestForm, REQUEST_KIND_LABELS } from "./request-form-data";
 
 export function RequestForm({ projects, defaultProject }: { projects: ProjectListItem[]; defaultProject?: string }) {
+  const router = useRouter();
   const [projectId, setProjectId] = useState(defaultProject ?? "");
   const [kind, setKind] = useState<CreateChangeRequestWorkflowInput["kind"] | "">("");
   const [loaded, setLoaded] = useState<{ projectId: string; result: WorkflowResult<{ activities: ActivityRow[] }> }>();
@@ -35,14 +37,16 @@ export function RequestForm({ projects, defaultProject }: { projects: ProjectLis
     if (!input.success) throw input.error;
     if (needsLineItem && !input.data.activityId) throw new Error("Choose the line item that needs a budget or date change.");
     const [key] = await uploadAttachments(form, "request-attachment", 1);
-    await apiPost("/api/requests", { ...input.data, ...(key ? { attachmentBlobKey: key } : {}) });
-    setKind("");
+    const request = await apiPost<ChangeRequestWorkflowDto>("/api/requests", {
+      ...input.data, ...(key ? { attachmentBlobKey: key } : {}),
+    });
+    router.push(changeRequestHref(request.id, request.projectId));
   }
 
   return <Card className="min-w-0 border-nirmaan-blue/20 text-nirmaan-blue">
     <CardHeader><CardTitle>New change request</CardTitle></CardHeader>
     <CardContent>
-      {projects.length ? <WorkflowForm label="Send to Partnerships" onSave={save} success="Request logged for Partnerships." reset>
+      {projects.length ? <WorkflowForm label="Send to Partnerships" onSave={save} refreshAfterSave={false}>
         <div className="space-y-1">
           <Label htmlFor="request-project">Project</Label>
           <NativeSelect id="request-project" name="projectId" required value={projectId} onChange={(event) => setProjectId(event.target.value)}>

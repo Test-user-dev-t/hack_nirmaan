@@ -1,6 +1,7 @@
 "use client";
 
 import type { ActivityDto } from "@nirman/shared";
+import { useId } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +17,7 @@ interface ActivityPlanFormProps {
 }
 
 export function ActivityPlanForm({ action, submitLabel, members, sites, activity }: ActivityPlanFormProps) {
-  const id = activity?.id ?? "new-activity";
+  const id = useId();
   return (
     <ActionForm action={action} submitLabel={submitLabel} footer="inline">
       {(state) => (
@@ -37,6 +38,16 @@ export function ActivityPlanForm({ action, submitLabel, members, sites, activity
               {(props) => <Input {...props} type="date" defaultValue={activity?.dueDate ?? ""} />}
             </Field>
           </div>
+          {!activity && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field idPrefix={id} name="startDate" label="Start date (optional)" state={state}>
+                {(props) => <Input {...props} type="date" />}
+              </Field>
+              <Field idPrefix={id} name="budgetAmount" label="Budget (INR, optional)" state={state}>
+                {(props) => <Input {...props} inputMode="decimal" />}
+              </Field>
+            </div>
+          )}
           {sites.length ? (
             <Field idPrefix={id} name="siteId" label="Site (optional)" state={state}>
               {(props) => (

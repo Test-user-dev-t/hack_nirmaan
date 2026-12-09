@@ -24,9 +24,10 @@ export function LogInteraction({ projectId, members }: { projectId: string; memb
       mentionedUserIds: form.getAll("mentionedUserIds"),
     });
     await apiPost("/api/interactions", { ...input, attachments: await uploadAttachments(form, attachmentId, 20) });
+    window.location.reload();
   }
 
-  return <WorkflowForm label="Log interaction" onSave={save} success="Interaction logged." reset>
+  return <WorkflowForm label="Log interaction" onSave={save} success="Interaction logged." reset refreshAfterSave={false}>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1">
         <Label htmlFor={id + "-type"}>Type</Label>

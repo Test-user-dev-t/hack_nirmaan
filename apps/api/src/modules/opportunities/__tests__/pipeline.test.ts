@@ -135,6 +135,7 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
 
   it("creates, lists, reads, updates and deletes opportunities with owner and admin scoping", async () => {
     await admin.post("/api/opportunities").send(requirement).expect(403);
+    await ops.post("/api/opportunities").send(requirement).expect(403);
     await field.get("/api/opportunities").expect(403);
     await request(app).get("/api/opportunities").expect(401);
     await owner.post("/api/opportunities").send({ ...requirement, ownerId: "r1-admin" }).expect(400);
@@ -143,6 +144,7 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
     const opportunity = await create(requirement.title);
     expect(opportunity).toMatchObject({ ...requirement, ownerId: "r1-owner", status: "REQUIREMENT" });
     const path = `/api/opportunities/${opportunity.id}`;
+    expect((await owner.get(path).expect(200)).body.opportunity).toEqual(opportunity);
     const list = await owner.get("/api/opportunities?status=REQUIREMENT&partnerId=r1-donor&q=digital&limit=1").expect(200);
     expect(list.body).toMatchObject({ opportunities: [opportunity], page: { total: 1, limit: 1, nextCursor: null } });
     expect((await partnership.get("/api/opportunities").expect(200)).body.page.total).toBe(0);
@@ -156,11 +158,13 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
     await ops.get(path).expect(403);
     expect((await admin.get(path).expect(200)).body).toEqual({ opportunity, feasibilityRounds: [], proposalId: null });
     await partnership.patch(path).set("Content-Type", "application/json").send("{").expect(403);
+    await ops.patch(path).send({ title: "Blocked" }).expect(403);
     await admin.patch(path).send({ title: "Blocked" }).expect(403);
     await owner.patch(path).send({}).expect(400);
     const update = await owner.patch(path).send({ title: "Updated classrooms", targetValue: "602" }).expect(200);
     expect(update.body).toMatchObject({ title: "Updated classrooms", targetValue: "602" });
     await admin.delete(path).send({}).expect(403);
+    await ops.delete(path).send({}).expect(403);
     await partnership.delete(path).send({}).expect(403);
     await owner.delete(path).send({ force: true }).expect(400);
     await owner.delete(path).send({}).expect(204);
@@ -174,6 +178,7 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
     const opportunity = await create("Feasibility workflow");
     const path = `/api/opportunities/${opportunity.id}`;
     await partnership.post(`${path}/feasibility`).send(ask).expect(403);
+    await ops.post(`${path}/feasibility`).send(ask).expect(403);
     await admin.post(`${path}/feasibility`).send(ask).expect(403);
     await owner.post(`${path}/feasibility`).send({ ...ask, requestedFromId: "r1-field" }).expect(400);
     const asks = await Promise.all([1, 2].map(() => owner.post(`${path}/feasibility`).send(ask)));
@@ -189,6 +194,7 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
     const respondPath = `/api/feasibility/${first.id}/respond`;
     await otherOps.post(respondPath).send(response).expect(403);
     await owner.post(respondPath).send(response).expect(403);
+    await admin.post(respondPath).send(response).expect(403);
     await ops.post(respondPath).send({ ...response, budgetEstimate: "1.001" }).expect(400);
     const responses = await Promise.all([1, 2].map(() => ops.post(respondPath).send(response)));
     expect(responses.map((result) => result.status).sort()).toEqual([200, 409]);
@@ -206,23 +212,27 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
     const opportunity = await negotiate("Proposal exports");
     const start = `/api/opportunities/${opportunity.id}/proposal`;
     await partnership.post(start).send(plan).expect(403);
+    await ops.post(start).send(plan).expect(403);
     await admin.post(start).send(plan).expect(403);
     await owner.post(start).send({ ...plan, budget: "1000.11" }).expect(400);
     await owner.post(start).send({ ...plan, lineItems: [{ ...plan.lineItems[0], milestoneKey: "missing" }] }).expect(400);
     const first = await propose(opportunity);
     const path = `/api/proposals/${first.proposalId}`;
     await partnership.post(`${path}/versions`).send(plan).expect(403);
+    await ops.post(`${path}/versions`).send(plan).expect(403);
     await admin.post(`${path}/versions`).send(plan).expect(403);
     await owner.post(start).send(plan).expect(409);
     const revision = { ...plan, objectives: "Offer extra training", targetValue: "500" };
     const second = await owner.post(`${path}/versions`).send(revision).expect(201);
     expect(second.body).toMatchObject({ ...revision, versionNo: 2, sentToDonorAt: null });
     await otherOps.get(path).expect(403);
+    await field.get(path).expect(403);
     expect((await admin.get(path).expect(200)).body.proposal.versions).toEqual([second.body, first]);
     expect((await ops.get(path).expect(200)).body.proposal.versions).toHaveLength(2);
     expect((await owner.get(`/api/opportunities/${opportunity.id}`).expect(200)).body.proposalId).toBe(first.proposalId);
 
     await partnership.get(`${path}/export?format=pdf`).expect(403);
+    await field.get(`${path}/export?format=pdf`).expect(403);
     await owner.get(`${path}/export?format=xlsx`).expect(400);
     await owner.get(`${path}/export?format=docx&versionId=unknown`).expect(404);
     const pdf = await admin.get(`${path}/export?format=pdf`).expect(200).expect("Content-Type", "application/pdf");
@@ -265,10 +275,13 @@ describe("Opportunity and proposal pipeline (Postgres and real sign-in)", () => 
       versionId: first.id, decision: "APPROVED", decidedOn: "2026-10-03", decidedByName: "Donor representative", evidenceBlobKey,
     };
     await admin.post(`${path}/sent`).send(sent).expect(403);
+    await ops.post(`${path}/sent`).send(sent).expect(403);
     await partnership.post(`${path}/sent`).send(sent).expect(403);
     await admin.post(`${path}/donor-decision`).send(approved).expect(403);
+    await ops.post(`${path}/donor-decision`).send(approved).expect(403);
     await partnership.post(`${path}/donor-decision`).send(approved).expect(403);
     await partnership.post(convert).send({ code: "r1-live" }).expect(403);
+    await ops.post(convert).send({ code: "r1-live" }).expect(403);
     await admin.post(convert).send({ code: "r1-live" }).expect(403);
     await owner.post(convert).send({ code: "r1-live" }).expect(409);
     await owner.post(`${path}/donor-decision`).send(approved).expect(409);

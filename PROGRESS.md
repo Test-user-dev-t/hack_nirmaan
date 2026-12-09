@@ -3,7 +3,20 @@
 Last updated: 2026-12-09 (by: AI)
 
 ## Status snapshot
-Phase: Stitch and the five-role workflows are integrated on `claude/final`.
+Phase: Requirements lanes R0–R5 are integrated on `claude/req-integration`. Lane R6 exercises the three staff roles and the full donor requirement-to-report lifecycle.
+
+## Lane R6
+
+- Added a 12-stage, phone-width Playwright journey and updated the demo walkthrough for Partnership, Operations, and Admin with `FEATURE_DONOR_PORTAL=false`.
+- Operations can create an owned line item with its start date, due date, and planned INR amount in one audited write. The owner selector submits the user's identifier from the project members endpoint.
+- Project form actions use the server API URL, forward the signed-in user's cookie, and strip React action metadata before submitting JSON.
+- The demo seed now generates its report pair through the Operations and Partnership workflow. Project conversations reload after logging an interaction or acknowledging one so the UI shows the persisted entry.
+- Saving a new change request opens the persisted request detail for the Operations-to-Partnership handoff.
+- Conversation and calendar filter links load the requested view through browser navigation.
+- Extended the PostgreSQL API checks across opportunities, proposals, requests, budgets, oversight, interactions, escalations, teams, and report workflow. They exercise permitted users, wrong roles, non-members, and administrator oversight permissions.
+- Verification passed for dependency installation, Prisma generation, typecheck, lint, the production web build, and Playwright typecheck. Vitest passed 195 API tests on PostgreSQL 16, 110 web tests, and 21 shared tests. The full Chromium run passed 34 of 35, including the lifecycle. The conversation filter failure passed on the final build, along with the calendar filter regression. Both demo seed runs succeeded on a fresh database.
+- Next: enforce the donor flag on legacy portal routes and add a direct change-request read and request-scoped evidence links.
+- Publishing is blocked by GitHub's HTTP 403 on branch pushes from this environment. `origin/main` is already included in the integration base.
 
 ## Done
 - Lane R4A narrows admins to organisation-wide oversight and account administration. Partnership and Operations own operational writes, and admin screens retain read-only project, partner, finance, and review data. The legacy change-request decision route remains for R2. All requested checks passed, including 168 API tests against PostgreSQL. The API route suite covers successful operational writes, admin denials, and admin reads without project membership. All 33 Playwright cases passed across the initial run and targeted reruns after the accessibility and navigation timeouts were updated.

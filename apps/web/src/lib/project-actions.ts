@@ -1,12 +1,12 @@
 "use server";
 
-import { apiPost, apiPut } from "./api-client";
+import { apiPost } from "./api-server";
 import { toFormState, type FormState } from "./form-state";
 
 /* Form submit handlers. The API does all permission checks and validation. */
 
 function fields(formData: FormData): Record<string, FormDataEntryValue> {
-  return Object.fromEntries(formData);
+  return Object.fromEntries([...formData].filter(([name]) => !name.startsWith("$ACTION_")));
 }
 
 const projectPath = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}`;
@@ -49,7 +49,11 @@ export async function addActivityAction(
   _previous: FormState,
   formData: FormData
 ): Promise<FormState> {
-  return save(`${projectPath(projectId)}/milestones/${encodeURIComponent(milestoneId)}/activities`, fields(formData), "Activity added to the plan.");
+  return save(`${projectPath(projectId)}/milestones/${encodeURIComponent(milestoneId)}/activities`, {
+    ...fields(formData),
+    startDate: formData.get("startDate") || undefined,
+    budgetAmount: formData.get("budgetAmount") || undefined,
+  }, "Activity added to the plan.");
 }
 
 export async function updateActivityAction(
@@ -59,7 +63,7 @@ export async function updateActivityAction(
   formData: FormData
 ): Promise<FormState> {
   try {
-    await apiPut(`${projectPath(projectId)}/activities/${encodeURIComponent(activityId)}`, fields(formData));
+    await apiPost(`${projectPath(projectId)}/activities/${encodeURIComponent(activityId)}`, fields(formData), "PUT");
   } catch (error) {
     return toFormState(error);
   }

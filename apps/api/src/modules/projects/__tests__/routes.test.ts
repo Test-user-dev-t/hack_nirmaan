@@ -332,7 +332,18 @@ describe("API routes (real Postgres, real sign-in)", () => {
     await checkWrite(ops, "post", `${sitePath}/restore`);
     await checkRead(`${project}/sites`);
 
-    const activity = await checkWrite(ops, "post", `${project}/milestones/${milestoneId}/activities`, { title: "Visit the site" });
+    const lineItems = `${project}/milestones/${milestoneId}/activities`;
+    const plan = { title: "Visit the site", startDate: "2026-01-02", dueDate: "2026-01-03", budgetAmount: "100.25" };
+    await ops.post(lineItems).send({ ...plan, dueDate: "2026-01-01" }).expect(400);
+    await ops.post(lineItems).send({ ...plan, budgetAmount: "100.251" }).expect(400);
+    await ops.post(`${lineItems}?extra=1`).send(plan).expect(400);
+    await outsider.post(lineItems).send(plan).expect(403);
+    const activity = await checkWrite(ops, "post", lineItems, plan);
+    expect((await ops.get(`${project}/budget`).expect(200)).body.milestones[0].lineItems).toContainEqual(
+      expect.objectContaining({ activityId: activity.body.id, ...plan }),
+    );
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityType: "activity", entityId: activity.body.id, action: "create" } });
+    expect(audit.afterJson).toMatchObject(plan);
     const activityPath = `${project}/activities/${activity.body.id}`;
     await checkWrite(ops, "patch", activityPath, { title: "First visit" });
     await checkWrite(ops, "put", activityPath, { title: "Visit the main site" });

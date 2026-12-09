@@ -188,6 +188,10 @@ describe("L0 workflow routes", () => {
   });
 
   it("forwards to the donor and atomically approves an increase only once", async () => {
+    for (const actor of ["admin", "field", "outsider"] as const) {
+      await post(actor, "/api/requests", changeInput).expect(403);
+    }
+    await get("field", "/api/requests").expect(403);
     await post("ops", "/api/requests", { ...changeInput, activityId: undefined }).expect(400);
     await post("ops", "/api/requests", { ...changeInput, amount: "0" }).expect(400);
     const created = await post("ops", "/api/requests", changeInput).expect(201);
@@ -245,6 +249,7 @@ describe("L0 workflow routes", () => {
     const reason = "Venue became available";
     await post("outsider", path, { reason }).expect(403);
     await post("partnership", path, { reason }).expect(403);
+    await post("admin", path, { reason }).expect(403);
     expect((await post("ops", path, { reason }).expect(200)).body.status).toBe("WITHDRAWN");
     const history = await prisma.auditLog.findFirstOrThrow({ where: { entityId: withdrawn.body.id, action: "cancel" } });
     expect(history.afterJson).toEqual({ status: "WITHDRAWN", reason });
