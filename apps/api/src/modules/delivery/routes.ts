@@ -1,0 +1,63 @@
+import { Router } from "express";
+import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
+import {
+  createActivity,
+  createSite,
+  listActivities,
+  listSites,
+  setActivityArchived,
+  setSiteArchived,
+  updateActivity,
+  updateSite,
+} from "./service";
+
+const projectId = (params: object) => String((params as { id?: string }).id);
+const param = (value: unknown) => String(value);
+
+/** Mounted at /api/projects/:id/sites. Read: project staff. Write: operations, partnership, admin. */
+export const sitesRouter = Router({ mergeParams: true });
+sitesRouter.use(requireSession, requireProjectAccess);
+
+sitesRouter.get("/", async (req, res) => {
+  res.json(await listSites(currentUser(res), projectId(req.params)));
+});
+sitesRouter.post("/", jsonBody, async (req, res) => {
+  res.status(201).json(await createSite(currentUser(res), projectId(req.params), req.body, auditMeta(req)));
+});
+sitesRouter.patch("/:siteId", jsonBody, async (req, res) => {
+  res.json(await updateSite(currentUser(res), projectId(req.params), param(req.params.siteId), req.body, auditMeta(req)));
+});
+sitesRouter.post("/:siteId/archive", async (req, res) => {
+  res.json(await setSiteArchived(currentUser(res), projectId(req.params), param(req.params.siteId), true, auditMeta(req)));
+});
+sitesRouter.post("/:siteId/restore", async (req, res) => {
+  res.json(await setSiteArchived(currentUser(res), projectId(req.params), param(req.params.siteId), false, auditMeta(req)));
+});
+
+/** Mounted at /api/projects/:id/activities. */
+export const activitiesRouter = Router({ mergeParams: true });
+activitiesRouter.use(requireSession, requireProjectAccess);
+
+activitiesRouter.get("/", async (req, res) => {
+  res.json(await listActivities(currentUser(res), projectId(req.params)));
+});
+activitiesRouter.patch("/:activityId", jsonBody, async (req, res) => {
+  res.json(await updateActivity(currentUser(res), projectId(req.params), param(req.params.activityId), req.body, auditMeta(req)));
+});
+activitiesRouter.post("/:activityId/archive", async (req, res) => {
+  res.json(await setActivityArchived(currentUser(res), projectId(req.params), param(req.params.activityId), true, auditMeta(req)));
+});
+activitiesRouter.post("/:activityId/restore", async (req, res) => {
+  res.json(await setActivityArchived(currentUser(res), projectId(req.params), param(req.params.activityId), false, auditMeta(req)));
+});
+
+/** Mounted at /api/projects/:id/milestones. Adds activities under one milestone. */
+export const milestoneActivitiesRouter = Router({ mergeParams: true });
+milestoneActivitiesRouter.use(requireSession, requireProjectAccess);
+
+milestoneActivitiesRouter.post("/:milestoneId/activities", jsonBody, async (req, res) => {
+  res
+    .status(201)
+    .json(await createActivity(currentUser(res), projectId(req.params), param(req.params.milestoneId), req.body, auditMeta(req)));
+});

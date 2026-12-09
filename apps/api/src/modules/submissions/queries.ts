@@ -13,7 +13,7 @@ import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
 import { createReadSasUrl } from "@/modules/storage/blob";
-import { latestReview, submissionState } from "./approved";
+import { latestCheck, latestReview, submissionState } from "./approved";
 import { loadReportingContext } from "./context";
 import { typedNotes } from "./notes";
 
@@ -21,6 +21,7 @@ const summaryInclude = {
   submittedBy: { select: { name: true } },
   supersededBy: { select: { id: true } },
   reviews: latestReview,
+  checks: latestCheck,
   _count: { select: { evidence: true } },
 } satisfies Prisma.SubmissionInclude;
 
@@ -33,7 +34,7 @@ function toListItem(row: SummaryRow): SubmissionListItem {
     periodEnd: toDateOnly(row.periodEnd),
     submittedAt: row.submittedAt.toISOString(),
     submittedByName: row.submittedBy.name,
-    state: submissionState(row.reviews),
+    state: submissionState(row.reviews, row.checks),
     supersedesId: row.supersedesId,
     supersededById: row.supersededBy?.id ?? null,
     photoCount: row._count.evidence,

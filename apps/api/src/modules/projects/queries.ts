@@ -4,6 +4,7 @@ import type { CommitmentVersion } from "@prisma/client";
 import {
   assertHasRole,
   assertProjectAccess,
+  staffProjectFilter,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -35,7 +36,7 @@ export async function listProjects(
 ): Promise<ProjectListItem[]> {
   assertHasRole(user, ROLES);
   const projects = await prisma.project.findMany({
-    where: user.role === "admin" ? {} : { members: { some: { userId: user.id } } },
+    where: staffProjectFilter(user),
     orderBy: { code: "asc" },
     select: {
       id: true,

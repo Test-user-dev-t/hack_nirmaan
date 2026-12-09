@@ -3,7 +3,7 @@ import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { assertHasRole } from "@/lib/permissions";
-import { MANAGER_ROLES } from "@nirman/shared";
+import { FIELD_SETUP_ROLES, MANAGER_ROLES } from "@nirman/shared";
 import { addProjectMember, listProjectMembers, removeProjectMember } from "./members";
 import { getCreateProjectOptions, getProjectDetail, listProjects } from "./queries";
 import { addKpi, addMilestone, changeKpiTarget, createProject } from "./service";
@@ -18,6 +18,12 @@ projectsRouter.use(requireSession);
 
 const requireManager: RequestHandler = (_req, res, next) => {
   assertHasRole(currentUser(res), MANAGER_ROLES);
+  next();
+};
+
+/** Sites, activities and who works at them are set up by operations as well as managers. */
+const requireFieldSetup: RequestHandler = (_req, res, next) => {
+  assertHasRole(currentUser(res), FIELD_SETUP_ROLES);
   next();
 };
 
@@ -81,7 +87,7 @@ projectsRouter.get("/:id/members", requireProjectAccess, async (req, res) => {
 projectsRouter.post(
   "/:id/members",
   requireProjectAccess,
-  requireManager,
+  requireFieldSetup,
   jsonBody,
   async (req, res) => {
     res
@@ -100,7 +106,7 @@ projectsRouter.post(
 projectsRouter.delete(
   "/:id/members/:memberId",
   requireProjectAccess,
-  requireManager,
+  requireFieldSetup,
   async (req, res) => {
     res.json(
       await removeProjectMember(

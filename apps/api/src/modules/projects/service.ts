@@ -23,7 +23,11 @@ import {
 export const INITIAL_COMMITMENT_REASON = "Initial commitment";
 
 function projectRoleFor(userRole: string): ProjectRole {
-  return parseRole(userRole) === "ops" ? "OPS_MANAGER" : "PARTNERSHIP_MANAGER";
+  const role = parseRole(userRole);
+  if (role === "ops") return "OPS_MANAGER";
+  // Finance and programme leads reach projects through their own role, so they only view here.
+  if (role === "finance" || role === "program_lead") return "VIEWER";
+  return "PARTNERSHIP_MANAGER";
 }
 
 function isUniqueViolation(error: unknown): boolean {

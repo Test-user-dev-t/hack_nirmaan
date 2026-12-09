@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
+import { createSubmissionCheck, listCheckQueue } from "./checks";
 import { createComment, listComments, resolveComment } from "./comments";
 import { createReview, listReviewQueue } from "./service";
 
@@ -10,6 +12,14 @@ export const reviewsRouter = Router();
 
 reviewsRouter.post("/submissions/:id/reviews", requireSession, jsonBody, async (req, res) => {
   res.status(201).json(await createReview(currentUser(res), String(req.params.id), req.body));
+});
+
+reviewsRouter.post("/submissions/:id/checks", requireSession, jsonBody, async (req, res) => {
+  res.status(201).json(await createSubmissionCheck(currentUser(res), String(req.params.id), req.body, auditMeta(req)));
+});
+
+reviewsRouter.get("/checks/queue", requireSession, async (_req, res) => {
+  res.json({ queue: await listCheckQueue(currentUser(res)) });
 });
 
 reviewsRouter.get("/reviews/queue", requireSession, async (_req, res) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ExpenseCheckDecision, FundOrigin } from "./enums";
 import { dateField, decimalField, idSchema, optionalText, requiredText } from "./projects";
 
 export const EXPENSE_CATEGORIES = [
@@ -73,10 +74,20 @@ export interface ExpenseRow {
   createdAt: string;
   supersedesId: string | null;
   supersededById: string | null;
+  /** Finance's newest check against the bill, or null when nobody has checked it yet. */
+  check: ExpenseCheckState | null;
+}
+
+export interface ExpenseCheckState {
+  decision: ExpenseCheckDecision;
+  note: string | null;
+  checkedByName: string;
+  checkedAt: string;
 }
 
 export interface GrantMoney {
   grantId: string;
+  fundOrigin: FundOrigin;
   title: string;
   partnerName: string;
   allocated: string;

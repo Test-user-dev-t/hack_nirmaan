@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { FundOrigin, PartnerKind } from "./enums";
 import { dateField, decimalField, idSchema, requiredText } from "./projects";
 
 /* The partnership manager's side of a grant: when money is expected, when reports are owed, and
@@ -90,6 +91,8 @@ export interface ReportDueRow {
 
 export interface FunderMoney {
   currency: string;
+  /** Foreign contribution (FCRA) money is listed apart from domestic money. */
+  fundOrigin: FundOrigin;
   committed: string;
   allocatedToProjects: string;
   received: string;
@@ -120,6 +123,7 @@ export interface FunderNextReport {
 
 export interface FunderPortfolioRow {
   partnerId: string;
+  kind: PartnerKind;
   name: string;
   grantCount: number;
   projectCount: number;

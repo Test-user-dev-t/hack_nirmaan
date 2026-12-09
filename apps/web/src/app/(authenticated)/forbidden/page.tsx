@@ -9,6 +9,8 @@ const ROLE_NAMES: Record<Role, string> = {
   admin: "Admin",
   partnership: "Partnership",
   ops: "Operations (ops)",
+  program_lead: "Programme lead",
+  finance: "Finance officer",
   field: "Field coordinator",
   donor: "Funder contact",
 };

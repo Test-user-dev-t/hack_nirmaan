@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
-  MANAGER_ROLES,
+  FIELD_SETUP_ROLES,
   ROLES,
   addProjectMemberSchema,
   idSchema,
@@ -11,8 +11,15 @@ import {
 import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { AuthorizationError, assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "./errors";
+
+/** Which account roles may hold each project-wide role. Field is checked separately. */
+const PROJECT_ROLE_ACCOUNTS: Record<string, readonly string[]> = {
+  PARTNERSHIP_MANAGER: ["admin", "partnership"],
+  OPS_MANAGER: ["admin", "ops"],
+  VIEWER: ["admin", "partnership", "ops", "program_lead", "finance"],
+};
 
 /**
  * Refuse a change that would leave a project with no active Partnership Manager. Used when an
@@ -94,10 +101,14 @@ export async function addProjectMember(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
-  assertHasRole(user, MANAGER_ROLES);
+  assertHasRole(user, FIELD_SETUP_ROLES);
   const id = idSchema.parse(projectId);
-  const actor = await assertProjectAccess(user, id, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, id, FIELD_SETUP_ROLES);
   const data = addProjectMemberSchema.parse(input);
+  // Operations assign field coordinators to sites; project-wide roles are a manager's call.
+  if (actor.role === "ops" && data.role !== "FIELD") {
+    throw new AuthorizationError("Operations managers can only assign field coordinators.");
+  }
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -129,6 +140,11 @@ export async function addProjectMember(
         throw new ProjectInputError(
           "Only Nirmaan staff can hold project-wide roles.",
           "userId"
+        );
+      } else if (!PROJECT_ROLE_ACCOUNTS[data.role]?.includes(targetRole)) {
+        throw new ProjectInputError(
+          "This person's role cannot hold that project role.",
+          "role"
         );
       }
 
@@ -177,10 +193,10 @@ export async function removeProjectMember(
   memberId: string,
   meta: AuditRequestMeta = {}
 ): Promise<{ removed: true }> {
-  assertHasRole(user, MANAGER_ROLES);
+  assertHasRole(user, FIELD_SETUP_ROLES);
   const id = idSchema.parse(projectId);
   const targetMemberId = idSchema.parse(memberId);
-  const actor = await assertProjectAccess(user, id, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, id, FIELD_SETUP_ROLES);
 
   return prisma.$transaction(async (tx) => {
     const member = await tx.projectMember.findFirst({
@@ -189,6 +205,9 @@ export async function removeProjectMember(
     });
     if (!member) {
       throw new ApiError(404, "not_found", "Project member not found.");
+    }
+    if (actor.role === "ops" && member.role !== "FIELD") {
+      throw new AuthorizationError("Operations managers can only remove field coordinators.");
     }
     if (member.userId === actor.id && actor.role !== "admin") {
       throw new ProjectInputError("You cannot remove yourself from a project.");

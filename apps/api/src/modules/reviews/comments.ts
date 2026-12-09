@@ -75,7 +75,7 @@ export async function listComments(
     const milestones = await prisma.milestone.findMany({
       where: { projectId: id },
       orderBy: [{ targetDate: "asc" }, { sortOrder: "asc" }],
-      select: { id: true, title: true, activities: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true } } },
+      select: { id: true, title: true, activities: { where: { archivedAt: null }, orderBy: { sortOrder: "asc" }, select: { id: true, title: true } } },
     });
     targets = milestones.flatMap((milestone) => [
       { kind: "milestone" as const, id: milestone.id, label: `Milestone: ${milestone.title}` },

@@ -79,3 +79,15 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Tests for the roles slice (a draft exists outside the repo; not added at the user's request).
 - Blocker: none. Decide whether to drop `project_member_projectId_userId_key` later (contract step) so a coordinator can cover two sites.
 
+
+## Done (roles, programmes, finance: API and schema only)
+- New roles `program_lead`, `finance`; programme leads, `GET /api/programs/:id/rollup`, `PUT /api/programs/:id/leads`.
+- Ops: sites, activities, first check (`/api/submissions/:id/checks`, `/api/checks/queue`), `/api/ops/overview`, field-coordinator assignment.
+- Finance: `/api/projects/:id/money/expenses/:expenseId/checks`, `/api/finance/expense-queue`.
+- Funding source fields on grants and funder kind; portfolio split by origin.
+- Migration `20261209140000_roles_programs_finance`; demo users program@ and finance@nirman.org.
+- OpenAPI: `docs/openapi/openapi.{json,yaml}`, `npm run docs:openapi`.
+- No UI. The web app only got two role-name entries so it still typechecks.
+- Known: `apps/api/src/modules/projects/__tests__/routes.test.ts` has 11 failing tests that also fail on `main` before this change (sign-in cookie not accepted in tests); not caused by this slice. No new tests added (not asked).
+## Next
+- UI for sites/activities, first check, finance queue, programme rollup; utilisation-certificate export; verify real funder report formats.

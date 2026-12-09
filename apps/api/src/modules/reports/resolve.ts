@@ -36,7 +36,7 @@ export async function resolveReportData(projectId: string, period: ReportPeriod)
         funding: { include: { grant: { include: { partner: true } } }, orderBy: { createdAt: "asc" } },
         milestones: {
           orderBy: [{ targetDate: "asc" }, { sortOrder: "asc" }],
-          include: { activities: { select: { id: true } } },
+          include: { activities: { where: { archivedAt: null }, select: { id: true } } },
         },
         kpis: {
           orderBy: { name: "asc" },

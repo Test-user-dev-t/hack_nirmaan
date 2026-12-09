@@ -6,6 +6,7 @@ import { normalizeClientIp, requireSession, roleBoundary } from "@/http/middlewa
 import { authRateLimit } from "@/http/rate-limit";
 import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
 import { auditRouter } from "@/modules/audit/routes";
+import { activitiesRouter, milestoneActivitiesRouter, sitesRouter } from "@/modules/delivery/routes";
 import { catalogRouter } from "@/modules/catalog/routes";
 import { programsRouter } from "@/modules/programs/routes";
 import { dashboardRouter } from "@/modules/dashboard/routes";
@@ -13,9 +14,10 @@ import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
 import { grantsRouter, partnersRouter } from "@/modules/partners/routes";
-import { moneyRouter } from "@/modules/money/routes";
+import { financeRouter, moneyRouter } from "@/modules/money/routes";
 import { donorRouter } from "@/modules/donor/routes";
 import { fieldRouter } from "@/modules/field/routes";
+import { opsRouter } from "@/modules/ops/routes";
 import { peopleRouter } from "@/modules/people/routes";
 import { reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
@@ -46,6 +48,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/field", fieldRouter);
   app.use("/api/donor", donorRouter);
   app.use("/api/reports", reportIssueRouter);
+  app.use("/api/finance", financeRouter);
+  app.use("/api/ops", opsRouter);
   app.use("/api/people", peopleRouter);
   app.use("/api/audit", auditRouter);
   app.use("/api/catalog", catalogRouter);
@@ -54,6 +58,9 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/partners", partnersRouter);
   app.use("/api/grants", grantsRouter);
+  app.use("/api/projects/:id/sites", sitesRouter);
+  app.use("/api/projects/:id/activities", activitiesRouter);
+  app.use("/api/projects/:id/milestones", milestoneActivitiesRouter);
   app.use("/api/projects/:id/submissions", submissionsRouter);
   app.use("/api/projects/:id/comments", commentsRouter);
   app.use("/api/projects/:id/reports", reportsRouter);

@@ -79,7 +79,7 @@ async function verifiedProject(projectId: string, today: Date) {
         sites: { select: { district: true, state: true } },
         milestones: {
           orderBy: [{ targetDate: "asc" }, { sortOrder: "asc" }],
-          select: { title: true, targetDate: true, activities: { select: { id: true } } },
+          select: { title: true, targetDate: true, activities: { where: { archivedAt: null }, select: { id: true } } },
         },
         kpis: {
           orderBy: { name: "asc" },
