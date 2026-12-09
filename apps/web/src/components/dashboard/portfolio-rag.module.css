@@ -1,0 +1,52 @@
+.portfolio {
+  --portfolio-canvas: #faf9f6;
+  --portfolio-surface: #fff;
+  --portfolio-ink: #1a1d1b;
+  --portfolio-border: #d5d3c9;
+  --portfolio-action: #1b4d3e;
+  background: var(--portfolio-canvas);
+  color: var(--portfolio-ink);
+}
+
+:global(.dark) .portfolio {
+  --portfolio-canvas: #181d1a;
+  --portfolio-surface: #232825;
+  --portfolio-ink: #f4f3ee;
+  --portfolio-border: #4a524d;
+  --portfolio-action: #1b4d3e;
+}
+
+.panel {
+  background: var(--portfolio-surface);
+  border: 1px solid var(--portfolio-border);
+}
+
+.select {
+  background: var(--portfolio-surface);
+  border-color: #6e7671;
+  color: var(--portfolio-ink);
+}
+
+.apply {
+  background: var(--portfolio-action);
+  color: white;
+}
+
+.apply:hover {
+  background: #003629;
+}
+
+.red { background: #fee2e2; color: #7f1d1d; }
+.amber { background: #fef3c7; color: #78350f; }
+.green { background: #dcfce7; color: #14532d; }
+.completed { background: #e0f2f1; color: #0b4645; }
+.unknown { background: #ecebe4; color: #4a524d; }
+
+.metric:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.75rem), 1fr));
+}

@@ -77,6 +77,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       description="Here is how your projects stand. Figures count approved updates only."
       actions={
         <>
+          <Link href="/portfolio/health" className={buttonVariants({ variant: "outline" })}>Portfolio health</Link>
           {isReviewer ? (
             <Link href="/reviews" className={buttonVariants({ variant: "outline" })}>
               <ClipboardCheck aria-hidden="true" />
