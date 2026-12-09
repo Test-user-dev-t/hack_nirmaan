@@ -34,6 +34,19 @@ test("partnership sees the create project button", async ({ page }) => {
   await expect(page.getByRole("link", { name: "New project" })).toBeVisible();
 });
 
+test("admin can open a project for oversight but cannot start operational work", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto("/projects");
+  await expect(page.getByRole("link", { name: "New project" })).toHaveCount(0);
+
+  const project = "/api/projects/demo-project-health";
+  expect((await page.request.get(project)).status()).toBe(200);
+  expect((await page.request.get(`${project}/money`)).status()).toBe(200);
+  const denied = await page.request.post(`${project}/submissions`, { data: {} });
+  expect(denied.status()).toBe(403);
+  expect(await denied.json()).toMatchObject({ error: { code: "forbidden" } });
+});
+
 test("the sidebar stays mounted while navigating between signed-in pages", async ({ page }) => {
   await signIn(page, "ops");
   const sidebar = page.locator("aside").first();

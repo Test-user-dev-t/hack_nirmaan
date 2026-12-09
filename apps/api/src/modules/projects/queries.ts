@@ -1,4 +1,4 @@
-import { toDateOnly, MANAGER_ROLES, ROLES } from "@nirman/shared";
+import { toDateOnly, MANAGER_ROLES, PROJECT_STAFF_ROLES, ROLES } from "@nirman/shared";
 import type { CreateProjectOptions, ProjectDetail, ProjectListItem } from "@nirman/shared";
 import type { CommitmentVersion, Prisma } from "@prisma/client";
 import { plainSearch, type PageRequest } from "@/lib/pagination";
@@ -6,6 +6,7 @@ import {
   assertHasRole,
   assertProjectAccess,
   staffProjectFilter,
+  withOrgWideRead,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -166,18 +167,18 @@ export async function getProjectDetail(
   };
 }
 
-/** Choices for the create-project form. Only for roles allowed to create projects. */
+/** Choices for the create-project form, also visible to oversight. */
 export async function getCreateProjectOptions(
   user: AuthenticatedUser | null | undefined
 ): Promise<CreateProjectOptions> {
-  assertHasRole(user, MANAGER_ROLES);
+  assertHasRole(user, withOrgWideRead(MANAGER_ROLES));
   const [grants, users, programs] = await Promise.all([
     prisma.donorGrant.findMany({
       orderBy: [{ partner: { name: "asc" } }, { title: "asc" }],
       select: { id: true, title: true, partner: { select: { name: true } } },
     }),
     prisma.user.findMany({
-      where: { role: { in: [...ROLES] } },
+      where: { role: { in: [...PROJECT_STAFF_ROLES] }, disabledAt: null },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),

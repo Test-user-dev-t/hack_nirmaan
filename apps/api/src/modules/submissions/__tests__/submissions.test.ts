@@ -68,7 +68,7 @@ async function createProjectFixture(id: string, members: AuthenticatedUser[]) {
       name: id,
       startDate: new Date("2026-01-01"),
       endDate: new Date("2027-01-01"),
-      createdById: admin.id,
+      createdById: partnership.id,
       members: { create: members.map((m) => ({ userId: m.id, role: "OPS_MANAGER" as const })) },
     },
   });
@@ -123,7 +123,8 @@ describe("progress submissions (real Postgres)", () => {
     expect(await prisma.auditLog.findMany({ where: { entityType: "submission" } })).toMatchObject([
       { entityId: id, action: "submit", actorId: ops.id },
     ]);
-    await expect(createSubmission(admin, PROJECT, base)).resolves.toBeDefined();
+    await expect(createSubmission(admin, PROJECT, base)).rejects.toThrow(AuthorizationError);
+    await expect(getSubmissionFormContext(admin, PROJECT)).resolves.toBeDefined();
   });
 
   it("rejects a non-member, a logged-out caller and a partnership-only user", async () => {

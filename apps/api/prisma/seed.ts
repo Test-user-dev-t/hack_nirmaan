@@ -135,7 +135,6 @@ async function ensureCommitmentVersionOne(params: {
 }
 
 async function seedDemoProject(userIds: {
-  adminId: string;
   partnershipId: string;
   opsId: string;
 }): Promise<void> {
@@ -196,7 +195,7 @@ async function seedDemoProject(userIds: {
       status: "ACTIVE",
       startDate: new Date("2026-04-01"),
       endDate: new Date("2027-03-31"),
-      createdById: userIds.adminId,
+      createdById: userIds.partnershipId,
     },
   });
 
@@ -219,7 +218,6 @@ async function seedDemoProject(userIds: {
     userId: string;
     role: "PARTNERSHIP_MANAGER" | "OPS_MANAGER" | "VIEWER";
   }> = [
-    { userId: userIds.adminId, role: "PARTNERSHIP_MANAGER" },
     { userId: userIds.partnershipId, role: "PARTNERSHIP_MANAGER" },
     { userId: userIds.opsId, role: "OPS_MANAGER" },
   ];
@@ -403,14 +401,13 @@ async function main(): Promise<void> {
     userIdsByRole.set(demo.role, id);
   }
 
-  const adminId = userIdsByRole.get("admin");
   const partnershipId = userIdsByRole.get("partnership");
   const opsId = userIdsByRole.get("ops");
-  if (!adminId || !partnershipId || !opsId) {
+  if (!partnershipId || !opsId) {
     throw new Error("Missing required demo user IDs after seeding users.");
   }
 
-  await seedDemoProject({ adminId, partnershipId, opsId });
+  await seedDemoProject({ partnershipId, opsId });
   await seedDemoReporting({ partnershipId, opsId });
   console.log(
     "Seeded demo users (admin, partnership, ops) and demo project NIR-2026-01."

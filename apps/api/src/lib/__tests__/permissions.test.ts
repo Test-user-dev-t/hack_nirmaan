@@ -97,7 +97,7 @@ describe("server permission checks", () => {
         status: "ACTIVE",
         startDate: new Date("2026-01-01"),
         endDate: new Date("2026-12-31"),
-        createdById: adminUser.id,
+        createdById: partnershipUser.id,
       },
     });
 

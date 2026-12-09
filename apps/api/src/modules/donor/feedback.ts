@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import {
   REPORT_ROLES,
+  type Role,
   acknowledgeReportSchema,
   idSchema,
   reportMessageSchema,
@@ -16,6 +17,7 @@ import {
   assertDonor,
   assertHasRole,
   assertProjectAccess,
+  withOrgWideRead,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 
@@ -157,14 +159,14 @@ async function postMessage(
 }
 
 /** The issued snapshot, after checking the staff member has access to its project. */
-async function staffSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string) {
-  assertHasRole(user, REPORT_ROLES);
+async function staffSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string, roles: readonly Role[]) {
+  assertHasRole(user, roles);
   const snapshot = await prisma.reportSnapshot.findUnique({
     where: { id: idSchema.parse(snapshotId) },
     select: { id: true, projectId: true, issue: { select: { id: true } } },
   });
   if (!snapshot) throw new AuthorizationError("You do not have access to this report.", 403);
-  const actor = await assertProjectAccess(user, snapshot.projectId, REPORT_ROLES);
+  const actor = await assertProjectAccess(user, snapshot.projectId, roles);
   return { actor, snapshot };
 }
 
@@ -173,7 +175,7 @@ export async function getStaffThreads(
   user: AuthenticatedUser | null | undefined,
   snapshotId: string
 ): Promise<{ threads: (ReportThread & { partnerId: string })[] }> {
-  const { snapshot } = await staffSnapshot(user, snapshotId);
+  const { snapshot } = await staffSnapshot(user, snapshotId, withOrgWideRead(REPORT_ROLES));
   const partners = await prisma.partner.findMany({
     where: { grants: { some: { funding: { some: { projectId: snapshot.projectId } } } } },
     orderBy: { name: "asc" },
@@ -192,7 +194,7 @@ export async function replyToFunder(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
-  const { actor, snapshot } = await staffSnapshot(user, snapshotId);
+  const { actor, snapshot } = await staffSnapshot(user, snapshotId, REPORT_ROLES);
   const data = staffReportReplySchema.parse(input);
   if (!snapshot.issue) throw new AuthorizationError("This report has not been issued to the funder yet.", 403);
   const funds = await prisma.partner.count({

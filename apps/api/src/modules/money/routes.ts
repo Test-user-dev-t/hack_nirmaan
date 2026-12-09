@@ -2,7 +2,8 @@ import { pageOf, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
-import { createExpenseCheck, listExpenseQueue } from "./checks";
+import { assertHasRole } from "@/lib/permissions";
+import { EXPENSE_QUEUE_ROLES, createExpenseCheck, listExpenseQueue } from "./checks";
 import { correctReceipt, getProjectMoney, recordExpense, recordReceipt } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
@@ -29,12 +30,14 @@ moneyRouter.post("/expenses/:expenseId/checks", jsonBody, async (req, res) => {
     .json(await createExpenseCheck(currentUser(res), projectId(req.params), String(req.params.expenseId), req.body, auditMeta(req)));
 });
 
-/** Mounted at /api/expense-checks. Admin and partnership: spending that still needs checking against its bill. */
+/** Mounted at /api/expense-checks. Spending that still needs checking against its bill. */
 export const financeRouter = Router();
 financeRouter.use(requireSession);
 
 financeRouter.get("/queue", async (req, res) => {
+  const user = currentUser(res);
+  assertHasRole(user, EXPENSE_QUEUE_ROLES);
   const page = parsePage(req.query);
-  const { items, page: info } = pageOf((await listExpenseQueue(currentUser(res))).queue, page);
+  const { items, page: info } = pageOf((await listExpenseQueue(user)).queue, page);
   res.json({ queue: items, page: info });
 });

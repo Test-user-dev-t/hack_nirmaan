@@ -38,7 +38,6 @@ async function truncateAll(): Promise<void> {
 }
 
 interface Fixtures {
-  adminId: string;
   opsId: string;
   partnershipId: string;
   projectId: string;
@@ -52,13 +51,6 @@ interface Fixtures {
 async function seedFixtures(): Promise<Fixtures> {
   await prisma.user.createMany({
     data: [
-      {
-        id: "ds-admin",
-        name: "Admin",
-        email: "ds-admin@nirman.org",
-        role: "admin",
-        emailVerified: true,
-      },
       {
         id: "ds-ops",
         name: "Ops",
@@ -84,7 +76,7 @@ async function seedFixtures(): Promise<Fixtures> {
       status: "ACTIVE",
       startDate: new Date("2026-01-01"),
       endDate: new Date("2026-12-31"),
-      createdById: "ds-admin",
+      createdById: "ds-part",
     },
   });
 
@@ -141,7 +133,6 @@ async function seedFixtures(): Promise<Fixtures> {
   });
 
   return {
-    adminId: "ds-admin",
     opsId: "ds-ops",
     partnershipId: "ds-part",
     projectId: project.id,

@@ -18,6 +18,7 @@ import {
   assertHasRole,
   assertProjectAccess,
   staffProjectFilter,
+  withOrgWideRead,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
@@ -28,6 +29,7 @@ import { ProjectInputError } from "@/modules/projects/errors";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHECK_ROLES = [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES];
+export const CHECK_QUEUE_ROLES = withOrgWideRead(CHECK_ROLES);
 const waitingDaysSince = (sentAt: Date) => Math.floor((Date.now() - sentAt.getTime()) / DAY_MS);
 
 /**
@@ -99,7 +101,7 @@ export async function createSubmissionCheck(
 
 function checkQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
   // The partnership manager sees only the updates that have waited past the escalation time.
-  const escalatedOnly = !CHECKER_ROLES.includes(user.role);
+  const escalatedOnly = ESCALATED_CHECKER_ROLES.includes(user.role);
   return {
       ...(escalatedOnly ? { submittedAt: { lte: new Date(Date.now() - CHECK_ESCALATION_DAYS * DAY_MS) } } : {}),
       submittedBy: { role: "field" },
@@ -111,7 +113,7 @@ function checkQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
 }
 
 export async function countCheckQueue(user: AuthenticatedUser | null | undefined): Promise<number> {
-  assertHasRole(user, CHECK_ROLES);
+  assertHasRole(user, CHECK_QUEUE_ROLES);
   return prisma.submission.count({ where: checkQueueWhere(user) });
 }
 
@@ -120,7 +122,7 @@ export async function listCheckQueue(
   user: AuthenticatedUser | null | undefined,
   page?: PageRequest
 ): Promise<CheckQueueItem[]> {
-  assertHasRole(user, CHECK_ROLES);
+  assertHasRole(user, CHECK_QUEUE_ROLES);
   const rows = await prisma.submission.findMany({
     where: checkQueueWhere(user),
     orderBy: [{ submittedAt: "asc" }, { id: "asc" }],

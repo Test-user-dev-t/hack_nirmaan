@@ -14,13 +14,16 @@ import {
   assertHasRole,
   assertProjectAccess,
   staffProjectFilter,
+  withOrgWideRead,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
+
+export const EXPENSE_QUEUE_ROLES = withOrgWideRead(EXPENSE_CHECK_ROLES);
 import { currentExpenses } from "./balances";
 import { decodeExpense } from "./encoding";
 
-/* A partnership manager or admin checks recorded spending against its bill. A check is a new row; the newest one is the
+/* A partnership manager checks recorded spending against its bill. A check is a new row; the newest one is the
    state. A queried expense is put right by a correction (a new expense), which is checked afresh. */
 
 export async function createExpenseCheck(
@@ -70,7 +73,7 @@ export async function createExpenseCheck(
 export async function listExpenseQueue(
   user: AuthenticatedUser | null | undefined
 ): Promise<{ queue: ExpenseQueueItem[] }> {
-  assertHasRole(user, EXPENSE_CHECK_ROLES);
+  assertHasRole(user, EXPENSE_QUEUE_ROLES);
   const rows = await prisma.expenseEntry.findMany({
     where: {
       project: staffProjectFilter(user),

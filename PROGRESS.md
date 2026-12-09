@@ -110,7 +110,7 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Done (scoping sweep)
 - Funder portfolio and photo reads scoped by project membership; VIEWER rows grant nothing; storage routes check role. Every route except the public health probe was checked for a user check.
-- Open (by design, not bugs): admin sits in every operational role list; there is no read-only leadership role and no separate finance role (five roles only).
+- The five-role model has no separate finance or leadership role. R4A below removes Admin from the operational role lists.
 
 ## Done (notifications: API, schema and tests; no UI)
 - `/api/notifications` (inbox with paging and `since` for catching up offline, unread count, mark read, preferences, push public key, subscribe and unsubscribe). Events: field update received, ready for review, changes asked for, verified, blocker raised/sorted, expense queried, report issued, funder question/reply, daily digest. Worker delivers by push and email. Migration `20261209190000_notifications`. `.env.example` has the new settings.
@@ -131,3 +131,13 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Done (req2 R4A — Admin oversight)
+
+- Admin retains organisation-wide project, funder, financial, report, communication and audit reads, plus `/api/people` account administration. The API rejects Admin operational mutations with the standard 403 before validating input. Partnerships and Operations keep their existing project work, subject to membership. KPI targets stay locked once verified progress counts towards them.
+- The API route tests exercise successful operational mutations, Admin rejection, rejection of users outside the project, and audit writes. Demo records use Partnerships or Operations actors. The health-camps fixture keeps the primary Operations login outside the project. Playwright covers Admin oversight and the denied write.
+- Main-based gap check (G1–G7 and G9–G12): the base has KPI commitment versions, comments, report messages, grant instalments and manually created report dues. It has no opportunity, feasibility, proposal, change request, task, calendar, interaction, escalation, teams or tracker-import workflow. First-check reassignment already exists. Reporting is monthly/quarterly with immediate snapshot generation. Operations' overview provides delivery metrics, and there is no dedicated oversight-flags API.
+- Main-based gap check (G8 and G13–G16): the operational role lists, Admin target override, comments and upload permissions needed narrowing. Donor creation, the Operations-first check and Partnerships review, and the separate field and funder APIs already exist. The base has no meeting-default feature switches for the field or funder APIs.
+- Verified with `npm ci`, Prisma generate and migrate deploy, typecheck, lint, 239 Vitest tests, e2e TypeScript, and the production build. Both seeds ran against PostgreSQL and Azurite, and all 14 Playwright tests passed.
+- Next: R3 wires the escalation resolution route into the Admin boundary. R4 reporting adds the Operations drafting handoff. R5 updates any role labels and controls hard-coded in the web app. R6 reconciles generated OpenAPI role descriptions and checks existing projects for an active Partnerships manager before rollout.
+- PR delivery is blocked by GitHub HTTP 403 on publishing the lane branch from this session. The lane commit is available as `build/req2-r4a.bundle` for a collaborator with repository write access.

@@ -29,7 +29,8 @@ export type AuditEntityType =
   | "submission_check"
   | "expense_check"
   | "report_acknowledgement"
-  | "report_message";
+  | "report_message"
+  | "uploaded_photo";
 
 export type AuditAction =
   | "create"

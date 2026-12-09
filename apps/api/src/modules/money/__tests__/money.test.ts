@@ -39,7 +39,7 @@ describe("funds and expenses (real Postgres)", () => {
     });
     await prisma.project.create({
       data: {
-        id: P, code: "MN-1", name: "Money", startDate: parseDateOnly("2026-01-01"), endDate: parseDateOnly("2026-12-31"), createdById: admin.id,
+        id: P, code: "MN-1", name: "Money", startDate: parseDateOnly("2026-01-01"), endDate: parseDateOnly("2026-12-31"), createdById: partnership.id,
         members: { create: [{ userId: partnership.id, role: "PARTNERSHIP_MANAGER" }, { userId: ops.id, role: "OPS_MANAGER" }] },
         funding: { create: [{ grantId: "mn-g1", amount: "600000.00" }, { grantId: "mn-g2", amount: "300000.00" }] },
       },
@@ -53,10 +53,10 @@ describe("funds and expenses (real Postgres)", () => {
 
   it("computes received, spent and balance per project and per grant", async () => {
     await recordReceipt(partnership, P, receipt);
-    await recordReceipt(admin, P, { ...receipt, grantId: "mn-g2", amount: "0.20" });
+    await recordReceipt(partnership, P, { ...receipt, grantId: "mn-g2", amount: "0.20" });
     await recordExpense(ops, P, expense);
     await recordExpense(ops, P, { ...expense, category: "Travel", amount: "99.95" });
-    const money = await getProjectMoney(ops, P);
+    const money = await getProjectMoney(admin, P);
     expect(money).toMatchObject({ currency: "INR", received: "250000.30", spent: "1300.00", balance: "248700.30" });
     expect(money.grants).toEqual([
       { grantId: "mn-g1", title: "FY26", partnerName: "Sahyog", fundOrigin: "DOMESTIC", allocated: "600000.00", received: "250000.10", notYetReceived: "349999.90" },
@@ -79,7 +79,7 @@ describe("funds and expenses (real Postgres)", () => {
     const second = await recordExpense(ops, P, { ...expense, amount: "1500", supersedesId: first.id });
     await expect(recordExpense(ops, P, { ...expense, amount: "1", supersedesId: first.id })).rejects.toThrow("already corrected");
     expect((await getProjectMoney(ops, P)).spent).toBe("1500.00");
-    await recordExpense(admin, P, { ...expense, amount: "0", supersedesId: second.id });
+    await recordExpense(ops, P, { ...expense, amount: "0", supersedesId: second.id });
     const money = await getProjectMoney(ops, P);
     expect(money.spent).toBe("0.00");
     expect(money.expenses.find((e) => e.id === first.id)?.supersededById).toBe(second.id);
@@ -95,7 +95,7 @@ describe("funds and expenses (real Postgres)", () => {
     expect(money.received).toBe("200000.00");
     expect(money.receipts.find((r) => r.id === original.id)?.reversedById).toBe(fixed.reversalId);
     expect(money.receipts.find((r) => r.id === fixed.reversalId)).toMatchObject({ amount: "-250000.10", reversesId: original.id });
-    await correctReceipt(admin, P, fixed.id ?? "", { cancel: true });
+    await correctReceipt(partnership, P, fixed.id ?? "", { cancel: true });
     money = await getProjectMoney(ops, P);
     expect(money.received).toBe("0.00");
     expect(await prisma.fundReceipt.count()).toBe(4);

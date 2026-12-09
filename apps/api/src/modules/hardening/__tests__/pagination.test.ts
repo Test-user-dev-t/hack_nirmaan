@@ -11,6 +11,7 @@ import { countFieldUpdates, listFieldUpdates } from "@/modules/field/queries";
 
 const u = (id: string, role: Role): AuthenticatedUser => ({ id, role, name: id, email: `${id}@nirman.org` });
 const admin = u("pg-admin", "admin");
+const partnership = u("pg-partnership", "partnership");
 const ops = u("pg-ops", "ops");
 const outsider = u("pg-out", "ops");
 const field = u("pg-field", "field");
@@ -35,10 +36,10 @@ async function walk<T>(limit: number, fetch: (page: PageRequest) => Promise<T[]>
 describe("paged lists (real Postgres)", () => {
   beforeEach(async () => {
     await truncateAll();
-    await prisma.user.createMany({ data: [admin, ops, outsider, field].map((x) => ({ ...x, emailVerified: true })) });
+    await prisma.user.createMany({ data: [admin, partnership, ops, outsider, field].map((x) => ({ ...x, emailVerified: true })) });
     for (let i = 1; i <= 5; i += 1) {
       await prisma.project.create({
-        data: { id: i === 1 ? P : `pg-p${i}`, code: `PG-${i}`, name: i === 3 ? "Library Revival" : `Project ${i}`, startDate: new Date("2026-01-01"), endDate: new Date("2027-01-01"), createdById: admin.id },
+        data: { id: i === 1 ? P : `pg-p${i}`, code: `PG-${i}`, name: i === 3 ? "Library Revival" : `Project ${i}`, startDate: new Date("2026-01-01"), endDate: new Date("2027-01-01"), createdById: partnership.id },
       });
     }
     await prisma.projectMember.create({ data: { projectId: P, userId: ops.id, role: "OPS_MANAGER" } });

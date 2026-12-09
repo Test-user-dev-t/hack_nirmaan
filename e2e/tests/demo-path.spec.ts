@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { PROJECT, signIn, signOut } from "./helpers";
 
@@ -14,6 +15,7 @@ async function studentsAchieved(page: Page): Promise<number> {
 }
 
 test("ops submits, partnership approves, dashboard and report follow", async ({ page }) => {
+  const updateNote = `End-to-end test update ${randomUUID()}`;
   await signIn(page, "partnership");
   const before = await studentsAchieved(page);
   await signOut(page);
@@ -37,7 +39,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await hadapsar.fill(String(last + 10));
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Notes (optional)").fill("End-to-end test update.");
+  await page.getByLabel("Notes (optional)").fill(updateNote);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Submit progress" }).click();
   await expect(page).toHaveURL(/\/submissions\//);
@@ -54,7 +56,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Digital Learning Centres - Pune", level: 2 })).toBeVisible();
   await page.getByLabel(/^Approve/).check();
-  await page.getByRole("button", { name: "Save decision" }).click();
+  await page.getByRole("button", { name: "Approve update" }).click();
   await expect(page.getByText("Decision saved")).toBeVisible();
   // The decided update leaves the queue; its own page shows the decision.
   await page.goto(submissionUrl);
@@ -69,7 +71,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await page.getByLabel("Period start").fill(monthStart);
   await page.getByLabel("Period end").fill(today);
   await page.getByRole("button", { name: "Preview" }).click();
-  await expect(page.getByText("End-to-end test update.")).toBeVisible();
+  await expect(page.getByRole("cell", { name: updateNote, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Generate report" }).click();
   await expect(page.getByRole("heading", { name: /Donor report, version \d+/ })).toBeVisible();
 

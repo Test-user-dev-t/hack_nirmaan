@@ -2,9 +2,10 @@ import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
-import { countCheckQueue, createSubmissionCheck, listCheckQueue } from "./checks";
+import { assertHasRole } from "@/lib/permissions";
+import { CHECK_QUEUE_ROLES, countCheckQueue, createSubmissionCheck, listCheckQueue } from "./checks";
 import { createComment, listComments, resolveComment } from "./comments";
-import { countReviewQueue, createReview, listReviewQueue } from "./service";
+import { REVIEW_QUEUE_ROLES, countReviewQueue, createReview, listReviewQueue } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
 
@@ -20,15 +21,17 @@ reviewsRouter.post("/submissions/:id/checks", requireSession, jsonBody, async (r
 });
 
 reviewsRouter.get("/checks/queue", requireSession, async (req, res) => {
-  const page = parsePage(req.query);
   const user = currentUser(res);
+  assertHasRole(user, CHECK_QUEUE_ROLES);
+  const page = parsePage(req.query);
   const [queue, total] = await Promise.all([listCheckQueue(user, page), countCheckQueue(user)]);
   res.json({ queue, page: pageInfo(page, total, queue.length) });
 });
 
 reviewsRouter.get("/reviews/queue", requireSession, async (req, res) => {
-  const page = parsePage(req.query);
   const user = currentUser(res);
+  assertHasRole(user, REVIEW_QUEUE_ROLES);
+  const page = parsePage(req.query);
   const [queue, total] = await Promise.all([listReviewQueue(user, page), countReviewQueue(user)]);
   res.json({ queue, page: pageInfo(page, total, queue.length) });
 });

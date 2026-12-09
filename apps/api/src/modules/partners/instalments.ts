@@ -12,7 +12,7 @@ import {
 import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, withOrgWideRead, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
 
@@ -80,7 +80,7 @@ export async function listGrantInstalments(
   user: AuthenticatedUser | null | undefined,
   grantId: string
 ): Promise<GrantInstalments> {
-  manager(user);
+  assertHasRole(user, withOrgWideRead(MANAGER_ROLES));
   const grant = await loadGrant(idSchema.parse(grantId));
   const rows = await prisma.grantInstalment.findMany({
     where: { grantId: grant.id },

@@ -110,7 +110,7 @@ describe("donor reports (real Postgres)", () => {
         name: "Reports project",
         startDate: parseDateOnly("2026-01-01"),
         endDate: parseDateOnly("2026-12-31"),
-        createdById: admin.id,
+        createdById: partnership.id,
         members: { create: [{ userId: ops.id, role: "OPS_MANAGER" }, { userId: partnership.id, role: "PARTNERSHIP_MANAGER" }] },
         funding: { create: { grantId: "rp-grant", amount: "250000.50" } },
         milestones: { create: { title: "Setup", targetDate: parseDateOnly("2026-05-15"), activities: { create: { title: "Install" } } } },
@@ -123,7 +123,7 @@ describe("donor reports (real Postgres)", () => {
       },
     });
     await prisma.commitmentVersion.create({
-      data: { kpiId: "rp-cum", version: 1, targetValue: "400", deadline: parseDateOnly("2026-12-31"), reason: "x", changedById: admin.id },
+      data: { kpiId: "rp-cum", version: 1, targetValue: "400", deadline: parseDateOnly("2026-12-31"), reason: "x", changedById: partnership.id },
     });
     await submission("rp-april", "2026-04-01", "2026-04-30", true, {
       values: [{ kpiId: "rp-cum", value: "100" }, { kpiId: "rp-inc", value: "2.5" }],
@@ -163,7 +163,7 @@ describe("donor reports (real Postgres)", () => {
 
   it("numbers versions per project and period and audits each one", async () => {
     expect((await generateReport(partnership, P, MAY)).versionNo).toBe(1);
-    expect((await generateReport(admin, P, MAY)).versionNo).toBe(2);
+    expect((await generateReport(partnership, P, MAY)).versionNo).toBe(2);
     expect((await generateReport(partnership, P, { periodStart: "2026-04-01", periodEnd: "2026-05-31" })).versionNo).toBe(1);
     expect((await listReports(ops, P)).map((r) => r.versionNo)).toEqual([1, 2, 1]);
     expect(await prisma.auditLog.count({ where: { entityType: "report_snapshot", action: "generate" } })).toBe(3);
@@ -219,7 +219,9 @@ describe("donor reports (real Postgres)", () => {
     expect(text).toContain("Balance (received minus spent)");
   });
 
-  it("lets admin and partnership generate, every member read, and nobody else in", async () => {
+  it("lets partnership generate and admin and project members read", async () => {
+    await expect(generateReport(admin, P, MAY)).rejects.toThrow(AuthorizationError);
+    await expect(previewReport(admin, P, MAY)).resolves.toBeDefined();
     await expect(generateReport(ops, P, MAY)).rejects.toThrow(AuthorizationError);
     await expect(previewReport(ops, P, MAY)).rejects.toThrow(AuthorizationError);
     await expect(listReports(outsider, P)).rejects.toThrow(AuthorizationError);

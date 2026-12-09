@@ -68,7 +68,9 @@ for (const role of Object.keys(USERS) as DemoRole[]) {
 
       await page.goto("/grants/seed-grant-digital-fy26");
       await collectViolations(page, `${role} /grants/seed-grant-digital-fy26`, failures);
+    }
 
+    if (role === "partnership") {
       await page.goto("/projects/new");
       await collectViolations(page, `${role} /projects/new`, failures);
     }

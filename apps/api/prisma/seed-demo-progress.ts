@@ -5,7 +5,7 @@
  *
  * - NIR-2026-01 (seed project): an approved update last month, and an overdue milestone.
  * - NIR-2026-04 Youth Employment Programme, Hyderabad: on track. Funded by a second CSR partner.
- * - NIR-2026-05 Community Health Camps, Visakhapatnam: stale (last update 30 days ago). Ops is NOT a member.
+ * - NIR-2026-05 Community Health Camps, Visakhapatnam: stale (last update 30 days ago). Uses a distinct Operations manager so the primary demo Ops account has no access.
  * - History: three earlier approved months on NIR-2026-01, so trends have shape.
  * - One update on NIR-2026-04 waiting for review (the demo test uses NIR-2026-01, not this one).
  * - Money received and spent on all three projects, within each grant allocation.
@@ -14,7 +14,7 @@ import { PrismaClient, type Prisma } from "@prisma/client";
 import type { ExpenseCategory } from "@nirman/shared";
 import { assertSeedAllowed } from "../src/modules/auth/seed-guard";
 import { encodeExpense } from "../src/modules/money/encoding";
-import { seedFieldAndDonorDemo } from "./seed-roles";
+import { seedDemoUser, seedFieldAndDonorDemo } from "./seed-roles";
 
 const prisma = new PrismaClient();
 const DAY = 24 * 60 * 60 * 1000;
@@ -52,7 +52,7 @@ async function demoProject(params: {
   code: string;
   name: string;
   description: string;
-  adminId: string;
+  partnershipId: string;
   members: { userId: string; role: "PARTNERSHIP_MANAGER" | "OPS_MANAGER" }[];
   kpi: { id: string; name: string; unit: string; target: string };
   milestone: { id: string; title: string; inDays: number };
@@ -69,7 +69,7 @@ async function demoProject(params: {
         status: "ACTIVE",
         startDate: monthStart(-6),
         endDate: monthStart(9),
-        createdById: params.adminId,
+        createdById: params.partnershipId,
         funding: { create: { grantId: COMMUNITY_GRANT_ID, amount: "500000.00" } },
         members: { create: params.members },
         milestones: { create: { id: params.milestone.id, title: params.milestone.title, targetDate: daysFrom(params.milestone.inDays), sortOrder: 1 } },
@@ -81,7 +81,7 @@ async function demoProject(params: {
             type: "OUTCOME",
             aggregation: "CUMULATIVE",
             commitments: {
-              create: { version: 1, targetValue: params.kpi.target, deadline: monthStart(9), reason: "Initial donor agreement", changedById: params.adminId },
+              create: { version: 1, targetValue: params.kpi.target, deadline: monthStart(9), reason: "Initial donor agreement", changedById: params.partnershipId },
             },
           },
         },
@@ -183,7 +183,7 @@ interface Receipt { id: string; projectId: string; grantId: string; amount: stri
 interface Expense { id: string; projectId: string; amount: string; on: Date; category: ExpenseCategory; description: string; milestoneId?: string }
 
 /** Money received from the donor and spent by the team. Amounts stay well inside each allocation. */
-async function money(adminId: string, partnershipId: string, opsId: string): Promise<void> {
+async function money(partnershipId: string, opsId: string, healthOpsId: string): Promise<void> {
   const receipts: Receipt[] = [
     { id: "demo-rcpt-pune-1", projectId: "seed-project-nir-2026-01", grantId: "seed-grant-digital-fy26", amount: "1000000.00", on: new Date("2026-04-15"), reference: "SAH-CSR-2026-01/T1" },
     { id: "demo-rcpt-pune-2", projectId: "seed-project-nir-2026-01", grantId: "seed-grant-digital-fy26", amount: "750000.00", on: new Date("2026-09-10"), reference: "SAH-CSR-2026-01/T2" },
@@ -215,7 +215,7 @@ async function money(adminId: string, partnershipId: string, opsId: string): Pro
           amount: e.amount,
           spentOn: notAfterToday(e.on),
           description: encodeExpense(e.category, e.description),
-          recordedById: e.projectId === "demo-project-health" ? adminId : opsId,
+          recordedById: e.projectId === "demo-project-health" ? healthOpsId : opsId,
         },
       })
     );
@@ -225,7 +225,6 @@ async function money(adminId: string, partnershipId: string, opsId: string): Pro
 async function main(): Promise<void> {
   assertSeedAllowed();
   await communityGrant();
-  const adminId = await userId("admin@nirman.org");
   const partnershipId = await userId("partnership@nirman.org");
   const opsId = await userId("ops@nirman.org");
   const project = "seed-project-nir-2026-01";
@@ -282,7 +281,7 @@ async function main(): Promise<void> {
     code: "NIR-2026-04",
     name: "Youth Employment Programme - Hyderabad",
     description: "Three-month job-readiness and IT skills course for young people, with placement support.",
-    adminId,
+    partnershipId,
     members: [
       { userId: partnershipId, role: "PARTNERSHIP_MANAGER" },
       { userId: opsId, role: "OPS_MANAGER" },
@@ -304,16 +303,25 @@ async function main(): Promise<void> {
     partnershipId
   );
 
-  // NIR-2026-05: stale. Ops is not a member, so ops cannot open it.
+  // NIR-2026-05 stays outside the primary demo Ops account's project list.
+  const healthOpsId = await seedDemoUser(prisma, "health.ops@nirman.org", "Health Programme Operations", "ops");
   await demoProject({
     id: "demo-project-health",
     code: "NIR-2026-05",
     name: "Community Health Camps - Visakhapatnam",
     description: "Monthly health screening camps in 12 coastal villages.",
-    adminId,
-    members: [{ userId: partnershipId, role: "PARTNERSHIP_MANAGER" }],
+    partnershipId,
+    members: [
+      { userId: partnershipId, role: "PARTNERSHIP_MANAGER" },
+      { userId: healthOpsId, role: "OPS_MANAGER" },
+    ],
     kpi: { id: "demo-kpi-screened", name: "People screened", unit: "people", target: "3000" },
     milestone: { id: "demo-ms-camps", title: "Twelve camps held", inDays: 60 },
+  });
+  // Add the Operations seat on installations that already have this demo project.
+  await prisma.projectMember.createMany({
+    data: { projectId: "demo-project-health", userId: healthOpsId, role: "OPS_MANAGER" },
+    skipDuplicates: true,
   });
   await approvedSubmission(
     {
@@ -322,16 +330,16 @@ async function main(): Promise<void> {
       periodStart: monthStart(-2),
       periodEnd: new Date(lastMonthStart.getTime() - DAY),
       submittedAt: daysFrom(-30),
-      submittedById: partnershipId,
+      submittedById: healthOpsId,
       kpiValues: { create: [{ kpiId: "demo-kpi-screened", value: "940" }] },
     },
-    adminId
+    partnershipId
   );
 
   await moveDemoFunding(["demo-project-skilling", "demo-project-health"]);
   await earlierMonths(project, opsId, partnershipId);
   await waitingForReview(opsId);
-  await money(adminId, partnershipId, opsId);
+  await money(partnershipId, opsId, healthOpsId);
   await seedFieldAndDonorDemo(prisma);
   console.log("Seeded demo progress: NIR-2026-01 (overdue, 5 months of history), NIR-2026-04 (on track, 1 update waiting for review), NIR-2026-05 (stale); money on all three.");
 }

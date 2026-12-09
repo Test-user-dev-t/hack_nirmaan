@@ -16,12 +16,11 @@ import { ApiError } from "@/http/errors";
 import { plainSearch, type PageRequest } from "@/lib/pagination";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, assertProjectAccess, staffProjectFilter, withOrgWideRead, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { assertGrantCovers } from "./allocation";
 
-/* Partners and grants belong to the organisation, not to one project. Admin and partnership
-   staff manage them. Project names are only shown to members of that project. */
+/* Partnerships manages organisation-wide partners and grants. Project names follow project access. */
 
 const grantInclude = {
   partner: { select: { name: true } },
@@ -73,18 +72,20 @@ function manager(user: AuthenticatedUser | null | undefined): AuthenticatedUser 
   return user;
 }
 
+export const PARTNER_READ_ROLES = withOrgWideRead(MANAGER_ROLES);
+
 const notFound = (what: string) => new ApiError(404, "not_found", `${what} not found.`);
 
 const partnerListWhere = (q: string | undefined): Prisma.PartnerWhereInput =>
   q ? { OR: [{ name: { contains: plainSearch(q), mode: "insensitive" } }, { contactName: { contains: plainSearch(q), mode: "insensitive" } }] } : {};
 
 export async function countPartners(user: AuthenticatedUser | null | undefined, q?: string): Promise<number> {
-  manager(user);
+  assertHasRole(user, PARTNER_READ_ROLES);
   return prisma.partner.count({ where: partnerListWhere(q) });
 }
 
 export async function listPartners(user: AuthenticatedUser | null | undefined, page?: PageRequest): Promise<PartnerListItem[]> {
-  manager(user);
+  assertHasRole(user, PARTNER_READ_ROLES);
   const rows = await prisma.partner.findMany({
     where: partnerListWhere(page?.q),
     orderBy: [{ name: "asc" }, { id: "asc" }],
@@ -106,7 +107,7 @@ export async function getPartner(
   user: AuthenticatedUser | null | undefined,
   partnerId: string
 ): Promise<PartnerDetail> {
-  const actor = manager(user);
+  assertHasRole(user, PARTNER_READ_ROLES);
   const row = await prisma.partner.findUnique({
     where: { id: idSchema.parse(partnerId) },
     include: { grants: { orderBy: { startDate: "desc" }, include: grantInclude } },
@@ -115,7 +116,7 @@ export async function getPartner(
 
   const projects = new Map<string, ProjectRow>();
   for (const grant of row.grants) for (const f of grant.funding) projects.set(f.project.id, f.project);
-  const visible = [...projects.values()].map((project) => fundedProject(actor, project));
+  const visible = [...projects.values()].map((project) => fundedProject(user, project));
   return {
     id: row.id,
     kind: row.kind,
@@ -173,17 +174,17 @@ export async function createGrant(
 }
 
 export async function getGrant(user: AuthenticatedUser | null | undefined, grantId: string): Promise<GrantDetail> {
-  const actor = manager(user);
+  assertHasRole(user, PARTNER_READ_ROLES);
   const row = await prisma.donorGrant.findUnique({ where: { id: idSchema.parse(grantId) }, include: grantInclude });
   if (!row) throw notFound("Grant");
   const projects = await prisma.project.findMany({
-    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id, role: { not: "VIEWER" } } } },
+    where: staffProjectFilter(user),
     orderBy: { code: "asc" },
     select: { id: true, code: true, name: true },
   });
   return {
     ...toGrantSummary(row),
-    funding: row.funding.map((f) => ({ ...fundedProject(actor, f.project), amount: f.amount.toFixed(2) })),
+    funding: row.funding.map((f) => ({ ...fundedProject(user, f.project), amount: f.amount.toFixed(2) })),
     linkableProjects: projects.map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` })),
   };
 }

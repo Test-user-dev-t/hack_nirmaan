@@ -19,7 +19,7 @@ import {
 import { ApiError } from "@/http/errors";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertProjectAccess, withOrgWideRead, type AuthenticatedUser } from "@/lib/permissions";
 import { createReadSasUrl, deleteBlob, downloadBlob, uploadBlob } from "@/modules/storage/blob";
 import { buildReportWorkbook } from "./excel";
 import { renderReportPdf, type ReportImages } from "./pdf";
@@ -52,7 +52,7 @@ export async function previewReport(
   projectId: string,
   input: unknown
 ): Promise<ReportPreview> {
-  await assertProjectAccess(user, projectId, REPORT_ROLES);
+  await assertProjectAccess(user, projectId, withOrgWideRead(REPORT_ROLES));
   const data = await resolveReportData(idSchema.parse(projectId), reportPeriodSchema.parse(input));
   return { data, photos: await withReadUrls(data) };
 }

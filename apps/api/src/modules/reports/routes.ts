@@ -54,7 +54,7 @@ reportsRouter.get("/:reportId/download", async (req, res) => {
   res.send(file.body);
 });
 
-/** Mounted at /api/reports. Issuing a snapshot to the funder; partnership and admin only. */
+/** Mounted at /api/reports. Partnerships issues report snapshots to funders. */
 export const reportIssueRouter = Router();
 reportIssueRouter.use(requireSession);
 

@@ -8,6 +8,7 @@ function user(id: string, role: Role): AuthenticatedUser {
   return { id, role, name: id, email: `${id}@nirman.org` };
 }
 const admin = user("db-admin", "admin");
+const partnership = user("db-part", "partnership");
 const ops = user("db-ops", "ops");
 const outsider = user("db-out", "ops");
 const today = parseDateOnly("2026-12-05");
@@ -33,7 +34,7 @@ async function submit(projectId: string, values: { kpiId: string; siteId?: strin
       supersedesId: opts.supersedesId,
       kpiValues: { create: values },
       activityStates: { create: opts.activities ?? [] },
-      reviews: opts.approved === false ? undefined : { create: { reviewerId: admin.id, decision: "APPROVED" } },
+      reviews: opts.approved === false ? undefined : { create: { reviewerId: partnership.id, decision: "APPROVED" } },
     },
   });
   return id;
@@ -43,7 +44,7 @@ async function project(id: string, members: AuthenticatedUser[]) {
   await prisma.project.create({
     data: {
       id, code: id.toUpperCase(), name: id, startDate: parseDateOnly("2026-01-01"), endDate: parseDateOnly("2027-06-30"),
-      createdById: admin.id,
+      createdById: partnership.id,
       members: { create: members.map((m) => ({ userId: m.id, role: "OPS_MANAGER" as const })) },
     },
   });
@@ -52,7 +53,7 @@ async function project(id: string, members: AuthenticatedUser[]) {
 describe("dashboard (real Postgres)", () => {
   beforeEach(async () => {
     await truncateAll();
-    await prisma.user.createMany({ data: [admin, ops, outsider].map((u) => ({ ...u, emailVerified: true })) });
+    await prisma.user.createMany({ data: [admin, partnership, ops, outsider].map((u) => ({ ...u, emailVerified: true })) });
     await project("db-a", [ops]);
     await project("db-b", [outsider]);
     await prisma.site.createMany({ data: [{ id: "s1", projectId: "db-a", name: "S1" }, { id: "s2", projectId: "db-a", name: "S2" }] });
@@ -64,8 +65,8 @@ describe("dashboard (real Postgres)", () => {
     });
     await prisma.commitmentVersion.createMany({
       data: [
-        { kpiId: "cum", version: 1, targetValue: "500", deadline: parseDateOnly("2027-01-01"), reason: "x", changedById: admin.id },
-        { kpiId: "cum", version: 2, targetValue: "400", deadline: parseDateOnly("2027-01-01"), reason: "y", changedById: admin.id },
+        { kpiId: "cum", version: 1, targetValue: "500", deadline: parseDateOnly("2027-01-01"), reason: "x", changedById: partnership.id },
+        { kpiId: "cum", version: 2, targetValue: "400", deadline: parseDateOnly("2027-01-01"), reason: "y", changedById: partnership.id },
       ],
     });
     await prisma.milestone.create({

@@ -12,7 +12,7 @@ import {
 
 const withArchived = (query: object) => (query as { includeArchived?: string }).includeArchived === "true";
 
-/** Mounted at /api/catalog. Staff read; admin and partnership manage. */
+/** Mounted at /api/catalog. Staff can read these lists and Partnerships manages them. */
 export const catalogRouter = Router();
 catalogRouter.use(requireSession);
 

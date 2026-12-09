@@ -10,7 +10,7 @@ import {
   type FunderPortfolioRow,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
-import { assertHasRole, staffProjectFilter, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, staffProjectFilter, withOrgWideRead, type AuthenticatedUser } from "@/lib/permissions";
 import { loadMoneyTotals } from "@/modules/money/service";
 import { toReportDueRows } from "@/modules/reports/dues";
 import { today } from "@/modules/projects/today";
@@ -24,7 +24,7 @@ const ZERO = new Prisma.Decimal(0);
  * comes from the same records the grant and project screens use.
  */
 export async function getFunderPortfolio(user: AuthenticatedUser | null | undefined): Promise<FunderPortfolio> {
-  assertHasRole(user, MANAGER_ROLES);
+  assertHasRole(user, withOrgWideRead(MANAGER_ROLES));
   const asOf = today();
 
   const partners = await prisma.partner.findMany({

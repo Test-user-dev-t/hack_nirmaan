@@ -2,6 +2,7 @@ import { pageInfo, parsePage } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import {
+  PROJECT_STAFF_ROLES,
   ROLES,
   confirmUploadSchema,
   readUrlQuerySchema,
@@ -9,6 +10,7 @@ import {
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { auditMeta, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertHasRole } from "@/lib/permissions";
 import { createReadSasUrl, createUploadSasUrl } from "./blob";
@@ -29,6 +31,7 @@ storageRouter.get("/photos", requireSession, async (_req, res) => {
 
 /** Issue a short-lived write-only SAS URL for an authenticated user. */
 storageRouter.post("/upload-url", requireSession, jsonBody, async (req, res) => {
+  assertHasRole(currentUser(res), [...PROJECT_STAFF_ROLES, "field"]);
   const data = uploadUrlRequestSchema.parse(req.body);
   const blobName = `uploads/${currentUser(res).id}/${randomUUID()}-${sanitizeFileName(data.fileName)}`;
   const sas = await createUploadSasUrl(blobName, data.contentType);
@@ -41,20 +44,30 @@ storageRouter.post("/upload-url", requireSession, jsonBody, async (req, res) => 
  */
 storageRouter.post("/confirm", requireSession, jsonBody, async (req, res) => {
   const user = currentUser(res);
-  assertHasRole(user, ROLES);
+  assertHasRole(user, PROJECT_STAFF_ROLES);
   const data = confirmUploadSchema.parse(req.body);
   const actual = await verifyUploadedPhoto(user, data);
-
-  const record = await prisma.uploadedPhoto.upsert({
-    where: { blobName: data.blobName },
-    update: {},
-    create: {
-      blobName: data.blobName,
-      fileName: data.fileName,
-      contentType: actual.contentType ?? data.contentType,
-      sizeBytes: actual.contentLength,
-      uploadedById: user.id,
-    },
+  const photo = {
+    blobName: data.blobName,
+    fileName: data.fileName,
+    contentType: actual.contentType ?? data.contentType,
+    sizeBytes: actual.contentLength,
+    uploadedById: user.id,
+  };
+  const record = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.uploadedPhoto.createMany({ data: photo, skipDuplicates: true });
+    const stored = await tx.uploadedPhoto.findUniqueOrThrow({ where: { blobName: photo.blobName } });
+    if (count > 0) {
+      await writeAudit(tx, {
+        actorId: user.id,
+        entityType: "uploaded_photo",
+        entityId: stored.id,
+        action: "create",
+        after: photo,
+        ...auditMeta(req),
+      });
+    }
+    return stored;
   });
   res.json({ photo: toPhotoRecord(record) });
 });

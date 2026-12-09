@@ -1,6 +1,6 @@
 import express, { type Request, type RequestHandler, type Response } from "express";
 import { assertProjectAccess, routeRefusal, type AuthenticatedUser } from "@/lib/permissions";
-import { ROLES } from "@nirman/shared";
+import { idSchema, ROLES } from "@nirman/shared";
 import { resolveSession } from "@/modules/auth/session";
 import { ApiError } from "./errors";
 
@@ -26,8 +26,8 @@ export const requireSession: RequestHandler = async (req, res, next) => {
 };
 
 /**
- * Before routing: field coordinators and donors reach only their own surface, and a donor can never
- * send a write. Anonymous requests pass through to the routes, which answer 401 themselves.
+ * Enforce role boundaries before routing. Individual protected routes send 401 to callers
+ * without a session.
  */
 export const roleBoundary: RequestHandler = async (req, res, next) => {
   await loadCaller(req, res);
@@ -41,9 +41,10 @@ export function currentUser(res: Response): AuthenticatedUser {
   return res.locals.user as AuthenticatedUser;
 }
 
-/** Step 2 on project routes: the user must belong to the project (admins always do). */
+/** Step 2 on project routes: check membership or organisation-wide read access. */
 export const requireProjectAccess: RequestHandler = async (req, res, next) => {
   await assertProjectAccess(currentUser(res), String(req.params.id), ROLES);
+  idSchema.parse(req.params.id);
   next();
 };
 

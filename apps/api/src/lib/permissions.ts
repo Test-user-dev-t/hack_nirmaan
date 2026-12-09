@@ -4,6 +4,11 @@ import { prisma } from "./db";
 
 export { hasRole, type AuthenticatedUser };
 
+/** Include oversight roles on read endpoints that also serve a specific operational team. */
+export function withOrgWideRead(roles: readonly Role[]): readonly Role[] {
+  return [...roles, ...ORG_WIDE_ROLES];
+}
+
 /** Error thrown when an unauthenticated or unauthorized user attempts an action. */
 export class AuthorizationError extends Error {
   public readonly statusCode: number;
@@ -237,14 +242,17 @@ const DONOR_WRITES = [
   /^\/api\/notifications\/(read-all|preferences|push\/subscribe|push\/unsubscribe|[^/]+\/read)$/,
 ];
 const OUTSIDE_ONLY = [/^\/api\/field(\/|$)/, /^\/api\/donor(\/|$)/];
+const ADMIN_MUTATION_PATHS = [/^\/api\/people(?:\/|$)/i, /^\/api\/notifications(?:\/|$)/i];
 
 /**
  * The route boundary, checked once for every /api request before routing (Better Auth's own
- * /api/auth routes, such as sign-out, are mounted ahead of it). A donor can never write, and the
- * two outside roles can only reach their own surface, so a check missed further down cannot leak
- * data or become a write.
+ * /api/auth routes, such as sign-out, are mounted ahead of it). Operational mutations are
+ * unavailable to administrators. Outside roles are limited to their own surface.
  */
 export function routeRefusal(role: Role, method: string, path: string): string | null {
+  if (role === "admin" && !READ_METHODS.has(method.toUpperCase()) && !ADMIN_MUTATION_PATHS.some((p) => p.test(path))) {
+    return "Administrators have read-only access to project operations.";
+  }
   if (role === "donor" && !READ_METHODS.has(method.toUpperCase()) && !(["POST", "PUT"].includes(method.toUpperCase()) && DONOR_WRITES.some((p) => p.test(path)))) {
     return "Funder access is read-only, apart from confirming a report, asking about it, and managing their own notifications.";
   }

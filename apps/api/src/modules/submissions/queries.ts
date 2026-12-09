@@ -10,7 +10,7 @@ import {
   type SubmissionListItem,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
-import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertProjectAccess, withOrgWideRead, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
 import { createReadSasUrl } from "@/modules/storage/blob";
@@ -129,15 +129,16 @@ export async function getSubmission(
 export async function getSubmissionFormContext(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  correctsId?: string
+  correctsId?: unknown
 ): Promise<SubmissionFormContext> {
-  await assertProjectAccess(user, projectId, SUBMITTER_ROLES);
+  await assertProjectAccess(user, projectId, withOrgWideRead(SUBMITTER_ROLES));
+  const correctionId = idSchema.optional().parse(correctsId);
   const context = await loadReportingContext(projectId);
 
   let correcting: SubmissionFormContext["correcting"] = null;
-  if (correctsId) {
+  if (correctionId) {
     const row = await prisma.submission.findFirst({
-      where: { id: idSchema.parse(correctsId), projectId },
+      where: { id: correctionId, projectId },
       include: {
         supersededBy: { select: { id: true } },
         kpiValues: true,

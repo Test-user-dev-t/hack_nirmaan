@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import {
   FIELD_SETUP_ROLES,
+  MANAGER_ROLES,
+  SUBMITTER_ROLES,
   ROLES,
   addProjectMemberSchema,
   idSchema,
@@ -16,9 +18,8 @@ import { ProjectInputError } from "./errors";
 
 /** Which account roles may hold each project-wide role. Field is checked separately. */
 const PROJECT_ROLE_ACCOUNTS: Record<string, readonly string[]> = {
-  PARTNERSHIP_MANAGER: ["admin", "partnership"],
-  OPS_MANAGER: ["admin", "ops"],
-  VIEWER: ["admin", "partnership", "ops"],
+  PARTNERSHIP_MANAGER: MANAGER_ROLES,
+  OPS_MANAGER: SUBMITTER_ROLES,
 };
 
 /**
@@ -39,7 +40,7 @@ export async function assertNotLastPartnershipManager(
         projectId,
         role: "PARTNERSHIP_MANAGER",
         userId: { not: userId },
-        user: { disabledAt: null },
+        user: { role: { in: [...MANAGER_ROLES] }, disabledAt: null },
       },
     });
     if (others === 0) {
@@ -101,9 +102,8 @@ export async function addProjectMember(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
-  assertHasRole(user, FIELD_SETUP_ROLES);
+  const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
   const id = idSchema.parse(projectId);
-  const actor = await assertProjectAccess(user, id, FIELD_SETUP_ROLES);
   const data = addProjectMemberSchema.parse(input);
   // Operations assign field coordinators to sites; project-wide roles are a manager's call.
   if (actor.role === "ops" && data.role !== "FIELD") {
@@ -185,7 +185,7 @@ export async function addProjectMember(
 
 /**
  * Remove a member from a project. Guards against leaving a project without a
- * Partnership Manager or a non-admin locking themselves out.
+ * Partnership Manager or a staff member locking themselves out.
  */
 export async function removeProjectMember(
   user: AuthenticatedUser | null | undefined,
@@ -193,15 +193,14 @@ export async function removeProjectMember(
   memberId: string,
   meta: AuditRequestMeta = {}
 ): Promise<{ removed: true }> {
-  assertHasRole(user, FIELD_SETUP_ROLES);
+  const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
   const id = idSchema.parse(projectId);
   const targetMemberId = idSchema.parse(memberId);
-  const actor = await assertProjectAccess(user, id, FIELD_SETUP_ROLES);
 
   return prisma.$transaction(async (tx) => {
     const member = await tx.projectMember.findFirst({
       where: { id: targetMemberId, projectId: id },
-      select: { id: true, userId: true, role: true, siteId: true },
+      select: { id: true, userId: true, role: true, siteId: true, user: { select: { role: true, disabledAt: true } } },
     });
     if (!member) {
       throw new ApiError(404, "not_found", "Project member not found.");
@@ -209,15 +208,16 @@ export async function removeProjectMember(
     if (actor.role === "ops" && member.role !== "FIELD") {
       throw new AuthorizationError("Operations managers can only remove field coordinators.");
     }
-    if (member.userId === actor.id && actor.role !== "admin") {
+    if (member.userId === actor.id) {
       throw new ProjectInputError("You cannot remove yourself from a project.");
     }
-    if (member.role === "PARTNERSHIP_MANAGER") {
+    if (member.role === "PARTNERSHIP_MANAGER" && member.user.role === "partnership" && !member.user.disabledAt) {
       const remainingManagers = await tx.projectMember.count({
         where: {
           projectId: id,
           role: "PARTNERSHIP_MANAGER",
           id: { not: targetMemberId },
+          user: { role: { in: [...MANAGER_ROLES] }, disabledAt: null },
         },
       });
       if (remainingManagers === 0) {

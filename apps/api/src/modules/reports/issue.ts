@@ -1,20 +1,20 @@
 import { Prisma } from "@prisma/client";
-import { REPORT_ROLES, idSchema, type ReportIssueAudience } from "@nirman/shared";
+import { REPORT_ROLES, idSchema, type ReportIssueAudience, type Role } from "@nirman/shared";
 import { writeAudit } from "@/lib/audit";
 import { reportIssued } from "@/modules/notifications/events";
 import { prisma } from "@/lib/db";
-import { AuthorizationError, assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { AuthorizationError, assertHasRole, assertProjectAccess, withOrgWideRead, type AuthenticatedUser } from "@/lib/permissions";
 
-/** The snapshot's project, after checking the caller may issue reports on it. */
-async function issuableSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string) {
-  assertHasRole(user, REPORT_ROLES);
+/** The snapshot and its project, accessible to the roles allowed for the operation. */
+async function accessibleSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string, roles: readonly Role[]) {
+  assertHasRole(user, roles);
   const snapshot = await prisma.reportSnapshot.findUnique({
     where: { id: idSchema.parse(snapshotId) },
     select: { id: true, projectId: true, versionNo: true },
   });
   // An unknown id and someone else's project read the same, so ids cannot be probed.
   if (!snapshot) throw new AuthorizationError("You do not have access to this report.", 403);
-  const actor = await assertProjectAccess(user, snapshot.projectId, REPORT_ROLES);
+  const actor = await assertProjectAccess(user, snapshot.projectId, roles);
   return { actor, snapshot };
 }
 
@@ -23,7 +23,7 @@ export async function getIssueAudience(
   user: AuthenticatedUser | null | undefined,
   snapshotId: string
 ): Promise<ReportIssueAudience> {
-  const { snapshot } = await issuableSnapshot(user, snapshotId);
+  const { snapshot } = await accessibleSnapshot(user, snapshotId, withOrgWideRead(REPORT_ROLES));
   const partners = await prisma.partner.findMany({
     where: { grants: { some: { funding: { some: { projectId: snapshot.projectId } } } } },
     orderBy: { name: "asc" },
@@ -47,7 +47,7 @@ export async function issueReport(
   user: AuthenticatedUser | null | undefined,
   snapshotId: string
 ): Promise<{ created: boolean; issuedAt: string; versionNo: number }> {
-  const { actor, snapshot } = await issuableSnapshot(user, snapshotId);
+  const { actor, snapshot } = await accessibleSnapshot(user, snapshotId, REPORT_ROLES);
   const existing = await prisma.reportIssue.findUnique({ where: { snapshotId: snapshot.id } });
   if (existing) return { created: false, issuedAt: existing.issuedAt.toISOString(), versionNo: snapshot.versionNo };
   try {

@@ -261,8 +261,10 @@ export async function updateStaffRole(
       );
     }
 
-    // Ops cannot manage projects, so moving a project's only manager there would strand it.
-    if (!MANAGER_ROLES.includes(data.role)) await assertNotLastPartnershipManager(tx, targetId);
+    // Keep an active Partnerships manager on every project this account can manage.
+    if (MANAGER_ROLES.includes(currentRole) && !target.disabledAt && !MANAGER_ROLES.includes(data.role)) {
+      await assertNotLastPartnershipManager(tx, targetId);
+    }
 
     await tx.user.update({ where: { id: targetId }, data: { role: data.role } });
     await writeAudit(tx, {
@@ -309,7 +311,7 @@ export async function disableUser(
       );
     }
 
-    await assertNotLastPartnershipManager(tx, targetId);
+    if (target.role === "partnership") await assertNotLastPartnershipManager(tx, targetId);
 
     const now = new Date();
     await tx.user.update({

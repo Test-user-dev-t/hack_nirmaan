@@ -28,10 +28,9 @@ submissionsRouter.get("/", async (req, res) => {
   res.json({ submissions, page: pageInfo(page, total, submissions.length) });
 });
 
-submissionsRouter.get("/form", requireSubmitter, async (req, res) => {
+submissionsRouter.get("/form", async (req, res) => {
   const id = projectId(req.params);
-  const corrects = typeof req.query.corrects === "string" ? req.query.corrects : undefined;
-  res.json(await getSubmissionFormContext(currentUser(res), id, corrects));
+  res.json(await getSubmissionFormContext(currentUser(res), id, req.query.corrects));
 });
 
 submissionsRouter.get("/:submissionId", async (req, res) => {

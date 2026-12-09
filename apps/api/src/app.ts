@@ -44,7 +44,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
     res.set("Cache-Control", "no-store");
     next();
   });
-  // One guard for every route below: donors never write, outside roles stay on their own surface.
+  // Apply surface and mutation rules before parsing request input.
   app.use("/api", roleBoundary);
   app.get("/api/me", requireSession, (_req, res) => {
     res.json({ user: res.locals.user, sessionId: res.locals.sessionId });

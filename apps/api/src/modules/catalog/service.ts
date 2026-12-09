@@ -14,7 +14,7 @@ import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
 /* Two lists an organisation keeps for itself: what spending can be filed under, and which reports
-   a funder can ask for. Staff read them; admin and partnership manage them. An entry is archived,
+   a funder can ask for. Staff read them and Partnerships manages them. An entry is archived,
    never renamed or deleted, because past expenses and report dates keep what they were filed as. */
 
 const toIso = (date: Date | null) => date?.toISOString() ?? null;

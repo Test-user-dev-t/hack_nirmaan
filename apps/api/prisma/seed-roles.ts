@@ -103,7 +103,7 @@ const PALETTES: [number, number, number][][] = [
 
 // ---------------------------------------------------------------------------------------------
 
-async function user(
+export async function seedDemoUser(
   prisma: PrismaClient,
   email: string,
   name: string,
@@ -215,7 +215,7 @@ const SITES = {
   wagholi: { id: "seed-site-wagholi", name: "Wagholi school" },
 };
 
-async function fieldTeam(prisma: PrismaClient, ids: { adminId: string; partnershipId: string }): Promise<void> {
+async function fieldTeam(prisma: PrismaClient, partnershipId: string): Promise<void> {
   // A KPI only the coordinators report, so their figures never double-count the ops team's.
   await once(prisma.kpi.findUnique({ where: { id: "roles-kpi-parents" } }), () =>
     prisma.kpi.create({
@@ -228,13 +228,13 @@ async function fieldTeam(prisma: PrismaClient, ids: { adminId: string; partnersh
         aggregation: "INCREMENTAL",
         commitments: {
           create: [
-            { version: 1, targetValue: "600", deadline: new Date("2027-03-31"), reason: "Initial donor agreement", changedById: ids.adminId, createdAt: monthStart(-5) },
+            { version: 1, targetValue: "600", deadline: new Date("2027-03-31"), reason: "Initial donor agreement", changedById: partnershipId, createdAt: monthStart(-5) },
             {
               version: 2,
               targetValue: "720",
               deadline: new Date("2027-03-31"),
               reason: "Parent meetings drew more families than planned; Sahyog Foundation asked for a higher target.",
-              changedById: ids.partnershipId,
+              changedById: partnershipId,
               createdAt: new Date(monthStart(-2).getTime() + 6 * DAY),
             },
           ],
@@ -268,7 +268,7 @@ async function fieldTeam(prisma: PrismaClient, ids: { adminId: string; partnersh
 
   const coordinatorIds: Record<string, string> = {};
   for (const c of coordinators) {
-    const id = await user(prisma, c.email, c.name, "field");
+    const id = await seedDemoUser(prisma, c.email, c.name, "field");
     coordinatorIds[c.site.id] = id;
     await once(prisma.projectMember.findFirst({ where: { projectId: PROJECT, userId: id } }), () =>
       prisma.projectMember.create({ data: { projectId: PROJECT, userId: id, role: "FIELD", siteId: c.site.id } })
@@ -349,8 +349,8 @@ async function fieldTeam(prisma: PrismaClient, ids: { adminId: string; partnersh
       text: "Lab back to normal after the repairs.",
     },
   ];
-  for (const u of hadapsar) await siteUpdate(prisma, hId, ids.partnershipId, SITES.hadapsar, hActs, u);
-  for (const u of wagholi) await siteUpdate(prisma, wId, ids.partnershipId, SITES.wagholi, wActs, u);
+  for (const u of hadapsar) await siteUpdate(prisma, hId, partnershipId, SITES.hadapsar, hActs, u);
+  for (const u of wagholi) await siteUpdate(prisma, wId, partnershipId, SITES.wagholi, wActs, u);
 }
 
 const LAKSHYA_PARTNER = "roles-partner-lakshya";
@@ -380,7 +380,7 @@ async function funders(prisma: PrismaClient, adminId: string): Promise<void> {
     { email: "donor.lakshya@example.org", name: "Kavita Menon", partnerId: LAKSHYA_PARTNER, canSeeFinancials: false },
   ];
   for (const c of contacts) {
-    const id = await user(prisma, c.email, c.name, "donor");
+    const id = await seedDemoUser(prisma, c.email, c.name, "donor");
     await once(prisma.partnerContact.findUnique({ where: { partnerId_userId: { partnerId: c.partnerId, userId: id } } }), () =>
       prisma.partnerContact.create({ data: { partnerId: c.partnerId, userId: id, canSeeFinancials: c.canSeeFinancials, invitedById: adminId } })
     );
@@ -400,9 +400,9 @@ async function reports(prisma: PrismaClient, partnership: AuthenticatedUser): Pr
 }
 
 async function governance(prisma: PrismaClient, adminId: string): Promise<void> {
-  const complianceId = await user(prisma, "compliance@nirman.org", "Compliance Lead", "partnership");
+  const complianceId = await seedDemoUser(prisma, "compliance@nirman.org", "Compliance Lead", "partnership");
   const disabledAt = new Date(today.getTime() - 14 * DAY);
-  const formerOpsId = await user(prisma, "former.ops@nirman.org", "Rohan Kulkarni (Former)", "ops", {
+  const formerOpsId = await seedDemoUser(prisma, "former.ops@nirman.org", "Rohan Kulkarni (Former)", "ops", {
     disabledAt,
     disabledReason: "Left organisation; access revoked during handover.",
     disabledById: adminId,
@@ -445,7 +445,7 @@ async function governance(prisma: PrismaClient, adminId: string): Promise<void> 
 export async function seedFieldAndDonorDemo(prisma: PrismaClient): Promise<void> {
   const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@nirman.org" } });
   const partnership = await prisma.user.findUniqueOrThrow({ where: { email: "partnership@nirman.org" } });
-  await fieldTeam(prisma, { adminId: admin.id, partnershipId: partnership.id });
+  await fieldTeam(prisma, partnership.id);
   await funders(prisma, admin.id);
   await reports(prisma, { id: partnership.id, email: partnership.email, name: partnership.name, role: "partnership" });
   await governance(prisma, admin.id);

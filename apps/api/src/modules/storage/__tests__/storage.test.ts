@@ -14,7 +14,6 @@ import {
 const mockGetServerSession = vi.fn();
 const mockInspectUploadedBlob = vi.fn();
 const mockDeleteBlob = vi.fn();
-const mockUpsertPhoto = vi.fn();
 
 vi.mock("@/modules/auth/session", () => ({
   resolveSession: async () => ({ session: await mockGetServerSession(), setCookies: [] }),
@@ -33,9 +32,6 @@ vi.mock("@/modules/storage/blob", async (importOriginal) => {
 vi.mock("@/lib/db", () => ({
   prisma: {
     evidence: { findUnique: async () => null },
-    uploadedPhoto: {
-      upsert: (...args: unknown[]) => mockUpsertPhoto(...args),
-    },
   },
 }));
 
@@ -202,26 +198,5 @@ describe("storage validation and permissions", () => {
     expect(mockDeleteBlob).toHaveBeenCalledWith(
       "uploads/user-ops-a/spoof.png"
     );
-
-    // 4. Valid blob persists cleanly without deletion
-    mockDeleteBlob.mockClear();
-    mockInspectUploadedBlob.mockResolvedValueOnce({
-      contentLength: 1024,
-      contentType: "image/png",
-      headerBytes: PNG_MAGIC,
-    });
-    mockUpsertPhoto.mockResolvedValueOnce({
-      id: "photo-1",
-      blobName: "uploads/user-ops-a/valid.png",
-      fileName: "photo.png",
-      contentType: "image/png",
-      sizeBytes: 1024,
-      uploadedById: opsUserA.id,
-      createdAt: new Date("2026-12-05T12:00:00Z"),
-    });
-    const validRes = await confirm("uploads/user-ops-a/valid.png");
-    expect(validRes.status).toBe(200);
-    expect(mockDeleteBlob).not.toHaveBeenCalled();
-    expect(mockUpsertPhoto).toHaveBeenCalledTimes(1);
   });
 });

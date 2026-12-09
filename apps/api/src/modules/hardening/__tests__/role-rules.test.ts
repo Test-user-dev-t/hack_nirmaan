@@ -17,6 +17,8 @@ const u = (id: string, role: Role): AuthenticatedUser => ({ id, role, name: id, 
 const admin = u("rr-admin", "admin");
 const ops = u("rr-ops", "ops");
 const pm = u("rr-pm", "partnership");
+const coReviewer = u("rr-co-reviewer", "partnership");
+const otherOps = u("rr-other-ops", "ops");
 const otherPm = u("rr-pm2", "partnership");
 const field = u("rr-field", "field");
 const field2 = u("rr-field2", "field");
@@ -47,7 +49,7 @@ describe("role rules (real Postgres)", () => {
   beforeEach(async () => {
     await truncateAll();
     await prisma.user.createMany({
-      data: [admin, ops, pm, otherPm, field, field2, donorA, donorB].map((x) => ({ ...x, emailVerified: true })),
+      data: [admin, ops, pm, coReviewer, otherOps, otherPm, field, field2, donorA, donorB].map((x) => ({ ...x, emailVerified: true })),
     });
     await prisma.partner.createMany({ data: [{ id: "rr-fa", name: "Funder A" }, { id: "rr-fb", name: "Funder B" }] });
     await prisma.donorGrant.createMany({
@@ -72,7 +74,7 @@ describe("role rules (real Postgres)", () => {
           name: id,
           startDate: new Date("2026-01-01"),
           endDate: new Date("2027-01-01"),
-          createdById: admin.id,
+          createdById: pm.id,
           programTemplateId: "rr-prog",
         },
       });
@@ -82,6 +84,8 @@ describe("role rules (real Postgres)", () => {
       data: [
         { projectId: P, userId: ops.id, role: "OPS_MANAGER" },
         { projectId: P, userId: pm.id, role: "PARTNERSHIP_MANAGER" },
+        { projectId: P, userId: coReviewer.id, role: "PARTNERSHIP_MANAGER" },
+        { projectId: "rr-other", userId: otherOps.id, role: "OPS_MANAGER" },
         { projectId: P, userId: field.id, role: "FIELD", siteId: "rr-site" },
         { projectId: P, userId: field2.id, role: "FIELD", siteId: "rr-site" },
         { projectId: "rr-other", userId: otherPm.id, role: "PARTNERSHIP_MANAGER" },
@@ -116,7 +120,7 @@ describe("role rules (real Postgres)", () => {
       // The same person cannot also give the final review, and it is not in their review queue.
       await expect(createReview(pm, "rr-old", { decision: "APPROVED" })).rejects.toBeInstanceOf(AuthorizationError);
       expect((await listReviewQueue(pm)).length).toBe(0);
-      await createReview(admin, "rr-old", { decision: "APPROVED" });
+      await createReview(coReviewer, "rr-old", { decision: "APPROVED" });
     });
 
     it("refuses finance-style outsiders and checking your own work", async () => {
@@ -134,14 +138,17 @@ describe("role rules (real Postgres)", () => {
       await expect(createExpenseCheck(otherPm, P, id, { decision: "VERIFIED" })).rejects.toBeInstanceOf(AuthorizationError);
       await createExpenseCheck(pm, P, id, { decision: "VERIFIED" });
       await expect(createExpenseCheck(pm, P, id, { decision: "VERIFIED" })).rejects.toThrow();
-      const own = await recordExpense(admin, P, { category: "Training", description: "Own", amount: "5", spentOn: "2026-04-10" });
-      await expect(createExpenseCheck(admin, P, own.id, { decision: "VERIFIED" })).rejects.toBeInstanceOf(AuthorizationError);
+      // Changing organisation role does not let the original recorder verify their own expense.
+      const own = await recordExpense(ops, P, { category: "Training", description: "Own", amount: "5", spentOn: "2026-04-10" });
+      await prisma.user.update({ where: { id: ops.id }, data: { role: "partnership" } });
+      await expect(createExpenseCheck({ ...ops, role: "partnership" }, P, own.id, { decision: "VERIFIED" }))
+        .rejects.toThrow(/cannot check spending you recorded yourself/);
     });
 
     it("refuses spending a restricted grant does not allow", async () => {
-      await recordExpense(admin, "rr-other", { category: "Training", description: "ok", amount: "1", spentOn: "2026-04-10" });
+      await recordExpense(otherOps, "rr-other", { category: "Training", description: "ok", amount: "1", spentOn: "2026-04-10" });
       await expect(
-        recordExpense(admin, "rr-other", { category: "Travel", description: "no", amount: "1", spentOn: "2026-04-10" })
+        recordExpense(otherOps, "rr-other", { category: "Travel", description: "no", amount: "1", spentOn: "2026-04-10" })
       ).rejects.toThrow(/cannot be spent/);
       // A project with an unrestricted grant can spend on anything.
       await recordExpense(ops, P, { category: "Travel", description: "fine", amount: "1", spentOn: "2026-04-10" });
@@ -149,7 +156,7 @@ describe("role rules (real Postgres)", () => {
   });
 
   describe("targets", () => {
-    it("lets partnership change a target until verified progress exists, then only admin", async () => {
+    it("lets partnership change a target before verified progress locks it", async () => {
       const target = { targetValue: "500", deadline: "2026-12-31", reason: "Plan" };
       await changeKpiTarget(pm, P, "rr-kpi", target);
       await prisma.submission.create({
@@ -160,11 +167,11 @@ describe("role rules (real Postgres)", () => {
           periodEnd: new Date("2026-04-30"),
           submittedById: ops.id,
           kpiValues: { create: { kpiId: "rr-kpi", value: "50" } },
-          reviews: { create: { reviewerId: admin.id, decision: "APPROVED" } },
+          reviews: { create: { reviewerId: pm.id, decision: "APPROVED" } },
         },
       });
       await expect(changeKpiTarget(pm, P, "rr-kpi", { ...target, targetValue: "400" })).rejects.toBeInstanceOf(AuthorizationError);
-      await changeKpiTarget(admin, P, "rr-kpi", { ...target, targetValue: "400" });
+      await expect(changeKpiTarget(admin, P, "rr-kpi", target)).rejects.toBeInstanceOf(AuthorizationError);
     });
   });
 

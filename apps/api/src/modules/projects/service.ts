@@ -12,7 +12,7 @@ import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
 import {
   MANAGER_ROLES,
-  ROLES,
+  PROJECT_STAFF_ROLES,
   addKpiSchema,
   addMilestoneSchema,
   changeTargetSchema,
@@ -71,15 +71,13 @@ export async function createProject(
   assertHasRole(user, MANAGER_ROLES);
   const data = createProjectSchema.parse(input);
 
-  // A non-admin creator must be a member, or they would lose access to their own project.
-  const memberIds = new Set(data.memberIds);
-  if (user.role !== "admin") memberIds.add(user.id);
+  // The creator is the first Partnership Manager on the project.
+  const memberIds = new Set([...data.memberIds, user.id]);
 
   const [grant, members, template] = await Promise.all([
     prisma.donorGrant.findUnique({ where: { id: data.grantId } }),
     prisma.user.findMany({
-      // Field coordinators and funder contacts are never added here: they have their own scoped access.
-      where: { id: { in: [...memberIds] }, role: { in: [...ROLES] } },
+      where: { id: { in: [...memberIds] }, role: { in: [...PROJECT_STAFF_ROLES] }, disabledAt: null },
       select: { id: true, role: true },
     }),
     data.programTemplateId
@@ -106,7 +104,7 @@ export async function createProject(
     throw new ProjectInputError("That partner grant no longer exists.", "grantId");
   }
   if (members.length !== memberIds.size) {
-    throw new ProjectInputError("One of the chosen members no longer exists or is not Nirmaan staff.", "memberIds");
+    throw new ProjectInputError("Choose active Partnerships or Operations users as project members.", "memberIds");
   }
 
   return onDuplicate(
@@ -311,10 +309,9 @@ export async function changeKpiTarget(
   if (!kpi) {
     throw new ProjectInputError("That KPI is not part of this project.");
   }
-  // Whoever approves progress should not be able to move the goalposts alone: once verified
-  // progress counts towards this KPI, only an admin may change its target.
-  if (actor.role !== "admin" && (await countableSubmissions(ids.projectId)).some((row) => row.kpiValues.some((v) => v.kpiId === kpi.id))) {
-    throw new AuthorizationError("Verified progress already counts towards this target, so only an admin can change it.");
+  // Keep the donor commitment fixed once verified progress counts against it.
+  if ((await countableSubmissions(ids.projectId)).some((row) => row.kpiValues.some((v) => v.kpiId === kpi.id))) {
+    throw new AuthorizationError("This target is locked because verified progress already counts towards it.");
   }
 
   return onDuplicate(
