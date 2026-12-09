@@ -26,6 +26,66 @@ api_env=("${common_env[@]}"
 # Live API docs at /api/docs. A sandbox convenience; set API_DOCS=false to switch them off.
 [ "${API_DOCS:-true}" != "true" ] || api_env+=("ENABLE_API_DOCS=true")
 
+# Optional mail catcher: a fake mail server (Mailpit) as a third app. The worker sends to it, and you read
+# every email in its web page (password protected). Nothing leaves Azure. Turn on with MAIL_CATCHER=true.
+ensure_mail_catcher() {
+  local yaml; yaml="$(mktemp)"; chmod 600 "$yaml"
+  # Layout follows the Microsoft Learn example "Use other TCP ports" (ingress-how-to): one external HTTP port
+  # plus one internal TCP port in additionalPortMappings. Other apps reach the mail port as <app name>:21025.
+  cat > "$yaml" <<YAML
+location: $AZ_LOCATION
+name: $MAIL_APP
+type: Microsoft.App/containerApps
+properties:
+  managedEnvironmentId: $(az containerapp env show -g "$RG" -n "$CAE" --query id -o tsv)
+  workloadProfileName: Consumption
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      additionalPortMappings:
+        - exposedPort: 21025
+          external: false
+          targetPort: 1025
+      allowInsecure: false
+      external: true
+      targetPort: 8025
+      traffic:
+        - latestRevision: true
+          weight: 100
+      transport: http
+    secrets:
+      - name: ui-auth
+        value: "$MAIL_UI_USER:$MAIL_UI_PASS"
+  template:
+    containers:
+      - image: docker.io/axllent/mailpit:latest
+        name: mailpit
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        env:
+          - name: MP_UI_AUTH
+            secretRef: ui-auth
+          - name: MP_MAX_MESSAGES
+            value: "500"
+    scale:
+      maxReplicas: 1
+      minReplicas: 1
+YAML
+  if app_exists "$MAIL_APP"; then
+    az containerapp update -g "$RG" -n "$MAIL_APP" --yaml "$yaml" -o none
+  else
+    az containerapp create -g "$RG" -n "$MAIL_APP" --environment "$CAE" --yaml "$yaml" -o none
+  fi
+  rm -f "$yaml"
+}
+if [ "${MAIL_CATCHER:-false}" = "true" ]; then
+  say "Mail catcher ($MAIL_APP): a fake mail server with a password-protected inbox page"
+  ensure_mail_catcher
+  : "${SMTP_URL:=smtp://${MAIL_APP}:21025}"
+  : "${MAIL_FROM:=Nirmaan <no-reply@nirman.local>}"
+fi
+
 # Worker: reminders and notification delivery. Email and push settings are optional.
 worker_secrets=("${common_secrets[@]}")
 worker_env=("${common_env[@]}" "REMINDER_CRON=${REMINDER_CRON:-0 7 * * *}" "DELIVERY_CRON=${DELIVERY_CRON:-* * * * *}")

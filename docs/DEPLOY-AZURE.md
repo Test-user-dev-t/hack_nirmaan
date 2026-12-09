@@ -57,6 +57,17 @@ two always-on apps are most of it. Save money while idle: `az postgres flexible-
   `sandbox.env` and run `./04-deploy.sh` to hide it.
 - Registry access uses the registry admin login. Fine for a sandbox; use managed identity for production.
 
+## Reading emails in Azure (mail catcher)
+Set `MAIL_CATCHER="true"` in `sandbox.env` and run `./04-deploy.sh`. It adds a third app, `<prefix>-mail`, running
+Mailpit (a fake mail server): the worker sends to it inside the environment (`smtp://<prefix>-mail:21025`, not
+reachable from outside), and you read every email on its web page. The page is password protected (user `mail`,
+password shown by `./05-status.sh` and kept in `.state/`). Nothing leaves Azure. Messages are kept in memory only
+(up to 500) and disappear when the app restarts. Its layout follows the Microsoft Learn example "Use other TCP ports".
+To try it: sign in as `donor.sahyog@example.org`, call `POST /api/donor/reports/{snapshotId}/messages`
+(ids from `GET /api/donor/reports`), and within about a minute partnership and admin each get an email. Email is sent
+only for the important kinds (see DECISIONS); a blocker, for example, reaches the in-app inbox only.
+To use a real mail server instead, set `SMTP_URL` and `MAIL_FROM` and leave `MAIL_CATCHER` off.
+
 ## Restricted accounts (training labs and similar)
 Some accounts forbid things the default path uses. Each has a setting in `sandbox.env`; the example file explains them.
 - **Cannot create resource groups:** set `AZ_RESOURCE_GROUP` to the one you were given. The scripts then never create
@@ -83,7 +94,7 @@ Custom domain and certificate, private networking for the database, Key Vault, G
 alerts, and the web app. Database backups are Azure's default (7 days).
 
 ## Status
-Run end to end against a restricted training-lab subscription (East US, database in Central US): resources, local
+Run end to end (including a funder question that arrived as emails in the Azure mail catcher) against a restricted training-lab subscription (East US, database in Central US): resources, local
 image build and push, migrations and demo data, API and worker, health check, sign-in with the seed password, a
 protected call, the docs page, and the worker's schedules. A normal subscription (jobs and cloud builds allowed) uses the
 default path, which has been checked against the CLI's help but not run end to end.
