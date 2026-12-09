@@ -31,10 +31,14 @@ export function IssuedReports({ reports }: { reports: DonorReportItem[] }) {
                 </span>
                 <div className="min-w-0 space-y-1">
                   <h2 className="break-words text-[15px] font-semibold leading-5">{report.projectName}</h2>
-                  <p className={`flex flex-wrap items-center gap-2 text-sm tabular-nums ${DONOR_MUTED}`}>
-                    {period}
+                  <div className={`flex flex-wrap items-center gap-2 text-sm tabular-nums ${DONOR_MUTED}`}>
+                    <span>
+                      <time dateTime={report.periodStart}>{formatDate(report.periodStart)}</time>
+                      {" – "}
+                      <time dateTime={report.periodEnd}>{formatDate(report.periodEnd)}</time>
+                    </span>
                     <Badge variant="secondary" className="bg-[#f4f3ee] font-mono text-[#4a524d] ring-[#d5d3c9]">v{report.versionNo}</Badge>
-                  </p>
+                  </div>
                   <p className={`text-xs tabular-nums ${DONOR_MUTED}`}>
                     Issued <time dateTime={report.issuedOn}>{formatDate(report.issuedOn)}</time>
                     {" · "}
@@ -48,7 +52,7 @@ export function IssuedReports({ reports }: { reports: DonorReportItem[] }) {
                 href={`/api/donor/reports/${encodeURIComponent(report.id)}/download?format=pdf`}
                 className={buttonVariants({
                   variant: "outline",
-                  className: "w-full border-[#d5d3c9] text-[#003629] shadow-none hover:bg-[#e6f4ee] hover:text-[#003629] sm:w-auto",
+                  className: "min-h-11 w-full border-[#d5d3c9] text-[#003629] shadow-none hover:bg-[#e6f4ee] hover:text-[#003629] sm:w-auto",
                 })}
                 aria-label={`Download PDF for ${report.projectName}, ${period}, version ${report.versionNo}`}
               >
