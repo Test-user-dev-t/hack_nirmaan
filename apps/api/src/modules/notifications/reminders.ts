@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { toDateOnly } from "@nirman/shared";
+import { CHECK_REMINDER_DAYS, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { computeProjectHealth } from "@/modules/dashboard/health";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
@@ -11,6 +11,8 @@ export interface ProjectAlert {
   overdueMilestones: { title: string; targetDate: string }[];
   /** Days without an update, when the project is stale. */
   staleDays: number | null;
+  /** Field updates that have waited for the operations first check for too long. */
+  checksWaiting: number;
 }
 
 export interface Digest {
@@ -48,7 +50,17 @@ export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
     }));
     const latest = project.submissions[0]?.submittedAt ?? null;
     const health = computeProjectHealth({ today, projectStart: project.startDate, milestones, latestSubmissionAt: latest, kpis: [] });
-    if (!health.overdue && !health.stale) continue;
+    const checksWaiting = await prisma.submission.count({
+      where: {
+        projectId: project.id,
+        submittedBy: { role: "field" },
+        checks: { none: {} },
+        reviews: { none: {} },
+        supersededBy: { is: null },
+        submittedAt: { lte: new Date(today.getTime() - CHECK_REMINDER_DAYS * DAY_MS) },
+      },
+    });
+    if (!health.overdue && !health.stale && checksWaiting === 0) continue;
     const since = latest ?? project.startDate;
     alerts.push({
       projectId: project.id,
@@ -57,6 +69,7 @@ export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
       overdueMilestones: milestones
         .filter((m) => !m.done && m.targetDate.getTime() < today.getTime())
         .map((m) => ({ title: m.title, targetDate: toDateOnly(m.targetDate) })),
+      checksWaiting,
       staleDays: health.stale ? Math.floor(today.getTime() / DAY_MS) - Math.floor(since.getTime() / DAY_MS) : null,
     });
   }
@@ -90,6 +103,7 @@ export function formatDigest(digest: Digest): string {
     lines.push(`- ${alert.code} ${alert.name}`);
     for (const m of alert.overdueMilestones) lines.push(`  - Milestone "${m.title}" was due ${m.targetDate} and is not done`);
     if (alert.staleDays !== null) lines.push(`  - No progress update for ${alert.staleDays} days`);
+    if (alert.checksWaiting > 0) lines.push(`  - ${alert.checksWaiting} field update(s) waiting for the first check`);
   }
   return lines.join("\n");
 }

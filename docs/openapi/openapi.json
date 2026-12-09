@@ -1818,7 +1818,6 @@
                     "enum": [
                       "PARTNERSHIP_MANAGER",
                       "OPS_MANAGER",
-                      "VIEWER",
                       "FIELD"
                     ]
                   },
@@ -5615,6 +5614,16 @@
                     "type": "string",
                     "maxLength": 60
                   },
+                  "allowedCategories": {
+                    "default": [],
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
+                  },
                   "currency": {
                     "default": "INR",
                     "type": "string",
@@ -5846,6 +5855,16 @@
                   "unitLabel": {
                     "type": "string",
                     "maxLength": 60
+                  },
+                  "allowedCategories": {
+                    "default": [],
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
                   },
                   "currency": {
                     "default": "INR",

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseDateOnly } from "./dates";
-import { PROJECT_ROLES, type ProjectRole } from "./enums";
+import type { ProjectRole } from "./enums";
 import { idSchema } from "./projects";
 import type { Role } from "./roles";
 
@@ -8,7 +8,7 @@ import type { Role } from "./roles";
 export const addProjectMemberSchema = z
   .object({
     userId: idSchema,
-    role: z.enum(PROJECT_ROLES, "Choose a project role."),
+    role: z.enum(["PARTNERSHIP_MANAGER", "OPS_MANAGER", "FIELD"], "Choose a project role."),
     siteId: idSchema.nullable().optional().transform((v) => v ?? null),
   })
   .refine((data) => (data.role === "FIELD" ? data.siteId !== null : data.siteId === null), {

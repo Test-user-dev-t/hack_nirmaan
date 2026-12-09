@@ -28,6 +28,16 @@ export const RECEIPT_ROLES: readonly Role[] = ["admin", "partnership"];
 /** Roles that check a field update before it reaches the final review. */
 export const CHECKER_ROLES: readonly Role[] = ["admin", "ops"];
 
+/**
+ * If operations has not checked a field update after this many days, the project's partnership
+ * manager may do the first check instead, so approvals cannot stall. They then cannot also give
+ * the final review of that update.
+ */
+export const CHECK_ESCALATION_DAYS = 3;
+export const ESCALATED_CHECKER_ROLES: readonly Role[] = ["partnership"];
+/** Operations and project staff are reminded when a field update has waited this long. */
+export const CHECK_REMINDER_DAYS = 2;
+
 /** Roles that check recorded spending against its bill. */
 export const EXPENSE_CHECK_ROLES: readonly Role[] = ["admin", "partnership"];
 

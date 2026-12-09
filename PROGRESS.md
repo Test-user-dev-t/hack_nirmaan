@@ -103,3 +103,7 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `clientId` and `capturedAt` on `POST /api/field/submissions` and `/correct` (replay returns 200 with `duplicate: true`); `POST/GET /api/field/blockers`; `siteName` on staff comments. Migration `20261209170000_field_idempotent_blockers`.
 ## Next
 - Event entries (camps, drives, volunteer hours), gender and disability breakdown, funnel stages, photo time and location, several sites per coordinator; UI for offline drafts.
+
+## Done (hardening: API, schema and tests)
+- Target change guard, first-check escalation and reminders, ops overview `checksOverdue`, grant `allowedCategories` enforced on spending, role CHECK constraint, `program_lead` table dropped, roll-up scoped to membership, daily caps, new tests in `modules/hardening`.
+- Not done: several sites per field coordinator (needs the one-site unique index dropped and every field read to take a site), on-behalf-of visibility for intermediary funders' members (needs a decision on modelling them), a read-only leadership role (you asked for five roles).

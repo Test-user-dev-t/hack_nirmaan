@@ -36,7 +36,7 @@ export async function createReview(
       submittedById: true,
       submittedBy: { select: { role: true } },
       supersededBy: { select: { id: true } },
-      checks: { where: { decision: "PASSED" }, take: 1, select: { id: true } },
+      checks: { where: { decision: "PASSED" }, take: 1, select: { id: true, checkerId: true } },
     },
   });
   if (!submission) throw new ApiError(404, "not_found", "Submission not found.");
@@ -49,6 +49,10 @@ export async function createReview(
   const data = reviewSchema.parse(input);
   if (submission.supersededBy) {
     throw new ProjectInputError("This submission was corrected. Review the newest version instead.");
+  }
+  // The person who made the first check cannot also give the final review of the same update.
+  if (submission.checks.some((check) => check.checkerId === actor.id)) {
+    throw new AuthorizationError("Maker-checker control: you made the first check of this update, so someone else must review it.");
   }
   // A field update must pass the operations manager's first check before the final review.
   if (submission.submittedBy.role === "field" && submission.checks.length === 0) {
@@ -80,6 +84,8 @@ export async function listReviewQueue(
       reviews: { none: {} },
       supersededBy: { is: null },
       submittedById: { not: user.id },
+      // Not updates this reviewer first-checked themselves.
+      checks: { none: { checkerId: user.id } },
       // Field updates appear here only once they have passed the first check.
       OR: [{ submittedBy: { role: { not: "field" } } }, { checks: { some: { decision: "PASSED" } } }],
       project: staffProjectFilter(user),
