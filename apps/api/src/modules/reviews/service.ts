@@ -9,7 +9,12 @@ import {
 import { ApiError } from "@/http/errors";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import {
+  AuthorizationError,
+  assertHasRole,
+  assertProjectAccess,
+  type AuthenticatedUser,
+} from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
 /**
@@ -24,12 +29,20 @@ export async function createReview(
   assertHasRole(user, ROLES);
   const submission = await prisma.submission.findUnique({
     where: { id: idSchema.parse(submissionId) },
-    select: { id: true, projectId: true, supersededBy: { select: { id: true } } },
+    select: {
+      id: true,
+      projectId: true,
+      submittedById: true,
+      supersededBy: { select: { id: true } },
+    },
   });
   if (!submission) throw new ApiError(404, "not_found", "Submission not found.");
 
   const actor = await assertProjectAccess(user, submission.projectId, ROLES);
   assertHasRole(actor, REVIEWER_ROLES);
+  if (submission.submittedById === actor.id) {
+    throw new AuthorizationError("Maker-checker control: you cannot review your own submission.");
+  }
   const data = reviewSchema.parse(input);
   if (submission.supersededBy) {
     throw new ProjectInputError("This submission was corrected. Review the newest version instead.");
@@ -59,6 +72,7 @@ export async function listReviewQueue(
     where: {
       reviews: { none: {} },
       supersededBy: { is: null },
+      submittedById: { not: user.id },
       project: user.role === "admin" ? {} : { members: { some: { userId: user.id } } },
     },
     orderBy: { submittedAt: "asc" },

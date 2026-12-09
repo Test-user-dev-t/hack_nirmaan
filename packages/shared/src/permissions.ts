@@ -7,6 +7,9 @@ export interface AuthenticatedUser {
   role: Role;
 }
 
+/** Roles that administer users, project assignments, and audit logs. */
+export const ADMIN_ROLES: readonly Role[] = ["admin"];
+
 /** Roles that may create projects, plan them and set targets. Ops is read-only here. */
 export const MANAGER_ROLES: readonly Role[] = ["admin", "partnership"];
 
