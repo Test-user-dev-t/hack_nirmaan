@@ -70,7 +70,7 @@ export async function getProjectMoney(
 ): Promise<ProjectMoney> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
-  const [totals, funding, receipts, expenses, milestones] = await Promise.all([
+  const [totals, funding, receipts, expenses, milestones, activities] = await Promise.all([
     loadMoneyTotals(id),
     loadFunding(id),
     prisma.fundReceipt.findMany({
@@ -83,11 +83,13 @@ export async function getProjectMoney(
       orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }],
       include: {
         milestone: { select: { title: true } },
+        activity: { select: { id: true, title: true } },
         recordedBy: { select: { name: true } },
         supersededBy: { select: { id: true } },
       },
     }),
     prisma.milestone.findMany({ where: { projectId: id }, orderBy: { targetDate: "asc" }, select: { id: true, title: true } }),
+    prisma.activity.findMany({ where: { milestone: { projectId: id } }, orderBy: { title: "asc" }, select: { id: true, title: true, budgetAmount: true, milestone: { select: { title: true } } } }),
   ]);
 
   const reversedBy = new Map<string, string>();
@@ -114,6 +116,8 @@ export async function getProjectMoney(
     spentOn: toDateOnly(row.spentOn),
     milestoneId: row.milestoneId,
     milestoneTitle: row.milestone?.title ?? null,
+    activityId: row.activityId,
+    activityTitle: row.activity?.title ?? null,
     recordedByName: row.recordedBy.name,
     createdAt: row.createdAt.toISOString(),
     supersedesId: row.supersedesId,
@@ -130,6 +134,21 @@ export async function getProjectMoney(
     expenses: expenseRows,
     grantOptions: funding.funding.map((f) => ({ id: f.grantId, label: `${f.partnerName}: ${f.title}` })),
     milestoneOptions: milestones.map((m) => ({ id: m.id, label: m.title })),
+    activityOptions: activities.map((a) => ({ id: a.id, label: a.title })),
+    lineItemBudgets: activities.map((activity) => {
+      const actual = currentExpenses(expenses.filter((expense) => expense.activityId === activity.id)).reduce((sum, expense) => sum.add(expense.amount), new Prisma.Decimal(0));
+      const planned = activity.budgetAmount;
+      const utilization = planned && !planned.isZero() ? actual.div(planned).toNumber() : null;
+      return {
+        activityId: activity.id,
+        activityTitle: activity.title,
+        milestoneTitle: activity.milestone.title,
+        planned: planned?.toFixed(2) ?? null,
+        actual: actual.toFixed(2),
+        utilization,
+        alert: !planned ? "unbudgeted" as const : utilization !== null && utilization >= 1 ? "over_budget" as const : utilization !== null && utilization >= 0.8 ? "near_limit" as const : "ok" as const,
+      };
+    }),
   };
 }
 
@@ -224,6 +243,9 @@ export async function recordExpense(
   if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
     throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");
   }
+  if (data.activityId && !(await prisma.activity.count({ where: { id: data.activityId, milestone: { projectId: id } } }))) {
+    throw new ProjectInputError("Choose a line item from this project.", "activityId");
+  }
   if (data.supersedesId) {
     const original = await prisma.expenseEntry.findFirst({
       where: { id: data.supersedesId, projectId: id },
@@ -239,6 +261,7 @@ export async function recordExpense(
         data: {
           projectId: id,
           milestoneId: data.milestoneId,
+          activityId: data.activityId,
           amount: data.amount,
           spentOn: data.spentOn,
           description: encodeExpense(data.category, data.description),

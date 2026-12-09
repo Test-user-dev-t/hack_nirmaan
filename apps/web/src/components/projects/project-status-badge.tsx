@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed, PauseCircle, PlayCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, PauseCircle, PlayCircle, XCircle } from "lucide-react";
 import type { ProjectStatus } from "@nirman/shared";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 
@@ -7,6 +7,7 @@ const STYLE: Record<ProjectStatus, { variant: BadgeProps["variant"]; Icon: typeo
   ACTIVE: { variant: "info", Icon: PlayCircle },
   ON_HOLD: { variant: "warning", Icon: PauseCircle },
   COMPLETED: { variant: "success", Icon: CheckCircle2 },
+  CANCELLED: { variant: "secondary", Icon: XCircle },
 };
 
 /** The project's lifecycle state (set by staff), with icon and word. */

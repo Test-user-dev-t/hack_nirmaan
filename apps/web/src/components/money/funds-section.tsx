@@ -2,6 +2,7 @@ import { formatAmount, formatDate, type ProjectMoney } from "@nirman/shared";
 import { Money } from "@/components/partners/money";
 import { ArrowDownToLine, ArrowUpFromLine, Wallet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { SplitLayout } from "@/components/ui/split-layout";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
@@ -42,7 +43,7 @@ export async function FundsSection({
               <CardTitle>Record spending</CardTitle>
             </CardHeader>
             <CardContent>
-              <ExpenseForm projectId={projectId} milestones={money.milestoneOptions} />
+              <ExpenseForm projectId={projectId} milestones={money.milestoneOptions} activities={money.activityOptions} />
             </CardContent>
           </Card>
         ) : null}
@@ -56,6 +57,30 @@ export async function FundsSection({
         <StatCard label="Spent" value={`${c} ${formatAmount(money.spent)}`} icon={ArrowUpFromLine} tone="amber" />
         <StatCard label="Balance (received minus spent)" value={`${c} ${formatAmount(money.balance)}`} icon={Wallet} tone="indigo" />
       </section>
+      {money.lineItemBudgets.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Line-item budgets</CardTitle>
+            <CardDescription>Recorded expenses are compared with each activity&rsquo;s planned budget.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {money.lineItemBudgets.map((line) => (
+              <div key={line.activityId} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                <div>
+                  <p className="font-medium">{line.activityTitle}</p>
+                  <p className="text-xs text-slate-500">{line.milestoneTitle}</p>
+                </div>
+                <div className="flex items-center gap-3 text-sm tabular-nums">
+                  <span>Spent {c} {formatAmount(line.actual)}{line.planned ? ` / ${c} ${formatAmount(line.planned)}` : ""}</span>
+                  <Badge variant={line.alert === "over_budget" ? "danger" : line.alert === "near_limit" ? "warning" : line.alert === "unbudgeted" ? "outline" : "success"}>
+                    {line.alert === "over_budget" ? "Over budget" : line.alert === "near_limit" ? "Near limit" : line.alert === "unbudgeted" ? "No budget" : "Within budget"}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -135,6 +160,7 @@ export async function FundsSection({
                     <p className="break-words text-slate-600">
                       {row.description}
                       {row.milestoneTitle ? ` (${row.milestoneTitle})` : ""}
+                      {row.activityTitle ? ` · ${row.activityTitle}` : ""}
                     </p>
                     <p className="text-xs text-slate-500">
                       {formatDate(row.spentOn)} · recorded by {row.recordedByName}

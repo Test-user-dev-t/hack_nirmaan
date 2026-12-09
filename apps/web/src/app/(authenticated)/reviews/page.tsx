@@ -66,7 +66,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
   const header = (
     <PageHeader
       title="Review queue"
-      description="Check each update against the last approved figures, then approve it or send it back."
+      description="Check each update against the last accepted figures, then accept it for donor reporting or send it back."
       meta={
         <Badge variant={queue.length > 0 ? "warning" : "success"}>
           {queue.length > 0 ? <ClipboardCheck aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BarChart3, Building2, CalendarRange, FileText, Flag, LayoutGrid, Target, Users, Wallet, type LucideIcon } from "lucide-react";
 import {
   MANAGER_ROLES,
+  ACTIVITY_PLANNER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
   EXPENSE_ROLES,
@@ -73,6 +74,7 @@ interface SectionProps {
   tab: ProjectTab;
   project: ProjectDetail;
   canManage: boolean;
+  canPlanActivities: boolean;
   canSubmit: boolean;
   canReport: boolean;
   canReceive: boolean;
@@ -80,11 +82,11 @@ interface SectionProps {
   corrects: string | undefined;
 }
 
-function Section({ tab, project, canManage, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
+function Section({ tab, project, canManage, canPlanActivities, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
   switch (tab) {
     case "milestones":
       return (
-        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} />} />
+        <MilestonesSection project={project} canManage={canManage} canPlanActivities={canPlanActivities} discussion={<DiscussionSection projectId={project.id} />} />
       );
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
@@ -174,6 +176,7 @@ export default async function ProjectDetailPage({
           tab={tab}
           project={project}
           canManage={hasRole(user, MANAGER_ROLES)}
+          canPlanActivities={hasRole(user, ACTIVITY_PLANNER_ROLES)}
           canSubmit={hasRole(user, SUBMITTER_ROLES)}
           canReport={hasRole(user, REPORT_ROLES)}
           canReceive={hasRole(user, RECEIPT_ROLES)}

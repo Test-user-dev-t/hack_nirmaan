@@ -11,6 +11,7 @@ import { ProjectInputError } from "./errors";
 import { notifyUsers } from "@/modules/notifications/service";
 import {
   MANAGER_ROLES,
+  ACTIVITY_PLANNER_ROLES,
   addKpiSchema,
   addMilestoneSchema,
   changeTargetSchema,
@@ -24,7 +25,9 @@ import {
 export const INITIAL_COMMITMENT_REASON = "Initial commitment";
 
 function projectRoleFor(userRole: string): ProjectRole {
-  return parseRole(userRole) === "ops" ? "OPS_MANAGER" : "PARTNERSHIP_MANAGER";
+  const role = parseRole(userRole);
+  if (role === "field") return "FIELD_AGENT";
+  return role === "ops" ? "OPS_MANAGER" : "PARTNERSHIP_MANAGER";
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -135,7 +138,7 @@ export async function addMilestone(
   projectId: string,
   input: unknown
 ): Promise<{ id: string }> {
-  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, projectId, ACTIVITY_PLANNER_ROLES);
   const id = idSchema.parse(projectId);
   const data = addMilestoneSchema.parse(input);
 
@@ -167,7 +170,7 @@ export async function addActivity(
   milestoneId: string,
   input: unknown
 ): Promise<{ id: string }> {
-  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, projectId, ACTIVITY_PLANNER_ROLES);
   const projectKey = idSchema.parse(projectId);
   const milestoneKey = idSchema.parse(milestoneId);
   const data = saveActivitySchema.parse(input);
@@ -216,13 +219,13 @@ export async function updateActivity(
   activityId: string,
   input: unknown
 ): Promise<{ id: string }> {
-  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, projectId, ACTIVITY_PLANNER_ROLES);
   const projectKey = idSchema.parse(projectId);
   const activityKey = idSchema.parse(activityId);
   const data = saveActivitySchema.parse(input);
   const activity = await prisma.activity.findFirst({
     where: { id: activityKey, milestone: { projectId: projectKey } },
-    select: { id: true, milestoneId: true, title: true, ownerId: true, dueDate: true, siteId: true, expectedEvidence: true },
+    select: { id: true, milestoneId: true, title: true, ownerId: true, startDate: true, dueDate: true, budgetAmount: true, siteId: true, expectedEvidence: true },
   });
   if (!activity) throw new ProjectInputError("That activity is not part of this project.");
 
@@ -246,7 +249,9 @@ export async function updateActivity(
         milestoneId: activity.milestoneId,
         title: activity.title,
         ownerId: activity.ownerId,
+        startDate: activity.startDate ? toDateOnly(activity.startDate) : null,
         dueDate: activity.dueDate ? toDateOnly(activity.dueDate) : null,
+        budgetAmount: activity.budgetAmount?.toString() ?? null,
         siteId: activity.siteId,
         expectedEvidence: activity.expectedEvidence,
       },

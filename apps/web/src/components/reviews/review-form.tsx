@@ -20,7 +20,7 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
                   required
                 />
-                <span className="font-medium text-slate-800">Approve: the numbers and evidence are correct</span>
+                <span className="font-medium text-slate-800">Accept for donor report: the numbers and evidence are ready</span>
               </label>
               <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
                 <input

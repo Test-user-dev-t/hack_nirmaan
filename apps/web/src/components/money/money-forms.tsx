@@ -79,7 +79,7 @@ export function ReceiptForm({ projectId, grants }: { projectId: string; grants: 
   );
 }
 
-function ExpenseFields({ milestones, values, prefix, correcting }: { milestones: Options; values?: ExpenseRow; prefix: string; correcting?: boolean }) {
+function ExpenseFields({ milestones, activities, values, prefix, correcting }: { milestones: Options; activities: Options; values?: ExpenseRow; prefix: string; correcting?: boolean }) {
   return (
     <ActionFormFields>
       {(state) => (
@@ -105,6 +105,9 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
             <Field idPrefix={prefix} name="milestoneId" label="Milestone (optional)" state={state}>
               {(props) => <Select props={props} options={milestones} placeholder="Not linked to a milestone" value={values?.milestoneId} />}
             </Field>
+            <Field idPrefix={prefix} name="activityId" label="Line item (optional)" state={state}>
+              {(props) => <Select props={props} options={activities} placeholder="Not linked to a line item" value={values?.activityId} />}
+            </Field>
           </div>
           <Field idPrefix={prefix} name="description" label="What was it for?" state={state}>
             {(props) => <Input {...props} maxLength={450} defaultValue={values?.description} />}
@@ -115,10 +118,10 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
   );
 }
 
-export function ExpenseForm({ projectId, milestones }: { projectId: string; milestones: Options }) {
+export function ExpenseForm({ projectId, milestones, activities }: { projectId: string; milestones: Options; activities: Options }) {
   return (
     <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Record expense">
-      <ExpenseFields milestones={milestones} prefix="expense" />
+      <ExpenseFields milestones={milestones} activities={activities} prefix="expense" />
     </StatefulForm>
   );
 }
@@ -131,7 +134,7 @@ export function CorrectEntry({
   expense,
 }: {
   projectId: string;
-  money: Pick<ProjectMoney, "grantOptions" | "milestoneOptions">;
+  money: Pick<ProjectMoney, "grantOptions" | "milestoneOptions" | "activityOptions">;
   receipt?: ReceiptRow;
   expense?: ExpenseRow;
 }) {
@@ -158,7 +161,7 @@ export function CorrectEntry({
             </StatefulForm>
           ) : (
             <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction" footer="inline">
-              <ExpenseFields milestones={money.milestoneOptions} values={expense} prefix={`fix-${id}`} correcting />
+              <ExpenseFields milestones={money.milestoneOptions} activities={money.activityOptions} values={expense} prefix={`fix-${id}`} correcting />
             </StatefulForm>
           )}
         </div>

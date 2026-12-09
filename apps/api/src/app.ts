@@ -15,6 +15,10 @@ import { reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
 import { submissionsRouter } from "@/modules/submissions/routes";
 import { notificationsRouter } from "@/modules/notifications/routes";
+import { opportunitiesRouter } from "@/modules/opportunities/routes";
+import { interactionsRouter, myAcknowledgementsRouter } from "@/modules/interactions/routes";
+import { escalationsRouter, projectEscalationsRouter } from "@/modules/escalations/routes";
+import { changeRequestsRouter } from "@/modules/requests/routes";
 
 /** Build the HTTP app. CORS is deliberately not enabled: browsers reach it through the web proxy. */
 export function createApp(env: Record<string, string | undefined> = process.env): Express {
@@ -38,10 +42,16 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   });
   app.use("/api/storage", storageRouter);
   app.use("/api/notifications", notificationsRouter);
+  app.use("/api/opportunities", opportunitiesRouter);
+  app.use("/api/me", myAcknowledgementsRouter);
+  app.use("/api/escalations", escalationsRouter);
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/partners", partnersRouter);
   app.use("/api/grants", grantsRouter);
   app.use("/api/projects/:id/submissions", submissionsRouter);
+  app.use("/api/projects/:id/interactions", interactionsRouter);
+  app.use("/api/projects/:id/escalations", projectEscalationsRouter);
+  app.use("/api/projects/:id/changes", changeRequestsRouter);
   app.use("/api/projects/:id/comments", commentsRouter);
   app.use("/api/projects/:id/reports", reportsRouter);
   app.use("/api/projects/:id/money", moneyRouter);

@@ -33,10 +33,16 @@ export function ActivityPlanForm({ action, submitLabel, members, sites, activity
                 </NativeSelect>
               )}
             </Field>
+            <Field idPrefix={id} name="startDate" label="Start date (optional)" state={state}>
+              {(props) => <Input {...props} type="date" defaultValue={activity?.startDate ?? ""} />}
+            </Field>
             <Field idPrefix={id} name="dueDate" label="Due date (optional)" state={state}>
               {(props) => <Input {...props} type="date" defaultValue={activity?.dueDate ?? ""} />}
             </Field>
           </div>
+          <Field idPrefix={id} name="budgetAmount" label="Budget share in INR (optional)" state={state}>
+            {(props) => <Input {...props} inputMode="decimal" placeholder="0.00" defaultValue={activity?.budgetAmount ?? ""} />}
+          </Field>
           {sites.length ? (
             <Field idPrefix={id} name="siteId" label="Site (optional)" state={state}>
               {(props) => (

@@ -26,10 +26,12 @@ const STATUS: Record<MilestoneStatus, { variant: BadgeProps["variant"]; Icon: ty
 export function MilestonesSection({
   project,
   canManage,
+  canPlanActivities,
   discussion,
 }: {
   project: ProjectDetail;
   canManage: boolean;
+  canPlanActivities: boolean;
   discussion?: React.ReactNode;
 }) {
   const aside = canManage ? (
@@ -86,7 +88,7 @@ export function MilestonesSection({
                                   <span>{activity.title}</span>
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
-                                  {[activity.ownerName, activity.siteName, activity.dueDate ? `Due ${formatDate(activity.dueDate)}` : null].filter(Boolean).join(" · ") || "No owner or due date"}
+                                  {[activity.ownerName, activity.siteName, activity.startDate ? `Starts ${formatDate(activity.startDate)}` : null, activity.dueDate ? `Due ${formatDate(activity.dueDate)}` : null, activity.budgetAmount ? `Budget ₹${activity.budgetAmount}` : null].filter(Boolean).join(" · ") || "No owner or dates set"}
                                 </p>
                                 {activity.expectedEvidence ? <p className="mt-1 text-xs text-slate-600">Evidence: {activity.expectedEvidence}</p> : null}
                               </div>
@@ -96,7 +98,7 @@ export function MilestonesSection({
                                 </Badge>
                               ) : <Badge variant="outline">Awaiting first approved update</Badge>}
                             </div>
-                            {canManage ? (
+                            {canPlanActivities ? (
                               <details className="mt-2">
                                 <summary className="cursor-pointer text-xs font-medium text-indigo-700">Edit activity plan</summary>
                                 <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
@@ -113,7 +115,7 @@ export function MilestonesSection({
                           </article>
                         ))}
                         {milestone.activities.length === 0 ? <p className="text-xs text-slate-500">No activities planned yet.</p> : null}
-                        {canManage ? (
+                        {canPlanActivities ? (
                           <details>
                             <summary className="cursor-pointer text-xs font-medium text-indigo-700">Add activity</summary>
                             <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">

@@ -1,5 +1,6 @@
 import {
   REVIEWER_ROLES,
+  REVIEW_QUEUE_ROLES,
   ROLES,
   idSchema,
   reviewSchema,
@@ -65,7 +66,7 @@ export async function createReview(
 export async function listReviewQueue(
   user: AuthenticatedUser | null | undefined
 ): Promise<ReviewQueueItem[]> {
-  assertHasRole(user, REVIEWER_ROLES);
+  assertHasRole(user, REVIEW_QUEUE_ROLES);
   const rows = await prisma.submission.findMany({
     where: {
       reviews: { none: {} },

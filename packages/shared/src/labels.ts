@@ -15,11 +15,13 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   ACTIVE: "Active",
   ON_HOLD: "On hold",
   COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
 };
 
 export const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = {
   PARTNERSHIP_MANAGER: "Partnership manager",
   OPS_MANAGER: "Operations manager",
+  FIELD_AGENT: "Field agent",
   VIEWER: "Viewer",
 };
 
@@ -37,6 +39,7 @@ export const KPI_AGGREGATION_LABELS: Record<KpiAggregation, string> = {
 export const FREQUENCY_LABELS: Record<ReportingFrequency, string> = {
   MONTHLY: "Monthly",
   QUARTERLY: "Quarterly",
+  YEARLY: "Yearly",
 };
 
 export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {

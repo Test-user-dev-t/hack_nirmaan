@@ -80,9 +80,14 @@ const optionalDate = z.union([dateField("Due date"), z.literal("").transform(() 
 export const saveActivitySchema = z.object({
   title: requiredText("Activity title", 200),
   ownerId: nullableId,
+  startDate: z.union([dateField("Start date"), z.literal("").transform(() => null)]).nullish().transform((value) => value || null),
   dueDate: optionalDate,
+  budgetAmount: z.union([decimalField("Budget", 12, 2), z.literal("").transform(() => null)]).nullish().transform((value) => value || null),
   siteId: nullableId,
   expectedEvidence: optionalText(500),
+}).refine((data) => !data.startDate || !data.dueDate || data.dueDate >= data.startDate, {
+  path: ["dueDate"],
+  message: "End date cannot be before the start date.",
 });
 
 export const addKpiSchema = z.object({

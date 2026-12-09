@@ -34,6 +34,7 @@ export const expenseSchema = z
     amount: amount("Amount"),
     spentOn: dateField("Date spent"),
     milestoneId: idSchema.nullish().or(z.literal("")).transform((value) => value || null),
+    activityId: idSchema.nullish().or(z.literal("")).transform((value) => value || null),
     supersedesId: idSchema.nullish().or(z.literal("")).transform((value) => value || null),
   })
   .refine((data) => data.supersedesId || Number(data.amount) > 0, {
@@ -64,6 +65,8 @@ export interface ExpenseRow {
   spentOn: string;
   milestoneId: string | null;
   milestoneTitle: string | null;
+  activityId: string | null;
+  activityTitle: string | null;
   recordedByName: string;
   createdAt: string;
   supersedesId: string | null;
@@ -92,4 +95,16 @@ export interface ProjectMoney extends MoneyTotals {
   expenses: ExpenseRow[];
   grantOptions: { id: string; label: string }[];
   milestoneOptions: { id: string; label: string }[];
+  activityOptions: { id: string; label: string }[];
+  lineItemBudgets: LineItemBudget[];
+}
+
+export interface LineItemBudget {
+  activityId: string;
+  activityTitle: string;
+  milestoneTitle: string;
+  planned: string | null;
+  actual: string;
+  utilization: number | null;
+  alert: "ok" | "near_limit" | "over_budget" | "unbudgeted";
 }

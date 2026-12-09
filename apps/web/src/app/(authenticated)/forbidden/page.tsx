@@ -5,12 +5,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireServerSession } from "@/lib/session";
 
-const ROLE_NAMES: Record<Role, string> = { admin: "Admin", partnership: "Partnership", ops: "Operations (ops)" };
+const ROLE_NAMES: Record<Role, string> = { admin: "Admin", partnership: "Partnership", ops: "Operations", field: "Field agent" };
 
 const RULES = [
-  ["Admin", "Sees every project. Creates projects, records funds and spending, reviews and generates reports."],
+  ["Admin", "Read-only view of all projects and records. Manages users and roles and resolves escalations; does not run project work."],
   ["Partnership", "Sees projects they are a member of. Creates projects, manages partners and grants, reviews updates, records funds received and generates donor reports."],
   ["Operations (ops)", "Sees projects they are a member of. Submits progress, corrects their updates and records spending."],
+  ["Field agent", "Sees assigned projects and submits field progress and evidence."],
 ] as const;
 
 /** Shown when someone opens a page their role or project membership does not allow. */

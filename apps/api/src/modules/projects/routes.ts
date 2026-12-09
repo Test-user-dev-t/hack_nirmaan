@@ -2,7 +2,7 @@ import express, { Router, type Request, type RequestHandler } from "express";
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { assertHasRole } from "@/lib/permissions";
-import { MANAGER_ROLES } from "@nirman/shared";
+import { ACTIVITY_PLANNER_ROLES, MANAGER_ROLES } from "@nirman/shared";
 import { getCreateProjectOptions, getProjectDetail, listProjects } from "./queries";
 import { addActivity, addKpi, addMilestone, changeKpiTarget, createProject, updateActivity } from "./service";
 import { importProjectPlan, inspectProjectPlanFile, previewProjectPlanImport } from "@/modules/imports/service";
@@ -17,6 +17,10 @@ projectsRouter.use(requireSession);
 
 const requireManager: RequestHandler = (_req, res, next) => {
   assertHasRole(currentUser(res), MANAGER_ROLES);
+  next();
+};
+const requireActivityPlanner: RequestHandler = (_req, res, next) => {
+  assertHasRole(currentUser(res), ACTIVITY_PLANNER_ROLES);
   next();
 };
 
@@ -81,7 +85,7 @@ projectsRouter.post(
 projectsRouter.post(
   "/:id/milestones/:milestoneId/activities",
   requireProjectAccess,
-  requireManager,
+  requireActivityPlanner,
   jsonBody,
   async (req, res) => {
     res.status(201).json(await addActivity(
@@ -96,7 +100,7 @@ projectsRouter.post(
 projectsRouter.put(
   "/:id/activities/:activityId",
   requireProjectAccess,
-  requireManager,
+  requireActivityPlanner,
   jsonBody,
   async (req, res) => {
     res.json(await updateActivity(currentUser(res), String(req.params.id), String(req.params.activityId), req.body));

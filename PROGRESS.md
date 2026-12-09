@@ -6,6 +6,7 @@ Last updated: 2026-12-09 (by: AI)
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
 
 ## Done
+- ImpactHub requirements foundation (in progress, branch `feat/impacthub-requirements`): added opportunity/feasibility/proposal-version/donor-decision/change-request/interaction/acknowledgement/escalation/team schema, yearly reporting cadence and activity-level dates/budgets; added shared validation contracts and the first opportunity/feasibility, project interaction/acknowledgement, escalation, and donor-routed change-request APIs. Operations can manage line items and link expenses; the funds view shows budget utilization alerts. Admin is removed from day-to-day write roles. Remaining requirements are tracked below; this is not the full FR-1–FR-34 implementation yet.
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
 - Repo created
 - Issue #1 (`feat/1-skeleton`): Next.js App Router + TypeScript + Tailwind + shadcn/ui + Prisma + Postgres + Better Auth email/password login (`admin`, `partnership`, `ops`), `disableSignUp: true`, `TRUST_PROXY` (`advanced.trustedProxyHeaders`), production seed guard, `isProjectMember` placeholder, `/api/health` probe, seeded demo users, protected `/dashboard` route, role badge in header, unit tests
@@ -52,6 +53,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 5. Accessibility audit with axe (agy, Task H)
 6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
 7. Continue matching the Stitch references on secondary screens and use a real Nirmaan spreadsheet to validate the import mapping against live data
+8. Complete ImpactHub requirements: proposal PDF/DOCX and donor approval/conversion flow; opportunity/pipeline UI; change-request and communication UI; scheduled report workflow/cadence/reminders; teams and admin user management; oversight flags; activity timeline/calendar and budget integration tests; Nirmaan confirmations and tracker import mapping
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged

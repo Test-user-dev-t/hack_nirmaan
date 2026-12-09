@@ -17,5 +17,6 @@ export const NAV_ITEMS: NavItem[] = [
 export const ROLE_NAMES: Record<Role, string> = {
   admin: "Admin",
   partnership: "Partnership",
-  ops: "Field operations",
+  ops: "Operations",
+  field: "Field agent",
 };

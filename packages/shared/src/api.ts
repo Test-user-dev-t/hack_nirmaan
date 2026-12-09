@@ -79,7 +79,9 @@ export interface ActivityDto {
   title: string;
   ownerId: string | null;
   ownerName: string | null;
+  startDate: string | null;
   dueDate: string | null;
+  budgetAmount: string | null;
   siteId: string | null;
   siteName: string | null;
   expectedEvidence: string | null;
