@@ -13,6 +13,7 @@ import {
   type PartnerListItem,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { plainSearch, type PageRequest } from "@/lib/pagination";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
@@ -74,10 +75,20 @@ function manager(user: AuthenticatedUser | null | undefined): AuthenticatedUser 
 
 const notFound = (what: string) => new ApiError(404, "not_found", `${what} not found.`);
 
-export async function listPartners(user: AuthenticatedUser | null | undefined): Promise<PartnerListItem[]> {
+const partnerListWhere = (q: string | undefined): Prisma.PartnerWhereInput =>
+  q ? { OR: [{ name: { contains: plainSearch(q), mode: "insensitive" } }, { contactName: { contains: plainSearch(q), mode: "insensitive" } }] } : {};
+
+export async function countPartners(user: AuthenticatedUser | null | undefined, q?: string): Promise<number> {
+  manager(user);
+  return prisma.partner.count({ where: partnerListWhere(q) });
+}
+
+export async function listPartners(user: AuthenticatedUser | null | undefined, page?: PageRequest): Promise<PartnerListItem[]> {
   manager(user);
   const rows = await prisma.partner.findMany({
-    orderBy: { name: "asc" },
+    where: partnerListWhere(page?.q),
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     include: { grants: { select: { funding: { select: { projectId: true } } } } },
   });
   return rows.map((row) => ({

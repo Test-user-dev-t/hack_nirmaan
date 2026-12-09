@@ -1,3 +1,4 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router, type RequestHandler } from "express";
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
@@ -5,7 +6,7 @@ import { auditMeta } from "@/lib/audit";
 import { assertHasRole } from "@/lib/permissions";
 import { FIELD_SETUP_ROLES, MANAGER_ROLES } from "@nirman/shared";
 import { addProjectMember, listProjectMembers, removeProjectMember } from "./members";
-import { getCreateProjectOptions, getProjectDetail, listProjects } from "./queries";
+import { getCreateProjectOptions, getProjectDetail, listProjects, countProjects } from "./queries";
 import { addKpi, addMilestone, changeKpiTarget, createProject } from "./service";
 
 /*
@@ -27,8 +28,11 @@ const requireFieldSetup: RequestHandler = (_req, res, next) => {
   next();
 };
 
-projectsRouter.get("/", async (_req, res) => {
-  res.json({ projects: await listProjects(currentUser(res)) });
+projectsRouter.get("/", async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [projects, total] = await Promise.all([listProjects(user, undefined, page), countProjects(user, page.q)]);
+  res.json({ projects, page: pageInfo(page, total, projects.length) });
 });
 
 projectsRouter.get("/options", async (_req, res) => {

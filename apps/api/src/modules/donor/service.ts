@@ -13,6 +13,7 @@ import {
   type ReportMeta,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
+import type { PageRequest } from "@/lib/pagination";
 import {
   AuthorizationError,
   assertDonor,
@@ -264,11 +265,17 @@ export async function getDonorProject(
 }
 
 /** Issued report snapshots of the donor's projects, newest first. Unissued ones do not exist here. */
-export async function listDonorReports(user: AuthenticatedUser | null | undefined): Promise<DonorReportItem[]> {
+export async function countDonorReports(user: AuthenticatedUser | null | undefined): Promise<number> {
+  const { access } = await assertDonor(user);
+  return prisma.reportSnapshot.count({ where: { projectId: { in: [...access.projects.keys()] }, issue: { isNot: null } } });
+}
+
+export async function listDonorReports(user: AuthenticatedUser | null | undefined, page?: PageRequest): Promise<DonorReportItem[]> {
   const { access } = await assertDonor(user);
   const rows = await prisma.reportSnapshot.findMany({
     where: { projectId: { in: [...access.projects.keys()] }, issue: { isNot: null } },
-    orderBy: [{ issue: { issuedAt: "desc" } }, { versionNo: "desc" }],
+    orderBy: [{ issue: { issuedAt: "desc" } }, { versionNo: "desc" }, { id: "desc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: {
       id: true,
       projectId: true,

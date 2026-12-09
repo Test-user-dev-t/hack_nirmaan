@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+import type { PageRequest } from "@/lib/pagination";
 import {
   CHECKER_ROLES,
   CHECK_ESCALATION_DAYS,
@@ -95,23 +97,34 @@ export async function createSubmissionCheck(
   });
 }
 
-/** Field updates waiting for a first check, oldest first, in the projects the checker can see. */
-export async function listCheckQueue(
-  user: AuthenticatedUser | null | undefined
-): Promise<CheckQueueItem[]> {
-  assertHasRole(user, CHECK_ROLES);
+function checkQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
   // The partnership manager sees only the updates that have waited past the escalation time.
   const escalatedOnly = !CHECKER_ROLES.includes(user.role);
-  const rows = await prisma.submission.findMany({
-    where: {
+  return {
       ...(escalatedOnly ? { submittedAt: { lte: new Date(Date.now() - CHECK_ESCALATION_DAYS * DAY_MS) } } : {}),
       submittedBy: { role: "field" },
       checks: { none: {} },
       reviews: { none: {} },
       supersededBy: { is: null },
       project: staffProjectFilter(user),
-    },
-    orderBy: { submittedAt: "asc" },
+  };
+}
+
+export async function countCheckQueue(user: AuthenticatedUser | null | undefined): Promise<number> {
+  assertHasRole(user, CHECK_ROLES);
+  return prisma.submission.count({ where: checkQueueWhere(user) });
+}
+
+/** Field updates waiting for a first check, oldest first, in the projects the checker can see. */
+export async function listCheckQueue(
+  user: AuthenticatedUser | null | undefined,
+  page?: PageRequest
+): Promise<CheckQueueItem[]> {
+  assertHasRole(user, CHECK_ROLES);
+  const rows = await prisma.submission.findMany({
+    where: checkQueueWhere(user),
+    orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     include: {
       project: { select: { code: true, name: true } },
       site: { select: { name: true } },

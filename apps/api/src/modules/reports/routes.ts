@@ -1,3 +1,4 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { reportFormatSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
@@ -5,7 +6,7 @@ import { auditMeta } from "@/lib/audit";
 import { addReportDue, cancelReportDue, listReportDues } from "./dues";
 import { getStaffThreads, replyToFunder } from "@/modules/donor/feedback";
 import { getIssueAudience, issueReport } from "./issue";
-import { downloadReport, generateReport, getReport, listReports, previewReport } from "./service";
+import { downloadReport, generateReport, getReport, listReports, countReports, previewReport } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
 
@@ -14,7 +15,11 @@ export const reportsRouter = Router({ mergeParams: true });
 reportsRouter.use(requireSession, requireProjectAccess);
 
 reportsRouter.get("/", async (req, res) => {
-  res.json({ reports: await listReports(currentUser(res), projectId(req.params)) });
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const id = projectId(req.params);
+  const [reports, total] = await Promise.all([listReports(user, id, page), countReports(user, id)]);
+  res.json({ reports, page: pageInfo(page, total, reports.length) });
 });
 
 // The funder's expected reports. Declared before "/:reportId" so "dues" is not read as a report id.

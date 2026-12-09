@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
@@ -133,14 +134,21 @@ function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSe
 }
 
 /** Every generated report of a project, newest first. All members may read them. */
+export async function countReports(user: AuthenticatedUser | null | undefined, projectId: string): Promise<number> {
+  await assertProjectAccess(user, projectId, ROLES);
+  return prisma.reportSnapshot.count({ where: { projectId: idSchema.parse(projectId) } });
+}
+
 export async function listReports(
   user: AuthenticatedUser | null | undefined,
-  projectId: string
+  projectId: string,
+  page?: PageRequest
 ): Promise<ReportListItem[]> {
   await assertProjectAccess(user, projectId, ROLES);
   const rows = await prisma.reportSnapshot.findMany({
     where: { projectId: idSchema.parse(projectId) },
-    orderBy: [{ generatedAt: "desc" }, { versionNo: "desc" }],
+    orderBy: [{ generatedAt: "desc" }, { versionNo: "desc" }, { id: "desc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: listSelect,
   });
   return rows.map(toListItem);
