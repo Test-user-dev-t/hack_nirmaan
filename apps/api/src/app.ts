@@ -28,7 +28,7 @@ import { notificationsRouter } from "@/modules/notifications/routes";
 import { opsRouter } from "@/modules/ops/routes";
 import { oversightRouter } from "@/modules/oversight/routes";
 import { teamsRouter } from "@/modules/teams/routes";
-import { lineItemImportRouter } from "@/modules/imports/routes";
+import { lineItemImportRouter, trackerWorkbookRouter } from "@/modules/imports/routes";
 import { peopleRouter } from "@/modules/people/routes";
 import { grantReportCadenceRouter, reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
@@ -90,6 +90,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/projects/:id", projectMoneyRouter);
   app.use("/api", interactionsRouter);
   app.use("/api", escalationsRouter);
+  app.use("/api/imports/workbook", trackerWorkbookRouter);
   app.use("/api/projects/:id/import/line-items", lineItemImportRouter);
   app.use("/api/projects", projectsRouter);
   app.use("/api", opportunitiesRouter);

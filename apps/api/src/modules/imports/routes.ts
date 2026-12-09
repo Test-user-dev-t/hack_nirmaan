@@ -1,10 +1,11 @@
 import express, { Router, type RequestHandler } from "express";
-import { idSchema, requiredText } from "@nirman/shared";
+import { idSchema, requiredText, workbookUploadSchema } from "@nirman/shared";
 import { z } from "zod";
 import { ApiError } from "@/http/errors";
 import { currentUser, requireProjectAccess, requireRoles, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { importLineItems, previewLineItems } from "./line-items";
+import { commitTrackerWorkbook, previewTrackerWorkbook } from "./tracker-commit";
 
 const maxEncodedLength = Math.ceil((8 * 1024 * 1024) / 3) * 4;
 const parseWorkbookJson = express.json({ limit: maxEncodedLength + 1024 });
@@ -40,4 +41,21 @@ lineItemImportRouter.post("/commit", workbookJson, async (req, res) => {
   res.status(201).json(await importLineItems(
     currentUser(res), id, milestoneId, fileName, Buffer.from(contentBase64, "base64"), auditMeta(req),
   ));
+});
+
+export const trackerWorkbookRouter = Router();
+trackerWorkbookRouter.use(requireSession, requireRoles(["partnership"]));
+
+trackerWorkbookRouter.post("/preview", workbookJson, async (req, res) => {
+  emptyQuery.parse(req.params);
+  emptyQuery.parse(req.query);
+  const { contentBase64 } = workbookUploadSchema.parse(req.body);
+  res.json(await previewTrackerWorkbook(currentUser(res), Buffer.from(contentBase64, "base64")));
+});
+
+trackerWorkbookRouter.post("/commit", workbookJson, async (req, res) => {
+  emptyQuery.parse(req.params);
+  emptyQuery.parse(req.query);
+  const { fileName, contentBase64 } = workbookUploadSchema.parse(req.body);
+  res.json(await commitTrackerWorkbook(currentUser(res), fileName, Buffer.from(contentBase64, "base64"), auditMeta(req)));
 });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FolderKanban, Plus } from "lucide-react";
+import { FolderKanban, Plus, Upload } from "lucide-react";
 import {
   MANAGER_ROLES,
   ROLES,
@@ -78,6 +78,11 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <Link href={details ? "/projects" : "/projects?details=delivery"} className={buttonVariants({ variant: "outline" })}>
             {details ? "Portfolio views" : "Delivery details"}
           </Link>
+          {user.role === "partnership" && (
+            <Link href="/projects/import" className={buttonVariants({ variant: "outline" })}>
+              <Upload aria-hidden="true" /> Import workbook
+            </Link>
+          )}
           {newButton}
         </>}
       />

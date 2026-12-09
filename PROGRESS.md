@@ -5,6 +5,15 @@ Last updated: 2026-12-09 (by: AI)
 ## Status snapshot
 Phase: Requirements lanes R0–R5 are integrated on `claude/req-integration`. Lane R6 exercises the three staff roles and the full donor requirement-to-report lifecycle.
 
+## Lane R7A
+
+- Merged `origin/main`, preserving role navigation, workflow dashboards, and delivery details alongside the incoming UI.
+- Added the Partnership workbook preview and atomic commit, the Projects import screen, and a synthetic multi-tab XLSX fixture. Commit matches one project per donor/project/site, checks membership for existing projects, audits changes, and appends dated conversation notes. A repeated import is a no-op.
+- The expand-only migration adds the vertical, original MoU text, workbook identity keys, and tracker metadata. Existing sites hold district and state. Source line-item status remains tracker metadata for review.
+- Verified install, Prisma generation and migration, typecheck, lint, Vitest on PostgreSQL 16 and in the other workspaces, Playwright typecheck, and the web production build. A browser smoke test covered the preview, fix and commit flow at 390 px and 1280 px with keyboard navigation and axe.
+- Publishing is blocked by GitHub HTTP 403 on the lane branch push. The merged lane is available in the verified `R7A.bundle`.
+- Next: R7B can read the project vertical and linked site geography for its portfolio. R7C owns the Reports Status grid. Validate the tab aliases against the private tracker when the Drive connector is available.
+
 ## Lane R6
 
 - Added a 12-stage, phone-width Playwright journey and updated the demo walkthrough for Partnership, Operations, and Admin with `FEATURE_DONOR_PORTAL=false`.

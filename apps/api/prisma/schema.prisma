@@ -365,6 +365,10 @@ model ReportKind {
 // ---------------------------- PROJECTS --------------------------------------
 // Normal updates + audit log (AuditLog).
 model Project {
+  vertical          String?
+  mouDuration       String?
+  workbookKey       String?       @unique
+  workbookDetails   Json?
   id                String        @id @default(cuid())
   code              String        @unique
   name              String
@@ -474,6 +478,8 @@ model Milestone {
 }
 
 model Activity {
+  workbookKey      String?   @unique
+  workbookDetails  Json?
   id               String    @id @default(cuid())
   milestoneId      String
   title            String
