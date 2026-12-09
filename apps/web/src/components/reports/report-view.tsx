@@ -25,21 +25,21 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
 
         <dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Project code</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-nirmaan-blue">Project code</dt>
             <dd className="mt-1 font-medium text-slate-900">{data.project.code}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Reporting period</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-nirmaan-blue">Reporting period</dt>
             <dd className="mt-1 font-medium text-slate-900 tabular-nums">
               {formatDate(data.period.start)} to {formatDate(data.period.end)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Approved updates</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-nirmaan-blue">Approved updates</dt>
             <dd className="mt-1 font-medium text-slate-900 tabular-nums">{data.approvedSubmissions} in period</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Privacy</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-nirmaan-blue">Privacy</dt>
             <dd className="mt-1 font-medium text-slate-900">Aggregate totals only</dd>
           </div>
         </dl>
@@ -58,13 +58,13 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
             <section key={table.key} className="space-y-3 py-6 print:break-inside-avoid">
               <h3 className="text-base font-semibold text-slate-900">{table.title}</h3>
               {table.rows.length === 0 ? (
-                <p className="text-sm text-slate-500">{table.empty}</p>
+                <p className="text-sm text-nirmaan-blue">{table.empty}</p>
               ) : (
-                <Table caption={table.title}>
+                <Table caption={table.title} keyboardScroll>
                   <THead>
                     <tr>
                       {table.columns.map((column, colIndex) => (
-                        <TH key={column} className={isNumericCol[colIndex] ? numeric : undefined}>
+                        <TH key={column} className={isNumericCol[colIndex] ? `${numeric} text-nirmaan-blue` : "text-nirmaan-blue"}>
                           {column}
                         </TH>
                       ))}
@@ -93,7 +93,7 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
         <section className="space-y-3 pt-6 print:break-inside-avoid">
           <h3 className="text-base font-semibold text-slate-900">Photos (shared with consent)</h3>
           {photos.length === 0 ? (
-            <p className="text-sm text-slate-500">No photos with consent in this period.</p>
+            <p className="text-sm text-nirmaan-blue">No photos with consent in this period.</p>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
               {photos.map((photo) => (

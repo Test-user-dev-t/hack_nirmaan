@@ -1,15 +1,18 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BarChart3, Building2, CalendarRange, FileClock, FilePenLine, FileText, Flag, Image, LayoutGrid, MapPin, Target, Users, Wallet } from "lucide-react";
+import { BarChart3, Building2, CalendarRange, FileClock, FilePenLine, FileText, Flag, Image, LayoutGrid, MapPin, MessagesSquare, Target, Users, Wallet } from "lucide-react";
 import {
-  EXPENSE_ROLES, FIELD_SETUP_ROLES, MANAGER_ROLES, PROJECT_STATUS_LABELS, RECEIPT_ROLES, REPORT_ROLES, ROLES, SUBMITTER_ROLES,
-  formatDate, hasRole,
+  EXPENSE_ROLES, FIELD_SETUP_ROLES, MANAGER_ROLES, PROJECT_STATUS_LABELS, RECEIPT_ROLES, ROLES, SUBMITTER_ROLES,
+  formatDate, hasRole, pageQuerySchema,
   type ActivityRow, type AuthenticatedUser, type CommentsResponse, type KpiProgress, type ProjectDetail,
   type ProjectMoney, type ReportDueRow, type ReportListItem, type SiteRow, type SubmissionListItem,
 } from "@nirman/shared";
 import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { FundsSection } from "@/components/money/funds-section";
 import { PageLoading } from "@/components/page-loading";
+import { BudgetSection } from "@/components/projects/budget-section";
+import { ConversationSection } from "@/components/projects/conversation-section";
+import { EscalateProject } from "@/components/projects/escalate-project";
 import { CommitmentsSection } from "@/components/projects/commitments-section";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
@@ -23,6 +26,8 @@ import { LinkPendingIndicator } from "@/components/layout/link-pending-indicator
 import { ReportsSection } from "@/components/reports/reports-section";
 import { ProgressSection } from "@/components/submissions/progress-section";
 import { buttonVariants } from "@/components/ui/button";
+import { loadWorkflow } from "@/components/workflow/load";
+import { WorkflowState } from "@/components/workflow/state";
 import { PageHeader } from "@/components/ui/page-header";
 import { handleAccessError } from "@/lib/access";
 import { ApiRequestError } from "@/lib/api-error";
@@ -38,6 +43,9 @@ const TABS = [
   { key: "progress", Icon: BarChart3, label: "Progress" },
   { key: "evidence", Icon: Image, label: "Evidence" },
   { key: "funds", Icon: Wallet, label: "Finance" },
+  { key: "budget", Icon: Wallet, label: "Budget" },
+  { key: "line-items", Icon: CalendarRange, label: "Line items" },
+  { key: "conversation", Icon: MessagesSquare, label: "Conversation" },
   { key: "reports", Icon: FileText, label: "Reports" },
   { key: "history", Icon: FileClock, label: "History" },
   { key: "team", Icon: Users, label: "Team" },
@@ -64,11 +72,14 @@ function projectData(id: string) {
   };
 }
 
-async function Section({ tab, project, user, corrects }: {
+async function Section({ tab, project, user, corrects, interactionType, cursor, reportCursor }: {
   tab: WorkspaceTab;
   project: ProjectDetail;
   user: AuthenticatedUser;
   corrects: string | undefined;
+  interactionType: unknown;
+  cursor: unknown;
+  reportCursor: string | undefined;
 }) {
   const canManage = hasRole(user, MANAGER_ROLES);
   const projectId = project.id;
@@ -101,12 +112,18 @@ async function Section({ tab, project, user, corrects }: {
     }
     case "funds":
       return <FundsSection projectId={projectId} canReceive={hasRole(user, RECEIPT_ROLES)} canSpend={hasRole(user, EXPENSE_ROLES)} />;
+    case "budget":
+    case "line-items":
+      return <BudgetSection project={project} timeline={tab === "line-items"} />;
+    case "conversation":
+      return <ConversationSection projectId={projectId} user={user} type={interactionType} cursor={cursor} />;
     case "reports": {
-      const { dues } = await data.dues().catch(handleAccessError);
+      const schedule = await loadWorkflow(data.dues());
       return (
         <div className="space-y-4">
-          <ProjectReportSchedule dues={dues} projectId={projectId} />
-          <ReportsSection projectId={projectId} canGenerate={hasRole(user, REPORT_ROLES)} />
+          {schedule.state === "ready" || schedule.state === "empty" ? <ProjectReportSchedule dues={schedule.state === "ready" ? schedule.data.dues : []} projectId={projectId} />
+            : <WorkflowState state={schedule.state} empty="" error="Could not load the report schedule." />}
+          <ReportsSection projectId={projectId} canDraft={user.role === "ops"} cursor={reportCursor} tab />
         </div>
       );
     }
@@ -136,7 +153,7 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[]; corrects?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { user } = await requireServerSession();
   if (!hasRole(user, ROLES)) redirect("/forbidden");
@@ -150,6 +167,7 @@ export default async function ProjectDetailPage({
   const locations = [...new Set(sites.flatMap((site) => !site.archivedAt && site.state ? [site.state] : []))];
   const path = `/projects/${encodeURIComponent(project.id)}`;
   const tab = projectTab(query.tab);
+  const reportCursor = pageQuerySchema.shape.cursor.safeParse(query.reportCursor);
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
   const pm = project.members.filter((item) => item.role === "PARTNERSHIP_MANAGER").map((item) => item.name).join(", ");
   const ops = project.members.filter((item) => item.role === "OPS_MANAGER").map((item) => item.name).join(", ");
@@ -172,10 +190,12 @@ export default async function ProjectDetailPage({
         actions={
           <>
             {hasRole(user, MANAGER_ROLES) ? <ProjectSectionLink href={`${path}?tab=commitments`} className={buttonVariants({ variant: "outline" })}><FilePenLine aria-hidden="true" /> Log commitment change</ProjectSectionLink> : null}
-            {hasRole(user, REPORT_ROLES) ? <ProjectSectionLink href={`${path}?tab=reports`} className={buttonVariants()}><FileText aria-hidden="true" /> Generate donor report</ProjectSectionLink> : null}
+            {user.role === "ops" ? <ProjectSectionLink href={`${path}?tab=reports#draft-report`} className={buttonVariants()}><FileText aria-hidden="true" /> Draft donor report</ProjectSectionLink> : null}
+            {(user.role === "ops" || user.role === "partnership") ? <ProjectSectionLink href={`/requests?projectId=${encodeURIComponent(project.id)}`} className={buttonVariants({ variant: "outline" })}>Change requests</ProjectSectionLink> : null}
           </>
         }
       />
+      {(user.role === "ops" || user.role === "partnership") ? <EscalateProject key={project.id} projectId={project.id} role={user.role} /> : null}
       <nav aria-label="Project sections" className="border-t border-slate-200 pt-1">
         <div className="flex gap-5 overflow-x-auto px-1">
           {TABS.map(({ key, label, Icon }) => {
@@ -203,8 +223,8 @@ export default async function ProjectDetailPage({
         </div>
       </nav>
       </section>
-      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}`} fallback={<PageLoading label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} />}>
-        <Section tab={tab} project={project} user={user} corrects={corrects} />
+      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}:${query.type ?? ""}:${query.cursor ?? ""}:${query.reportCursor ?? ""}`} fallback={<PageLoading label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} />}>
+        <Section tab={tab} project={project} user={user} corrects={corrects} interactionType={query.type} cursor={query.cursor} reportCursor={reportCursor.success ? reportCursor.data : undefined} />
       </Suspense>
     </div>
   );

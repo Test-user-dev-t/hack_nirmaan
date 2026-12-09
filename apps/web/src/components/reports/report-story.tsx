@@ -6,14 +6,13 @@ import { cn } from "@/lib/utils";
 const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 const MAX_KPIS = 4;
 
-function Chapter({ n, icon: Icon, title, children }: { n: number; icon: LucideIcon; title: string; children: React.ReactNode }) {
+function Chapter({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 print:break-inside-avoid">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="text-xs font-medium text-slate-400">{n}.</span>
         {title}
       </h3>
       <div className="mt-4 space-y-3 text-sm text-slate-700">{children}</div>
@@ -66,7 +65,7 @@ export function ReportStory({ data }: { data: ReportData }) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Chapter n={1} icon={Target} title="What was promised">
+        <Chapter icon={Target} title="What was promised">
           <p>
             {money(currency, committed)} committed by {partners.join(", ") || "partners"} for {formatDate(data.project.startDate)} to{" "}
             {formatDate(data.project.endDate)}.
@@ -87,9 +86,9 @@ export function ReportStory({ data }: { data: ReportData }) {
           </ul>
         </Chapter>
 
-        <Chapter n={2} icon={TrendingUp} title="What changed this period">
+        <Chapter icon={TrendingUp} title="What changed this period">
           {changed.length === 0 ? (
-            <p className="text-slate-500">No new figures were approved in this period.</p>
+            <p className="text-nirmaan-blue">No new figures were approved in this period.</p>
           ) : (
             <ul className="space-y-2">
               {changed.slice(0, MAX_KPIS).map((k) => (
@@ -97,7 +96,7 @@ export function ReportStory({ data }: { data: ReportData }) {
                   <span className="text-slate-700">{k.name}</span>
                   <span className="font-semibold tabular-nums text-indigo-800">
                     {k.aggregation === "INCREMENTAL" ? "+" : ""}
-                    {NUMBER.format(Number(k.inPeriod))} <span className="text-xs font-normal text-slate-500">{k.unit}</span>
+                    {NUMBER.format(Number(k.inPeriod))} <span className="text-xs font-normal text-nirmaan-blue">{k.unit}</span>
                   </span>
                 </li>
               ))}
@@ -108,7 +107,7 @@ export function ReportStory({ data }: { data: ReportData }) {
           ) : null}
         </Chapter>
 
-        <Chapter n={3} icon={BadgeCheck} title="What is verified so far">
+        <Chapter icon={BadgeCheck} title="What is verified so far">
           <ul className="space-y-3">
             {kpis.map((k) => {
               const pct = k.percentOfTarget;
@@ -118,8 +117,8 @@ export function ReportStory({ data }: { data: ReportData }) {
                     <span className="text-slate-600">{k.name}</span>
                     <span className="tabular-nums">
                       <span className="font-semibold text-slate-900">{NUMBER.format(Number(k.toDate))}</span>
-                      {k.target ? <span className="text-slate-500"> of {NUMBER.format(Number(k.target))}</span> : null}
-                      {pct !== null ? <span className="text-slate-500"> ({pct}%)</span> : null}
+                      {k.target ? <span className="text-nirmaan-blue"> of {NUMBER.format(Number(k.target))}</span> : null}
+                      {pct !== null ? <span className="text-nirmaan-blue"> ({pct}%)</span> : null}
                     </span>
                   </div>
                   {pct !== null ? (
@@ -138,7 +137,7 @@ export function ReportStory({ data }: { data: ReportData }) {
           </p>
         </Chapter>
 
-        <Chapter n={4} icon={HandCoins} title="How the money was used">
+        <Chapter icon={HandCoins} title="How the money was used">
           {m ? (
             <>
               <dl className="grid grid-cols-3 gap-2">
@@ -148,7 +147,7 @@ export function ReportStory({ data }: { data: ReportData }) {
                   ["Balance", m.balance],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-lg bg-slate-50 p-2.5">
-                    <dt className="text-[11px] text-slate-500">{label}</dt>
+                    <dt className="text-[11px] text-nirmaan-blue">{label}</dt>
                     <dd className="text-sm font-semibold tabular-nums text-slate-900">{money(m.currency, value!)}</dd>
                   </div>
                 ))}
@@ -156,7 +155,7 @@ export function ReportStory({ data }: { data: ReportData }) {
               {spentShare !== null ? <p className="text-slate-600">{spentShare}% of the money received has been spent so far.</p> : null}
               {topCategories.length > 0 ? (
                 <ul className="space-y-1.5">
-                  <li className="text-xs font-medium text-slate-500">Spent this period, by category</li>
+                  <li className="text-xs font-medium text-nirmaan-blue">Spent this period, by category</li>
                   {topCategories.map((c) => (
                     <li key={c.category} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-xs">
                       <span className="truncate text-slate-600">{c.category}</span>
@@ -170,12 +169,12 @@ export function ReportStory({ data }: { data: ReportData }) {
               ) : null}
             </>
           ) : (
-            <p className="text-slate-500">This report version has no money figures.</p>
+            <p className="text-nirmaan-blue">This report version has no money figures.</p>
           )}
         </Chapter>
       </div>
 
-      <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">The detail</h3>
+      <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-nirmaan-blue">The detail</h3>
     </div>
   );
 }

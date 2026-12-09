@@ -27,7 +27,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The queue beside the open update. J / K move through it, A picks "Approve" and moves to the
+ * The queue beside the open update. J / K move through it, A picks "Accept for donor report" and moves to the
  * Save button so one more Enter confirms. Keys are ignored while typing in a field.
  */
 export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; selectedId: string }) {
@@ -155,7 +155,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           <dt><kbd className="rounded border border-slate-200 px-1">J</kbd> / <kbd className="rounded border border-slate-200 px-1">K</kbd></dt>
           <dd>Next / previous update</dd>
           <dt><kbd className="rounded border border-slate-200 px-1">A</kbd></dt>
-          <dd>Choose Approve, then Enter saves</dd>
+          <dd>Choose Accept for donor report, then Enter saves</dd>
           <dt><kbd className="rounded border border-slate-200 px-1">Ctrl K</kbd></dt>
           <dd>Search everything</dd>
         </dl>

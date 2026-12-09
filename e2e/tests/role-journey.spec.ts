@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import type { DonorReportItem, PeopleOptions, ProjectMemberDto, ReportListItem } from "@nirman/shared";
 import {
-  JOURNEY_USERS, PROJECT, PROJECT_ID, PROJECT_NAME, ROLE_PAGES, USERS, signIn, signInViaApi, signOut, submitOpsProgress,
+  EVIDENCE, JOURNEY_USERS, PROJECT, PROJECT_ID, PROJECT_NAME, ROLE_PAGES, USERS, signIn, signInViaApi, signOut, submitOpsProgress,
 } from "./helpers";
 
 const SITE = { id: "seed-site-hadapsar", name: "Hadapsar school" };
@@ -133,33 +133,52 @@ test("partnership assigns a task, then operations opens it and submits progress"
   await submitOpsProgress(page, `Attendance registers verified. ${randomUUID()}`, true);
 });
 
-test("partnership raises an extra-funds request and admin decides it", async ({ page }) => {
+test("Operations raises a change and Partnerships records the donor decision", async ({ page }) => {
   const amount = "1250.50";
   const reason = `Replace worn lab keyboards ${randomUUID()}`;
   const note = "Approved against the equipment budget.";
-  await signIn(page, "partnership");
-  await page.goto(ROLE_PAGES.requests);
-  await page.getByLabel("Project").selectOption(PROJECT_ID);
+  const activityId = "seed-workflow-activity";
+  await signIn(page, "ops");
+  const budgetRoute = await page.request.get(`${PROJECT_API}/budget`);
+  test.skip(budgetRoute.status() === 404, "Requires the R2 project budget and change-request API");
+  await expect(budgetRoute).toBeOK();
+  await page.goto(`${PROJECT}?tab=budget`);
+  await expect(page.getByRole("heading", { name: "Project budget" })).toBeVisible();
+  await page.goto(`${PROJECT}?tab=line-items`);
+  await expect(page.getByRole("heading", { name: "Line items timeline" })).toBeVisible();
+
+  await page.goto(`${ROLE_PAGES.requests}?projectId=${PROJECT_ID}`);
   await page.getByLabel("Request type").selectOption("EXTRA_FUNDS");
-  await page.getByLabel("Amount").fill(amount);
-  await page.getByLabel("Reason").fill(reason);
-  const change = await submit<{ id: string }>(page, page.getByRole("button", { name: "Send request" }), "/api/requests", {
-    projectId: PROJECT_ID, kind: "EXTRA_FUNDS", amount, reason,
+  await page.getByLabel("Line item", { exact: true }).selectOption(activityId);
+  await page.getByLabel("Amount requested (INR)").fill(amount);
+  await page.getByLabel("Reason", { exact: true }).fill(reason);
+  const change = await submit<{ id: string }>(page, page.getByRole("button", { name: "Send to Partnerships" }), "/api/requests", {
+    projectId: PROJECT_ID, kind: "EXTRA_FUNDS", activityId, amount, reason,
   });
   const pending = await getJson<{ items: unknown[] }>(page.request, `/api/requests?status=PENDING&projectId=${PROJECT_ID}`);
-  expect(pending.items).toContainEqual(expect.objectContaining({ id: change.id, kind: "EXTRA_FUNDS", status: "PENDING", decision: null }));
-  expect((await page.request.post(`/api/requests/${change.id}/decision`, { data: { decision: "APPROVED", note } })).status()).toBe(403);
+  expect(pending.items).toContainEqual(expect.objectContaining({ id: change.id, kind: "EXTRA_FUNDS", status: "PENDING" }));
+
+  const changeApi = `/api/requests/${change.id}`;
+  const changePage = `/requests/${change.id}?projectId=${PROJECT_ID}`;
+  expect((await page.request.post(`${changeApi}/forward`, { data: {} })).status()).toBe(403);
+  await page.goto(changePage);
+  await expect(page.getByRole("heading", { name: "Status timeline" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark forwarded to donor" })).toHaveCount(0);
   await signOut(page);
 
-  await signIn(page, "admin");
-  await page.goto(ROLE_PAGES.adminRequests);
-  await page.locator(`#request-${change.id}`).getByRole("button", { name: /Review request/ }).click();
-  await page.getByRole("radio", { name: "Approve", exact: true }).check();
-  await page.getByLabel("Decision note").fill(note);
-  const decision = await submit(page, page.getByRole("button", { name: "Save decision" }), `/api/requests/${change.id}/decision`, {
-    decision: "APPROVED", note,
+  await signIn(page, "partnership");
+  await page.goto(changePage);
+  await submit(page, page.getByRole("button", { name: "Mark forwarded to donor" }), `${changeApi}/forward`, {});
+  const date = new Date().toISOString().slice(0, 10);
+  await page.getByLabel("Donor decision", { exact: true }).selectOption("APPROVED");
+  await page.getByLabel("Decision date").fill(date);
+  await page.getByLabel("Donor decision maker").fill("Donor representative");
+  await page.getByLabel("Decision evidence").setInputFiles(EVIDENCE);
+  await page.getByLabel("Decision note (optional)").fill(note);
+  await submit(page, page.getByRole("button", { name: "Save donor decision" }), `${changeApi}/donor-decision`, {
+    decision: "APPROVED", decidedByName: "Donor representative", decidedOn: date, note,
   });
-  expect(decision).toMatchObject({ id: change.id, status: "APPROVED", decision: { note, by: { name: USERS.admin.name } } });
+  await expect(page.getByText("Approved by donor", { exact: true })).toBeVisible();
 });
 
 test("operations requests a field account and admin approves the site assignment", async ({ page, request, baseURL }) => {

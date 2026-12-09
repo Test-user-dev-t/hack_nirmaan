@@ -77,7 +77,7 @@ export function QueueDecision({
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
                 <CheckCircle2 className="h-4 w-4 text-indigo-700" aria-hidden="true" />
-                Approve for donor report
+                Accept for donor report
               </span>
               <span className="mt-0.5 block text-slate-600">The numbers and evidence are correct.</span>
             </span>
@@ -95,7 +95,7 @@ export function QueueDecision({
         </div>
         {missingChoice ? (
           <p id="queue-decision-missing" className="text-sm font-medium text-indigo-700">
-            Choose Approve or Request correction first.
+            Choose Accept for donor report or Request correction first.
           </p>
         ) : null}
         {state.fieldErrors.decision ? <p className="text-sm text-indigo-700">{state.fieldErrors.decision}</p> : null}

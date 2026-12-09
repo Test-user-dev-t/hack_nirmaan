@@ -72,7 +72,7 @@ export async function signOut(page: Page): Promise<void> {
 }
 
 // A 1×1 PNG exercises the Blob upload without including a photo of a person.
-const EVIDENCE = {
+export const EVIDENCE = {
   name: "lab-evidence.png",
   mimeType: "image/png",
   buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQykwHAAFzAOOPJ/lwAAAAAElFTkSuQmCC", "base64"),

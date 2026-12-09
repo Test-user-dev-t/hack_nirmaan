@@ -5,14 +5,14 @@ import { activeNavItem, FIELD_TABS, homeForRole, navigationForRole } from "./nav
 const expected: Record<Role, string[]> = {
   admin: [
     "Accounts /admin/accounts", "Account requests /admin/account-requests",
-    "Change requests /admin/requests", "Audit /admin/audit",
+    "Change requests /requests", "Audit /admin/audit",
     "Dashboard /dashboard", "Projects /projects", "Review queue /reviews", "Partners /partners",
   ],
   partnership: [
-    "Overview /dashboard", "Projects /projects", "Review queue /reviews", "Requests /requests",
+    "Overview /dashboard", "Projects /projects", "Review queue /reviews", "Change requests /requests",
     "Partners /partners", "Tasks /tasks", "Calendar /calendar",
   ],
-  ops: ["Tasks /tasks", "Progress /progress", "Field staff requests /field-requests", "Projects /projects", "Calendar /calendar"],
+  ops: ["Tasks /tasks", "Progress /progress", "Dashboard /dashboard", "Field staff requests /field-requests", "Change requests /requests", "Projects /projects", "Calendar /calendar"],
   field: ["My tasks /field"],
   donor: ["Funded projects /portal", "Issued reports /portal/reports"],
 };

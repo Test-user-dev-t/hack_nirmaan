@@ -11,7 +11,7 @@ const NAV_ITEMS = {
   admin: [
     { href: "/admin/accounts", label: "Accounts", icon: "accounts" },
     { href: "/admin/account-requests", label: "Account requests", icon: "accountRequest" },
-    { href: "/admin/requests", label: "Change requests", icon: "requests" },
+    { href: "/requests", label: "Change requests", icon: "requests" },
     { href: "/admin/audit", label: "Audit", icon: "audit" },
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
     { href: "/projects", label: "Projects", icon: "projects" },
@@ -22,7 +22,7 @@ const NAV_ITEMS = {
     { href: "/dashboard", label: "Overview", icon: "dashboard" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/reviews", label: "Review queue", icon: "reviews" },
-    { href: "/requests", label: "Requests", icon: "requests" },
+    { href: "/requests", label: "Change requests", icon: "requests" },
     { href: "/partners", label: "Partners", icon: "partners" },
     { href: "/tasks", label: "Tasks", icon: "tasks" },
     { href: "/calendar", label: "Calendar", icon: "calendar" },
@@ -30,7 +30,9 @@ const NAV_ITEMS = {
   ops: [
     { href: "/tasks", label: "Tasks", icon: "tasks" },
     { href: "/progress", label: "Progress", icon: "progress" },
+    { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
     { href: "/field-requests", label: "Field staff requests", icon: "accountRequest" },
+    { href: "/requests", label: "Change requests", icon: "requests" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/calendar", label: "Calendar", icon: "calendar" },
   ],
