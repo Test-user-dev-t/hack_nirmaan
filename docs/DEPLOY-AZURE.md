@@ -57,6 +57,20 @@ two always-on apps are most of it. Save money while idle: `az postgres flexible-
   `sandbox.env` and run `./04-deploy.sh` to hide it.
 - Registry access uses the registry admin login. Fine for a sandbox; use managed identity for production.
 
+## Restricted accounts (training labs and similar)
+Some accounts forbid things the default path uses. Each has a setting in `sandbox.env`; the example file explains them.
+- **Cannot create resource groups:** set `AZ_RESOURCE_GROUP` to the one you were given. The scripts then never create
+  or delete the group; `90-destroy.sh` removes only what they created.
+- **Only some regions or one fixed environment name:** `AZ_LOCATION`, `PG_LOCATION` (the database can live in another
+  allowed region), `CAE_NAME` (for example `container-app-env`).
+- **Azure cannot build images (ACR Tasks blocked):** `BUILD_MODE=local` builds with your own Docker and pushes.
+  `auto` (default) tries Azure first and falls back.
+- **Container Apps jobs not allowed:** `MIGRATE_MODE=local` runs the same tools image with your Docker, through a
+  temporary database firewall opening for your machine's address (looked up with api.ipify.org), closed again
+  straight afterwards, even on failure. `auto` (default) tries jobs first.
+- The PostgreSQL create call is set to the small fixed setup some labs require (Burstable B1ms, 32 GB, P4, no autogrow,
+  7-day backups, no geo-redundancy). Read your account's policies first: `az policy definition list`.
+
 ## When the web app is deployed
 Set `WEB_URL` (links in emails, browser photo uploads) and `API_INGRESS=internal` in `sandbox.env`, then run
 `./01-provision.sh` (updates the storage CORS rule) and `./04-deploy.sh`.
@@ -68,7 +82,8 @@ Set `WEB_URL` (links in emails, browser photo uploads) and `API_INGRESS=internal
 Custom domain and certificate, private networking for the database, Key Vault, GitHub Actions deployment,
 alerts, and the web app. Database backups are Azure's default (7 days).
 
-## Honest status
-These scripts have not yet been run against a real subscription. What was checked: shell syntax, every `az`
-command and option against the installed CLI's own help, the image builds, and the migrate and seed jobs
-and the docs page inside the built images. Expect to fix small things on the first real run; run it step by step.
+## Status
+Run end to end against a restricted training-lab subscription (East US, database in Central US): resources, local
+image build and push, migrations and demo data, API and worker, health check, sign-in with the seed password, a
+protected call, the docs page, and the worker's schedules. A normal subscription (jobs and cloud builds allowed) uses the
+default path, which has been checked against the CLI's help but not run end to end.
