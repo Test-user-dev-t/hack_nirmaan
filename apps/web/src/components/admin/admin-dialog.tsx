@@ -1,5 +1,6 @@
 "use client";
 
+import { closeDialog } from "@/components/feedback/close-dialog";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 export function AdminDialog({
@@ -13,7 +14,7 @@ export function AdminDialog({
   description?: string;
   busy?: boolean;
   onClose: () => void;
-  children: ReactNode;
+  children: (close: () => void, closeThen: (onClosed: () => void) => void) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -25,6 +26,14 @@ export function AdminDialog({
     return () => element?.close();
   }, []);
 
+  function closeThen(onClosed: () => void) {
+    if (dialog.current) void closeDialog(dialog.current, onClosed);
+  }
+
+  function close() {
+    closeThen(onClose);
+  }
+
   return (
     <dialog
       ref={dialog}
@@ -32,13 +41,13 @@ export function AdminDialog({
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
-        if (!busy) onClose();
+        if (!busy) close();
       }}
-      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-stone-200 bg-white p-5 text-slate-900 shadow-lg backdrop:bg-slate-900/45 sm:p-6"
+      className="motion-dialog m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-stone-200 bg-white p-5 text-slate-900 shadow-lg backdrop:bg-slate-900/45 sm:p-6"
     >
       <h2 id={titleId} className="break-words text-lg font-semibold">{title}</h2>
       {description && <p id={descriptionId} className="mt-1 break-words text-sm text-slate-600">{description}</p>}
-      <div className="mt-5">{children}</div>
+      <div className="mt-5">{children(close, closeThen)}</div>
     </dialog>
   );
 }

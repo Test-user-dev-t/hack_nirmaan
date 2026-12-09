@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useOptimistic, useState } from "react";
 import Link from "next/link";
 import { Circle, CircleAlert, CircleCheck, CircleDot, ClipboardList, Upload } from "lucide-react";
 import { formatDate, type ProjectListItem } from "@nirman/shared";
@@ -9,10 +9,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SplitLayout } from "@/components/ui/split-layout";
-import type { TaskDto } from "@/lib/api-types/tasks";
+import type { TaskDto, TaskStatus } from "@/lib/api-types/tasks";
 import { AssignTaskForm } from "./assign-task-form";
 import { PRIORITY_LABELS, STATUS_LABELS } from "./task-form-data";
 import { TaskStatusForm } from "./task-status-form";
+
+const NO_PENDING_STATUS: Readonly<Record<string, TaskStatus>> = {};
 
 const STATUS_BADGES = {
   TODO: { variant: "secondary", Icon: Circle },
@@ -31,6 +33,10 @@ function TaskList({
   onUpdated?: (task: TaskDto) => void;
 }) {
   const headingId = useId();
+  const [pendingStatus, showDone] = useOptimistic(
+    NO_PENDING_STATUS,
+    (statuses, taskId: string): Readonly<Record<string, TaskStatus>> => ({ ...statuses, [taskId]: "DONE" }),
+  );
 
   return (
     <Card role="region" aria-labelledby={headingId} className="border-stone-300 shadow-none">
@@ -41,9 +47,10 @@ function TaskList({
         {tasks.length === 0 ? (
           <EmptyState icon={ClipboardList} title={onUpdated ? "No tasks assigned to you" : "No tasks assigned yet"} />
         ) : (
-          <ul className="divide-y divide-stone-200">
+          <ul data-stagger className="divide-y divide-stone-200">
             {tasks.map((task) => {
-              const { Icon, variant } = STATUS_BADGES[task.status];
+              const status = pendingStatus[task.id] ?? task.status;
+              const { Icon, variant } = STATUS_BADGES[status];
               return (
                 <li key={task.id} className="space-y-3 break-words py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -53,7 +60,7 @@ function TaskList({
                         {task.projectName}
                       </Link>
                     </div>
-                    <Badge variant={variant}><Icon aria-hidden="true" />{STATUS_LABELS[task.status]}</Badge>
+                    <Badge variant={variant}><Icon aria-hidden="true" />{STATUS_LABELS[status]}</Badge>
                   </div>
                   {task.description ? <p className="whitespace-pre-wrap text-sm text-slate-700">{task.description}</p> : null}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
@@ -63,7 +70,7 @@ function TaskList({
                   </div>
                   {onUpdated ? (
                     <div className="space-y-2">
-                      <TaskStatusForm task={task} onUpdated={onUpdated} />
+                      <TaskStatusForm task={task} onUpdated={onUpdated} onMarkingDone={() => showDone(task.id)} />
                       <Link
                         href={`/progress?taskId=${encodeURIComponent(task.id)}`}
                         className={buttonVariants({ variant: "outline", size: "sm" })}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { useRouter } from "next/navigation";
 import { Clock, Keyboard, RotateCcw, Search } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -108,7 +108,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           const selected = entry.submissionId === selectedId;
           return (
             <li key={entry.submissionId}>
-              <Link
+              <NavigationLink
                 href={hrefFor(entry.submissionId)}
                 scroll={false}
                 aria-current={selected ? "true" : undefined}
@@ -139,7 +139,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
                     </Badge>
                   ) : null}
                 </span>
-              </Link>
+              </NavigationLink>
             </li>
           );
         })}

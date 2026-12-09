@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { LoadingRegion, SkeletonCards, SkeletonForm } from "@/components/feedback/skeleton";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -35,11 +36,11 @@ export function FieldHeading({ title, subtitle, back }: { title: string; subtitl
   );
 }
 
-export function FieldLoading() {
+export function FieldLoading({ form = false, label = "Loading field information" }: { form?: boolean; label?: string }) {
   return (
-    <FieldCard className="flex items-center gap-2 text-sm" role="status">
-      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Loading…
-    </FieldCard>
+    <LoadingRegion label={label}>
+      {form ? <SkeletonForm /> : <SkeletonCards count={1} />}
+    </LoadingRegion>
   );
 }
 
@@ -66,12 +67,13 @@ export function FieldError({ error, retry }: { error: unknown; retry?: () => voi
   );
 }
 
-export function FieldData<T>({ resource, children }: {
+export function FieldData<T>({ resource, children, fallback = <FieldLoading /> }: {
+  fallback?: ReactNode;
   resource: { result: FieldResult<T>; refresh: () => void };
   children: (data: T) => ReactNode;
 }) {
   const { result, refresh } = resource;
-  if (result.state === "loading") return <FieldLoading />;
+  if (result.state === "loading") return fallback;
   if (result.state === "error") return <FieldError error={result.error} retry={refresh} />;
   return children(result.data);
 }

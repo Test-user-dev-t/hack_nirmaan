@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { usePathname } from "next/navigation";
 import { Bell, ClipboardList, Leaf, LogOut, Upload } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -42,16 +42,16 @@ export function FieldShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-2 border-b border-[#d5d3c9] bg-white px-4">
-        <Link href="/field" aria-label="ImpactHub Field home" className="flex min-h-11 items-center gap-2 rounded text-sm font-semibold">
+        <NavigationLink href="/field" aria-label="ImpactHub Field home" className="flex min-h-11 items-center gap-2 rounded text-sm font-semibold">
           <span className="grid size-7 shrink-0 place-items-center rounded bg-[#003629] text-white"><Leaf className="size-4" aria-hidden="true" /></span>
           ImpactHub Field
-        </Link>
+        </NavigationLink>
         <div className="flex items-center gap-1">
           {online !== null ? (
             <Badge role="status" variant={online ? "success" : "warning"}>{online ? "Online" : "Offline"}</Badge>
           ) : null}
-          <Button type="button" aria-label="Sign out" title="Sign out" variant="ghost" size="icon" className="size-11 focus-visible:ring-[#126967]" disabled={signingOut} onClick={signOut}>
-            <LogOut aria-hidden="true" />
+          <Button type="button" aria-label="Sign out" title="Sign out" variant="ghost" size="icon" className="size-11 focus-visible:ring-[#126967]" loading={signingOut} onClick={signOut}>
+            {signingOut ? null : <LogOut aria-hidden="true" />}
           </Button>
         </div>
       </header>
@@ -65,13 +65,13 @@ export function FieldShell({ children }: { children: ReactNode }) {
             || (label === "Tasks" && (pathname === "/field" || pathname.startsWith("/field/activities/")))
             || (label === "Alerts" && pathname.startsWith("/field/updates/"));
           return (
-            <Link key={href} href={href} aria-current={active ? (pathname === href ? "page" : "location") : undefined} className={cn(
+            <NavigationLink key={href} href={href} aria-current={active ? (pathname === href ? "page" : "location") : undefined} className={cn(
               "flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 px-1 text-xs font-medium outline-offset-[-3px] hover:bg-[#f4f3ee]",
               active ? "border-[#003629] bg-[#e6f4ee] text-[#003629]" : "border-transparent text-[#4a524d]"
             )}>
               <Icon className="size-5" aria-hidden="true" />
               {label}
-            </Link>
+            </NavigationLink>
           );
         })}
       </nav>

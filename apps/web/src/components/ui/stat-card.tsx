@@ -56,7 +56,7 @@ export function StatCard({
   return (
     <Link
       href={href}
-      className={cn(frame, "group transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md")}
+      className={cn(frame, "card-lift group hover:border-indigo-200 hover:shadow-md")}
     >
       {body}
     </Link>

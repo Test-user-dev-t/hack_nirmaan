@@ -1,3 +1,5 @@
+import { CalendarSkeleton } from "@/components/feedback/route-skeleton";
+import { LoadingRegion } from "@/components/feedback/skeleton";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
@@ -61,7 +63,7 @@ export async function CalendarPage({
       <CalendarControls period={period} reportOnly={reportOnly} />
       <Suspense
         key={`${period.from}/${period.to}`}
-        fallback={<p role="status" className="rounded-xl border border-stone-200 bg-white p-5 text-sm text-slate-600">Loading calendar events…</p>}
+        fallback={<LoadingRegion label="Loading calendar events" navigation><CalendarSkeleton days={period.days.length} /></LoadingRegion>}
       >
         <CalendarResults period={period} today={today} reportOnly={reportOnly} />
       </Suspense>

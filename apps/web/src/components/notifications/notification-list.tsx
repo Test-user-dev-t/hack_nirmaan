@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { PendingSpinner } from "@/components/feedback/pending-spinner";
 import { Button } from "@/components/ui/button";
 import type { NotificationItem } from "@/lib/api-types/notifications";
 import { cn } from "@/lib/utils";
@@ -8,10 +9,12 @@ import { groupNotificationsByDay, notificationHref, notificationTime } from "./n
 export function NotificationList({
   notifications,
   marking,
+  pendingId,
   onRead,
 }: {
   notifications: NotificationItem[];
   marking: boolean;
+  pendingId?: string;
   onRead: (id: string, trigger: HTMLButtonElement) => void;
 }) {
   return (
@@ -68,13 +71,14 @@ export function NotificationList({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="m-1 size-11 shrink-0 text-[#126967] hover:bg-[#E0F2F1] hover:text-[#003629] aria-disabled:opacity-50"
+                      className="m-1 size-11 shrink-0 text-[#126967] hover:bg-[#E0F2F1] hover:text-[#003629] aria-disabled:opacity-50 aria-busy:aria-disabled:opacity-100"
                       aria-label={`Mark as read: ${item.title}`}
                       aria-disabled={marking}
+                      aria-busy={pendingId === item.id || undefined}
                       title="Mark as read"
                       onClick={(event) => onRead(item.id, event.currentTarget)}
                     >
-                      <Check aria-hidden="true" />
+                      {pendingId === item.id ? <PendingSpinner /> : <Check aria-hidden="true" />}
                     </Button>
                   )}
                 </li>

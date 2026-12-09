@@ -1,3 +1,5 @@
+import { ReviewDetailSkeleton, RouteSkeleton } from "@/components/feedback/route-skeleton";
+import { LoadingRegion } from "@/components/feedback/skeleton";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -80,7 +82,7 @@ type ReviewQueueProps = { searchParams: Promise<{ id?: string | string[] }> };
 
 export default function ReviewQueuePage(props: ReviewQueueProps) {
   return (
-    <Suspense fallback={<Alert role="status">Loading the review queue…</Alert>}>
+    <Suspense fallback={<RouteSkeleton layout="reviewQueue" label="Loading the review queue" />}>
       <ReviewQueue {...props} />
     </Suspense>
   );
@@ -151,7 +153,7 @@ async function ReviewQueue({ searchParams }: ReviewQueueProps) {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to the queue
           </Link>
-          <Suspense key={selected.submissionId} fallback={<Alert role="status">Loading submission…</Alert>}>
+          <Suspense key={selected.submissionId} fallback={<LoadingRegion label="Loading submission" navigation><ReviewDetailSkeleton /></LoadingRegion>}>
             <SelectedReview item={selected} nextHref={nextHref} queueLength={queue.length} />
           </Suspense>
         </section>

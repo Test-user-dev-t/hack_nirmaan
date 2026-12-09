@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useOptimistic, useState, useTransition, type FormEvent } from "react";
 import { Camera } from "lucide-react";
 import { z } from "zod";
 import { FIELD_OUTCOME_LABELS, type FieldActivity, type FieldToday } from "@nirman/shared";
@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { getToday, getUpdates, useFieldResource, useOnline } from "./field-data";
 import { TaskBadge, taskLabels } from "./field-tasks";
-import { FieldCard, FieldData, FieldEmpty, FieldHeading, FieldLink, fieldControl, fieldDate, fieldErrorMessage, fieldMuted, fieldPrimary } from "./field-ui";
+import { FieldCard, FieldData, FieldEmpty, FieldHeading, FieldLink, FieldLoading, fieldControl, fieldDate, fieldErrorMessage, fieldMuted, fieldPrimary } from "./field-ui";
 import { RaiseBlocker } from "./raise-blocker";
 import { getAssignedTasks, TASK_STATUSES, updateTaskStatus, type TaskDto, type TaskStatus } from "./tasks-api";
 
@@ -74,15 +74,20 @@ function ProgressLinks({ activityId }: { activityId?: string | null }) {
   );
 }
 
-function TaskStatusForm({ task, onSaved }: { task: TaskDto; onSaved: (task: TaskDto) => void }) {
+function TaskStatusForm({ task, onSaved, onMarkingDone }: {
+  task: TaskDto;
+  onSaved: (task: TaskDto) => void;
+  onMarkingDone: () => void;
+}) {
   const id = useId();
   const online = useOnline();
   const [selection, setSelection] = useState<TaskStatus>(task.status);
   const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [saving, startSaving] = useTransition();
+  const [savingFrom, setSavingFrom] = useState<"submit" | "resume">("submit");
   const [message, setMessage] = useState<{ error: boolean; body: string } | null>(null);
 
-  async function save(status: TaskStatus) {
+  function save(status: TaskStatus, source: "submit" | "resume") {
     if (saving) return;
     setMessage(null);
     const parsed = taskStatusInput.safeParse({ status, note });
@@ -90,23 +95,24 @@ function TaskStatusForm({ task, onSaved }: { task: TaskDto; onSaved: (task: Task
       setMessage({ error: true, body: "Choose a task status." });
       return;
     }
-    setSaving(true);
-    try {
-      const next = await updateTaskStatus(task.id, { status: parsed.data.status, note: parsed.data.note || undefined });
-      onSaved(next);
-      setSelection(next.status);
-      setNote("");
-      setMessage({ error: false, body: "Task updated." });
-    } catch (error) {
-      setMessage({ error: true, body: fieldErrorMessage(error, "Could not update the task. Check your connection and try again.") });
-    } finally {
-      setSaving(false);
-    }
+    setSavingFrom(source);
+    startSaving(async () => {
+      if (parsed.data.status === "DONE") onMarkingDone();
+      try {
+        const next = await updateTaskStatus(task.id, { status: parsed.data.status, note: parsed.data.note || undefined });
+        onSaved(next);
+        setSelection(next.status);
+        setNote("");
+        setMessage({ error: false, body: "Task updated." });
+      } catch (error) {
+        setMessage({ error: true, body: fieldErrorMessage(error, "Could not update the task. Check your connection and try again.") });
+      }
+    });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void save(selection);
+    save(selection, "submit");
   }
 
   return (
@@ -124,9 +130,9 @@ function TaskStatusForm({ task, onSaved }: { task: TaskDto; onSaved: (task: Task
         <Textarea id={`${id}-note`} className={fieldControl} value={note} disabled={saving} onChange={(event) => setNote(event.target.value)} />
         {message ? <Alert role={message.error ? "alert" : "status"} variant={message.error ? "error" : "success"}>{message.body}</Alert> : null}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" className={fieldPrimary} loading={saving} disabled={online === false || (selection === task.status && !note.trim())}>Save status</Button>
+          <Button type="submit" className={fieldPrimary} loading={saving && savingFrom === "submit"} disabled={saving || online === false || (selection === task.status && !note.trim())}>Save status</Button>
           {task.status === "BLOCKED" ? (
-            <Button type="button" variant="outline" className="min-h-11" disabled={online === false || saving} onClick={() => void save("IN_PROGRESS")}>
+            <Button type="button" variant="outline" className="min-h-11" loading={saving && savingFrom === "resume"} disabled={online === false || saving} onClick={() => save("IN_PROGRESS", "resume")}>
               Resume work
             </Button>
           ) : null}
@@ -138,6 +144,7 @@ function TaskStatusForm({ task, onSaved }: { task: TaskDto; onSaved: (task: Task
 
 function TaskDetail({ initial, site }: { initial: TaskDto; site?: FieldToday }) {
   const [task, setTask] = useState(initial);
+  const [status, showStatus] = useOptimistic(task.status);
   const reportingSite = site?.project.id === task.projectId ? site : null;
   const activity = reportingSite?.activities.find((activity) => activity.id === task.activityId);
 
@@ -147,7 +154,7 @@ function TaskDetail({ initial, site }: { initial: TaskDto; site?: FieldToday }) 
       <FieldCard className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">{task.title}</h2>
-          <TaskBadge status={task.status} />
+          <TaskBadge status={status} />
         </div>
         <p className={cn("text-[13px] [overflow-wrap:anywhere]", fieldMuted)}>{task.projectName} · Due {fieldDate(task.dueDate)}</p>
         <p className={cn("text-[13px] [overflow-wrap:anywhere]", fieldMuted)}>Assigned by {task.createdBy.name}</p>
@@ -155,7 +162,7 @@ function TaskDetail({ initial, site }: { initial: TaskDto; site?: FieldToday }) 
         {task.description ? <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{task.description}</p> : null}
         {reportingSite ? <ProgressLinks activityId={activity?.id} /> : null}
       </FieldCard>
-      <TaskStatusForm task={task} onSaved={setTask} />
+      <TaskStatusForm task={task} onSaved={setTask} onMarkingDone={() => showStatus("DONE")} />
       {activity ? <ActivityComments activity={activity} /> : null}
     </>
   );
@@ -166,13 +173,13 @@ export function FieldTaskDetail({ id }: { id: string }) {
   const site = useFieldResource(getToday);
 
   return (
-    <FieldData resource={tasks}>
+    <FieldData resource={tasks} fallback={<FieldLoading label="Loading task details" />}>
       {({ items }) => {
         const task = items.find((item) => item.id === id);
         if (task) return (
           <>
             <TaskDetail key={task.id} initial={task} site={site.result.state === "ready" ? site.result.data : undefined} />
-            <FieldData resource={site}>{() => null}</FieldData>
+            <FieldData resource={site} fallback={null}>{() => null}</FieldData>
           </>
         );
         return (

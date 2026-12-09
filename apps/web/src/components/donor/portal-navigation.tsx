@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { usePathname } from "next/navigation";
 import { FileText, FolderKanban, LogOut } from "lucide-react";
 import { useState } from "react";
@@ -23,7 +23,7 @@ export function DonorNavigation() {
         const active = current || (href === "/donor" && pathname.startsWith("/donor/projects/"));
 
         return (
-          <Link
+          <NavigationLink
             key={href}
             href={href}
             aria-current={current ? "page" : active ? "location" : undefined}
@@ -34,7 +34,7 @@ export function DonorNavigation() {
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             {label}
-          </Link>
+          </NavigationLink>
         );
       })}
     </nav>
@@ -69,10 +69,10 @@ export function DonorSignOut() {
         type="button"
         variant="ghost"
         className="text-[#003629] hover:bg-[#e6f4ee] hover:text-[#003629]"
-        disabled={signingOut}
+        loading={signingOut}
         onClick={signOut}
       >
-        <LogOut aria-hidden="true" />
+        {signingOut ? null : <LogOut aria-hidden="true" />}
         {signingOut ? "Signing out…" : "Sign out"}
       </Button>
       {failed ? <p role="alert" className="text-xs text-red-800">Sign-out failed. Try again.</p> : null}

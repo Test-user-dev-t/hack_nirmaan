@@ -13,7 +13,11 @@ import { TASK_STATUSES, type TaskDto, type TaskStatusInput } from "@/lib/api-typ
 import { EMPTY_FORM_STATE, toFormState } from "@/lib/form-state";
 import { readTaskStatusForm, STATUS_LABELS } from "./task-form-data";
 
-export function TaskStatusForm({ task, onUpdated }: { task: TaskDto; onUpdated: (task: TaskDto) => void }) {
+export function TaskStatusForm({ task, onUpdated, onMarkingDone }: {
+  task: TaskDto;
+  onUpdated: (task: TaskDto) => void;
+  onMarkingDone: () => void;
+}) {
   const idPrefix = useId();
   const [state, setState] = useState(EMPTY_FORM_STATE);
   const [pending, startTransition] = useTransition();
@@ -31,6 +35,7 @@ export function TaskStatusForm({ task, onUpdated }: { task: TaskDto; onUpdated: 
     const body: TaskStatusInput = input.data;
     setState(EMPTY_FORM_STATE);
     startTransition(async () => {
+      if (body.status === "DONE") onMarkingDone();
       try {
         const updated = await apiPost<TaskDto>(`/api/tasks/${encodeURIComponent(task.id)}/status`, body);
         const note = form.elements.namedItem("note");

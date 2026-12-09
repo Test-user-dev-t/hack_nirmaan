@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRight, FolderKanban, LayoutGrid, List } from "lucide-react";
@@ -97,7 +97,7 @@ export function ProjectPortfolio({ rows, dues }: { rows: PortfolioProject[]; due
               return (
                 <TR className="cursor-pointer" key={project.id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a")) router.push(href); }}>
                   <TD className="min-w-0 break-words">
-                    <Link href={href} className="font-semibold text-indigo-700 hover:underline">{project.name}</Link>
+                    <NavigationLink href={href} className="font-semibold text-indigo-700 hover:underline">{project.name}</NavigationLink>
                     <span className="mt-1 block text-xs text-slate-500">{project.partners.join(", ") || "No CSR partner"}</span>
                     <span className="block text-xs text-slate-500">{range(project)}</span>
                     <span className="mt-1 block text-xs text-slate-600 sm:hidden"><NextDeliverable project={project} due={nextReports.get(project.id)} /></span>
@@ -116,7 +116,7 @@ export function ProjectPortfolio({ rows, dues }: { rows: PortfolioProject[]; due
       ) : (
         <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((project) => (
-            <Link key={project.id} href={`/projects/${project.id}`} className="block min-w-0 space-y-2 rounded-lg border border-slate-200 p-4 hover:border-indigo-400 hover:bg-indigo-50">
+            <NavigationLink key={project.id} href={`/projects/${project.id}`} className="block min-w-0 space-y-2 rounded-lg border border-slate-200 p-4 hover:border-indigo-400 hover:bg-indigo-50">
               <div className="flex items-start justify-between gap-2">
                 <p className="break-words font-semibold text-indigo-700">{project.name}</p>
                 <ArrowUpRight className="size-4 shrink-0 text-indigo-700" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function ProjectPortfolio({ rows, dues }: { rows: PortfolioProject[]; due
                 <div><dt className="inline font-medium">Ops manager </dt><dd className="inline">{project.opsManager ?? "Unassigned"}</dd></div>
                 <div><dt className="inline font-medium">Next deliverable </dt><dd className="inline"><NextDeliverable project={project} due={nextReports.get(project.id)} /></dd></div>
               </dl>
-            </Link>
+            </NavigationLink>
           ))}
         </CardContent>
       )}

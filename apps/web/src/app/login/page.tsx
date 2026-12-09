@@ -53,7 +53,7 @@ export default async function LoginPage() {
         </p>
       </section>
 
-      <section className="flex items-start justify-center p-4 pt-8 sm:p-8 lg:col-span-7 lg:items-center">
+      <section className="page-enter flex items-start justify-center p-4 pt-8 sm:p-8 lg:col-span-7 lg:items-center">
         {issue ? (
           <SessionUnavailable forbidden={issue.forbidden} />
         ) : (

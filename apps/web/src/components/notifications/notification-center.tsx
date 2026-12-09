@@ -3,6 +3,8 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PendingSpinner } from "@/components/feedback/pending-spinner";
+import { LoadingRegion, SkeletonCards } from "@/components/feedback/skeleton";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -25,7 +27,7 @@ function accessStatus(error: unknown): AccessStatus | undefined {
 export function NotificationCenter() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [marking, setMarking] = useState(false);
+  const [marking, setMarking] = useState<{ id?: string } | null>(null);
   const [actionError, setActionError] = useState("");
   const [announcement, setAnnouncement] = useState("");
 
@@ -51,13 +53,11 @@ export function NotificationCenter() {
 
   async function markRead(id?: string, trigger?: HTMLButtonElement) {
     if (marking || !hasUnread) return;
-    setMarking(true);
+    setMarking({ id });
     setActionError("");
     setAnnouncement("Marking notifications as read.");
-    try {
-      await markNotificationsRead(id);
-      // Keep keyboard focus in the row when its mark-read button disappears.
-      if (trigger && document.activeElement === trigger) trigger.closest("li")?.focus();
+
+    function displayRead() {
       const readAt = new Date().toISOString();
       setState({
         status: "ready",
@@ -65,17 +65,29 @@ export function NotificationCenter() {
           item.readAt === null && (id === undefined || item.id === id) ? { ...item, readAt } : item
         )),
       });
+    }
+
+    // Keep the bulk action visible while the unread indicators change.
+    if (id === undefined) displayRead();
+    try {
+      await markNotificationsRead(id);
+      if (id !== undefined) {
+        // Keep keyboard focus in the row when its mark-read button disappears.
+        if (trigger && document.activeElement === trigger) trigger.closest("li")?.focus();
+        displayRead();
+      }
       setAnnouncement(id === undefined ? "All notifications marked as read." : "Notification marked as read.");
     } catch (error) {
       const status = accessStatus(error);
       if (status) {
         setState({ status });
       } else {
+        if (id === undefined) setState({ status: "ready", notifications });
         setActionError("Couldn’t mark notifications as read. Please try again.");
       }
       setAnnouncement("");
     } finally {
-      setMarking(false);
+      setMarking(null);
     }
   }
 
@@ -86,10 +98,12 @@ export function NotificationCenter() {
           type="button"
           size="sm"
           variant="link"
-          className="min-h-11 text-[#126967] aria-disabled:opacity-50 aria-disabled:no-underline"
-          aria-disabled={!hasUnread || marking}
+          className="min-h-11 text-[#126967] aria-disabled:opacity-50 aria-busy:aria-disabled:opacity-100 aria-disabled:no-underline"
+          aria-disabled={!hasUnread || Boolean(marking)}
+          aria-busy={marking != null && marking.id === undefined ? true : undefined}
           onClick={() => void markRead()}
         >
+          {marking != null && marking.id === undefined ? <PendingSpinner /> : null}
           Mark all read
         </Button>
       )}>
@@ -99,11 +113,9 @@ export function NotificationCenter() {
         <p role="status" className="sr-only">{announcement}</p>
         {actionError && <Alert variant="error" role="alert">{actionError}</Alert>}
         {state.status === "loading" && (
-          <div role="status" className="space-y-3">
-            <span className="sr-only">Loading notifications…</span>
-            <div aria-hidden="true" className="h-20 motion-safe:animate-pulse rounded-lg border border-[#D5D3C9] bg-[#F4F3EE]" />
-            <div aria-hidden="true" className="h-20 motion-safe:animate-pulse rounded-lg border border-[#D5D3C9] bg-[#F4F3EE]" />
-          </div>
+          <LoadingRegion label="Loading notifications">
+            <SkeletonCards count={2} />
+          </LoadingRegion>
         )}
         {state.status === "forbidden" && (
           <Alert variant="warning" role="alert" title="You don’t have access to notifications." />
@@ -133,7 +145,7 @@ export function NotificationCenter() {
         {state.status === "ready" && (notifications.length === 0 ? (
           <EmptyState icon={Bell} title="No notifications yet" />
         ) : (
-          <NotificationList notifications={notifications} marking={marking} onRead={markRead} />
+          <NotificationList notifications={notifications} marking={Boolean(marking)} pendingId={marking?.id} onRead={markRead} />
         ))}
       </CardContent>
     </Card>

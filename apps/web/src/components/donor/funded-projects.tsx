@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { ArrowRight, BadgeCheck, FolderKanban, MapPin } from "lucide-react";
 import { formatDate, DONOR_STANDING_LINE, type DonorOverview, type DonorProjectRow } from "@nirman/shared";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,17 +9,17 @@ import { formatDonorMoney } from "./presentation";
 
 function ProjectCard({ project }: { project: DonorProjectRow }) {
   return (
-    <Card className={`relative h-full transition-colors focus-within:border-[#126967] hover:border-[#126967] ${DONOR_CARD}`}>
+    <Card className={`card-lift relative h-full focus-within:border-[#126967] hover:border-[#126967] ${DONOR_CARD}`}>
       <CardContent className="space-y-4 p-4">
         <div className="space-y-1">
           <h3 className="text-base font-semibold">
-            <Link
+            <NavigationLink
               href={`/donor/projects/${encodeURIComponent(project.id)}`}
               className="flex items-start justify-between gap-2 rounded text-[#003629] after:absolute after:inset-0 after:rounded-xl after:content-['']"
             >
               <span className="min-w-0 break-words">{project.name}</span>
               <ArrowRight className="mt-0.5 size-4 shrink-0 text-[#126967]" aria-hidden="true" />
-            </Link>
+            </NavigationLink>
           </h3>
           {project.location ? (
             <p className={`flex items-start gap-1.5 text-xs ${DONOR_MUTED}`}>
@@ -58,7 +58,7 @@ export function FundedProjects({ data }: { data: DonorOverview }) {
       </DonorHeading>
       <VerificationNote>
         {DONOR_STANDING_LINE}{" "}
-        <Link href="/donor/reports" className={`font-semibold ${DONOR_LINK}`}>View issued reports</Link>
+        <NavigationLink href="/donor/reports" className={`font-semibold ${DONOR_LINK}`}>View issued reports</NavigationLink>
       </VerificationNote>
       {data.grants.length === 0 ? (
         <EmptyState icon={FolderKanban} title="No grants to display" description="Funded projects will appear here when they’re linked to your organisation’s grants." />

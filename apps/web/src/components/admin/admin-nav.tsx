@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { usePathname } from "next/navigation";
 import { ClipboardList, FileClock, IdCard, LayoutDashboard, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export function AdminNav() {
       {links.map(({ href, label, Icon }) => {
         const active = pathname === href;
         return (
-          <Link
+          <NavigationLink
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
@@ -32,7 +32,7 @@ export function AdminNav() {
           >
             <Icon aria-hidden="true" className="size-4" />
             {label}
-          </Link>
+          </NavigationLink>
         );
       })}
     </nav>

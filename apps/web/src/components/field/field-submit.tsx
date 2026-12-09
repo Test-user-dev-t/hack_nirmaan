@@ -71,7 +71,7 @@ function ProgressForm({ site, draftKey, correction, focusActivity }: {
     }
   }, [loading]);
 
-  if (loading) return <FieldLoading />;
+  if (loading) return <FieldLoading form label="Loading progress form" />;
   if (submittedId) return (
     <FieldCard className="space-y-3">
       <Alert role="status" variant="success" title={correction ? "Correction submitted" : "Progress submitted"}>
@@ -278,7 +278,7 @@ function CorrectionForm({ id, site, userId }: { id: string; site: FieldToday; us
   const load = useCallback(() => getUpdate(id), [id]);
   const update = useFieldResource(load);
   const key = fieldDraftKey(userId, site.site.id, id);
-  return <FieldData resource={update}>{({ update }) => <ProgressForm key={key} site={site} draftKey={key} correction={update} />}</FieldData>;
+  return <FieldData resource={update} fallback={<FieldLoading form label="Loading correction form" />}>{({ update }) => <ProgressForm key={key} site={site} draftKey={key} correction={update} />}</FieldData>;
 }
 
 export function FieldSubmit({ userId, correctionId, activityId }: { userId: string; correctionId?: string; activityId?: string }) {
@@ -287,7 +287,7 @@ export function FieldSubmit({ userId, correctionId, activityId }: { userId: stri
     <>
       <FieldHeading title={correctionId ? "Correct update" : "Submit progress"}
         back={correctionId ? { href: "/field/alerts", label: "Alerts" } : undefined} />
-      <FieldData resource={site}>
+      <FieldData resource={site} fallback={<FieldLoading form label="Loading progress form" />}>
         {(data) => {
           if (correctionId) return <CorrectionForm key={correctionId} id={correctionId} site={data} userId={userId} />;
           const key = fieldDraftKey(userId, data.site.id);

@@ -201,8 +201,6 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  if (!open) return null;
-
   function onInputKey(event: React.KeyboardEvent<HTMLInputElement>): void {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -227,9 +225,9 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   let lastGroup = "";
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[12vh] print:hidden" role="dialog" aria-modal="true" aria-label="Search and jump">
-      <div className="motion-fade absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
-      <div className="toast-in relative w-full max-w-xl overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg">
+    <div className="motion-overlay fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[12vh] print:hidden" hidden={!open} inert={!open} role="dialog" aria-modal="true" aria-label="Search and jump">
+      <div className="absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
+      <div className="motion-overlay-panel relative w-full max-w-xl overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg">
         <div className="flex items-center gap-3 border-b border-outline-variant px-4">
           <Search className="h-5 w-5 shrink-0 text-outline" aria-hidden="true" />
           <input

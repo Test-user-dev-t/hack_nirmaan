@@ -1,5 +1,5 @@
-import { PageLoading } from "@/components/page-loading";
+import { RouteSkeleton } from "@/components/feedback/route-skeleton";
 
-export default function DonorLoading() {
-  return <PageLoading label="Loading donor portal" />;
+export default function Loading() {
+  return <RouteSkeleton layout="donor" label="Loading funded projects" />;
 }

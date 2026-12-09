@@ -76,8 +76,8 @@ export function CreateAccount({
 
   return (
     <AdminDialog title={password ? "Account created" : "Create account"} busy={busy} onClose={onClose}>
-      {password ? (
-        <TemporaryPassword password={password} onDone={onClose} />
+      {(close) => password ? (
+        <TemporaryPassword password={password} onDone={close} />
       ) : (
         <form className="space-y-4" onSubmit={submit}>
           <AdminFormError error={error} />
@@ -119,7 +119,7 @@ export function CreateAccount({
             </LabelledField>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
             <Button type="submit" loading={busy}>Create account</Button>
           </div>
         </form>

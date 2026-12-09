@@ -1,5 +1,5 @@
-import { PageLoading } from "@/components/page-loading";
+import { RouteSkeleton } from "@/components/feedback/route-skeleton";
 
 export default function Loading() {
-  return <PageLoading label="Loading progress" />;
+  return <RouteSkeleton layout="progress" label="Loading progress" />;
 }

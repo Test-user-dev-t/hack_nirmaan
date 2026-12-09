@@ -48,7 +48,7 @@ export function AccountStatus({
   const enabling = action === "reactivate";
   const { title, description, success } = labels[action];
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>, closeThen: (onClosed: () => void) => void) {
     event.preventDefault();
     if (busy) return;
     setError(null);
@@ -67,7 +67,7 @@ export function AccountStatus({
         `/api/people/${encodeURIComponent(account.id)}/${enabling ? "enable" : "disable"}`,
         payload.data ?? {},
       );
-      onSaved(result.id, result.disabledAt, success);
+      closeThen(() => onSaved(result.id, result.disabledAt, success));
     } catch (error) {
       setError(error);
       if (error instanceof ApiRequestError) setReasonError(error.fieldErrors.reason);
@@ -78,19 +78,21 @@ export function AccountStatus({
 
   return (
     <AdminDialog title={title} description={description} busy={busy} onClose={onClose}>
-      <form className="space-y-4" onSubmit={submit}>
-        <p className="break-words text-sm font-medium">{account.name} · {account.email}</p>
-        <AdminFormError error={error} />
-        {!enabling && (
-          <LabelledField id="account-status-reason" label="Reason" error={reasonError}>
-            {(props) => <Textarea {...props} name="reason" required maxLength={500} rows={3} />}
-          </LabelledField>
-        )}
+      {(close, closeThen) => (
+        <form className="space-y-4" onSubmit={(event) => void submit(event, closeThen)}>
+          <p className="break-words text-sm font-medium">{account.name} · {account.email}</p>
+          <AdminFormError error={error} />
+          {!enabling && (
+            <LabelledField id="account-status-reason" label="Reason" error={reasonError}>
+              {(props) => <Textarea {...props} name="reason" required maxLength={500} rows={3} />}
+            </LabelledField>
+          )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
           <Button type="submit" variant={enabling ? "default" : "destructive"} loading={busy}>{title}</Button>
         </div>
       </form>
+      )}
     </AdminDialog>
   );
 }

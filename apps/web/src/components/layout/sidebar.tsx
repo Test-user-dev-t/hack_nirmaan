@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { LogOut } from "lucide-react";
 import { ROLE_LABELS, type AuthenticatedUser } from "@nirman/shared";
 import { Avatar } from "@/components/ui/avatar";
@@ -14,9 +14,9 @@ import { NAV_ICONS } from "./nav-items";
 
 export function BrandLink({ role, compact }: { role: AuthenticatedUser["role"]; compact?: boolean }) {
   return (
-    <Link href={homeForRole(role)} className="min-w-0 rounded-lg">
+    <NavigationLink href={homeForRole(role)} className="min-w-0 rounded-lg">
       <ImpactHubBrand compact={compact} />
-    </Link>
+    </NavigationLink>
   );
 }
 
@@ -90,7 +90,7 @@ export function SidebarContent({ user, pathname, collapsed = false, onNavigate }
           const Icon = NAV_ICONS[item.icon];
           const isActive = item.href === active?.href;
           return (
-            <Link
+            <NavigationLink
               key={item.href}
               href={item.href}
               onClick={onNavigate}
@@ -106,7 +106,7 @@ export function SidebarContent({ user, pathname, collapsed = false, onNavigate }
             >
               <Icon className="size-[18px] shrink-0" aria-hidden="true" />
               <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
-            </Link>
+            </NavigationLink>
           );
         })}
       </nav>

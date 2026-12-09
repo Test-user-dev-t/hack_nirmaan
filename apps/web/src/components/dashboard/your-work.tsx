@@ -139,7 +139,7 @@ export function YourWork({
         <Link
           href={next.href}
           className={cn(
-            "group flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:flex-row sm:items-center sm:p-6",
+            "card-lift group flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:flex-row sm:items-center sm:p-6",
             NEXT_BORDER[next.tone]
           )}
         >

@@ -33,7 +33,7 @@ export function RequestDecision({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [password, setPassword] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
     if (busy) return;
 
@@ -63,7 +63,7 @@ export function RequestDecision({
         const updated = await apiPost<ChangeRequestDto>(`/api/requests/${id}/decision`, result.data);
         onSaved(updated);
       }
-      onClose();
+      close();
     } catch (error) {
       setError(error);
       if (error instanceof ApiRequestError) setFields(error.fieldErrors);
@@ -78,10 +78,10 @@ export function RequestDecision({
       busy={busy}
       onClose={onClose}
     >
-      {password ? (
-        <TemporaryPassword password={password} onDone={onClose} />
+      {(close) => password ? (
+        <TemporaryPassword password={password} onDone={close} />
       ) : (
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={(event) => void submit(event, close)} className="space-y-4">
           <RequestDetails item={item} />
           <AdminFormError error={error} />
           <fieldset className="space-y-2" aria-describedby={fields.decision ? "decision-error" : undefined}>
@@ -102,7 +102,7 @@ export function RequestDecision({
             {(props) => <Textarea {...props} name="note" rows={3} required />}
           </LabelledField>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
             <Button type="submit" loading={busy}>Save decision</Button>
           </div>
         </form>

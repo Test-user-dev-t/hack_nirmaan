@@ -1,5 +1,5 @@
-import { FieldLoading } from "@/components/field/field-ui";
+import { RouteSkeleton } from "@/components/feedback/route-skeleton";
 
 export default function Loading() {
-  return <FieldLoading />;
+  return <RouteSkeleton layout="fieldHome" label="Loading field home" />;
 }

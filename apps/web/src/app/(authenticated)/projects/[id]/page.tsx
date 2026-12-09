@@ -9,7 +9,8 @@ import {
 } from "@nirman/shared";
 import { KpiProgressCard } from "@/components/dashboard/kpi-progress-card";
 import { FundsSection } from "@/components/money/funds-section";
-import { PageLoading } from "@/components/page-loading";
+import { EvidenceSkeleton } from "@/components/feedback/route-skeleton";
+import { LoadingRegion, SkeletonCards, SkeletonTable, SkeletonTiles } from "@/components/feedback/skeleton";
 import { CommitmentsSection } from "@/components/projects/commitments-section";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
@@ -184,7 +185,11 @@ export default async function ProjectDetailPage({
           })}
         </ul>
       </nav>
-      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}`} fallback={<PageLoading label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} />}>
+      <Suspense key={`${project.id}:${tab}:${corrects ?? ""}`} fallback={<LoadingRegion label={`Loading ${TABS.find((item) => item.key === tab)?.label ?? "team"}`} navigation>
+        {tab === "evidence" ? <EvidenceSkeleton />
+          : tab === "milestones" ? <SkeletonCards />
+          : <>{(tab === "overview" || tab === "kpis" || tab === "funds") && <SkeletonTiles />}<SkeletonTable rows={3} /></>}
+      </LoadingRegion>}>
         <Section tab={tab} project={project} user={user} corrects={corrects} />
       </Suspense>
     </div>

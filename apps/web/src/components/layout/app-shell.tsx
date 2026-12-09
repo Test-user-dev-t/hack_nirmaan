@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { usePathname } from "next/navigation";
 import { Menu, PanelLeft, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
@@ -27,7 +27,7 @@ function FieldTabs({ pathname }: { pathname: string }) {
         {FIELD_TABS.map((item) => {
           const Icon = NAV_ICONS[item.icon];
           return (
-            <Link
+            <NavigationLink
               key={item.href}
               href={item.href}
               aria-current={item === active ? "page" : undefined}
@@ -40,7 +40,7 @@ function FieldTabs({ pathname }: { pathname: string }) {
             >
               <Icon className="size-5" aria-hidden="true" />
               {item.label}
-            </Link>
+            </NavigationLink>
           );
         })}
       </div>
@@ -140,7 +140,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
               <PanelLeft aria-hidden="true" />
             </Button>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[13px]">
-              <Link href={homeForRole(user.role)} className="shrink-0 rounded-xs text-on-surface-variant hover:underline">Nirmaan ImpactHub</Link>
+              <NavigationLink href={homeForRole(user.role)} className="shrink-0 rounded-xs text-on-surface-variant hover:underline">Nirmaan ImpactHub</NavigationLink>
               {current ? (
                 <>
                   <span className="text-outline" aria-hidden="true">/</span>
@@ -200,7 +200,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
             if (event.target === event.currentTarget) menu.current?.close();
           }}
           onKeyDown={trapMenuKeys}
-          className="motion-slide-in fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface-container-lowest text-on-surface backdrop:bg-black/40 print:hidden"
+          className="motion-sheet fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface-container-lowest text-on-surface backdrop:bg-black/40 print:hidden"
         >
           <div className="flex h-full flex-col">
             <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3">

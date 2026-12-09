@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { Camera, ChevronRight, ClipboardCheck, MapPin } from "lucide-react";
 import { FIELD_OUTCOME_LABELS } from "@nirman/shared";
 import { Badge } from "@/components/ui/badge";
@@ -38,12 +38,12 @@ function TaskRows({ tasks, today, showStatus = false }: { tasks: TaskDto[]; toda
   );
   return (
     <FieldCard className="overflow-hidden p-0">
-      <ul className="divide-y divide-[#d5d3c9]">
+      <ul data-stagger className="divide-y divide-[#d5d3c9]">
         {ordered.map((task) => {
           const due = taskDue(task, today);
           return (
             <li key={task.id}>
-              <Link href={`/field/tasks/${encodeURIComponent(task.id)}`} className="flex min-h-14 items-center gap-2 p-3.5 outline-offset-[-3px] hover:bg-[#f4f3ee]">
+              <NavigationLink href={`/field/tasks/${encodeURIComponent(task.id)}`} className="flex min-h-14 items-center gap-2 p-3.5 outline-offset-[-3px] hover:bg-[#f4f3ee]">
                 <span className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                   <span className="block text-sm font-semibold">{task.title}</span>
                   <span className={cn("block text-[13px]", fieldMuted)}>
@@ -55,7 +55,7 @@ function TaskRows({ tasks, today, showStatus = false }: { tasks: TaskDto[]; toda
                   {showStatus ? <TaskBadge status={task.status} /> : null}
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-[#4a524d]" aria-hidden="true" />
-              </Link>
+              </NavigationLink>
             </li>
           );
         })}
@@ -134,9 +134,9 @@ export function FieldHome({ name }: { name: string }) {
             </div>
             <p className={cn("text-[13px] [overflow-wrap:anywhere]", fieldMuted)}>{data.project.name}</p>
             {data.due ? (
-              <Link className="flex min-h-11 items-center rounded text-sm font-medium text-[#126967] underline" href="/field/submit">
+              <NavigationLink className="flex min-h-11 items-center rounded text-sm font-medium text-[#126967] underline" href="/field/submit">
                 {data.due.label} update due
-              </Link>
+              </NavigationLink>
             ) : null}
           </FieldCard>
         )}
@@ -159,10 +159,10 @@ export function FieldTasks() {
         <FieldData resource={site}>
           {({ activities, site }) => activities.length ? (
             <FieldCard className="p-0">
-              <ul className="divide-y divide-[#d5d3c9]">
+              <ul data-stagger className="divide-y divide-[#d5d3c9]">
                 {activities.map((activity) => (
                   <li key={activity.id}>
-                    <Link className="flex min-h-14 items-center justify-between gap-2 p-3.5 text-sm outline-offset-[-3px] hover:bg-[#f4f3ee]" href={`/field/activities/${encodeURIComponent(activity.id)}`}>
+                    <NavigationLink className="flex min-h-14 items-center justify-between gap-2 p-3.5 text-sm outline-offset-[-3px] hover:bg-[#f4f3ee]" href={`/field/activities/${encodeURIComponent(activity.id)}`}>
                       <span className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="block font-semibold">{activity.title}</span>
                         <span className={fieldMuted}>{site.name}</span>
@@ -170,7 +170,7 @@ export function FieldTasks() {
                       <Badge className="shrink-0" variant={activity.outcome === "done" ? "success" : "secondary"}>
                         {activity.outcome ? FIELD_OUTCOME_LABELS[activity.outcome] : "No update"}
                       </Badge>
-                    </Link>
+                    </NavigationLink>
                   </li>
                 ))}
               </ul>

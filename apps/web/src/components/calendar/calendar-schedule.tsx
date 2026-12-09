@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDate, parseDateOnly } from "@nirman/shared";
 import { Badge } from "@/components/ui/badge";
@@ -35,19 +36,19 @@ export function CalendarControls({ period, reportOnly }: { period: CalendarPerio
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="calendar-period" className="text-lg font-semibold tracking-tight text-slate-900">{label}</h2>
         <nav aria-label="Calendar controls" className="flex flex-wrap items-center gap-2">
-          <Link href={calendarHref(reportOnly, previous, view)} aria-label={`Previous ${view}`} className={iconButton}>
+          <NavigationLink href={calendarHref(reportOnly, previous, view)} aria-label={`Previous ${view}`} className={iconButton}>
             <ChevronLeft aria-hidden="true" />
-          </Link>
-          <Link href={calendarHref(reportOnly, undefined, view)} className={buttonVariants({ variant: "outline", className: "border-stone-300 shadow-none" })}>
+          </NavigationLink>
+          <NavigationLink href={calendarHref(reportOnly, undefined, view)} className={buttonVariants({ variant: "outline", className: "border-stone-300 shadow-none" })}>
             Today
-          </Link>
-          <Link href={calendarHref(reportOnly, next, view)} aria-label={`Next ${view}`} className={iconButton}>
+          </NavigationLink>
+          <NavigationLink href={calendarHref(reportOnly, next, view)} aria-label={`Next ${view}`} className={iconButton}>
             <ChevronRight aria-hidden="true" />
-          </Link>
+          </NavigationLink>
           {reportOnly ? null : (
             <div className="flex rounded-lg border border-stone-300 bg-white p-0.5">
               {(["month", "week"] as const).map((option) => (
-                <Link
+                <NavigationLink
                   key={option}
                   href={calendarHref(reportOnly, date, option)}
                   aria-current={view === option ? "page" : undefined}
@@ -58,7 +59,7 @@ export function CalendarControls({ period, reportOnly }: { period: CalendarPerio
                   })}
                 >
                   {option}
-                </Link>
+                </NavigationLink>
               ))}
             </div>
           )}
@@ -192,7 +193,7 @@ export function CalendarSchedule({
           {eventDays.length === 0 ? (
             <EmptyState icon={CalendarDays} title="Nothing scheduled" description={`There are no events for this ${period.view}.`} />
           ) : (
-            <ol className="divide-y divide-stone-200">
+            <ol data-stagger className="divide-y divide-stone-200">
               {eventDays.map(([date, events]) => (
                 <li key={date} id={`events-${date}`} tabIndex={-1} className="grid scroll-mt-20 grid-cols-[3.5rem_minmax(0,1fr)] gap-3 py-3 first:pt-0 last:pb-0">
                   <time dateTime={date} className="self-start rounded bg-stone-100 px-1 py-1 text-center text-xs font-semibold tabular-nums text-slate-800">

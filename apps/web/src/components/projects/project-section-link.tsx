@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "@/components/feedback/navigation-link";
 import type { ComponentProps } from "react";
 
 let navigationTimer: number | undefined;
 
 /** Keep the shared layout on normal transitions and recover if the router drops a tab switch. */
-export function ProjectSectionLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & { href: string }) {
+export function ProjectSectionLink({ href, ...props }: Omit<ComponentProps<typeof NavigationLink>, "href" | "onNavigate"> & { href: string }) {
   function checkNavigation() {
     window.clearTimeout(navigationTimer);
     const from = new URL(window.location.href);
@@ -22,5 +22,5 @@ export function ProjectSectionLink({ href, ...props }: Omit<ComponentProps<typeo
     }, 1000);
   }
 
-  return <Link {...props} href={href} onNavigate={checkNavigation} />;
+  return <NavigationLink {...props} href={href} onNavigate={checkNavigation} />;
 }
