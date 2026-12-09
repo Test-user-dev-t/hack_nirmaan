@@ -1,9 +1,23 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { requireServerSession } from "@/lib/session";
+import { SessionUnavailable } from "@/components/layout/session-unavailable";
+import { ApiRequestError } from "@/lib/api-error";
+import { getServerSession } from "@/lib/session";
 
 export default async function AuthenticatedLayout({ children }: { children: ReactNode }) {
-  const { user } = await requireServerSession();
+  const { session, issue } = await getServerSession().then(
+    (session) => ({ session, issue: null }),
+    (error: unknown) => ({ session: null, issue: { forbidden: error instanceof ApiRequestError && error.status === 403 } }),
+  );
+  if (issue) {
+    return (
+      <main className="impacthub grid min-h-dvh place-items-center bg-surface p-4 text-on-surface">
+        <SessionUnavailable forbidden={issue.forbidden} />
+      </main>
+    );
+  }
+  if (!session) redirect("/login");
 
-  return <AppShell user={user}>{children}</AppShell>;
+  return <AppShell user={session.user}>{children}</AppShell>;
 }

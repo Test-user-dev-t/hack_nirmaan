@@ -1,53 +1,74 @@
-import { NirmaanLogo } from "@/components/brand/logo";
+import type { Metadata } from "next";
+import Image from "next/image";
 import { redirect } from "next/navigation";
-import { BadgeCheck, FileBarChart, ShieldCheck } from "lucide-react";
+import { ImpactHubBrand } from "@/components/layout/impacthub-brand";
+import { SessionUnavailable } from "@/components/layout/session-unavailable";
+import { Card } from "@/components/ui/card";
+import { ApiRequestError } from "@/lib/api-error";
+import { homeForRole } from "@/lib/navigation";
 import { getServerSession } from "@/lib/session";
-import { LoginForm } from "@/components/login-form";
+import classroom from "./digital-classroom.webp";
+import { LoginForm } from "./login-form";
 
-const POINTS = [
-  { icon: BadgeCheck, title: "Verified progress", text: "Field updates are reviewed before they count." },
-  { icon: FileBarChart, title: "Donor-ready reports", text: "PDF and Excel built from approved data only." },
-  { icon: ShieldCheck, title: "Full audit trail", text: "Nothing is overwritten; every change is recorded." },
-];
+export const metadata: Metadata = { title: "Sign in" };
 
-/** Public sign-in route; redirects signed-in users to /dashboard. */
 export default async function LoginPage() {
-  const session = await getServerSession();
-  if (session) redirect("/dashboard");
+  const { session, issue } = await getServerSession().then(
+    (session) => ({ session, issue: null }),
+    (error: unknown) => ({ session: null, issue: { forbidden: error instanceof ApiRequestError && error.status === 403 } }),
+  );
+  if (session) redirect(homeForRole(session.user.role));
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#0b1d45] via-[#0f2a66] to-[#123a8c] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-400/25 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-amber-400/15 blur-3xl" aria-hidden="true" />
-        <div className="relative">
-          <NirmaanLogo size="lg" />
+    <main className="impacthub grid min-h-dvh grid-rows-[auto_1fr] bg-surface text-sm text-on-surface lg:grid-cols-12 lg:grid-rows-1">
+      <section
+        aria-label="About Nirmaan ImpactHub"
+        className="flex flex-col gap-8 bg-primary p-4 text-white sm:px-8 lg:col-span-5 lg:justify-between lg:p-10"
+      >
+        <ImpactHubBrand inverse />
+
+        <div className="hidden max-w-md space-y-5 lg:block">
+          <p className="text-[36px] leading-[44px] font-bold tracking-[-0.75px] text-balance">
+            From commitments to measurable impact.
+          </p>
+          <p className="leading-5 text-pretty text-on-primary-container">
+            Connect corporate CSR grants, work in the field, verified evidence and donor reporting across India.
+          </p>
+          <figure className="overflow-hidden rounded-xl border border-white/20">
+            <Image
+              src={classroom}
+              alt="Learners at desktop computers in a classroom"
+              sizes="(min-width: 1024px) 40vw, 1px"
+              className="h-48 w-full object-cover"
+            />
+            <figcaption className="flex flex-wrap justify-between gap-2 bg-primary-container px-3 py-2.5 text-xs font-medium">
+              <span>Digital learning · Telangana</span>
+              <span className="text-on-primary-container">Illustration</span>
+            </figcaption>
+          </figure>
         </div>
-        <div className="relative max-w-md space-y-8">
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">From the field to the funder</p>
-            <p className="text-3xl font-semibold leading-tight tracking-tight">From field activity to a donor report you can trust.</p>
-            <p className="text-blue-100">Commitments, progress, evidence, verification and reporting for every CSR project, in one place.</p>
-          </div>
-          <ul className="space-y-5">
-            {POINTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10" aria-hidden="true">
-                  <Icon className="h-5 w-5 text-amber-300" />
-                </span>
-                <span>
-                  <span className="block font-medium">{title}</span>
-                  <span className="block text-sm text-blue-100/80">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="relative text-xs text-blue-200/80">Nirmaan · CSR programme management</p>
+
+        <p className="hidden text-[11px] font-semibold text-on-primary-container lg:block">
+          Nirmaan Organization · Operations and Partnerships Portal
+        </p>
       </section>
-      <main className="flex items-center justify-center px-4 py-12 sm:px-8">
-        <LoginForm />
-      </main>
-    </div>
+
+      <section className="flex items-start justify-center p-4 pt-8 sm:p-8 lg:col-span-7 lg:items-center">
+        {issue ? (
+          <SessionUnavailable forbidden={issue.forbidden} />
+        ) : (
+          <Card className="w-full max-w-md space-y-6 border-outline-variant bg-surface-container-lowest p-6 text-on-surface shadow-none sm:p-8">
+            <div className="space-y-1">
+              <h1 className="text-2xl leading-8 font-semibold tracking-[-0.4px]">Sign in to ImpactHub</h1>
+              <p className="leading-5 text-on-surface-variant">Use the email and password for your workspace account.</p>
+            </div>
+            <LoginForm />
+            <p className="border-t border-outline-variant pt-4 text-xs leading-4 text-on-surface-variant">
+              Need help signing in? Contact your workspace administrator.
+            </p>
+          </Card>
+        )}
+      </section>
+    </main>
   );
 }
