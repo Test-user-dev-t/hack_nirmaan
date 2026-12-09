@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import type { Role } from "@nirman/shared";
+import { seedDemoOpportunities } from "./seed-opportunities";
 import { seedDemoWorkflows } from "./seed-workflows";
 import { assertSeedAllowed } from "../src/modules/auth/seed-guard";
 
@@ -417,8 +418,9 @@ async function main(): Promise<void> {
   await seedDemoProject({ adminId, partnershipId, opsId });
   await seedDemoReporting({ partnershipId, opsId });
   await seedDemoWorkflows(prisma, { adminId, partnershipId, opsId, fieldId });
+  await seedDemoOpportunities(prisma, { partnershipId, opsId });
   console.log(
-    "Seeded demo users (admin, partnership, ops, field), project NIR-2026-01 and workflow examples."
+    "Seeded demo users (admin, partnership, ops, field), project NIR-2026-01, workflow examples and seven pipeline stages."
   );
 }
 

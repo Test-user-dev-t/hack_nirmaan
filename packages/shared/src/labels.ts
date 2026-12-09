@@ -38,6 +38,7 @@ export const KPI_AGGREGATION_LABELS: Record<KpiAggregation, string> = {
 export const FREQUENCY_LABELS: Record<ReportingFrequency, string> = {
   MONTHLY: "Monthly",
   QUARTERLY: "Quarterly",
+  YEARLY: "Yearly",
 };
 
 export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {

@@ -134,3 +134,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 ## Done (pagination)
 - Paged: projects, funders, a project's updates, sites, reports, comments, first-check queue, review queue, spending queue, field agent's own updates, photos, funder reports. Shared `pageQuerySchema`, `apps/api/src/lib/pagination.ts`, OpenAPI documents `limit`/`cursor`/`q`. 11 new tests. No schema change, no UI.
 - Note for the UI: lists now return at most 50 rows by default; screens must follow `page.nextCursor`.
+
+## Lane R0
+
+- Added the schema, migration, shared Zod contracts and audited seed examples for the seven opportunity stages and the project workflows from the Nirmaan meeting.
+- Verified migration deployment on fresh PostgreSQL 16 and the status backfill on a pre-R0 database with approved, rejected and pending requests. Running the seed twice produced seven opportunities and seven opportunity creation audit entries.
+- All requested checks passed, with 165 API tests, 76 web tests and 21 shared tests.
+- Next, R1–R4 implement the API workflows and feature-flag enforcement, R5 connects the screens, and R6 runs the integrated journey. The demo donor decisions use illustrative Blob keys.
+- Blocker for opening the PR. GitHub rejected the lane branch push with HTTP 403. The merged branch is available as a Git bundle.
