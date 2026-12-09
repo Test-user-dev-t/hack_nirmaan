@@ -2,25 +2,58 @@ import Link from "next/link";
 import { FolderKanban, Plus } from "lucide-react";
 import {
   MANAGER_ROLES,
-  PROJECT_STATUSES,
-  PROJECT_STATUS_LABELS,
-  formatDate,
   hasRole,
+  type DashboardSummary,
+  type PageInfo,
   type ProjectListItem,
 } from "@nirman/shared";
-import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
+import { Portfolio, type PortfolioRow } from "@/components/portfolio/portfolio";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ListFilter, type FilterableRow } from "@/components/ui/list-filter";
 import { PageHeader } from "@/components/ui/page-header";
-import { TD, TH, TR } from "@/components/ui/table";
+import { formatCount } from "@/lib/format";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
+export const metadata = { title: "Projects" };
+
+/** Every project the user can see, a page of 100 at a time from the API. */
+async function allProjects(): Promise<ProjectListItem[]> {
+  const rows: ProjectListItem[] = [];
+  let cursor: string | null = null;
+  for (let guard = 0; guard < 20; guard += 1) {
+    const query: string = cursor ? `?limit=100&cursor=${encodeURIComponent(cursor)}` : "?limit=100";
+    const result: { projects: ProjectListItem[]; page?: PageInfo } = await apiGet(`/api/projects${query}`);
+    rows.push(...result.projects);
+    cursor = result.page?.nextCursor ?? null;
+    if (!cursor) break;
+  }
+  return rows;
+}
+
 export default async function ProjectsPage() {
   const { user } = await requireServerSession();
-  const { projects } = await apiGet<{ projects: ProjectListItem[] }>("/api/projects");
+  const [summary, projects] = await Promise.all([apiGet<DashboardSummary>("/api/dashboard/summary"), allProjects()]);
+  const health = new Map(summary.projects.map((row) => [row.id, row]));
   const canCreate = hasRole(user, MANAGER_ROLES);
+
+  const rows: PortfolioRow[] = projects.map((project) => {
+    const row = health.get(project.id);
+    const kpi = row?.kpis.find((k) => k.percentOfTarget !== null) ?? null;
+    return {
+      id: project.id,
+      code: project.code,
+      name: project.name,
+      partners: project.partners,
+      state: project.status,
+      nextMilestoneDate: project.nextMilestoneDate,
+      health: row?.status ?? "on_track",
+      reason: row?.reasons[0] ?? null,
+      latestSubmissionAt: row?.latestSubmissionAt ?? null,
+      mainTarget: kpi ? { name: kpi.name, percent: kpi.percentOfTarget ?? 0 } : null,
+    };
+  });
+
   const newButton = canCreate ? (
     <Link href="/projects/new" className={buttonVariants()}>
       <Plus aria-hidden="true" />
@@ -28,65 +61,22 @@ export default async function ProjectsPage() {
     </Link>
   ) : null;
 
-  const statusOptions = PROJECT_STATUSES.map((status) => ({
-    value: status,
-    label: PROJECT_STATUS_LABELS[status],
-  }));
-
-  const rows: FilterableRow[] = projects.map((project) => ({
-    id: project.id,
-    searchText: [project.name, project.code, ...project.partners].join(" "),
-    filterValue: project.status,
-    row: (
-      <TR key={project.id}>
-        <TD>
-          <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
-            {project.name}
-          </Link>
-          <span className="block text-xs text-slate-500">{project.code}</span>
-        </TD>
-        <TD className="hidden md:table-cell">{project.partners.join(", ") || "None"}</TD>
-        <TD className="hidden sm:table-cell tabular-nums">
-          {project.nextMilestoneDate ? formatDate(project.nextMilestoneDate) : "None upcoming"}
-        </TD>
-        <TD>
-          <ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
-        </TD>
-      </TR>
-    ),
-  }));
-
   return (
     <>
       <PageHeader
         title="Projects"
-        description={`${projects.length} ${projects.length === 1 ? "project" : "projects"} you can see.`}
+        description={`${formatCount(rows.length)} ${rows.length === 1 ? "project" : "projects"} you can see. Status is worked out from milestones, targets and the latest approved update.`}
         actions={newButton}
       />
-      {projects.length === 0 ? (
-        <EmptyState icon={FolderKanban} title="No projects yet" description="You are not a member of any project yet." />
-      ) : (
-        <ListFilter
-          title="All projects"
-          description="Open a project to view milestones, KPIs, progress updates, and donor reports."
-          caption="Projects"
-          headers={
-            <tr>
-              <TH>Project</TH>
-              <TH className="hidden md:table-cell">Partner</TH>
-              <TH className="hidden sm:table-cell">Next milestone</TH>
-              <TH>State</TH>
-            </tr>
-          }
-          rows={rows}
-          itemLabel="projects"
-          searchLabel="Search projects"
-          searchPlaceholder="Name, code, or partner..."
-          filterLabel="State"
-          filterAllLabel="All states"
-          filterOptions={statusOptions}
-          emptyTitle="No projects match"
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          title="No projects yet"
+          description={canCreate ? "Create the first project to start tracking it." : "You are not on any project yet. Ask an admin to add you to one."}
+          action={newButton}
         />
+      ) : (
+        <Portfolio rows={rows} today={summary.today} />
       )}
     </>
   );

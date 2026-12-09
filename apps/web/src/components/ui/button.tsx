@@ -4,16 +4,16 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700",
-        outline: "border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900",
-        secondary: "bg-slate-100 text-slate-900 hover:bg-slate-200",
-        ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-        destructive: "bg-red-600 text-white shadow-sm hover:bg-red-700",
-        link: "h-auto px-0 text-indigo-700 underline-offset-4 hover:underline",
+        default: "bg-brand text-on-brand shadow-xs hover:bg-brand-hover",
+        outline: "border border-line-strong bg-surface text-ink-2 shadow-xs hover:bg-surface-2 hover:text-ink",
+        secondary: "bg-surface-2 text-ink hover:bg-surface-3",
+        ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",
+        destructive: "bg-bad text-white shadow-xs hover:brightness-110",
+        link: "h-auto px-0 text-brand-ink underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-4",

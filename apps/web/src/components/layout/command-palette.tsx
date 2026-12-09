@@ -199,7 +199,6 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   }
 
   const optionId = (i: number) => `${listId}-option-${i}`;
-  let lastGroup = "";
 
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[12vh] print:hidden" role="dialog" aria-modal="true" aria-label="Search and jump">
@@ -237,8 +236,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             </li>
           ) : null}
           {results.map((command, i) => {
-            const heading = command.group !== lastGroup ? command.group : null;
-            lastGroup = command.group;
+            const heading = i === 0 || results[i - 1]?.group !== command.group ? command.group : null;
             const Icon = command.icon;
             return (
               <li key={command.id} role="presentation">

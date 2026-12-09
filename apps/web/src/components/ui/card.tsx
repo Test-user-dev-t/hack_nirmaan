@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /** Card container primitive following shadcn/ui conventions. */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-slate-200 bg-white text-slate-900 shadow-card", className)} {...props} />;
+  return <div className={cn("rounded-xl border border-line bg-surface text-ink shadow-xs", className)} {...props} />;
 }
 
 /** Card header. Put actions beside the title with `actions`. */
@@ -23,12 +23,12 @@ export function CardHeader({
 
 /** Card title heading. */
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-base font-semibold leading-6 text-slate-900", className)} {...props} />;
+  return <h2 className={cn("text-base font-semibold leading-6 text-ink", className)} {...props} />;
 }
 
 /** Card subtitle / description text. */
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-slate-500", className)} {...props} />;
+  return <p className={cn("text-sm text-ink-3", className)} {...props} />;
 }
 
 /** Card body wrapper. */
@@ -38,5 +38,5 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
 
 /** Card footer, for form actions. */
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3 rounded-b-xl", className)} {...props} />;
+  return <div className={cn("flex items-center gap-2 border-t border-line bg-surface-2/60 px-5 py-3 rounded-b-xl", className)} {...props} />;
 }

@@ -16,16 +16,16 @@ export function NirmaanMark({ className }: { className?: string }) {
 }
 
 /** Mark plus "Nirmaan" and a small product line. `tone` is the background it sits on. */
-export function NirmaanLogo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "md" | "lg" }) {
+export function NirmaanLogo({ tone = "dark", size = "md" }: { tone?: "dark" | "light" | "auto"; size?: "md" | "lg" }) {
   return (
     <span className="flex items-center gap-2.5">
       <NirmaanMark className={size === "lg" ? "h-10 w-10" : "h-8 w-8"} />
       <span className="leading-tight">
-        <span className={cn("block font-bold tracking-tight", size === "lg" ? "text-xl" : "text-[15px]", tone === "dark" ? "text-white" : "text-slate-900")}>
+        <span className={cn("block font-bold tracking-tight", size === "lg" ? "text-xl" : "text-[15px]", tone === "dark" ? "text-white" : tone === "auto" ? "text-ink" : "text-slate-900")}>
           Nirmaan
         </span>
-        <span className={cn("block text-[11px] font-medium uppercase tracking-[0.12em]", tone === "dark" ? "text-blue-200/80" : "text-slate-500")}>
-          CSR Impact Tracker
+        <span className={cn("block text-[11px] font-medium uppercase tracking-[0.12em]", tone === "dark" ? "text-blue-200/80" : tone === "auto" ? "text-ink-3" : "text-slate-500")}>
+          ImpactHub
         </span>
       </span>
     </span>

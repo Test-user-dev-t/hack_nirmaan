@@ -138,3 +138,17 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Left out (no table yet): Events, Volunteering, Team tracker. Money is not in the tracker (grants are ₹0).
 ## Next
 - UI rebuild against this data. If wanted: run the Excel seed on the Azure sandbox (tools image), and an import screen for real trackers.
+
+## Done (UI v2 from scratch, web only, no API or schema change; `feat/ui-v2`)
+- Design system in `apps/web/src/app/globals.css`: light and dark colour tokens (`bg-canvas`, `bg-surface`, `text-ink`, `brand`, `ok/warn/bad/info/quiet`), a serif display face for headings, tabular figures, motion that switches off for reduced motion, print rules. Older screens follow dark mode through remapped colour scales.
+- Theme: Light, Dark or Same as device (`next-themes`, no flash, saved per browser); switch in the top bar, the account menu and on the sign-in page.
+- App identity: tab icon (light and dark), Apple touch icon, install file with icons and shortcuts, share card, browser bar colour per theme, page titles "Page · Nirmaan ImpactHub", not indexed by search engines.
+- Shell: light sidebar with search (Ctrl K) and account menu, sticky top bar, phone bottom bar (48 px targets, safe areas), offline notice, toasts on `sonner` (errors stay until dismissed).
+- Notifications: bell with unread count (every minute and on focus), count in the tab title, side panel grouped New and Earlier, mark one or all as read.
+- Error, not-found and whole-app failure screens in plain words, with a retry and a reference to quote.
+- Dashboard (`/dashboard`): figures first, never every project. Four headline tiles, needs attention (top 6 with the reason), portfolio health bar linking to filtered lists, targets counted by how far along they are (never averaged), last-update freshness, review queue or recent updates. Page weight went from about 5 MB to 134 KB.
+- Projects (`/projects`): search, status chips with counts, state filter, sort, Table / Cards / Board views, 24 per page with numbered pages; all in the address so views can be shared; long names truncate instead of overflowing; phones get cards, not a sideways table.
+- Not done: tests and Playwright (deferred by the user), screenshots.
+## Next
+- Restyle the remaining screens to the new tokens (project page, update form, review queue, partners, reports). Then the funder view.
+- API gaps found: no programme on dashboard rows (so no breakdown by programme), and no paged list with health (the projects page joins the summary to the paged list in the browser; fine at 160 projects, needs an endpoint at a few thousand).

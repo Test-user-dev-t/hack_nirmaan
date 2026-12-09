@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { BadgeCheck, FileBarChart, ShieldCheck } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { LoginForm } from "@/components/login-form";
+import { ThemeSwitch } from "@/components/theme/theme-toggle";
+
+export const metadata = { title: "Sign in" };
 
 const POINTS = [
   { icon: BadgeCheck, title: "Verified progress", text: "Field updates are reviewed before they count." },
@@ -45,7 +48,8 @@ export default async function LoginPage() {
         </div>
         <p className="relative text-xs text-blue-200/80">Nirmaan · CSR programme management</p>
       </section>
-      <main className="flex items-center justify-center px-4 py-12 sm:px-8">
+      <main className="relative flex items-center justify-center bg-canvas px-4 py-12 sm:px-8">
+        <ThemeSwitch size="sm" className="absolute right-4 top-4" />
         <LoginForm />
       </main>
     </div>
