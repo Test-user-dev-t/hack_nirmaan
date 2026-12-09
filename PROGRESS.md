@@ -99,3 +99,8 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `POST /api/donor/reports/:id/acknowledge`, `GET /api/donor/reports/:id/thread`, `POST /api/donor/reports/:id/messages`; staff `GET /api/reports/:id/threads`, `POST /api/reports/:id/replies` (admin, partnership). Migration `20261209160000_donor_feedback`. Donor report list now carries `acknowledgedAt` and `messageCount`.
 ## Next
 - Funder email notifications (report issued, instalment overdue) on the existing reminders worker; UI for the portal thread.
+
+## Done (field: idempotent sends and blockers, API and schema only)
+- `clientId` and `capturedAt` on `POST /api/field/submissions` and `/correct` (replay returns 200 with `duplicate: true`); `POST/GET /api/field/blockers`; `siteName` on staff comments. Migration `20261209170000_field_idempotent_blockers`.
+## Next
+- Event entries (camps, drives, volunteer hours), gender and disability breakdown, funnel stages, photo time and location, several sites per coordinator; UI for offline drafts.

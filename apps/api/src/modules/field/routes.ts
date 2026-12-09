@@ -2,7 +2,7 @@ import { Router } from "express";
 import { idSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { getFieldToday, listFieldUpdates } from "./queries";
-import { correctFieldUpdate, createFieldUpdate, getFieldUpdate } from "./service";
+import { correctFieldUpdate, createFieldUpdate, getFieldUpdate, listFieldBlockers, raiseFieldBlocker } from "./service";
 
 /**
  * Mounted at /api/field. Only field coordinators get past the services' scope check, which also
@@ -24,9 +24,20 @@ fieldRouter.get("/submissions/:submissionId", async (req, res) => {
 });
 
 fieldRouter.post("/submissions", jsonBody, async (req, res) => {
-  res.status(201).json(await createFieldUpdate(currentUser(res), req.body));
+  const result = await createFieldUpdate(currentUser(res), req.body);
+  res.status(result.duplicate ? 200 : 201).json(result);
 });
 
 fieldRouter.post("/submissions/:submissionId/correct", jsonBody, async (req, res) => {
-  res.status(201).json(await correctFieldUpdate(currentUser(res), idSchema.parse(req.params.submissionId), req.body));
+  const result = await correctFieldUpdate(currentUser(res), idSchema.parse(req.params.submissionId), req.body);
+  res.status(result.duplicate ? 200 : 201).json(result);
+});
+
+fieldRouter.get("/blockers", async (_req, res) => {
+  res.json({ blockers: await listFieldBlockers(currentUser(res)) });
+});
+
+fieldRouter.post("/blockers", jsonBody, async (req, res) => {
+  const result = await raiseFieldBlocker(currentUser(res), req.body);
+  res.status(result.duplicate ? 200 : 201).json(result);
 });

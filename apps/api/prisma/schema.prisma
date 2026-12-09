@@ -398,6 +398,7 @@ model Site {
   members     ProjectMember[]
   submissions Submission[]
   expenses    ExpenseEntry[]
+  comments    Comment[]
 
   @@unique([projectId, name])
   @@map("site")
@@ -535,6 +536,10 @@ model Submission {
   supersedesId  String?  @unique
   // Set for a field coordinator's site-level update; null for a project-wide update.
   siteId        String?
+  // Chosen by the sending app so that sending the same update twice stores it once.
+  clientId         String?
+  // When the coordinator's phone says it was written. submittedAt (server time) is the one that counts.
+  clientCapturedAt DateTime?
 
   project      Project     @relation(fields: [projectId], references: [id])
   submittedBy  User        @relation("SubmissionAuthor", fields: [submittedById], references: [id])
@@ -550,6 +555,7 @@ model Submission {
   comments       Comment[]
   expenses       ExpenseEntry[]
 
+  @@unique([submittedById, clientId])
   @@index([projectId, periodStart])
   @@index([siteId])
   @@map("submission")
@@ -642,7 +648,11 @@ model Comment {
   resolvedAt   DateTime?
   resolvedById String?
   createdAt    DateTime  @default(now())
+  // Set when a field coordinator raises it: the site it is about, and the app's own id for replays.
+  siteId       String?
+  clientId     String?
 
+  site       Site?       @relation(fields: [siteId], references: [id])
   project    Project     @relation(fields: [projectId], references: [id])
   milestone  Milestone?  @relation(fields: [milestoneId], references: [id])
   activity   Activity?   @relation(fields: [activityId], references: [id])
@@ -650,6 +660,7 @@ model Comment {
   author     User        @relation("CommentAuthor", fields: [authorId], references: [id])
   resolvedBy User?       @relation("CommentResolver", fields: [resolvedById], references: [id])
 
+  @@unique([authorId, clientId])
   @@index([projectId, createdAt])
   @@index([isBlocker, resolvedAt])
   @@map("comment")

@@ -15,6 +15,7 @@ import { ProjectInputError } from "@/modules/projects/errors";
 
 const commentInclude = {
   author: { select: { name: true } },
+  site: { select: { name: true } },
   resolvedBy: { select: { name: true } },
   milestone: { select: { id: true, title: true } },
   activity: { select: { id: true, title: true } },
@@ -46,6 +47,7 @@ function toDto(row: CommentRow): CommentDto {
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     resolvedByName: row.resolvedBy?.name ?? null,
     target: targetOf(row),
+    siteName: row.site?.name ?? null,
   };
 }
 
