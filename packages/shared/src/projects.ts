@@ -3,6 +3,8 @@ import { parseDateOnly } from "./dates";
 import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
 
 export const idSchema = z.string().trim().min(1).max(64);
+export const idParamsSchema = z.strictObject({ id: idSchema });
+export const emptyInputSchema = z.strictObject({});
 
 export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "funds", "reports", "team"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];

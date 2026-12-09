@@ -131,3 +131,26 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Done (req2 R0 schema and contracts)
+
+- Re-checked G1–G16 against `906cdad` plus the req2 docs. Main had no opportunity pipeline, proposals, change requests, interactions, escalation inbox, teams, oversight flags, tasks, calendar or tracker importer. In particular, there was no old ChangeRequest data or admin decision endpoint. Main already had activity CRUD and submission status/evidence, spending linked to milestones, Ops first checks and Partnerships review, partner creation for manager roles, manual report dues, immutable snapshots and portal issuance, and the field and donor APIs. Admin still has operational permissions. Reporting supported monthly and quarterly frequencies.
+- Added the req2 models, enum values, cadence, activity and expense links, and report workflow fields in one additive migration, `20261209200000_nirmaan_workflow`. Verified a legacy issued report retains its frozen JSON and issue row and defaults to FINALISED.
+- Exported strict shared inputs, query schemas, DTOs, transition guards and feature-flag defaults. Added real-Postgres contract coverage, including project membership denial, and an idempotent audited workflow seed wired into `npm run db:seed`.
+
+## Next (req2 feature lanes)
+
+- **R1** Use the opportunity, proposal and donor-decision schemas. Scope Ops reads and responses to their assigned rounds. Create and dispatch versioned proposals, export PDF/DOCX, and convert approved proposals with funding and cadence.
+- **R2** Build the requests module from scratch. Lock the request, insert the donor decision, update the status and affected plan, and audit it all in one transaction. Validate that expense and request links resolve to the same project. Implement line-item costs and oversight flags.
+- **R3** Implement interactions, acknowledgements and escalations. Scope both anchors when present, validate linked records and recipients, and reuse notifications and Blob uploads.
+- **R4** Wire team assignment, reporting cadence and workflow, reminders, tracker import, and admin permissions. Use immutable report versions and guard issue/publication until finalisation. Apply the shared feature flags at the server boundaries in the API and web. The documented KPI target guard on admin-only changes after verified progress still needs a policy decision alongside admin role narrowing.
+- **R5/R6** Build the screens and lifecycle demo. Each feature lane owns its route happy-path and permission-denied tests.
+
+## Known gaps (req2 R0)
+
+- Workflow API routes, app flag enforcement, a calendar, task tracking inside line items and UI are pending. The meeting's optional inbound email capture and the exact proposal template still need product input.
+
+## Verification and delivery (req2 R0)
+
+- Passed `npm ci`, Prisma generation and deploy, workspace typecheck, lint, all 200 tests against PostgreSQL 16, E2E TypeScript compilation, and the production build. Two `db:seed` runs produced 7 opportunities, 5 change requests, 3 interactions and acknowledgements, 1 open escalation and 2 teams.
+- GitHub rejected the push to `claude/req2-r0` with HTTP 403 because the runner's GitHub app has no access to the repository. The R0 commit is packaged in a Git bundle based on `claude/req2-base`. The PR is pending repository access.

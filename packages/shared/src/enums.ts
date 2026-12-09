@@ -12,7 +12,7 @@ export type KpiType = (typeof KPI_TYPES)[number];
 export const KPI_AGGREGATIONS = ["CUMULATIVE", "INCREMENTAL"] as const;
 export type KpiAggregation = (typeof KPI_AGGREGATIONS)[number];
 
-export const REPORTING_FREQUENCIES = ["MONTHLY", "QUARTERLY"] as const;
+export const REPORTING_FREQUENCIES = ["MONTHLY", "QUARTERLY", "YEARLY"] as const;
 export type ReportingFrequency = (typeof REPORTING_FREQUENCIES)[number];
 
 export const REVIEW_DECISIONS = ["APPROVED", "CHANGES_REQUESTED"] as const;

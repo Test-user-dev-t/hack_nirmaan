@@ -17,6 +17,8 @@ model User {
   disabledAt             DateTime?
   disabledReason         String?
   disabledById           String?
+  teamId                 String?
+  jobTitle               String?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
   disabledBy             User?     @relation("UserDisabledBy", fields: [disabledById], references: [id])
@@ -53,6 +55,24 @@ model User {
   reportDuesScheduled  ReportDue[]       @relation("ReportDueCreator")
   reportDuesCancelled  ReportDue[]       @relation("ReportDueCanceller")
 
+  team                      Team?               @relation(fields: [teamId], references: [id])
+  ownedOpportunities        Opportunity[]
+  feasibilityRoundsAsked    FeasibilityRound[]  @relation("FeasibilityAsker")
+  feasibilityRoundsAssigned FeasibilityRound[]  @relation("FeasibilityAssignee")
+  feasibilityRoundsAnswered FeasibilityRound[]  @relation("FeasibilityResponder")
+  proposalsCreated          Proposal[]
+  proposalVersionsCreated   ProposalVersion[]   @relation("ProposalVersionCreator")
+  proposalVersionsSent      ProposalVersion[]   @relation("ProposalVersionSender")
+  donorDecisionsRecorded    DonorDecision[]
+  changeRequestsRaised      ChangeRequest[]     @relation("ChangeRequestRaiser")
+  changeRequestsForwarded   ChangeRequest[]     @relation("ChangeRequestForwarder")
+  interactionsAuthored      Interaction[]
+  interactionAcks           InteractionAck[]
+  escalationsRaised         Escalation[]        @relation("EscalationRaiser")
+  escalationsResolved       Escalation[]        @relation("EscalationResolver")
+  reportsDrafted            ReportSnapshot[]    @relation("ReportDrafter")
+
+  @@index([teamId])
   @@map("user")
   notifications          Notification[]
   pushSubscriptions      PushSubscription[]
@@ -150,6 +170,7 @@ enum KpiAggregation {
 enum ReportingFrequency {
   MONTHLY
   QUARTERLY
+  YEARLY
 }
 
 enum ActivityState {
@@ -179,6 +200,8 @@ model Partner {
   contacts PartnerContact[]
   reportAcknowledgements ReportAcknowledgement[]
   reportMessages         ReportMessage[]
+
+  opportunities Opportunity[]
 
   @@map("partner")
 }
@@ -225,6 +248,8 @@ model DonorGrant {
   currency         String    @default("INR")
   startDate        DateTime  @db.Date
   endDate          DateTime? @db.Date
+  frequency         ReportingFrequency?
+  dayOfPeriod       Int?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -267,6 +292,8 @@ model ProgramTemplate {
   kpis       KpiTemplate[]
   milestones MilestoneTemplate[]
   projects   Project[]
+
+  opportunities Opportunity[]
 
   @@map("program_template")
 }
@@ -344,6 +371,8 @@ model Project {
   // Copied from the program template at creation, so later template edits do not rename it.
   siteLabel         String        @default("Site")
   createdById       String
+  frequency         ReportingFrequency?
+  dayOfPeriod       Int?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
@@ -361,6 +390,11 @@ model Project {
   expenses        ExpenseEntry[]
   reportSnapshots ReportSnapshot[]
   reportDues      ReportDue[]
+
+  sourceOpportunity Opportunity?
+  changeRequests    ChangeRequest[]
+  interactions      Interaction[]
+  escalations       Escalation[]
 
   @@index([status])
   @@map("project")
@@ -424,6 +458,8 @@ model Milestone {
   comments   Comment[]
   expenses   ExpenseEntry[]
 
+  changeRequests ChangeRequest[]
+
   @@index([projectId, sortOrder])
   @@map("milestone")
 }
@@ -433,6 +469,8 @@ model Activity {
   milestoneId      String
   title            String
   ownerId          String?
+  startDate        DateTime? @db.Date
+  budgetAmount     Decimal? @db.Decimal(14, 2)
   dueDate          DateTime? @db.Date
   siteId           String?
   expectedEvidence String?
@@ -447,6 +485,10 @@ model Activity {
 
   statusEntries SubmissionActivityStatus[]
   comments      Comment[]
+
+  expenses       ExpenseEntry[]
+  changeRequests ChangeRequest[]
+  interactions   Interaction[]
 
   @@index([milestoneId, sortOrder])
   @@index([ownerId])
@@ -699,6 +741,7 @@ model ExpenseEntry {
   id              String   @id @default(cuid())
   projectId       String
   milestoneId     String?
+  activityId      String?
   amount          Decimal  @db.Decimal(14, 2)
   spentOn         DateTime @db.Date
   description     String
@@ -712,6 +755,7 @@ model ExpenseEntry {
 
   project      Project       @relation(fields: [projectId], references: [id])
   milestone    Milestone?    @relation(fields: [milestoneId], references: [id])
+  activity     Activity?     @relation(fields: [activityId], references: [id], onDelete: Restrict)
   submission   Submission?   @relation(fields: [submissionId], references: [id])
   site         Site?         @relation(fields: [siteId], references: [id])
   recordedBy   User          @relation("ExpenseRecorder", fields: [recordedById], references: [id])
@@ -721,14 +765,13 @@ model ExpenseEntry {
 
   @@index([projectId, spentOn])
   @@index([submissionId])
+  @@index([activityId])
   @@map("expense_entry")
 }
 
 // ---------------------------- REPORTS (IMMUTABLE) ---------------------------
-// A finalized donor report. Never edited. dataJson holds the resolved values, commitment
-// versions, evidence references, period and template version used, so later edits to names
-// or descriptions cannot change it. Current version = highest versionNo for the period.
-// Enforce immutability with a database trigger in the migration.
+// Immutable report workflow versions keep the resolved values, commitment versions and evidence in
+// dataJson. Each transition adds a version for the period. Portal issuance remains in ReportIssue.
 model ReportSnapshot {
   id              String   @id @default(cuid())
   projectId       String
@@ -739,10 +782,14 @@ model ReportSnapshot {
   templateVersion String
   pdfBlobKey      String
   generatedById   String
+  status          ReportStatus @default(FINALISED)
+  draftedById     String?
+  sentToDonorAt   DateTime?
   generatedAt     DateTime @default(now())
 
   project     Project       @relation(fields: [projectId], references: [id])
   generatedBy User          @relation("ReportGenerator", fields: [generatedById], references: [id])
+  draftedBy   User?         @relation("ReportDrafter", fields: [draftedById], references: [id], onDelete: Restrict)
   issue       ReportIssue?
   acknowledgements ReportAcknowledgement[]
   messages         ReportMessage[]
@@ -1020,4 +1067,283 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id])
 
   @@map("notification_preference")
+}
+
+// ---------------------------- NIRMAAN WORKFLOW ------------------------------
+enum OpportunityStatus {
+  REQUIREMENT
+  FEASIBILITY
+  NEGOTIATION
+  PROPOSAL_SENT
+  APPROVED
+  DECLINED
+  CONVERTED
+}
+
+enum InteractionType {
+  CALL
+  WHATSAPP
+  EMAIL
+  MEETING
+  NOTE
+}
+
+enum EscalationStatus {
+  OPEN
+  RESOLVED
+}
+
+enum ChangeRequestType {
+  BUDGET_OVERRUN
+  TIMELINE_DELAY
+  SCOPE_CHANGE
+  OTHER
+}
+
+enum ChangeRequestStatus {
+  PENDING
+  FORWARDED_TO_DONOR
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  FINALISED
+  SENT
+}
+
+enum DonorDecisionSubject {
+  PROPOSAL
+  CHANGE_REQUEST
+}
+
+enum DonorDecisionOutcome {
+  APPROVED
+  REJECTED
+}
+
+model Opportunity {
+  id                 String            @id @default(cuid())
+  partnerId          String
+  programTemplateId  String?
+  title              String
+  region             String
+  targetSummary      String
+  targetValue        Decimal?          @db.Decimal(18, 4)
+  unit               String?
+  periodMonths       Int
+  status             OpportunityStatus @default(REQUIREMENT)
+  ownerId            String
+  convertedProjectId String?           @unique
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  partner           Partner            @relation(fields: [partnerId], references: [id])
+  programTemplate   ProgramTemplate?   @relation(fields: [programTemplateId], references: [id], onDelete: Restrict)
+  owner             User               @relation(fields: [ownerId], references: [id])
+  convertedProject  Project?           @relation(fields: [convertedProjectId], references: [id], onDelete: Restrict)
+  feasibilityRounds FeasibilityRound[]
+  proposal          Proposal?
+  interactions      Interaction[]
+
+  @@index([ownerId, status])
+  @@index([partnerId])
+  @@map("opportunity")
+}
+
+/// Each negotiation round keeps its original ask and can be answered once.
+model FeasibilityRound {
+  id              String    @id @default(cuid())
+  opportunityId   String
+  round           Int
+  askedById       String
+  assignedToId    String
+  askNote         String
+  respondedById   String?
+  feasibleTarget  Decimal?  @db.Decimal(18, 4)
+  resourcesNeeded String?
+  budgetEstimate  Decimal?  @db.Decimal(14, 2)
+  timelineMonths  Int?
+  response        String?
+  respondedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id])
+  askedBy     User        @relation("FeasibilityAsker", fields: [askedById], references: [id])
+  assignedTo  User        @relation("FeasibilityAssignee", fields: [assignedToId], references: [id])
+  respondedBy User?       @relation("FeasibilityResponder", fields: [respondedById], references: [id], onDelete: Restrict)
+
+  @@unique([opportunityId, round])
+  @@index([assignedToId, respondedAt])
+  @@map("feasibility_round")
+}
+
+model Proposal {
+  id            String   @id @default(cuid())
+  opportunityId String   @unique
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  opportunity Opportunity       @relation(fields: [opportunityId], references: [id])
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  versions    ProposalVersion[]
+
+  @@map("proposal")
+}
+
+/// Content is immutable. Sending sets the two dispatch fields once on the exact version.
+model ProposalVersion {
+  id             String    @id @default(cuid())
+  proposalId     String
+  versionNo      Int
+  needAssessment String
+  objectives     Json
+  milestones     Json
+  lineItems      Json
+  budget         Decimal   @db.Decimal(14, 2)
+  cashflow       Json
+  timeline       Json
+  cadence        Json
+  createdById    String
+  createdAt      DateTime  @default(now())
+  sentToDonorAt  DateTime?
+  sentById       String?
+
+  proposal  Proposal @relation(fields: [proposalId], references: [id])
+  createdBy User     @relation("ProposalVersionCreator", fields: [createdById], references: [id])
+  sentBy    User?    @relation("ProposalVersionSender", fields: [sentById], references: [id], onDelete: Restrict)
+
+  @@unique([proposalId, versionNo])
+  @@map("proposal_version")
+}
+
+/// subjectId refers to an immutable proposal version or change request, checked in PostgreSQL.
+model DonorDecision {
+  id                String               @id @default(cuid())
+  subjectType       DonorDecisionSubject
+  subjectId         String
+  outcome           DonorDecisionOutcome
+  decidedOn         DateTime             @db.Date
+  donorApproverName String
+  recordedById      String
+  evidenceBlobKey   String?
+  note              String?
+  createdAt         DateTime             @default(now())
+
+  recordedBy User @relation(fields: [recordedById], references: [id])
+
+  @@unique([subjectType, subjectId])
+  @@map("donor_decision")
+}
+
+model ChangeRequest {
+  id                String              @id @default(cuid())
+  projectId         String
+  activityId        String?
+  milestoneId       String?
+  type              ChangeRequestType
+  reason            String
+  amount            Decimal?            @db.Decimal(14, 2)
+  newDate           DateTime?           @db.Date
+  status            ChangeRequestStatus @default(PENDING)
+  raisedById        String
+  forwardedAt       DateTime?
+  forwardedById     String?
+  attachmentBlobKey String?
+  createdAt         DateTime            @default(now())
+
+  project      Project       @relation(fields: [projectId], references: [id])
+  activity     Activity?     @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  milestone    Milestone?    @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+  raisedBy     User          @relation("ChangeRequestRaiser", fields: [raisedById], references: [id])
+  forwardedBy  User?         @relation("ChangeRequestForwarder", fields: [forwardedById], references: [id], onDelete: Restrict)
+  interactions Interaction[]
+
+  @@index([projectId, createdAt])
+  @@index([activityId])
+  @@index([milestoneId])
+  @@map("change_request")
+}
+
+model Interaction {
+  id              String          @id @default(cuid())
+  projectId       String?
+  opportunityId   String?
+  activityId      String?
+  changeRequestId String?
+  type            InteractionType
+  occurredAt      DateTime
+  participants    String[]        @default([])
+  summary         String
+  attachments     String[]        @default([])
+  authorId        String
+  createdAt       DateTime        @default(now())
+
+  project       Project?         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  opportunity   Opportunity?     @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  activity      Activity?        @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  changeRequest ChangeRequest?   @relation(fields: [changeRequestId], references: [id], onDelete: Restrict)
+  author        User             @relation(fields: [authorId], references: [id])
+  acks          InteractionAck[]
+
+  @@index([projectId, occurredAt])
+  @@index([opportunityId, occurredAt])
+  @@index([activityId])
+  @@index([changeRequestId])
+  @@map("interaction")
+}
+
+model InteractionAck {
+  id             String    @id @default(cuid())
+  interactionId  String
+  userId         String
+  requiredAt     DateTime  @default(now())
+  acknowledgedAt DateTime?
+
+  interaction Interaction @relation(fields: [interactionId], references: [id])
+  user        User        @relation(fields: [userId], references: [id])
+
+  @@unique([interactionId, userId])
+  @@index([userId, acknowledgedAt, requiredAt])
+  @@map("interaction_ack")
+}
+
+model Escalation {
+  id           String           @id @default(cuid())
+  projectId    String
+  raisedById   String
+  againstRole  String
+  linkedType   String?
+  linkedId     String?
+  reason       String
+  status       EscalationStatus @default(OPEN)
+  resolvedById String?
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  project    Project @relation(fields: [projectId], references: [id])
+  raisedBy   User    @relation("EscalationRaiser", fields: [raisedById], references: [id])
+  resolvedBy User?   @relation("EscalationResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@index([status, createdAt])
+  @@map("escalation")
+}
+
+/// An organizational team within a fixed role. Membership grants no additional permissions.
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+
+  @@unique([role, name])
+  @@map("team")
 }
