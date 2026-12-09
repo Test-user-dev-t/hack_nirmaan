@@ -1,11 +1,14 @@
 import nodemailer from "nodemailer";
 import webpush from "web-push";
 import type { NotificationChannel } from "@prisma/client";
+import { EMAIL_KINDS, type NotificationKind } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { appUrl, emailConfig, pushConfig } from "./config";
 
 const MAX_ATTEMPTS = 3;
-const LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
+// Only fresh messages are sent. A message older than this stays in the inbox, so switching push or
+// email on later never sends a backlog, and a long worker outage does not send stale alerts.
+const LOOKBACK_MS = 60 * 60 * 1000;
 
 export interface DeliveryRun {
   considered: number;
@@ -49,6 +52,11 @@ async function record(notificationId: string, channel: NotificationChannel, stat
   });
 }
 
+/** Mark a channel as deliberately not used for this message, so it is never reconsidered. */
+async function skip(row: Pending, channel: NotificationChannel, why: string) {
+  await record(row.id, channel, "SKIPPED", why);
+}
+
 async function sendPush(row: Pending, config: NonNullable<ReturnType<typeof pushConfig>>): Promise<"sent" | "failed" | "skipped"> {
   const pref = row.user.notificationPreference;
   if ((pref && !pref.pushEnabled) || row.user.pushSubscriptions.length === 0) {
@@ -85,7 +93,7 @@ async function sendPush(row: Pending, config: NonNullable<ReturnType<typeof push
 async function sendEmail(row: Pending, config: NonNullable<ReturnType<typeof emailConfig>>): Promise<"sent" | "failed" | "skipped"> {
   const pref = row.user.notificationPreference;
   if (pref && !pref.emailEnabled) {
-    await record(row.id, "EMAIL", "SKIPPED");
+    await skip(row, "EMAIL", "turned off by the person");
     return "skipped";
   }
   const base = appUrl();
@@ -101,24 +109,44 @@ async function sendEmail(row: Pending, config: NonNullable<ReturnType<typeof ema
 }
 
 /**
- * Send what the inbox already holds by push and email, for recent messages not yet sent on a
- * channel. A channel that is not configured is left alone (nothing is marked), so turning it on
- * later sends what is still recent. Run by the worker every minute; safe to run twice.
+ * Send what the inbox holds, for fresh messages only.
+ * - Push goes to every message when the person has a registered device.
+ * - Email goes only for the important kinds, and only when push did not reach the person (no
+ *   device, push off, or push failed for good), so nobody gets the same thing twice.
+ * - A channel that is not configured is marked skipped, so turning it on later never sends a backlog.
+ * Run by the worker every minute; safe to run twice.
  */
 export async function deliverPending(limit = 200): Promise<DeliveryRun> {
   const push = pushConfig();
   const email = emailConfig();
   const run: DeliveryRun = { considered: 0, pushSent: 0, emailSent: 0, failed: 0 };
-  if (!push && !email) return run;
   for (const row of await loadPending(limit)) {
     if (row.user.disabledAt) continue;
     run.considered += 1;
-    if (push && !settled(row, "PUSH")) {
-      const result = await sendPush(row, push);
-      if (result === "sent") run.pushSent += 1;
-      if (result === "failed") run.failed += 1;
+
+    if (!settled(row, "PUSH")) {
+      if (!push) {
+        await skip(row, "PUSH", "push not set up");
+      } else {
+        const result = await sendPush(row, push);
+        if (result === "sent") run.pushSent += 1;
+        if (result === "failed") run.failed += 1;
+      }
     }
-    if (email && !settled(row, "EMAIL")) {
+    if (settled(row, "EMAIL")) continue;
+
+    const pushDelivery = await prisma.notificationDelivery.findUnique({
+      where: { notificationId_channel: { notificationId: row.id, channel: "PUSH" } },
+    });
+    // Wait for push to finish (including its retries) before deciding whether email is needed.
+    if (pushDelivery?.status === "FAILED" && pushDelivery.attempts < MAX_ATTEMPTS) continue;
+    if (!EMAIL_KINDS.includes(row.kind as NotificationKind)) {
+      await skip(row, "EMAIL", "not an email kind");
+    } else if (pushDelivery?.status === "SENT") {
+      await skip(row, "EMAIL", "reached by push");
+    } else if (!email) {
+      await skip(row, "EMAIL", "email not set up");
+    } else {
       const result = await sendEmail(row, email);
       if (result === "sent") run.emailSent += 1;
       if (result === "failed") run.failed += 1;

@@ -116,3 +116,6 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `/api/notifications` (inbox with paging and `since` for catching up offline, unread count, mark read, preferences, push public key, subscribe and unsubscribe). Events: field update received, ready for review, changes asked for, verified, blocker raised/sorted, expense queried, report issued, funder question/reply, daily digest. Worker delivers by push and email. Migration `20261209190000_notifications`. `.env.example` has the new settings.
 ## Next
 - Generate VAPID keys and pick an SMTP provider; PWA service worker and inbox screens (UI, later); more events (instalment overdue, report due soon).
+
+## Done (quieter notification delivery)
+- Email only for important kinds and only when push did not reach the person; only fresh messages (last hour) are sent; unconfigured channels are marked skipped, so no backlog on first setup. No schema change, no UI.
