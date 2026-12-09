@@ -5,6 +5,15 @@ Last updated: 2026-12-09 (by: AI)
 ## Status snapshot
 Phase: Requirements lanes R0–R5 are integrated on `claude/req-integration`. Lane R6 exercises the three staff roles and the full donor requirement-to-report lifecycle.
 
+## Lane R7C
+
+- Merged `origin/main` into the requirements integration base. Kept the requirements navigation and flows alongside the updated dashboard, theme, notifications and portfolio views.
+- Added the membership-scoped report status grid with financial year, vertical and partnership manager filters. The Excel export keeps the tracker’s project columns and Yes, No and Not Applicable values, with separate month and quarter columns and due or sent dates in notes.
+- The existing reminders job generates cadence dues and sends audited, deduplicated 7-day, 2-day and overdue alerts to project Operations and Partnerships staff. The grid recognises both sent workflow versions and legacy report issues.
+- Added a synthetic tracker fixture and PostgreSQL coverage for all three cadences, authorisation, Excel exports and reminder delivery. All requested checks passed, including 201 API, 110 web and 21 shared tests. A 390 px Chromium check verified keyboard filtering, the sticky project column and the Excel download.
+- Next for R7A: map imported verticals and report obligations to the existing programme and report due records. Imported tracker ticks do not constitute recorded sends.
+- Git metadata in the workspace is read-only. The merge and lane commit use writable Git metadata. GitHub rejected the lane branch push with HTTP 403, so PR creation is blocked. The lane is available as a verified Git bundle.
+
 ## Lane R6
 
 - Added a 12-stage, phone-width Playwright journey and updated the demo walkthrough for Partnership, Operations, and Admin with `FEATURE_DONOR_PORTAL=false`.

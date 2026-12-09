@@ -1,4 +1,4 @@
-import { toDateOnly } from "@nirman/shared";
+import { financialYearForDate, parseDateOnly, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { notify } from "@/modules/notifications/service";
 import { today } from "@/modules/projects/today";
@@ -36,7 +36,7 @@ export async function remindReportDues(asOf: Date = today()): Promise<number> {
         kind: "daily_digest",
         title,
         body: `A donor report for ${due.periodStart} to ${due.periodEnd} is due on ${due.dueOn}.`,
-        url: "/dashboard",
+        url: `/reports?fy=${financialYearForDate(parseDateOnly(due.periodEnd))}`,
         projectId: due.projectId,
         dedupeKey: `report-due:${due.id}:${stage}`,
       });

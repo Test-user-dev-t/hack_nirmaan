@@ -33,20 +33,26 @@ interface DueInput {
 /** An issued report that covers the whole period meets the obligation. Read at request time. */
 export async function toReportDueRows(dues: readonly DueInput[], asOf: Date = today()): Promise<ReportDueRow[]> {
   const projectIds = [...new Set(dues.map((due) => due.projectId))];
-  const issued = projectIds.length
-    ? await prisma.reportIssue.findMany({
-        where: { snapshot: { projectId: { in: projectIds } } },
-        orderBy: { issuedAt: "asc" },
-        select: { issuedAt: true, snapshot: { select: { id: true, projectId: true, periodStart: true, periodEnd: true } } },
+  const sent = projectIds.length
+    ? await prisma.reportSnapshot.findMany({
+        where: {
+          projectId: { in: projectIds },
+          OR: [{ status: "SENT", sentToDonorAt: { not: null } }, { issue: { isNot: null } }],
+        },
+        select: {
+          id: true, projectId: true, periodStart: true, periodEnd: true, status: true, sentToDonorAt: true,
+          issue: { select: { issuedAt: true } },
+        },
       })
     : [];
+  const coveringReports = Map.groupBy(sent.flatMap((snapshot) => {
+    const sentAt = (snapshot.status === "SENT" ? snapshot.sentToDonorAt : null) ?? snapshot.issue?.issuedAt;
+    return sentAt ? [{ ...snapshot, sentAt }] : [];
+  }).sort((a, b) => a.sentAt.getTime() - b.sentAt.getTime()), (snapshot) => snapshot.projectId);
 
   return dues.map((due) => {
-    const cover = issued.find(
-      (row) =>
-        row.snapshot.projectId === due.projectId &&
-        row.snapshot.periodStart.getTime() <= due.periodStart.getTime() &&
-        row.snapshot.periodEnd.getTime() >= due.periodEnd.getTime()
+    const cover = coveringReports.get(due.projectId)?.find(
+      (snapshot) => snapshot.periodStart <= due.periodStart && snapshot.periodEnd >= due.periodEnd,
     );
     const days = Math.round((due.dueOn.getTime() - asOf.getTime()) / DAY_MS);
     let status: ReportDueStatus;
@@ -65,7 +71,7 @@ export async function toReportDueRows(dues: readonly DueInput[], asOf: Date = to
       dueOn: toDateOnly(due.dueOn),
       status,
       daysUntilDue: status === "met" || status === "cancelled" ? null : days,
-      metBy: cover ? { snapshotId: cover.snapshot.id, issuedAt: cover.issuedAt.toISOString() } : null,
+      metBy: cover ? { snapshotId: cover.id, issuedAt: cover.sentAt.toISOString() } : null,
       cancelledAt: due.cancelledAt?.toISOString() ?? null,
       cancelReason: due.cancelReason,
     };

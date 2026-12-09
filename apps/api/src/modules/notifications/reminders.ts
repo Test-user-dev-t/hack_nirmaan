@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { CHECK_REMINDER_DAYS, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
+import { runReportMaintenance } from "@/modules/reports/reminders";
 import { notify } from "./service";
 import { computeProjectHealth } from "@/modules/dashboard/health";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
@@ -211,5 +212,6 @@ export async function runReminders(today: Date, log: (line: string) => void = co
     }
   });
 
+  await runReportMaintenance(today);
   return { date, alerts: digests.length === 0 ? 0 : new Set(digests.flatMap((d) => d.alerts.map((a) => a.projectId))).size, written, alreadyDone };
 }

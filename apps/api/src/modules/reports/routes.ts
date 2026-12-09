@@ -11,6 +11,8 @@ import { assertGrantCadenceAccess, getReportCadence, setReportCadence } from "./
 import { advanceReport, draftReport, listReportWorkflow } from "./workflow";
 import { addReportDue, cancelReportDue, listReportDues } from "./dues";
 import { getStaffThreads, replyToFunder } from "@/modules/donor/feedback";
+import { loadReportStatusGrid } from "./status-grid";
+import { reportStatusGridWorkbook } from "./status-grid-excel";
 import { getIssueAudience, issueReport } from "./issue";
 import { downloadReport, generateReport, getReport, listReports, countReports, previewReport } from "./service";
 
@@ -91,6 +93,18 @@ reportsRouter.get("/:reportId/download", async (req, res) => {
 /** Mounted at /api/reports. Partnership issues reports and replies to funders. */
 export const reportIssueRouter = Router();
 reportIssueRouter.use(requireSession);
+
+reportIssueRouter.get("/status-grid", requireRoles(ROLES), async (req, res) => {
+  z.strictObject({}).parse(req.params);
+  const { grid, format } = await loadReportStatusGrid(currentUser(res), req.query);
+  res.setHeader("Cache-Control", "private, no-store");
+  if (format === "xlsx") {
+    const body = await reportStatusGridWorkbook(grid);
+    res.attachment(`reports-status-${grid.fy}.xlsx`).send(body);
+    return;
+  }
+  res.json(grid);
+});
 
 reportIssueRouter.post("/:snapshotId/submit", requireRoles(["ops"]), jsonBody, async (req, res) => {
   res.status(201).json(await advanceReport(currentUser(res), String(req.params.snapshotId), "submit", req.query, req.body, auditMeta(req)));
