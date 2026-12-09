@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import {
   ADMIN_ROLES,
+  MANAGER_ROLES,
   ROLES,
   createPersonSchema,
   disableUserSchema,
@@ -18,6 +19,7 @@ import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
+import { assertNotLastPartnershipManager } from "@/modules/projects/members";
 
 /** Ensure at least one active admin remains before removing or demoting an admin account. */
 async function assertAnotherActiveAdminExists(
@@ -258,6 +260,9 @@ export async function updateStaffRole(
       );
     }
 
+    // Ops cannot manage projects, so moving a project's only manager there would strand it.
+    if (!MANAGER_ROLES.includes(data.role)) await assertNotLastPartnershipManager(tx, targetId);
+
     await tx.user.update({ where: { id: targetId }, data: { role: data.role } });
     await writeAudit(tx, {
       actorId: user.id,
@@ -302,6 +307,8 @@ export async function disableUser(
         "Cannot disable the last active administrator."
       );
     }
+
+    await assertNotLastPartnershipManager(tx, targetId);
 
     const now = new Date();
     await tx.user.update({

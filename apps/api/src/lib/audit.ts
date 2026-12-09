@@ -18,7 +18,9 @@ export type AuditEntityType =
   | "report_issue"
   | "project_member"
   | "partner_contact"
-  | "user";
+  | "user"
+  | "grant_instalment"
+  | "report_due";
 
 export type AuditAction =
   | "create"
@@ -34,7 +36,8 @@ export type AuditAction =
   | "enable"
   | "revoke"
   | "remove"
-  | "role_change";
+  | "role_change"
+  | "cancel";
 
 export interface AuditRequestMeta {
   ipAddress?: string;
