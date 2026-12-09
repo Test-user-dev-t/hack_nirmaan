@@ -14,3 +14,4 @@ export * from "./partners";
 export * from "./money";
 export * from "./field";
 export * from "./donor";
+export * from "./governance";

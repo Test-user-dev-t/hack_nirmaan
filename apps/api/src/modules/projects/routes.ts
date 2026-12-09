@@ -1,8 +1,10 @@
 import { Router, type RequestHandler } from "express";
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
 import { assertHasRole } from "@/lib/permissions";
 import { MANAGER_ROLES } from "@nirman/shared";
+import { addProjectMember, listProjectMembers, removeProjectMember } from "./members";
 import { getCreateProjectOptions, getProjectDetail, listProjects } from "./queries";
 import { addKpi, addMilestone, changeKpiTarget, createProject } from "./service";
 
@@ -69,5 +71,44 @@ projectsRouter.post(
     res
       .status(201)
       .json(await changeKpiTarget(currentUser(res), String(id), String(kpiId), req.body));
+  }
+);
+
+projectsRouter.get("/:id/members", requireProjectAccess, async (req, res) => {
+  res.json({ members: await listProjectMembers(currentUser(res), String(req.params.id)) });
+});
+
+projectsRouter.post(
+  "/:id/members",
+  requireProjectAccess,
+  requireManager,
+  jsonBody,
+  async (req, res) => {
+    res
+      .status(201)
+      .json(
+        await addProjectMember(
+          currentUser(res),
+          String(req.params.id),
+          req.body,
+          auditMeta(req)
+        )
+      );
+  }
+);
+
+projectsRouter.delete(
+  "/:id/members/:memberId",
+  requireProjectAccess,
+  requireManager,
+  async (req, res) => {
+    res.json(
+      await removeProjectMember(
+        currentUser(res),
+        String(req.params.id),
+        String(req.params.memberId),
+        auditMeta(req)
+      )
+    );
   }
 );

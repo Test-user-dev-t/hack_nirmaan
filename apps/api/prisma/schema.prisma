@@ -8,16 +8,21 @@ datasource db {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          String    @default("ops")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+  id                     String    @id
+  name                   String
+  email                  String    @unique
+  emailVerified          Boolean   @default(false)
+  image                  String?
+  role                   String    @default("ops")
+  disabledAt             DateTime?
+  disabledReason         String?
+  disabledById           String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  disabledBy             User?     @relation("UserDisabledBy", fields: [disabledById], references: [id])
+  usersDisabled          User[]    @relation("UserDisabledBy")
+  sessions               Session[]
+  accounts               Account[]
 
   projectsCreated      Project[]                   @relation("ProjectCreatedBy")
   projectMemberships   ProjectMember[]             @relation("ProjectMembership")
@@ -667,11 +672,14 @@ model AuditLog {
   action     String
   beforeJson Json?
   afterJson  Json?
+  ipAddress  String?
+  userAgent  String?
   createdAt  DateTime @default(now())
 
   actor User? @relation("AuditActor", fields: [actorId], references: [id])
 
   @@index([entityType, entityId])
+  @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("audit_log")
 }

@@ -21,7 +21,7 @@ export async function resolveSession(
   });
   const setCookies = headers.getSetCookie();
   const role = response ? parseRole(response.user.role) : null;
-  if (!response || !role) {
+  if (!response || !role || response.user.disabledAt) {
     return { session: null, setCookies };
   }
 

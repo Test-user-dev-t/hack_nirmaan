@@ -20,6 +20,7 @@ export const ALL_ROLES = [...ROLES, ...EXTERNAL_ROLES] as const;
 export type Role = (typeof ALL_ROLES)[number];
 
 export const roleSchema = z.enum(ALL_ROLES);
+export const staffRoleSchema = z.enum(ROLES);
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
@@ -53,26 +54,52 @@ export function homePathFor(role: Role): string {
   return "/dashboard";
 }
 
-/** Admin form: create a field coordinator (scoped to one site) or a funder contact. */
+const personIdentityFields = {
+  name: z.string().trim().min(1, "Name is required.").max(120),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+  password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+};
+
+/** Admin form: create a staff user, a field coordinator (scoped to one site), or a funder contact. */
 export const createPersonSchema = z.discriminatedUnion("role", [
+  z.object({ role: z.literal("admin"), ...personIdentityFields }),
+  z.object({ role: z.literal("partnership"), ...personIdentityFields }),
+  z.object({ role: z.literal("ops"), ...personIdentityFields }),
   z.object({
     role: z.literal("field"),
-    name: z.string().trim().min(1, "Name is required.").max(120),
-    email: z.string().trim().toLowerCase().email("Enter a valid email address."),
-    password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+    ...personIdentityFields,
     projectId: z.string().trim().min(1, "Choose a project.").max(64),
     siteId: z.string().trim().min(1, "Choose a site.").max(64),
   }),
   z.object({
     role: z.literal("donor"),
-    name: z.string().trim().min(1, "Name is required.").max(120),
-    email: z.string().trim().toLowerCase().email("Enter a valid email address."),
-    password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+    ...personIdentityFields,
     partnerId: z.string().trim().min(1, "Choose a funder.").max(64),
     canSeeFinancials: z.boolean().default(false),
   }),
 ]);
 export type CreatePersonInput = z.input<typeof createPersonSchema>;
+
+export const updateUserRoleSchema = z.object({
+  role: staffRoleSchema,
+});
+export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>;
+
+export const disableUserSchema = z.object({
+  reason: z.string().trim().min(1, "Reason is required.").max(500),
+});
+export type DisableUserInput = z.infer<typeof disableUserSchema>;
+
+export interface StaffMemberSummary {
+  id: string;
+  name: string;
+  email: string;
+  role: StaffRole;
+  disabledAt: string | null;
+  disabledReason: string | null;
+  projectCount: number;
+  createdAt: string;
+}
 
 /** Choices for the admin "add a person" form, and the people already added. */
 export interface PeopleOptions {
@@ -85,5 +112,8 @@ export interface PeopleOptions {
     role: ExternalRole;
     /** "Hadapsar school, Digital Learning Centres" or "Sahyog Foundation (can see money)". */
     scope: string;
+    contactId?: string;
+    disabledAt?: string | null;
   }[];
+  staff: StaffMemberSummary[];
 }

@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from "@/http/errors";
 import { normalizeClientIp, requireSession, roleBoundary } from "@/http/middleware";
 import { authRateLimit } from "@/http/rate-limit";
 import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
+import { auditRouter } from "@/modules/audit/routes";
 import { dashboardRouter } from "@/modules/dashboard/routes";
 import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
@@ -44,6 +45,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/donor", donorRouter);
   app.use("/api/reports", reportIssueRouter);
   app.use("/api/people", peopleRouter);
+  app.use("/api/audit", auditRouter);
   app.use("/api/storage", storageRouter);
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/partners", partnersRouter);
