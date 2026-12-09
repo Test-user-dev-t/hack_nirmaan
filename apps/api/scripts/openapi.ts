@@ -125,6 +125,8 @@ const ops: Op[] = [
   { m: "get", p: "/api/projects/{id}/reports/{reportId}", tag: "Reports", summary: "One report", who: STAFF },
   { m: "get", p: "/api/projects/{id}/reports/{reportId}/download", tag: "Reports", summary: "Download PDF or Excel", who: STAFF },
   { m: "get", p: "/api/reports/{snapshotId}/issue", tag: "Reports", summary: "Issue state of a report", who: MGR },
+  { m: "get", p: "/api/reports/{snapshotId}/threads", tag: "Reports", summary: "Every funder's conversation and acknowledgements on a report", who: MGR },
+  { m: "post", p: "/api/reports/{snapshotId}/replies", tag: "Reports", summary: "Reply to one funder (issued reports only)", who: MGR, body: S.staffReportReplySchema },
   { m: "post", p: "/api/reports/{snapshotId}/issue", tag: "Reports", summary: "Issue a report to the funder", who: MGR },
 
   { m: "get", p: "/api/storage/photos", tag: "Storage", summary: "Photos with consent state", who: STAFF },
@@ -135,6 +137,9 @@ const ops: Op[] = [
   { m: "get", p: "/api/donor/overview", tag: "Funder portal", summary: "A funder contact's projects", who: "donor" },
   { m: "get", p: "/api/donor/projects/{projectId}", tag: "Funder portal", summary: "One funded project (approved data only)", who: "donor" },
   { m: "get", p: "/api/donor/reports", tag: "Funder portal", summary: "Issued reports", who: "donor" },
+  { m: "get", p: "/api/donor/reports/{snapshotId}/thread", tag: "Funder portal", summary: "Your funder's conversation and acknowledgements on an issued report (staff appear as Nirmaan team)", who: "donor" },
+  { m: "post", p: "/api/donor/reports/{snapshotId}/acknowledge", tag: "Funder portal", summary: "Confirm you received and read an issued report (once per person)", who: "donor", body: S.acknowledgeReportSchema },
+  { m: "post", p: "/api/donor/reports/{snapshotId}/messages", tag: "Funder portal", summary: "Ask a question about an issued report", who: "donor", body: S.reportMessageSchema },
   { m: "get", p: "/api/donor/reports/{snapshotId}/download", tag: "Funder portal", summary: "Download an issued report", who: "donor" },
 ];
 

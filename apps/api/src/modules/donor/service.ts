@@ -279,10 +279,26 @@ export async function listDonorReports(user: AuthenticatedUser | null | undefine
       issue: { select: { issuedAt: true } },
     },
   });
+  const ids = rows.map((row) => row.id);
+  const partnerIds = access.partners.map((p) => p.id);
+  const [acks, messages] = await Promise.all([
+    prisma.reportAcknowledgement.findMany({
+      where: { snapshotId: { in: ids }, partnerId: { in: partnerIds } },
+      orderBy: { createdAt: "desc" },
+      select: { snapshotId: true, createdAt: true },
+    }),
+    prisma.reportMessage.groupBy({
+      by: ["snapshotId"],
+      where: { snapshotId: { in: ids }, partnerId: { in: partnerIds } },
+      _count: { _all: true },
+    }),
+  ]);
   return rows.map((row) => ({
     id: row.id,
     projectId: row.projectId,
     projectName: row.project.name,
+    acknowledgedAt: acks.find((a) => a.snapshotId === row.id)?.createdAt.toISOString() ?? null,
+    messageCount: messages.find((m) => m.snapshotId === row.id)?._count._all ?? 0,
     versionNo: row.versionNo,
     periodStart: toDateOnly(row.periodStart),
     periodEnd: toDateOnly(row.periodEnd),

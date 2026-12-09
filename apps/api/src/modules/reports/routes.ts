@@ -3,6 +3,7 @@ import { reportFormatSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { addReportDue, cancelReportDue, listReportDues } from "./dues";
+import { getStaffThreads, replyToFunder } from "@/modules/donor/feedback";
 import { getIssueAudience, issueReport } from "./issue";
 import { downloadReport, generateReport, getReport, listReports, previewReport } from "./service";
 
@@ -59,4 +60,12 @@ reportIssueRouter.get("/:snapshotId/issue", async (req, res) => {
 reportIssueRouter.post("/:snapshotId/issue", jsonBody, async (req, res) => {
   const result = await issueReport(currentUser(res), String(req.params.snapshotId));
   res.status(result.created ? 201 : 200).json(result);
+});
+
+reportIssueRouter.get("/:snapshotId/threads", async (req, res) => {
+  res.json(await getStaffThreads(currentUser(res), String(req.params.snapshotId)));
+});
+
+reportIssueRouter.post("/:snapshotId/replies", jsonBody, async (req, res) => {
+  res.status(201).json(await replyToFunder(currentUser(res), String(req.params.snapshotId), req.body, auditMeta(req)));
 });
