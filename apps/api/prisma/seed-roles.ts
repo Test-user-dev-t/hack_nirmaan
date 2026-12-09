@@ -23,7 +23,7 @@ import { issueReport } from "../src/modules/reports/issue";
 import { generateReport } from "../src/modules/reports/service";
 import { uploadBlob } from "../src/modules/storage/blob";
 
-const PASSWORD = "NirmanDemo123!";
+const PASSWORD = process.env.SEED_PASSWORD?.trim() || "NirmanDemo123!";
 const PROJECT = "seed-project-nir-2026-01";
 const DAY = 24 * 60 * 60 * 1000;
 

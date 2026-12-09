@@ -126,3 +126,8 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Done (email templates)
 - HTML + text emails with a Nirmaan header, per-kind button and label, a list-style daily digest. Logo and brand colours can be dropped into `email-template.ts` later (neutral teal text header for now).
+
+## Done (Azure sandbox scripts and live API docs)
+- `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
+## Next
+- First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
