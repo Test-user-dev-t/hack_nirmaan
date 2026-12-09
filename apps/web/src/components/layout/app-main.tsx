@@ -21,7 +21,7 @@ export function AppMain({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <main id="main" className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", WIDTHS[widthForPath(pathname)])}>
+    <main id="main" tabIndex={-1} className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6", WIDTHS[widthForPath(pathname)])}>
       {children}
     </main>
   );

@@ -1,23 +1,21 @@
-import type { Role } from "@nirman/shared";
+import {
+  Activity, Bell, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList,
+  FileClock, FolderOpen, LayoutDashboard, ListTodo, PanelsTopLeft, Upload, UserPlus, Users,
+} from "lucide-react";
 
-export interface NavItem {
-  href: string;
-  label: string;
-  icon: "dashboard" | "projects" | "reviews" | "partners";
-  roles?: readonly Role[];
-}
-
-export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
-  { href: "/projects", label: "Projects", icon: "projects" },
-  { href: "/reviews", label: "Review queue", icon: "reviews", roles: ["admin", "partnership"] },
-  { href: "/partners", label: "Partners", icon: "partners", roles: ["admin", "partnership"] },
-];
-
-export const ROLE_NAMES: Record<Role, string> = {
-  admin: "Admin",
-  partnership: "Partnership",
-  ops: "Field operations",
-  field: "Field coordinator",
-  donor: "Funder contact",
+export const NAV_ICONS = {
+  accounts: Users,
+  accountRequest: UserPlus,
+  requests: ClipboardList,
+  audit: FileClock,
+  dashboard: LayoutDashboard,
+  projects: FolderOpen,
+  reviews: ClipboardCheck,
+  reports: CalendarRange,
+  tasks: ListTodo,
+  calendar: CalendarDays,
+  progress: Activity,
+  portal: PanelsTopLeft,
+  submit: Upload,
+  alerts: Bell,
 };
