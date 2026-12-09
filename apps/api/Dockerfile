@@ -18,11 +18,21 @@ FROM deps AS migrator
 WORKDIR /app/apps/api
 CMD ["npx", "prisma", "migrate", "deploy"]
 
+# One-off tasks (migrate, seed) for a deployed environment. Started as a job, never as a service.
+FROM deps AS tools
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY apps/api apps/api
+WORKDIR /app/apps/api
+CMD ["sh", "scripts/task.sh"]
+
 FROM deps AS builder
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build -w @nirman/api
+# The route list is generated from the code in this image, so the docs always match what is deployed.
+RUN npm run docs:openapi -w @nirman/api
 
 FROM manifests AS prod-deps
 RUN npm ci --omit=dev --no-audit --no-fund -w @nirman/api
@@ -36,6 +46,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/apps/api/package.json apps/api/package.json
 COPY --from=builder /app/apps/api/dist apps/api/dist
+COPY --from=builder /app/docs/openapi/openapi.json apps/api/dist/openapi.json
 WORKDIR /app/apps/api
 USER api
 EXPOSE 4000

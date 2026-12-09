@@ -26,7 +26,7 @@ const { sendMail, sendNotification } = vi.hoisted(() => ({
   sendNotification: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({})),
 }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
-vi.mock("web-push", () => ({ default: { setVapidDetails: vi.fn(), sendNotification } }));
+vi.mock("web-push", () => ({ setVapidDetails: vi.fn(), sendNotification }));
 
 const u = (id: string, role: Role): AuthenticatedUser => ({ id, role, name: id, email: `${id}@nirman.org` });
 const admin = u("nt-admin", "admin");
@@ -40,7 +40,7 @@ const PUSH = "https://fcm.googleapis.com/fcm/send/abc123";
 const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
 
 const inbox = async (user: AuthenticatedUser) => (await listNotifications(user, {})).notifications;
-const settle = () => new Promise((r) => setTimeout(r, 150)); // events are sent after the action returns
+const settle = async () => {}; // events are saved before the action returns
 
 async function truncateAll() {
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE "partner", "user" RESTART IDENTITY CASCADE`);
@@ -199,6 +199,16 @@ describe("notifications (real Postgres)", () => {
     });
   });
 
+  describe("the real sending libraries", () => {
+    it("have the exports deliver.ts uses (the mocks above would hide a wrong import style)", async () => {
+      const push = await vi.importActual<Record<string, unknown>>("web-push");
+      expect(typeof push.sendNotification).toBe("function");
+      expect(typeof push.setVapidDetails).toBe("function");
+      const mail = await vi.importActual<{ default: { createTransport: unknown } }>("nodemailer");
+      expect(typeof mail.default.createTransport).toBe("function");
+    });
+  });
+
   describe("devices and delivery", () => {
     it("accepts only browser push services, limits devices, and lets only the owner remove one", async () => {
       expect(isAllowedPushEndpoint(PUSH)).toBe(true);
@@ -242,6 +252,10 @@ describe("notifications (real Postgres)", () => {
       expect(JSON.parse(String((sendNotification.mock.calls[0] as unknown[])[1]))).toMatchObject({ title: "Hello", url: "/dashboard" });
       expect(sendMail).toHaveBeenCalledTimes(1);
       expect(JSON.stringify(sendMail.mock.calls[0])).toContain(pm.email);
+      const sent = (sendMail.mock.calls[0] as unknown[])[0] as { html: string; text: string; subject: string };
+      expect(sent.subject).toBe("Hello");
+      expect(sent.html).toContain("<table");
+      expect(sent.text).toContain("Body");
       // A second run does not send again.
       expect(await deliverPending()).toMatchObject({ pushSent: 0, emailSent: 0 });
     });

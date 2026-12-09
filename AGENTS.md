@@ -40,7 +40,7 @@ Two services (web and API) and one database. No further microservices, Redis, Ka
 
 ## API route rules
 - Order on every protected route: session, then role and project access, then Zod validation of input.
-- Public routes: `/api/health` and `/api/auth/*` only.
+- Public routes: `/api/health` and `/api/auth/*` only, plus `/api/docs/*` and `/api/openapi.json` when `ENABLE_API_DOCS=true` (a sandbox switch, off by default).
 - Errors are `{ "error": { "code", "message", "fieldErrors?" } }`. Better Auth and the health probe keep their own formats.
 - Routes that change data accept JSON only.
 

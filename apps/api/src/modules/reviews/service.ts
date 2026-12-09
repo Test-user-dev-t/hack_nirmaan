@@ -88,8 +88,8 @@ export async function createReview(
       });
     }
     return { id: review.id };
-  }).then((saved) => {
-    if (submission.submittedBy.role === "field") void reviewDone({
+  }).then(async (saved) => {
+    if (submission.submittedBy.role === "field") await reviewDone({
       projectId: submission.projectId,
       submissionId: submission.id,
       submittedById: submission.submittedById,

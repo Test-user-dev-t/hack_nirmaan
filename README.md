@@ -65,6 +65,24 @@ npm run db:seed:5roles -w @nirman/api
 The five-role demo uses `NirmanDemo123!` by default. Set `DEMO_PASSWORD` in your local `.env`
 to use another password for these five accounts. Follow the [five-minute demo](docs/DEMO.md)
 for setup and the walkthrough.
+### Trying email locally (Mailpit)
+
+Mailpit catches every email the app sends, so nothing reaches a real inbox.
+
+```bash
+docker compose up -d mailpit
+# in .env:  SMTP_URL="smtp://localhost:1025"   MAIL_FROM="Nirmaan <no-reply@nirman.local>"
+npm run worker:once     # sends what is waiting; read it at http://localhost:8025
+```
+
+Email is sent only for the important kinds (changes asked for, spending queried, report issued,
+funder question or reply, daily digest), only to people push did not reach, and only for messages
+from the last hour. So trigger the event first, then run the worker. Under `docker compose up`
+the worker already points at Mailpit.
+
+## Deploy to an Azure sandbox
+
+Scripts and steps are in `docs/DEPLOY-AZURE.md` (API, worker, database, storage and live API docs; no web UI yet).
 
 ## Run everything in Docker
 

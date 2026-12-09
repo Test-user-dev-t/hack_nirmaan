@@ -142,3 +142,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - All requested checks passed, with 165 API tests, 76 web tests and 21 shared tests.
 - Next, R1–R4 implement the API workflows and feature-flag enforcement, R5 connects the screens, and R6 runs the integrated journey. The demo donor decisions use illustrative Blob keys.
 - Blocker for opening the PR. GitHub rejected the lane branch push with HTTP 403. The merged branch is available as a Git bundle.
+## Done (email templates)
+- HTML + text emails with a Nirmaan header, per-kind button and label, a list-style daily digest. Logo and brand colours can be dropped into `email-template.ts` later (neutral teal text header for now).
+
+## Done (Azure sandbox scripts and live API docs)
+- `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
+## Next
+- First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.

@@ -14,6 +14,7 @@ import { activitiesRouter, milestoneActivitiesRouter, sitesRouter } from "@/modu
 import { catalogRouter } from "@/modules/catalog/routes";
 import { programsRouter } from "@/modules/programs/routes";
 import { dashboardRouter } from "@/modules/dashboard/routes";
+import { docsRouter } from "@/modules/docs/routes";
 import { healthRouter } from "@/modules/health/routes";
 import { projectsRouter } from "@/modules/projects/routes";
 import { storageRouter } from "@/modules/storage/routes";
@@ -37,6 +38,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use(helmet());
 
   app.use(healthRouter);
+  // Public API docs, for a sandbox only: they are mounted only when ENABLE_API_DOCS=true.
+  if (env.ENABLE_API_DOCS === "true") app.use(docsRouter());
 
   // Better Auth reads the raw request, so it is mounted before any body parser.
   app.all("/api/auth/{*path}", authRateLimit(env), normalizeClientIp, toNodeHandler(auth));
