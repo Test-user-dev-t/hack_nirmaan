@@ -19,6 +19,7 @@
     "db:migrate:deploy": "npm run db:migrate:deploy -w @nirman/api",
     "db:seed": "npm run db:seed -w @nirman/api",
     "db:seed:demo": "npm run db:seed:demo -w @nirman/api",
+    "db:seed:excel": "npm run db:seed:excel -w @nirman/api",
     "worker": "npm run worker -w @nirman/api",
     "worker:once": "npm run worker:once -w @nirman/api",
     "db:generate": "npm run db:generate -w @nirman/api"
