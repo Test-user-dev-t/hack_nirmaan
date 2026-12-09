@@ -1,6 +1,6 @@
 "use client";
 
-import type { GrantSummary, PartnerListItem } from "@nirman/shared";
+import { FUND_ORIGIN_LABELS, FUND_ORIGINS, PARTNER_KIND_LABELS, PARTNER_KINDS, type GrantSummary, type PartnerListItem } from "@nirman/shared";
 import { CardActionForm, Field } from "@/components/projects/form-parts";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -12,7 +12,7 @@ import {
   updatePartnerAction,
 } from "@/lib/partner-actions";
 
-type PartnerValues = Pick<PartnerListItem, "name" | "contactName" | "contactEmail">;
+type PartnerValues = Pick<PartnerListItem, "name" | "contactName" | "contactEmail" | "kind">;
 
 export function PartnerForm({
   partnerId,
@@ -40,6 +40,13 @@ export function PartnerForm({
         <div className="space-y-4">
           <Field idPrefix="partner" name="name" label="Partner name" state={state}>
             {(props) => <Input {...props} required maxLength={200} defaultValue={values?.name} />}
+          </Field>
+          <Field idPrefix="partner" name="kind" label="Funder type" state={state}>
+            {(props) => (
+              <NativeSelect {...props} defaultValue={values?.kind ?? "CORPORATE"}>
+                {PARTNER_KINDS.map((kind) => <option key={kind} value={kind}>{PARTNER_KIND_LABELS[kind]}</option>)}
+              </NativeSelect>
+            )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field idPrefix="partner" name="contactName" label="Contact person (optional)" state={state}>
@@ -90,6 +97,25 @@ export function GrantForm({
           </Field>
           <Field idPrefix="grant" name="currency" label="Currency" state={state}>
             {(props) => <Input {...props} required maxLength={3} defaultValue={grant?.currency ?? "INR"} />}
+          </Field>
+          <Field idPrefix="grant" name="fundOrigin" label="Funding source" state={state}>
+            {(props) => (
+              <NativeSelect {...props} defaultValue={grant?.fundOrigin ?? "DOMESTIC"}>
+                {FUND_ORIGINS.map((origin) => <option key={origin} value={origin}>{FUND_ORIGIN_LABELS[origin]}</option>)}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field idPrefix="grant" name="restriction" label="Funding restriction (optional)" state={state}>
+            {(props) => <Input {...props} maxLength={200} defaultValue={grant?.restriction ?? ""} />}
+          </Field>
+          <Field idPrefix="grant" name="onBehalfOf" label="On behalf of (optional)" state={state}>
+            {(props) => <Input {...props} maxLength={200} defaultValue={grant?.onBehalfOf ?? ""} />}
+          </Field>
+          <Field idPrefix="grant" name="unitCost" label="Cost per unit (optional)" state={state}>
+            {(props) => <Input {...props} inputMode="decimal" defaultValue={grant?.unitCost ?? ""} />}
+          </Field>
+          <Field idPrefix="grant" name="unitLabel" label="Unit name (optional)" state={state}>
+            {(props) => <Input {...props} maxLength={60} defaultValue={grant?.unitLabel ?? ""} />}
           </Field>
           <Field idPrefix="grant" name="startDate" label="Start date" state={state}>
             {(props) => <Input {...props} type="date" required defaultValue={grant?.startDate} />}

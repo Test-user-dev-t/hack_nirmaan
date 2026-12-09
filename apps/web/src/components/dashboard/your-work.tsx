@@ -23,14 +23,14 @@ const URGENCY = { red: 0, amber: 1, indigo: 2 } as const;
 
 const TONES = {
   indigo: "bg-indigo-50 text-indigo-600",
-  amber: "bg-amber-50 text-amber-700",
-  red: "bg-red-50 text-red-600",
+  amber: "bg-indigo-50 text-indigo-900",
+  red: "bg-indigo-50 text-indigo-700",
 } as const;
 
 const NEXT_BORDER = {
   indigo: "border-indigo-200",
-  amber: "border-amber-200",
-  red: "border-red-200",
+  amber: "border-indigo-200",
+  red: "border-indigo-200",
 } as const;
 
 function reviewTasks(queue: ReviewQueueItem[], today: string): Task[] {
@@ -156,8 +156,8 @@ export function YourWork({
           </span>
         </Link>
       ) : (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-sm text-emerald-900">
-          <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden="true" />
+        <div className="flex items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 text-sm text-indigo-900">
+          <CheckCircle2 className="h-6 w-6 text-indigo-700" aria-hidden="true" />
           Nothing is waiting for you. New updates and reviews will show up here.
         </div>
       )}

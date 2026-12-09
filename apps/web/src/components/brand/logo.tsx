@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 
 /**
- * Nirmaan mark: three rising blocks ("nirmaan" means building), in forest green with a warm top block.
+ * Nirmaan app mark.
  * Decorative; the wordmark beside it carries the name.
  */
 export function NirmaanMark({ className }: { className?: string }) {
@@ -10,11 +10,12 @@ export function NirmaanMark({ className }: { className?: string }) {
 }
 
 /** Official Nirmaan wordmark with the ImpactHub product label. */
-export function NirmaanLogo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "md" | "lg" }) {
+export function NirmaanLogo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "sm" | "md" | "lg" }) {
+  const dimensions = { sm: { width: 92, height: 38 }, md: { width: 116, height: 47 }, lg: { width: 140, height: 57 } };
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <span className="rounded-md bg-white px-1.5 py-1">
-        <Image src="/brand/nirmaan-logo.png" alt="Nirmaan Organization" width={size === "lg" ? 140 : 116} height={size === "lg" ? 57 : 47} priority />
+        <Image src="/brand/nirmaan-logo.png" alt="Nirmaan Organization" {...dimensions[size]} priority />
       </span>
       <span className={cn("text-[10px] font-semibold uppercase tracking-[0.14em]", tone === "dark" ? "text-white/85" : "text-slate-600")}>
         CSR ImpactHub

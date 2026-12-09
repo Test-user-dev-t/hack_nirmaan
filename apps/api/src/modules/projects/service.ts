@@ -12,6 +12,7 @@ import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
 import { notifyUsers } from "@/modules/notifications/service";
 import {
+  FIELD_SETUP_ROLES,
   MANAGER_ROLES,
   ROLES,
   addKpiSchema,
@@ -257,7 +258,7 @@ export async function updateActivity(
   activityId: string,
   input: unknown
 ): Promise<{ id: string }> {
-  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
   const projectKey = idSchema.parse(projectId);
   const activityKey = idSchema.parse(activityId);
   const data = saveActivitySchema.parse(input);
@@ -268,11 +269,11 @@ export async function updateActivity(
   if (!activity) throw new ProjectInputError("That activity is not part of this project.");
 
   if (data.ownerId) {
-    const member = await prisma.projectMember.count({ where: { projectId: projectKey, userId: data.ownerId } });
+    const member = await prisma.projectMember.count({ where: { projectId: projectKey, userId: data.ownerId, role: { not: "VIEWER" }, siteId: null, user: { disabledAt: null } } });
     if (!member) throw new ProjectInputError("Choose a member of this project.", "ownerId");
   }
   if (data.siteId) {
-    const site = await prisma.site.count({ where: { id: data.siteId, projectId: projectKey } });
+    const site = await prisma.site.count({ where: { id: data.siteId, projectId: projectKey, archivedAt: null } });
     if (!site) throw new ProjectInputError("Choose a site from this project.", "siteId");
   }
 

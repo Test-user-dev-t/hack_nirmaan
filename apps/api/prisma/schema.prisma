@@ -54,6 +54,15 @@ model User {
   reportDuesScheduled  ReportDue[]       @relation("ReportDueCreator")
   reportDuesCancelled  ReportDue[]       @relation("ReportDueCanceller")
 
+  tasksCreated            Task[]                    @relation("TaskCreator")
+  tasksAssigned           Task[]                    @relation("TaskAssignee")
+  taskEvents              TaskEvent[]
+  changeRequestsRaised    ChangeRequest[]
+  changeRequestDecisions  ChangeRequestDecision[]
+  accountRequestsRaised   AccountRequest[]
+  accountRequestDecisions AccountRequestDecision[]  @relation("AccountRequestDecider")
+  accountRequestCreatedBy AccountRequestDecision?   @relation("AccountRequestCreatedUser")
+
   @@map("user")
   notifications          Notification[]
   pushSubscriptions      PushSubscription[]
@@ -364,6 +373,10 @@ model Project {
   legacyNotifications LegacyNotification[]
   reportDues      ReportDue[]
 
+  tasks           Task[]
+  changeRequests  ChangeRequest[]
+  accountRequests AccountRequest[]
+
   @@index([status])
   @@map("project")
 }
@@ -405,6 +418,8 @@ model Site {
   expenses    ExpenseEntry[]
   comments    Comment[]
 
+  accountRequests AccountRequest[]
+
   @@unique([projectId, name])
   @@map("site")
 }
@@ -425,6 +440,8 @@ model Milestone {
   kpis       Kpi[]
   comments   Comment[]
   expenses   ExpenseEntry[]
+
+  tasks Task[]
 
   @@index([projectId, sortOrder])
   @@map("milestone")
@@ -449,6 +466,8 @@ model Activity {
 
   statusEntries SubmissionActivityStatus[]
   comments      Comment[]
+
+  tasks Task[]
 
   @@index([milestoneId, sortOrder])
   @@index([ownerId])
@@ -1051,4 +1070,138 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id])
 
   @@map("notification_preference")
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  assigneeId  String
+  createdById String
+  dueDate     DateTime     @db.Date
+  priority    TaskPriority
+  milestoneId String?
+  activityId  String?
+  createdAt   DateTime     @default(now())
+
+  project   Project     @relation(fields: [projectId], references: [id])
+  assignee  User        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  createdBy User        @relation("TaskCreator", fields: [createdById], references: [id])
+  milestone Milestone?  @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+  activity  Activity?   @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  events    TaskEvent[]
+
+  @@index([assigneeId, dueDate])
+  @@index([createdById, dueDate])
+  @@index([projectId, dueDate])
+  @@map("task")
+}
+
+/// The latest event by id is the current state. A sequence resolves timestamp ties.
+model TaskEvent {
+  id        BigInt     @id @default(autoincrement())
+  taskId    String
+  actorId   String
+  status    TaskStatus
+  note      String?
+  createdAt DateTime   @default(now())
+
+  task  Task @relation(fields: [taskId], references: [id])
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([taskId, id])
+  @@map("task_event")
+}
+
+enum ChangeRequestKind {
+  EXTRA_FUNDS
+  TIMELINE_EXTENSION
+  RESOURCE
+  OTHER
+}
+
+enum RequestDecision {
+  APPROVED
+  REJECTED
+}
+
+model ChangeRequest {
+  id         String            @id @default(cuid())
+  projectId  String
+  kind       ChangeRequestKind
+  amount     Decimal?          @db.Decimal(14, 2)
+  neededBy   DateTime?         @db.Date
+  reason     String
+  raisedById String
+  createdAt  DateTime          @default(now())
+
+  project  Project                @relation(fields: [projectId], references: [id])
+  raisedBy User                   @relation(fields: [raisedById], references: [id])
+  decision ChangeRequestDecision?
+
+  @@index([projectId, createdAt])
+  @@map("change_request")
+}
+
+model ChangeRequestDecision {
+  requestId String          @id
+  byId      String
+  decision  RequestDecision
+  note      String
+  createdAt DateTime        @default(now())
+
+  request ChangeRequest @relation(fields: [requestId], references: [id])
+  by      User          @relation(fields: [byId], references: [id])
+
+  @@map("change_request_decision")
+}
+
+model AccountRequest {
+  id            String   @id @default(cuid())
+  projectId     String
+  siteId        String
+  fullName      String
+  email         String
+  phone         String?
+  reason        String
+  requestedById String
+  createdAt     DateTime @default(now())
+
+  project     Project                 @relation(fields: [projectId], references: [id])
+  site        Site                    @relation(fields: [siteId], references: [id])
+  requestedBy User                    @relation(fields: [requestedById], references: [id])
+  decision    AccountRequestDecision?
+
+  @@index([requestedById, createdAt])
+  @@index([projectId, createdAt])
+  @@map("account_request")
+}
+
+model AccountRequestDecision {
+  requestId     String          @id
+  byId          String
+  decision      RequestDecision
+  note          String
+  createdUserId String?         @unique
+  createdAt     DateTime        @default(now())
+
+  request     AccountRequest @relation(fields: [requestId], references: [id])
+  by          User           @relation("AccountRequestDecider", fields: [byId], references: [id])
+  createdUser User?          @relation("AccountRequestCreatedUser", fields: [createdUserId], references: [id], onDelete: Restrict)
+
+  @@map("account_request_decision")
 }

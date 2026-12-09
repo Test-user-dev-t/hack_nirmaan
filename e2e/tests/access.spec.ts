@@ -4,8 +4,8 @@ import { USERS, signIn, signOut, type DemoRole } from "./helpers";
 for (const role of Object.keys(USERS) as DemoRole[]) {
   test(`${role} can sign in and out`, async ({ page }) => {
     await signIn(page, role);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-    await expect(page.getByText(USERS[role].email)).toBeVisible();
+    await expect(page.getByRole("heading", { name: { admin: "Accounts", ops: "Tasks", partnership: "Dashboard" }[role] })).toBeVisible();
+    await expect(page.locator("aside").first().getByText(USERS[role].email, { exact: true })).toBeVisible();
     await signOut(page);
   });
 }
@@ -49,8 +49,7 @@ test("a non-member is blocked from a project URL", async ({ page }) => {
   // Ops is not a member of NIR-2026-05 (seeded by db:seed:demo).
   await signIn(page, "ops");
   await page.goto("/projects/demo-project-health");
-  await expect(page).toHaveURL(/\/forbidden$/);
-  await expect(page.getByRole("heading", { name: "You do not have access to this page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByText("Community Health Camps")).toHaveCount(0);
   const api = await page.request.get("/api/projects/demo-project-health");
   expect(api.status()).toBe(403);

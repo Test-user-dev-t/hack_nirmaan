@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 const ORDER: ProjectHealth[] = ["on_track", "behind_plan", "stale", "overdue"];
 
 const STYLE: Record<ProjectHealth, { bar: string; dot: string; icon: LucideIcon }> = {
-  on_track: { bar: "bg-emerald-500", dot: "text-emerald-600", icon: CheckCircle2 },
-  behind_plan: { bar: "bg-amber-400", dot: "text-amber-600", icon: TrendingDown },
-  stale: { bar: "bg-orange-400", dot: "text-orange-600", icon: Clock },
-  overdue: { bar: "bg-red-500", dot: "text-red-600", icon: AlertTriangle },
+  on_track: { bar: "bg-indigo-500", dot: "text-indigo-700", icon: CheckCircle2 },
+  behind_plan: { bar: "bg-nirmaan-yellow", dot: "text-indigo-900", icon: TrendingDown },
+  stale: { bar: "bg-indigo-400", dot: "text-indigo-700", icon: Clock },
+  overdue: { bar: "bg-indigo-900", dot: "text-indigo-700", icon: AlertTriangle },
 };
 
 /** One compact card: how many projects are in each state, as a single bar, plus milestone dates. */
@@ -69,7 +69,7 @@ export function PortfolioHealth({ summary }: { summary: DashboardSummary }) {
           <span className="truncate text-slate-600">Due in 30 days</span>
         </li>
         <li className="flex items-center gap-2 px-2 py-1.5 text-sm">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
           <span className="font-semibold tabular-nums text-slate-900">{summary.counts.overdueMilestones}</span>
           <span className="truncate text-slate-600">Milestones late</span>
         </li>

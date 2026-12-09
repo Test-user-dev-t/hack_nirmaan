@@ -197,7 +197,7 @@ async function assertActivityLinks(
   }
   if (links.ownerId) {
     const owner = await tx.projectMember.findFirst({
-      where: { projectId, userId: links.ownerId, siteId: null, user: { disabledAt: null } },
+      where: { projectId, userId: links.ownerId, role: { not: "VIEWER" }, siteId: null, user: { disabledAt: null } },
       select: { id: true },
     });
     if (!owner) throw new ProjectInputError("The owner must be an active member of this project.", "ownerId");

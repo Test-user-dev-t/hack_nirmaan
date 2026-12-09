@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
-import { formatAmount, formatDate, type GrantDetail } from "@nirman/shared";
-import { Money, formatRemainingAmount } from "@/components/partners/money";
+import { FUND_ORIGIN_LABELS, formatDate, type GrantDetail, type GrantInstalments } from "@nirman/shared";
+import { InstalmentSchedule } from "@/components/money/instalment-schedule";
+import { handleAccessError } from "@/lib/access";
+import { apiGet } from "@/lib/api-server";
+import { Money, moneyLabel, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,7 +19,11 @@ import { cn } from "@/lib/utils";
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
   await requireManagerSession();
   const { grantId } = await params;
-  const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
+  const base = `/api/grants/${encodeURIComponent(grantId)}`;
+  const [{ grant }, schedule] = await Promise.all([
+    getOr404<{ grant: GrantDetail }>(base),
+    apiGet<GrantInstalments>(`${base}/instalments`).catch(handleAccessError),
+  ]);
   const remainingAmount = Number(grant.remaining);
   const isOverAllocated = remainingAmount < 0;
   const hasRemaining = remainingAmount > 0;
@@ -25,7 +32,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
     <>
       <PageHeader
         crumbs={[
-          { label: "Partners", href: "/partners" },
+          { label: "CSR partnerships", href: "/partners" },
           { label: grant.partnerName, href: `/partners/${grant.partnerId}` },
           { label: grant.title },
         ]}
@@ -48,6 +55,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
               <CalendarRange className="h-4 w-4 text-slate-400" aria-hidden="true" />
               {formatDate(grant.startDate)} to {grant.endDate ? formatDate(grant.endDate) : "open"}
             </span>
+            <span>{FUND_ORIGIN_LABELS[grant.fundOrigin]}</span>
             {grant.agreementRef ? (
               <span className="inline-flex items-center gap-1.5">
                 <FileText className="h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -68,14 +76,14 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
 
       <section aria-label="Grant allocation summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard
-          label="Total grant"
-          value={`${grant.currency} ${formatAmount(grant.totalAmount)}`}
+          label="Sanctioned grant"
+          value={moneyLabel(grant.currency, grant.totalAmount)}
           icon={Landmark}
           tone="indigo"
         />
         <StatCard
           label="Allocated"
-          value={`${grant.currency} ${formatAmount(grant.allocated)}`}
+          value={moneyLabel(grant.currency, grant.allocated)}
           icon={FolderKanban}
           tone="slate"
           hint={`${grant.funding.length} linked project${grant.funding.length === 1 ? "" : "s"}`}
@@ -87,6 +95,8 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           tone={isOverAllocated ? "red" : hasRemaining ? "emerald" : "slate"}
         />
       </section>
+
+      <InstalmentSchedule schedule={schedule} />
 
       <Card className="overflow-hidden">
         <CardHeader

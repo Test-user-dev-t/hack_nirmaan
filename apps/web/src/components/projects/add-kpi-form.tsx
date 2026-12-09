@@ -26,10 +26,10 @@ interface AddKpiFormProps {
 export function AddKpiForm({ projectId, milestones }: AddKpiFormProps) {
   const id = "kpi";
   return (
-    <ActionForm action={addKpiAction.bind(null, projectId)} submitLabel="Add KPI">
+    <ActionForm action={addKpiAction.bind(null, projectId)} submitLabel="Add indicator">
       {(state) => (
         <>
-          <Field idPrefix={id} name="name" label="KPI name" state={state}>
+          <Field idPrefix={id} name="name" label="Indicator name" state={state}>
             {(props) => <Input {...props} required maxLength={200} />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">

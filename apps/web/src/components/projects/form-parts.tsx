@@ -58,7 +58,7 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-red-700">
+        <p id={`${id}-error`} className="text-xs font-medium text-indigo-700">
           {error}
         </p>
       ) : null}

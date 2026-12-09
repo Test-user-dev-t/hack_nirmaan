@@ -72,33 +72,33 @@ export function QueueDecision({
       >
         <legend className="text-sm font-medium text-slate-800">Decision</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/60">
-            <input ref={firstChoiceRef} type="radio" name="decision" value="APPROVED" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50/60">
+            <input ref={firstChoiceRef} type="radio" name="decision" value="APPROVED" className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600" />
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                Approve
+                <CheckCircle2 className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                Approve for donor report
               </span>
               <span className="mt-0.5 block text-slate-600">The numbers and evidence are correct.</span>
             </span>
           </label>
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/60">
-            <input type="radio" name="decision" value="CHANGES_REQUESTED" className="mt-0.5 h-4 w-4 shrink-0 accent-amber-600" />
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-nirmaan-yellow has-[:checked]:bg-indigo-50/60">
+            <input type="radio" name="decision" value="CHANGES_REQUESTED" className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600" />
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
-                <RotateCcw className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                Request changes
+                <RotateCcw className="h-4 w-4 text-indigo-900" aria-hidden="true" />
+                Request correction
               </span>
               <span className="mt-0.5 block text-slate-600">The field team must send a correction.</span>
             </span>
           </label>
         </div>
         {missingChoice ? (
-          <p id="queue-decision-missing" className="text-sm font-medium text-red-700">
-            Choose Approve or Request changes first.
+          <p id="queue-decision-missing" className="text-sm font-medium text-indigo-700">
+            Choose Approve or Request correction first.
           </p>
         ) : null}
-        {state.fieldErrors.decision ? <p className="text-sm text-red-700">{state.fieldErrors.decision}</p> : null}
+        {state.fieldErrors.decision ? <p className="text-sm text-indigo-700">{state.fieldErrors.decision}</p> : null}
       </fieldset>
       <Field idPrefix="queue-review" name="comment" label="Comment (required when requesting changes)" state={state}>
         {(props) => <Textarea {...props} maxLength={2000} rows={3} />}
@@ -112,10 +112,10 @@ export function QueueDecision({
         <Button
           type="submit"
           loading={busy}
+          className={choice === "APPROVED" ? "bg-indigo-900 hover:bg-indigo-800" : undefined}
           variant={choice === "CHANGES_REQUESTED" ? "outline" : "default"}
-          className={choice === "CHANGES_REQUESTED" ? "border-amber-400 text-amber-800 hover:bg-amber-50" : undefined}
         >
-          {busy ? "Saving..." : choice === "APPROVED" ? "Approve update" : choice === "CHANGES_REQUESTED" ? "Send back for changes" : "Save decision"}
+          {busy ? "Saving..." : "Save decision"}
         </Button>
         <p className="text-xs text-slate-500">
           {remainingAfter > 0 ? "Then opens the next update in the queue." : "This is the last update waiting."}

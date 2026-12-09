@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Clock, Keyboard, RotateCcw, Search } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface QueueEntry {
   submissionId: string;
+  partners: string[];
   projectName: string;
   projectCode: string;
   period: string;
@@ -30,12 +33,15 @@ function isTyping(target: EventTarget | null): boolean {
 export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; selectedId: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [partner, setPartner] = useState("");
+  const filterId = useId();
+  const partners = [...new Set(entries.flatMap((entry) => entry.partners))].sort();
   const firstRender = useRef(true);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const visible = entries.filter((e) => {
     const text = `${e.projectName} ${e.projectCode} ${e.submittedByName} ${e.period}`.toLowerCase();
-    return words.every((w) => text.includes(w));
+    return (!partner || e.partners.includes(partner)) && words.every((w) => text.includes(w));
   });
 
   // When another update opens, move focus to its heading so screen readers announce it.
@@ -81,9 +87,18 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search review queue"
           placeholder="Project, code or person"
-          className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+          className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
         />
       </div>
+      {partners.length > 0 ? (
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={filterId}>CSR partner</Label>
+          <NativeSelect className="min-w-0" id={filterId} value={partner} onChange={(event) => setPartner(event.target.value)}>
+            <option value="">All CSR partners</option>
+            {partners.map((name) => <option key={name}>{name}</option>)}
+          </NativeSelect>
+        </div>
+      ) : null}
       <p className="text-xs text-slate-500" aria-live="polite">
         {visible.length === entries.length ? `${entries.length} waiting, oldest first` : `${visible.length} of ${entries.length} shown`}
       </p>
@@ -99,7 +114,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
                 aria-current={selected ? "true" : undefined}
                 className={cn(
                   "block rounded-xl border bg-white p-3.5 shadow-card transition-[border-color,box-shadow,background-color]",
-                  selected ? "border-indigo-400 bg-indigo-50/40 ring-1 ring-indigo-400" : "border-slate-200 hover:border-slate-300 hover:shadow-md"
+                  selected ? "border-indigo-700 bg-indigo-50/70 ring-1 ring-indigo-700" : "border-slate-200 hover:border-slate-300 hover:shadow-md"
                 )}
               >
                 <span className="flex items-start justify-between gap-2">
@@ -116,7 +131,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
                 <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                   <span className="tabular-nums">{entry.period}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{entry.submittedByName}</span>
+                  <span>{[...entry.partners, `By ${entry.submittedByName}`].join(" · ")}</span>
                   {entry.isCorrection ? (
                     <Badge variant="warning">
                       <RotateCcw aria-hidden="true" />
@@ -129,7 +144,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           );
         })}
       </ul>
-      {visible.length === 0 ? <p className="py-4 text-center text-sm text-slate-500">No updates match &ldquo;{query}&rdquo;.</p> : null}
+      {visible.length === 0 ? <p className="py-4 text-center text-sm text-slate-500">No updates match these filters.</p> : null}
 
       <details className="hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 lg:block">
         <summary className="flex cursor-pointer items-center gap-2 font-medium text-slate-700">

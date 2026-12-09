@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Toolt
 import type { KpiProgress } from "@nirman/shared";
 
 const SERIES = "#003c7a";
-const INK = "#4a524d";
+const INK = "#415c7c";
 
 interface Row {
   name: string;
@@ -46,11 +46,11 @@ export function KpiChart({ kpis }: { kpis: KpiProgress[] }) {
       <div aria-hidden="true" inert style={{ height: 72 + rows.length * 44 }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24, top: 24, bottom: 8 }} barCategoryGap={10}>
-            <CartesianGrid horizontal={false} stroke="#d5d3c9" />
+            <CartesianGrid horizontal={false} stroke="#cad7e5" />
             <XAxis type="number" domain={[0, Math.ceil(max / 25) * 25]} tickFormatter={(v: number) => `${v}%`} stroke={INK} fontSize={12} />
             <YAxis type="category" dataKey="name" width={120} stroke={INK} fontSize={11} />
-            <Tooltip content={<ChartTooltip />} cursor={{ fill: "#f4f3ee" }} />
-            <ReferenceLine x={100} stroke="#343b37" strokeDasharray="4 3" label={{ value: "Target", position: "top", fill: INK, fontSize: 12 }} />
+            <Tooltip content={<ChartTooltip />} cursor={{ fill: "#edf3fa" }} />
+            <ReferenceLine x={100} stroke="#29486a" strokeDasharray="4 3" label={{ value: "Target", position: "top", fill: INK, fontSize: 12 }} />
             <Bar dataKey="percent" fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>

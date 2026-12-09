@@ -8,7 +8,7 @@ import { ArrowDown } from "lucide-react";
 export function SplitLayout({ children, aside, jumpLabel }: { children: ReactNode; aside?: ReactNode; jumpLabel?: string }) {
   if (!aside) return <div className="space-y-6">{children}</div>;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-6">
         {jumpLabel ? (
           <a
@@ -21,7 +21,7 @@ export function SplitLayout({ children, aside, jumpLabel }: { children: ReactNod
         ) : null}
         {children}
       </div>
-      <aside id="side-panel" data-panel className="scroll-mt-20 space-y-6 lg:sticky lg:top-6">
+      <aside id="side-panel" data-panel className="min-w-0 scroll-mt-20 space-y-6 lg:sticky lg:top-6">
         {aside}
       </aside>
     </div>

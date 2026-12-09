@@ -5384,6 +5384,683 @@
               "schema":
                 "$ref": "#/components/schemas/Error"
       "x-roles": "any signed-in user (staff, field agent, funder contact), own inbox only"
+  "/api/tasks":
+    "get":
+      "tags":
+        - "Tasks"
+      "summary": "Tasks assigned to or created by the caller on accessible projects"
+      "description": "Who: partnership, ops, field. Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "scope"
+          "in": "query"
+          "required": true
+          "schema":
+            "type": "string"
+            "enum":
+              - "assigned"
+              - "created"
+        - "name": "projectId"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+                "minLength": 1
+                "maxLength": 64
+              - "type": "string"
+                "const": ""
+        - "name": "status"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+                "enum":
+                  - "TODO"
+                  - "IN_PROGRESS"
+                  - "BLOCKED"
+                  - "DONE"
+              - "type": "string"
+                "const": ""
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "partnership, ops, field"
+    "post":
+      "tags":
+        - "Tasks"
+      "summary": "Assign a task. Partnership assigns to Operations and Operations assigns to Field"
+      "description": "Who: partnership, ops (project membership required). Order of checks: session, then role and project access, then input validation."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "projectId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "title":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 200
+                "description":
+                  "type": "string"
+                  "maxLength": 2000
+                "assigneeId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "dueDate":
+                  "type": "string"
+                  "format": "date"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                "milestoneId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "activityId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "priority":
+                  "type": "string"
+                  "enum":
+                    - "LOW"
+                    - "NORMAL"
+                    - "HIGH"
+              "required":
+                - "projectId"
+                - "title"
+                - "assigneeId"
+                - "dueDate"
+                - "priority"
+      "responses":
+        "201":
+          "description": "Created"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "partnership, ops (project membership required)"
+  "/api/tasks/{id}/status":
+    "post":
+      "tags":
+        - "Tasks"
+      "summary": "Append a status event as the assignee or creator"
+      "description": "Who: partnership, ops, field (project membership required). Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "status":
+                  "type": "string"
+                  "enum":
+                    - "TODO"
+                    - "IN_PROGRESS"
+                    - "BLOCKED"
+                    - "DONE"
+                "note":
+                  "type": "string"
+                  "maxLength": 2000
+              "required":
+                - "status"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "partnership, ops, field (project membership required)"
+  "/api/requests":
+    "get":
+      "tags":
+        - "Change requests"
+      "summary": "Change requests for accessible projects"
+      "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "status"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+                "enum":
+                  - "PENDING"
+                  - "APPROVED"
+                  - "REJECTED"
+              - "type": "string"
+                "const": ""
+        - "name": "projectId"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+                "minLength": 1
+                "maxLength": 64
+              - "type": "string"
+                "const": ""
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "admin, partnership, ops (project access applies)"
+    "post":
+      "tags":
+        - "Change requests"
+      "summary": "Raise a change request"
+      "description": "Who: partnership, ops (project membership required). Order of checks: session, then role and project access, then input validation."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "projectId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "kind":
+                  "type": "string"
+                  "enum":
+                    - "EXTRA_FUNDS"
+                    - "TIMELINE_EXTENSION"
+                    - "RESOURCE"
+                    - "OTHER"
+                "amount":
+                  "type": "string"
+                  "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                "neededBy":
+                  "type": "string"
+                  "format": "date"
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                "reason":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 2000
+              "required":
+                - "projectId"
+                - "kind"
+                - "reason"
+      "responses":
+        "201":
+          "description": "Created"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "partnership, ops (project membership required)"
+  "/api/requests/{id}/decision":
+    "post":
+      "tags":
+        - "Change requests"
+      "summary": "Approve or reject a change request once. The raiser cannot decide"
+      "description": "Who: admin. Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "decision":
+                  "type": "string"
+                  "enum":
+                    - "APPROVED"
+                    - "REJECTED"
+                "note":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 2000
+              "required":
+                - "decision"
+                - "note"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "admin"
+  "/api/account-requests":
+    "get":
+      "tags":
+        - "Account requests"
+      "summary": "All field account requests for Admin, own requests on accessible projects for Operations"
+      "description": "Who: admin, ops. Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "status"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+                "enum":
+                  - "PENDING"
+                  - "APPROVED"
+                  - "REJECTED"
+              - "type": "string"
+                "const": ""
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "admin, ops"
+    "post":
+      "tags":
+        - "Account requests"
+      "summary": "Request a field account for a site on the project"
+      "description": "Who: ops (project membership required). Order of checks: session, then role and project access, then input validation."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "projectId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "siteId":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 64
+                "fullName":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 120
+                "email":
+                  "type": "string"
+                  "maxLength": 254
+                  "format": "email"
+                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                "phone":
+                  "type": "string"
+                  "maxLength": 40
+                "reason":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 2000
+              "required":
+                - "projectId"
+                - "siteId"
+                - "fullName"
+                - "email"
+                - "reason"
+      "responses":
+        "201":
+          "description": "Created"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "ops (project membership required)"
+  "/api/account-requests/{id}/decision":
+    "post":
+      "tags":
+        - "Account requests"
+      "summary": "Decide once. Approval creates a site-scoped login and returns its temporary password once"
+      "description": "Who: admin. Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$schema": "https://json-schema.org/draft/2020-12/schema"
+              "type": "object"
+              "properties":
+                "decision":
+                  "type": "string"
+                  "enum":
+                    - "APPROVED"
+                    - "REJECTED"
+                "note":
+                  "type": "string"
+                  "minLength": 1
+                  "maxLength": 2000
+              "required":
+                - "decision"
+                - "note"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "admin"
+  "/api/calendar":
+    "get":
+      "tags":
+        - "Calendar"
+      "summary": "Dated events on accessible projects, inclusive of both dates. Tasks are scoped to the caller. Instalments are visible to Admin and Partnership"
+      "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation."
+      "parameters":
+        - "name": "from"
+          "in": "query"
+          "required": true
+          "schema":
+            "type": "string"
+            "format": "date"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        - "name": "to"
+          "in": "query"
+          "required": true
+          "schema":
+            "type": "string"
+            "format": "date"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "responses":
+        "200":
+          "description": "OK"
+        "400":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "401":
+          "description": "No session"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "403":
+          "description": "Role or project access refused"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "404":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+        "409":
+          "description": "Error"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/Error"
+      "x-roles": "admin, partnership, ops (project access applies)"
   "/api/ops/overview":
     "get":
       "tags":

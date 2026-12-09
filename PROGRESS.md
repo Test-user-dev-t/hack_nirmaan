@@ -3,7 +3,7 @@
 Last updated: 2026-12-09 (by: AI)
 
 ## Status snapshot
-Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
+Phase: Stitch and the five-role workflows are integrated on `claude/final`.
 
 ## Done
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
@@ -44,6 +44,10 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 - CSR audit & governance controls, schema and API only (`feat/19-csr-governance`): expand-only migration `20261209073000_csr_audit_and_governance` (`user.disabledAt`/`disabledReason`/`disabledById`, `audit_log.ipAddress`/`userAgent` + actor index, immutable `audit_log_append_only` trigger, DB-level `review_maker_checker` trigger forbidding self-reviews); session + sign-in blocking for disabled accounts (`databaseHooks.session.create.before`, `resolveSession`); runtime maker-checker guard in `createReview` and `listReviewQueue`; expanded admin `/api/people` (create staff, role changes with last-admin/self guards, soft disable/enable with immediate session revocation, donor contact revoke); project team governance (`GET/POST/DELETE /api/projects/:id/members`); admin read-only audit feed (`GET /api/audit`); updated `seed.ts` (reset disabled state on core demo logins) and `seed-roles.ts` (added `compliance@nirman.org`, disabled `former.ops@nirman.org`, and initial governance audit entries). Applied migrations, ran `db:seed` + `db:seed:demo` idempotently, and verified live Postgres endpoints/triggers. Tests and web UI updates deferred per user request.
 - UI refresh: refined shared page headers, cards, tables, forms, stats and empty states across the screens; added persistent collapsible navigation, dark appearance, larger-text controls and a data-backed dashboard journey. Zero approved outcome values are not presented as impact. Code review only; tests, lint and screenshots were skipped at the user's request.
 
+- Lane M1 merged the main and five-role backends into the Stitch workspace. The five roles have scoped navigation and dedicated workflows. Calendar has date and event-type filters, and the old report-calendar URL opens the report filter. The API launcher now uses the Windows shell on Windows.
+- The Stitch shell, sign-in layout and dashboard components use blue, yellow and white. The project workspace keeps scrolling tabs and adds commitments, evidence, history, report scheduling and activity discussion views.
+- Tested the merged migrations on clean PostgreSQL 16 and on databases from both source branches. Existing inbox messages retained their IDs, links and read status. Verified both demo seeds, API permissions and the notification inbox against Postgres.
+
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
 | Slices 1–8 of `docs/BUILD_PLAN.md` | AI (Claude) | `feat/8-submissions` and stacked branches | One PR per slice, each based on the previous one; merge in order |
@@ -61,7 +65,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
-- Lists have search but no pagination, and the dashboard, partners and review-queue pages make one API call per row; both need API work before real data volumes
+- Main added API pagination. Some portfolio, dashboard and review views still make one API call per row and should be measured against production-sized data.
 - Upload links allow overwriting a blob for 5 minutes, including after it was verified; tighten before relying on evidence
 - Abandoned uploads are never cleaned up from Blob storage
 - API Docker image is large (about 1.2 GB): the production install pulls in optional peer packages such as `next`; trim before deploying

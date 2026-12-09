@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, LoaderCircle } from "lucide-react";
 import type { NotificationDto, NotificationListResponse } from "@nirman/shared";
+import { NOTIFICATIONS_CHANGED } from "@/components/notifications/notification-api";
 
 async function loadNotifications(): Promise<NotificationListResponse> {
   const response = await fetch("/api/notifications", { cache: "no-store" });
@@ -24,6 +26,7 @@ export function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
@@ -44,7 +47,12 @@ export function NotificationBell() {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
     }, 30_000);
-    return () => window.clearInterval(timer);
+    const sync = () => void refresh();
+    window.addEventListener(NOTIFICATIONS_CHANGED, sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(NOTIFICATIONS_CHANGED, sync);
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -110,15 +118,15 @@ export function NotificationBell() {
         type="button"
         onClick={() => { setOpen((value) => !value); if (!open) void refresh(); }}
         aria-expanded={open}
-        aria-controls="notification-panel"
+        aria-controls={open ? panelId : undefined}
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
-        {unreadCount ? <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
+        {unreadCount ? <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-indigo-900 px-1 text-[10px] font-semibold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
       </button>
       {open ? (
-        <section id="notification-panel" aria-label="Notifications" className="motion-pop-in absolute right-0 top-11 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+        <section id={panelId} aria-label="Notifications" className="motion-pop-in fixed inset-x-4 top-16 z-50 lg:absolute lg:inset-x-auto lg:right-0 lg:top-11 lg:w-96 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
           <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Notifications</h2>
@@ -129,7 +137,7 @@ export function NotificationBell() {
               Mark all read
             </button>
           </header>
-          {error ? <p role="status" className="px-4 py-3 text-sm text-red-700">{error}</p> : null}
+          {error ? <p role="status" className="px-4 py-3 text-sm text-indigo-700">{error}</p> : null}
           <ul className="max-h-[min(70vh,28rem)] divide-y divide-slate-100 overflow-y-auto">
             {items.map((item) => (
               <li key={item.id}>
@@ -149,7 +157,7 @@ export function NotificationBell() {
           </ul>
           {!loaded && !items.length ? <p role="status" className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Loading notifications</p> : null}
           {loaded && !items.length && !error ? <p className="px-4 py-8 text-center text-sm text-slate-500">You&rsquo;re all caught up.</p> : null}
-          <footer className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500">Updates refresh automatically every 30 seconds.</footer>
+          <footer className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500"><Link href="/notifications" className="font-semibold text-indigo-700 hover:underline" onClick={() => setOpen(false)}>View all notifications</Link></footer>
         </section>
       ) : null}
     </div>

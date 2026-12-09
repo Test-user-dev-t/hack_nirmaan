@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
   appPathSchema,
+  ROLES,
   notificationListQuerySchema,
   notificationPreferenceSchema,
   pushSubscribeSchema,
@@ -76,7 +77,7 @@ export async function projectMemberIds(
   exceptUserId: string
 ): Promise<string[]> {
   const members = await tx.projectMember.findMany({
-    where: { projectId, userId: { not: exceptUserId }, role: { not: "VIEWER" } },
+    where: { projectId, userId: { not: exceptUserId }, role: { not: "VIEWER" }, user: { role: { in: [...ROLES] } } },
     select: { userId: true },
   });
   return members.map(({ userId }) => userId);

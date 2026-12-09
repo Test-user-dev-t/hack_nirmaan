@@ -39,6 +39,12 @@ describe("pickBaseline", () => {
     expect(pickBaseline(current, all)?.id).toBe("oct");
   });
 
+  it("uses submission time when approved candidates have the same period", () => {
+    const first = item("first", "2026-11-01", "approved", { submittedAt: "2026-11-28T08:00:00Z" });
+    const later = item("later", "2026-11-01", "approved", { submittedAt: "2026-11-28T09:00:00Z" });
+    expect(pickBaseline(current, [first, later])?.id).toBe("later");
+  });
+
   it("returns null when nothing earlier is approved", () => {
     expect(pickBaseline(current, [item("now", "2026-12-01", "submitted")])).toBeNull();
   });

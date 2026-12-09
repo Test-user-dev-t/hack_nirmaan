@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 
 function barTone(kpi: KpiProgress): string {
   const planned = kpi.planned === null || kpi.planned === undefined ? null : Number(kpi.planned);
-  if (planned !== null && Number(kpi.achieved) < planned) return "bg-amber-500";
+  if (planned !== null && Number(kpi.achieved) < planned) return "bg-nirmaan-yellow";
   return "bg-indigo-600";
 }
 
@@ -15,7 +15,7 @@ export function KpiBars({ kpis }: { kpis: KpiProgress[] }) {
     <ul className="space-y-4">
       {kpis.map((kpi) => {
         const width = Math.min(100, Math.max(0, kpi.percentOfTarget ?? 0));
-        const behind = barTone(kpi) === "bg-amber-500";
+        const behind = barTone(kpi) === "bg-nirmaan-yellow";
         return (
           <li key={kpi.kpiId} className="space-y-1.5 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

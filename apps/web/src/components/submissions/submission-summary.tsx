@@ -18,6 +18,7 @@ interface SubmissionSummaryProps {
   context: SubmissionFormContext;
   draft: SubmissionDraft;
   onEditStep: (step: SubmissionStep) => void;
+  saving?: boolean;
 }
 
 function SummarySection({
@@ -45,7 +46,7 @@ function SummarySection({
 }
 
 /** Readable Step 5 summary of all entered fields with Edit links back to each step. */
-export function SubmissionSummary({ context, draft, onEditStep }: SubmissionSummaryProps) {
+export function SubmissionSummary({ context, draft, onEditStep, saving = false }: SubmissionSummaryProps) {
   const places = context.sites.length > 0 ? context.sites : [null];
   const enteredValues = context.kpis.flatMap((kpi) =>
     places.flatMap((site) => {
@@ -80,7 +81,8 @@ export function SubmissionSummary({ context, draft, onEditStep }: SubmissionSumm
   });
 
   return (
-    <div className="space-y-3">
+    <fieldset disabled={saving} className="min-w-0 space-y-3">
+      <legend className="sr-only">Review your update</legend>
       <SummarySection title="Reporting period" editLabel="Edit reporting period" onEdit={() => onEditStep(1)}>
         <p className="font-medium text-slate-900">
           {draft.periodStart && draft.periodEnd
@@ -101,7 +103,7 @@ export function SubmissionSummary({ context, draft, onEditStep }: SubmissionSumm
                   <span className="font-semibold tabular-nums text-slate-900">{row.value}</span>
                 </div>
                 {row.change ? <p className="text-xs text-slate-600 tabular-nums">{row.change}</p> : null}
-                {row.reason ? <p className="text-xs text-amber-800">Explanation: {row.reason}</p> : null}
+                {row.reason ? <p className="text-xs text-indigo-900">Explanation: {row.reason}</p> : null}
               </li>
             ))}
           </ul>
@@ -147,6 +149,6 @@ export function SubmissionSummary({ context, draft, onEditStep }: SubmissionSumm
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
         A submission cannot be edited afterwards. You can send a correction.
       </p>
-    </div>
+    </fieldset>
   );
 }

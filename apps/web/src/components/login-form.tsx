@@ -1,53 +1,64 @@
 "use client";
 
-import { NirmaanLogo } from "@/components/brand/logo";
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { signInSchema } from "@nirman/shared";
-import { authClient } from "@/lib/auth-client";
+import { NirmaanLogo } from "@/components/brand/logo";
+import { signInSchema, type MeResponse } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { apiGet } from "@/lib/api-client";
+import { ApiRequestError } from "@/lib/api-error";
+import { authClient } from "@/lib/auth-client";
+import { homeForRole } from "@/lib/navigation";
 
-/** Email and password sign-in form with Zod validation. */
+type FieldErrors = Partial<Record<"email" | "password", string>>;
+
 export function LoginForm() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (submitting) return;
+    setFieldErrors({});
     setErrorMessage(null);
 
-    const parsed = signInSchema.safeParse({ email, password });
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const parsed = signInSchema.safeParse({ email: data.get("email"), password: data.get("password") });
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0];
-      setErrorMessage(firstIssue?.message ?? "Please check your email and password.");
+      const errors = parsed.error.flatten().fieldErrors;
+      setFieldErrors({ email: errors.email?.[0], password: errors.password?.[0] });
+      const firstField = form.elements.namedItem(errors.email?.length ? "email" : "password");
+      if (firstField instanceof HTMLInputElement) firstField.focus();
       return;
     }
 
     setSubmitting(true);
+    let navigating = false;
     try {
       const result = await authClient.signIn.email({
-        email: parsed.data.email,
-        password: parsed.data.password,
+        ...parsed.data,
+        rememberMe: data.has("rememberMe"),
       });
-
       if (result.error) {
-        setErrorMessage(
-          result.error.message ?? "We could not sign you in with those details."
-        );
+        setErrorMessage(result.error.status === 403
+          ? "This account cannot sign in. Contact your workspace administrator."
+          : result.error.message || "We could not sign you in with those details.");
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setErrorMessage("Something went wrong while signing in. Please try again.");
+      const { user } = await apiGet<MeResponse>("/api/me");
+      window.location.replace(homeForRole(user.role));
+      navigating = true;
+    } catch (error) {
+      setErrorMessage(error instanceof ApiRequestError && error.status === 403
+        ? "This account cannot open the workspace. Contact your workspace administrator."
+        : "Could not open your workspace. Please try again.");
     } finally {
-      setSubmitting(false);
+      if (!navigating) setSubmitting(false);
     }
   }
 
@@ -58,50 +69,56 @@ export function LoginForm() {
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
         <p className="text-sm text-slate-500">Welcome back. Use your Nirmaan work account.</p>
       </div>
-      <div>
-        {/* method="post" keeps the password out of the URL if the page script has not loaded yet. */}
-        <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email address</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="name@nirman.org"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </div>
+      <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email address</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@nirman.org"
+            required
+            aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? "email-error" : undefined}
+          />
+          {fieldErrors.email ? <p id="email-error" role="alert" className="text-xs text-indigo-800">{fieldErrors.email}</p> : null}
+        </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            aria-invalid={!!fieldErrors.password}
+            aria-describedby={fieldErrors.password ? "password-error" : undefined}
+          />
+          {fieldErrors.password ? <p id="password-error" role="alert" className="text-xs text-indigo-800">{fieldErrors.password}</p> : null}
+        </div>
 
-          {errorMessage ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-            >
-              {errorMessage}
-            </div>
-          ) : null}
+        <label className="flex min-h-8 items-center gap-2 text-[13px] text-slate-600">
+          <input type="checkbox" name="rememberMe" defaultChecked className="size-4 shrink-0 accent-indigo-600" />
+          Keep me signed in on this workstation
+        </label>
 
-          <Button type="submit" size="lg" className="w-full" loading={submitting}>
-            {submitting ? "Signing in..." : "Sign in"}
-          </Button>
-        </form>
-      </div>
+        {errorMessage ? (
+          <Alert variant="error" role="alert">
+            {errorMessage}
+          </Alert>
+        ) : null}
+
+        <Button
+          type="submit"
+          size="lg"
+          loading={submitting}
+          className="w-full"
+        >
+          {submitting ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
     </div>
   );
 }

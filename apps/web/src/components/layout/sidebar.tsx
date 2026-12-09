@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, LoaderCircle, LogOut, Menu, Search, X } from "lucide-react";
+import { LoaderCircle, LogOut, Menu, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -13,25 +13,26 @@ import { CommandPalette, openCommandPalette } from "./command-palette";
 import { NotificationBell } from "./notification-bell";
 import { LinkPendingIndicator } from "./link-pending-indicator";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
-import { NAV_ITEMS, ROLE_NAMES } from "./nav-items";
+import { NAV_ICONS, ROLE_NAMES } from "./nav-items";
+import { activeNavItem, homeForRole, navigationForRole } from "@/lib/navigation";
 
-const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
-
-function Brand() {
+function Brand({ href, compact = false }: { href: string; compact?: boolean }) {
   return (
-    <Link href="/dashboard" className="rounded-lg">
-      <NirmaanLogo tone="light" />
+    <Link href={href} className="rounded-lg">
+      <NirmaanLogo tone="light" size={compact ? "sm" : "md"} />
     </Link>
   );
 }
 
 function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const items = navigationForRole(user.role);
+  const current = activeNavItem(items, pathname.startsWith("/grants/") ? "/partners" : pathname);
   return (
-    <nav aria-label="Main" className="flex-1 space-y-1 px-3">
-      {NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role)).map((item) => {
-        const Icon = ICONS[item.icon];
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/partners" && pathname.startsWith("/grants"));
+    <nav aria-label="Main" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-1">
+      {items.map((item) => {
+        const Icon = NAV_ICONS[item.icon];
+        const active = current?.href === item.href;
         return (
           <Link
             key={item.href}
@@ -39,11 +40,11 @@ function NavLinks({ user, onNavigate }: { user: AuthenticatedUser; onNavigate?: 
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              "group flex min-h-11 items-center gap-3 rounded-lg border-l-4 border-transparent px-3 py-2 text-sm font-medium transition-colors",
+              active ? "border-nirmaan-yellow bg-nirmaan-blue text-white hover:bg-indigo-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
-            <Icon className={cn("h-[18px] w-[18px]", active ? "text-indigo-700" : "text-slate-400 group-hover:text-slate-700")} aria-hidden="true" />
+            <Icon className={cn("h-[18px] w-[18px]", active ? "text-white" : "text-slate-400 group-hover:text-slate-700")} aria-hidden="true" />
             {item.label}
             <LinkPendingIndicator />
           </Link>
@@ -133,19 +134,19 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const panel = "flex h-full flex-col border-r border-slate-200 bg-white";
+  const panel = "flex h-full flex-col border-r border-slate-200 border-t-4 border-t-nirmaan-blue bg-white";
   return (
     <>
       <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
         <div className={panel}>
-          <div className="px-5 py-5"><Brand /></div>
+          <div className="px-5 py-5"><Brand href={homeForRole(user.role)} /></div>
           <NavLinks user={user} />
           <UserBlock user={user} />
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-        <Brand />
+      <div className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+        <Brand href={homeForRole(user.role)} compact />
         <div className="flex items-center gap-1">
           <NotificationBell />
           <InstallAppButton compact />
@@ -177,7 +178,7 @@ export function Sidebar({ user }: { user: AuthenticatedUser }) {
           <div className="motion-fade absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-hidden="true" />
           <div ref={dialog} className={cn(panel, "motion-slide-in relative w-72 max-w-[85%]")}>
             <div className="flex items-center justify-between px-5 py-4">
-              <Brand />
+              <Brand href={homeForRole(user.role)} />
               <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" autoFocus>
                 <X className="h-5 w-5" aria-hidden="true" />
                 <span className="sr-only">Close menu</span>

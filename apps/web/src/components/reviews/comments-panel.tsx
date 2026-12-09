@@ -116,7 +116,7 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                     )}
                   </Field>
                 )}
-                {single && state.fieldErrors.target ? <p className="text-sm text-red-700">{state.fieldErrors.target}</p> : null}
+                {single && state.fieldErrors.target ? <p className="text-sm text-indigo-700">{state.fieldErrors.target}</p> : null}
                 <Field idPrefix="comment" name="body" label="Comment" state={state}>
                   {(props) => <Textarea {...props} maxLength={2000} />}
                 </Field>

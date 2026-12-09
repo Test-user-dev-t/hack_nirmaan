@@ -202,8 +202,8 @@ export function ProjectPlanImport({ projectId, projectName }: { projectId: strin
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
                 <div className="flex gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{preview.validCount} valid</span>
-                  {preview.invalidCount ? <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-1 text-red-800"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{preview.invalidCount} with errors</span> : null}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-1 text-indigo-800"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{preview.validCount} valid</span>
+                  {preview.invalidCount ? <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-1 text-indigo-800"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{preview.invalidCount} with errors</span> : null}
                 </div>
                 <div className="flex gap-2">
                   {preview.invalidCount ? <Button type="button" variant="outline" size="sm" onClick={downloadErrors}><Download aria-hidden="true" />Download error rows</Button> : null}
@@ -214,15 +214,15 @@ export function ProjectPlanImport({ projectId, projectName }: { projectId: strin
                 <table className="w-full min-w-[720px] text-left text-sm">
                   <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="px-3 py-2">Row</th><th className="px-3 py-2">Milestone</th><th className="px-3 py-2">Activity</th><th className="px-3 py-2">Indicator</th><th className="px-3 py-2">Validation</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">{preview.rows.map((row) => (
-                    <tr key={row.rowNumber} className={row.errors.length ? "bg-red-50/50" : ""}>
+                    <tr key={row.rowNumber} className={row.errors.length ? "bg-indigo-50/50" : ""}>
                       <td className="px-3 py-2 font-mono text-xs">{row.rowNumber}</td>
                       <td className="px-3 py-2">{row.values.milestoneTitle || "—"}</td>
                       <td className="px-3 py-2">{row.values.activityTitle || "—"}</td>
                       <td className="px-3 py-2">{row.values.kpiName || "—"}</td>
                       <td className="px-3 py-2 text-xs">
-                        {row.errors.map((message) => <p key={message} className="text-red-700">{message}</p>)}
-                        {row.warnings.map((message) => <p key={message} className="text-amber-800">{message}</p>)}
-                        {!row.errors.length && !row.warnings.length ? <span className="text-emerald-800">Ready</span> : null}
+                        {row.errors.map((message) => <p key={message} className="text-indigo-700">{message}</p>)}
+                        {row.warnings.map((message) => <p key={message} className="text-indigo-900">{message}</p>)}
+                        {!row.errors.length && !row.warnings.length ? <span className="text-indigo-800">Ready</span> : null}
                       </td>
                     </tr>
                   ))}</tbody>

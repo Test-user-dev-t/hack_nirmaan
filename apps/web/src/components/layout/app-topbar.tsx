@@ -5,6 +5,7 @@ import { RefreshCw, Search } from "lucide-react";
 import { useEffect } from "react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { Avatar } from "@/components/ui/avatar";
+import { activeNavItem, navigationForRole } from "@/lib/navigation";
 import { ROLE_NAMES } from "./nav-items";
 import { openCommandPalette } from "./command-palette";
 import { NotificationBell } from "./notification-bell";
@@ -31,6 +32,9 @@ function titleForPath(pathname: string): string {
 export function AppTopbar({ user }: { user: AuthenticatedUser }) {
   const pathname = usePathname();
   const router = useRouter();
+  const navItem = activeNavItem(navigationForRole(user.role), pathname);
+  const title = pathname === "/notifications" ? "Notifications"
+    : navItem && !pathname.startsWith("/projects/") ? navItem.label : titleForPath(pathname);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
@@ -41,8 +45,8 @@ export function AppTopbar({ user }: { user: AuthenticatedUser }) {
     <header className="sticky top-0 z-20 hidden h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 lg:flex print:hidden">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
         <span className="shrink-0 text-slate-500">Nirmaan ImpactHub</span>
-        <span className="text-slate-300" aria-hidden="true">/</span>
-        <span className="truncate font-medium text-slate-900" aria-current="page">{titleForPath(pathname)}</span>
+        <span className="text-slate-500" aria-hidden="true">/</span>
+        <span className="truncate font-medium text-slate-900" aria-current="page">{title}</span>
       </nav>
       <div className="flex items-center gap-3">
         <button

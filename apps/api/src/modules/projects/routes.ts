@@ -93,7 +93,7 @@ projectsRouter.post(
 projectsRouter.put(
   "/:id/activities/:activityId",
   requireProjectAccess,
-  requireManager,
+  requireFieldSetup,
   jsonBody,
   async (req, res) => {
     res.json(await updateActivity(currentUser(res), String(req.params.id), String(req.params.activityId), req.body));
