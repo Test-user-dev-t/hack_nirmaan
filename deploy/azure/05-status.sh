@@ -12,6 +12,9 @@ if [ "$API_INGRESS" = "external" ]; then
   curl -fsS --max-time 30 "$URL/api/health" && echo || die "The API did not answer. Run ./05-status.sh --logs"
   echo "API address: $URL"
   [ "${API_DOCS:-true}" != "true" ] || echo "Live API docs (Swagger): $URL/api/docs/"
+  if [ "${MAIL_CATCHER:-false}" = "true" ]; then
+    echo "Mail inbox: $(mail_url)   user: $MAIL_UI_USER   password: $MAIL_UI_PASS"
+  fi
   echo "Sign in check: curl -s -X POST $URL/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: $URL' -d '{\"email\":\"admin@nirman.org\",\"password\":\"<ADMIN_SEED_PASSWORD>\"}'"
 else
   echo "The API has an internal address only (API_INGRESS=internal). Reach it through the web app."

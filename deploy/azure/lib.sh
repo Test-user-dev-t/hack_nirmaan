@@ -74,6 +74,8 @@ API_APP="${NAME_PREFIX}-api"
 WORKER_APP="${NAME_PREFIX}-worker"
 MIGRATE_JOB="${NAME_PREFIX}-migrate"
 SEED_JOB="${NAME_PREFIX}-seed"
+MAIL_APP="${NAME_PREFIX}-mail"
+MAIL_UI_USER="mail"
 CONTAINER="nirman-uploads"
 
 [ "${#SA}" -le 24 ] || die "NAME_PREFIX is too long: the storage account name '$SA' is over 24 characters."
@@ -83,6 +85,7 @@ CONTAINER="nirman-uploads"
 # and nothing that needs escaping in a URL.
 PG_PASSWORD="$(state_default PG_PASSWORD sh -c 'printf "Aa1%s" "$(openssl rand -hex 14)"')"
 AUTH_SECRET="$(state_default AUTH_SECRET sh -c 'openssl rand -hex 32')"
+MAIL_UI_PASS="$(state_default MAIL_UI_PASS sh -c 'openssl rand -hex 12')"
 
 pg_host() { echo "${PG}.postgres.database.azure.com"; }
 database_url() {
@@ -93,6 +96,7 @@ acr_user() { az acr credential show -n "$ACR" --query username -o tsv; }
 acr_pass() { az acr credential show -n "$ACR" --query 'passwords[0].value' -o tsv; }
 storage_conn() { az storage account show-connection-string -g "$RG" -n "$SA" --query connectionString -o tsv; }
 env_domain() { az containerapp env show -g "$RG" -n "$CAE" --query properties.defaultDomain -o tsv; }
+mail_url() { echo "https://${MAIL_APP}.$(env_domain)"; }
 api_url() { echo "https://${API_APP}.$(env_domain)"; }
 current_tag() { state_get IMAGE_TAG; }
 
