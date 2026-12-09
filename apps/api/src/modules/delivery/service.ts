@@ -3,19 +3,19 @@ import { Prisma } from "@prisma/client";
 import {
   FIELD_SETUP_ROLES,
   ROLES,
-  activitySchema,
-  activityUpdateSchema,
   idSchema,
+  lineItemSchema,
+  lineItemUpdateSchema,
   siteSchema,
   siteUpdateSchema,
   toDateOnly,
-  type ActivityRow,
+  type LineItemDto,
   type SiteRow,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
 /* Where and how the work happens. Operations, partnership and admin set up sites and activities;
@@ -156,7 +156,7 @@ const activitySelect = {
 
 type ActivityWithNames = Prisma.ActivityGetPayload<{ include: typeof activitySelect }>;
 
-function toActivityRow(row: ActivityWithNames): ActivityRow {
+function toActivityRow(row: ActivityWithNames): LineItemDto {
   return {
     id: row.id,
     milestoneId: row.milestoneId,
@@ -165,6 +165,8 @@ function toActivityRow(row: ActivityWithNames): ActivityRow {
     ownerName: row.owner?.name ?? null,
     siteId: row.siteId,
     siteName: row.site?.name ?? null,
+    startDate: row.startDate ? toDateOnly(row.startDate) : null,
+    budgetAmount: row.budgetAmount?.toFixed(2) ?? null,
     dueDate: row.dueDate ? toDateOnly(row.dueDate) : null,
     expectedEvidence: row.expectedEvidence,
     archivedAt: toIso(row.archivedAt),
@@ -174,14 +176,20 @@ function toActivityRow(row: ActivityWithNames): ActivityRow {
 export async function listActivities(
   user: AuthenticatedUser | null | undefined,
   projectId: string
-): Promise<{ activities: ActivityRow[] }> {
+): Promise<{ activities: LineItemDto[] }> {
   await assertProjectAccess(user, projectId, ROLES);
   const rows = await prisma.activity.findMany({
     where: { milestone: { projectId: idSchema.parse(projectId) } },
-    orderBy: [{ milestone: { targetDate: "asc" } }, { sortOrder: "asc" }],
+    orderBy: [{ milestone: { targetDate: "asc" } }, { sortOrder: "asc" }, { id: "asc" }],
     include: activitySelect,
   });
   return { activities: rows.map(toActivityRow) };
+}
+
+function assertLineItemFieldAccess(user: AuthenticatedUser, input: unknown): void {
+  if (input !== null && typeof input === "object" && ("startDate" in input || "budgetAmount" in input)) {
+    assertHasRole(user, ["ops"]);
+  }
 }
 
 /** An owner must be an active staff member of the project; a site must belong to it and be open. */
@@ -211,9 +219,10 @@ export async function createActivity(
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
   const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
+  assertLineItemFieldAccess(actor, input);
   const pid = idSchema.parse(projectId);
   const mid = idSchema.parse(milestoneId);
-  const data = activitySchema.parse(input);
+  const data = lineItemSchema.parse(input);
   return prisma.$transaction(async (tx) => {
     const milestone = await tx.milestone.findFirst({ where: { id: mid, projectId: pid }, select: { id: true } });
     if (!milestone) throw new ApiError(404, "not_found", "Milestone not found.");
@@ -225,17 +234,27 @@ export async function createActivity(
       entityType: "activity",
       entityId: row.id,
       action: "create",
-      after: { projectId: pid, milestoneId: mid, title: data.title, ownerId: data.ownerId, siteId: data.siteId, dueDate: data.dueDate ? toDateOnly(data.dueDate) : null },
+      after: {
+        projectId: pid, milestoneId: mid, title: row.title, ownerId: row.ownerId, siteId: row.siteId,
+        startDate: row.startDate && toDateOnly(row.startDate),
+        dueDate: row.dueDate && toDateOnly(row.dueDate),
+        budgetAmount: row.budgetAmount?.toFixed(2) ?? null,
+        expectedEvidence: row.expectedEvidence,
+      },
       ...meta,
     });
     return { id: row.id };
   });
 }
 
-async function ownActivity(tx: Prisma.TransactionClient, projectId: string, activityId: string) {
-  const row = await tx.activity.findFirst({ where: { id: activityId, milestone: { projectId } } });
-  if (!row) throw new ApiError(404, "not_found", "Activity not found.");
-  return row;
+/** Serialize plan edits, archival and donor-approved adjustments to the same line item. */
+export async function lockProjectActivity(tx: Prisma.TransactionClient, projectId: string, activityId: string) {
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT a.id FROM "activity" a JOIN "milestone" m ON m.id = a."milestoneId"
+    WHERE a.id = ${activityId} AND m."projectId" = ${projectId} FOR UPDATE OF a
+  `;
+  if (!locked.length) throw new ApiError(404, "not_found", "Activity not found.");
+  return tx.activity.findUniqueOrThrow({ where: { id: activityId } });
 }
 
 export async function updateActivity(
@@ -246,11 +265,17 @@ export async function updateActivity(
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
   const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
+  assertLineItemFieldAccess(actor, input);
   const pid = idSchema.parse(projectId);
   const aid = idSchema.parse(activityId);
-  const data = activityUpdateSchema.parse(input);
+  const data = lineItemUpdateSchema.parse(input);
   return prisma.$transaction(async (tx) => {
-    const before = await ownActivity(tx, pid, aid);
+    const before = await lockProjectActivity(tx, pid, aid);
+    const startDate = data.startDate === undefined ? before.startDate : data.startDate;
+    const dueDate = data.dueDate === undefined ? before.dueDate : data.dueDate;
+    if (startDate && dueDate && dueDate < startDate) {
+      throw new ProjectInputError("Due date must be on or after the start date.", "dueDate");
+    }
     await assertActivityLinks(tx, pid, data);
     await tx.activity.update({ where: { id: aid }, data });
     await writeAudit(tx, {
@@ -258,7 +283,13 @@ export async function updateActivity(
       entityType: "activity",
       entityId: aid,
       action: "change",
-      before: { title: before.title, ownerId: before.ownerId, siteId: before.siteId, dueDate: before.dueDate ? toDateOnly(before.dueDate) : null },
+      before: {
+        title: before.title, ownerId: before.ownerId, siteId: before.siteId,
+        startDate: before.startDate && toDateOnly(before.startDate),
+        dueDate: before.dueDate && toDateOnly(before.dueDate),
+        budgetAmount: before.budgetAmount?.toFixed(2) ?? null,
+        expectedEvidence: before.expectedEvidence,
+      },
       after: JSON.parse(JSON.stringify(data)) as Prisma.InputJsonObject,
       ...meta,
     });
@@ -277,7 +308,7 @@ export async function setActivityArchived(
   const pid = idSchema.parse(projectId);
   const aid = idSchema.parse(activityId);
   return prisma.$transaction(async (tx) => {
-    const row = await ownActivity(tx, pid, aid);
+    const row = await lockProjectActivity(tx, pid, aid);
     if (Boolean(row.archivedAt) === archived) {
       throw new ApiError(409, "conflict", archived ? "This activity is already archived." : "This activity is already active.");
     }

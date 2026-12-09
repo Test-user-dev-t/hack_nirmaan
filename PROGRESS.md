@@ -154,3 +154,17 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 - Passed `npm ci`, Prisma generation and deploy, workspace typecheck, lint, all 200 tests against PostgreSQL 16, E2E TypeScript compilation, and the production build. Two `db:seed` runs produced 7 opportunities, 5 change requests, 3 interactions and acknowledgements, 1 open escalation and 2 teams.
 - GitHub rejected the push to `claude/req2-r0` with HTTP 403 because the runner's GitHub app has no access to the repository. The R0 commit is packaged in a Git bundle based on `claude/req2-base`. The PR is pending repository access.
+
+## Done (req2 R2 money, change requests and oversight API)
+
+- Rechecked G4, G5 and G10 against main at `906cdad` and the R0 baseline. Main had activity CRUD, milestone-linked expenses, report obligations and expense checks. R0 added the required fields and workflow models. R2 uses the R0 migration and contracts.
+- Added project-scoped change requests, forwarding, evidence-backed donor decisions, raiser withdrawal, audit history, attachment access and notifications to the other team. Approval applies linked activity changes in the same transaction as the donor decision. Admin has read access.
+- Added activity start dates and budgets, linked expenses with optional bill photos, Decimal INR budget summaries, a timeline and current oversight flags. Partnership sees only its project flags.
+- Verified workspace typecheck, lint, API build and Prisma generation after `npm ci`. Applied all 13 migrations to a fresh PostgreSQL instance via PGlite. Exercised the API with seeded Better Auth sessions and Azurite to check approval, budget and timeline changes, evidence download, history, notifications and oversight. Automated tests were deferred in speed mode.
+
+## Next and known gaps (req2 R2)
+
+- R0/R6: publish the shared oversight and timeline response shapes and add the new budget `state` alongside the current `status` contract. The existing expense check supports `QUERIED` as its negative outcome. Confirm whether a distinct `REJECTED` check is needed.
+- R4: apply organisation-wide operational role changes and complete the report cadence and send workflow. R5: connect the budget, timeline, change requests and oversight screens. R6: cover the rules and project access in the integration and permission tests.
+- Project-level requests without an activity record the donor outcome. Automatic budget and end-date changes require a linked line item. Partnerships handles the external donor communication.
+- Delivery: the GitHub proxy returned HTTP 403 for branch writes, so the PR is pending repository access. The R2 commit is available in `/tmp/REQ2-R2.bundle`, based on the remote `claude/req2f-r0` tip.

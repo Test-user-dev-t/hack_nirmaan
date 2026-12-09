@@ -1,7 +1,9 @@
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
+import { emptyInputSchema, FIELD_SETUP_ROLES } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
+import { assertHasRole } from "@/lib/permissions";
 import {
   countSites,
   createActivity,
@@ -46,15 +48,24 @@ export const activitiesRouter = Router({ mergeParams: true });
 activitiesRouter.use(requireSession, requireProjectAccess);
 
 activitiesRouter.get("/", async (req, res) => {
+  emptyInputSchema.parse(req.query);
   res.json(await listActivities(currentUser(res), projectId(req.params)));
 });
 activitiesRouter.patch("/:activityId", jsonBody, async (req, res) => {
+  assertHasRole(currentUser(res), FIELD_SETUP_ROLES);
+  emptyInputSchema.parse(req.query);
   res.json(await updateActivity(currentUser(res), projectId(req.params), param(req.params.activityId), req.body, auditMeta(req)));
 });
-activitiesRouter.post("/:activityId/archive", async (req, res) => {
+activitiesRouter.post("/:activityId/archive", jsonBody, async (req, res) => {
+  assertHasRole(currentUser(res), FIELD_SETUP_ROLES);
+  emptyInputSchema.parse(req.query);
+  emptyInputSchema.parse(req.body);
   res.json(await setActivityArchived(currentUser(res), projectId(req.params), param(req.params.activityId), true, auditMeta(req)));
 });
-activitiesRouter.post("/:activityId/restore", async (req, res) => {
+activitiesRouter.post("/:activityId/restore", jsonBody, async (req, res) => {
+  assertHasRole(currentUser(res), FIELD_SETUP_ROLES);
+  emptyInputSchema.parse(req.query);
+  emptyInputSchema.parse(req.body);
   res.json(await setActivityArchived(currentUser(res), projectId(req.params), param(req.params.activityId), false, auditMeta(req)));
 });
 
@@ -63,6 +74,8 @@ export const milestoneActivitiesRouter = Router({ mergeParams: true });
 milestoneActivitiesRouter.use(requireSession, requireProjectAccess);
 
 milestoneActivitiesRouter.post("/:milestoneId/activities", jsonBody, async (req, res) => {
+  assertHasRole(currentUser(res), FIELD_SETUP_ROLES);
+  emptyInputSchema.parse(req.query);
   res
     .status(201)
     .json(await createActivity(currentUser(res), projectId(req.params), param(req.params.milestoneId), req.body, auditMeta(req)));

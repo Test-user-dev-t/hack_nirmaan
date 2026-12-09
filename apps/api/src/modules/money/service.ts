@@ -3,8 +3,9 @@ import {
   EXPENSE_ROLES,
   RECEIPT_ROLES,
   ROLES,
-  expenseSchema,
   idSchema,
+  lineItemExpenseSchema,
+  readUrlQuerySchema,
   receiptCorrectionSchema,
   receiptSchema,
   toDateOnly,
@@ -13,7 +14,7 @@ import {
   type ReceiptRow,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
-import { writeAudit } from "@/lib/audit";
+import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { assertSpendAllowed } from "./restrictions";
@@ -22,6 +23,7 @@ import { today } from "@/modules/projects/today";
 import { activeExpenseCategoryNames, assertExpenseCategory } from "@/modules/catalog/service";
 import { assertInstalmentOpen } from "@/modules/partners/instalments";
 import { countableSubmissions } from "@/modules/progress/approved-data";
+import { assertOwnedBlobKey } from "@/modules/storage/service";
 import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
 import { decodeExpense, encodeExpense, reversalReference, reversedReceiptId } from "./encoding";
 
@@ -51,13 +53,13 @@ async function loadFunding(projectId: string) {
  * Spending reported inside a field update counts once that update is verified and not replaced by
  * a correction (the correction carries its own lines). Staff-recorded spending counts as before.
  */
-async function verifiedFieldExpenses(
+export async function countedProjectExpenses<T extends { id: string; supersedesId: string | null; submissionId: string | null }>(
   projectId: string,
-  expenses: readonly { submissionId: string | null }[]
-): Promise<(row: { submissionId: string | null }) => boolean> {
-  if (!expenses.some((e) => e.submissionId)) return () => true;
+  expenses: readonly T[],
+): Promise<T[]> {
+  if (!expenses.some((e) => e.submissionId)) return currentExpenses(expenses);
   const countable = new Set((await countableSubmissions(projectId)).map((row) => row.id));
-  return (row) => !row.submissionId || countable.has(row.submissionId);
+  return currentExpenses(expenses.filter((row) => !row.submissionId || countable.has(row.submissionId)));
 }
 
 /** Funds and spending for one project, as of a date (inclusive) or now. */
@@ -67,9 +69,8 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
     prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
     prisma.expenseEntry.findMany({ where: { projectId } }),
   ]);
-  const counted = await verifiedFieldExpenses(projectId, expenses);
   // A correction replaces its original wherever it is dated, so filter by date after resolving.
-  const current = currentExpenses(expenses.filter(counted)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
+  const current = (await countedProjectExpenses(projectId, expenses)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
   const asInput = current.map((e) => ({ ...e, supersedesId: null, category: decodeExpense(e.description).category }));
   const inPeriod = new Set(
     current.filter((e) => periodStart && e.spentOn.getTime() >= periodStart.getTime()).map((e) => e.id)
@@ -83,10 +84,15 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
   return { currency, ...totals, byCategory, spentInPeriod };
 }
 
+type ExpenseWithActivity = ExpenseRow & { activityId: string | null; hasEvidence: boolean };
+const expenseWithEvidenceSchema = lineItemExpenseSchema.safeExtend({
+  documentBlobKey: readUrlQuerySchema.shape.blobName.nullish(),
+});
+
 export async function getProjectMoney(
   user: AuthenticatedUser | null | undefined,
   projectId: string
-): Promise<ProjectMoney> {
+): Promise<ProjectMoney & { expenses: ExpenseWithActivity[] }> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
   const [totals, funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
@@ -133,11 +139,13 @@ export async function getProjectMoney(
     reversesId: reversedReceiptId(row.reference),
     reversedById: reversedBy.get(row.id) ?? null,
   }));
-  const expenseRows: ExpenseRow[] = expenses.map((row) => ({
+  const expenseRows: ExpenseWithActivity[] = expenses.map((row) => ({
     id: row.id,
     ...decodeExpense(row.description),
     amount: row.amount.toFixed(2),
     spentOn: toDateOnly(row.spentOn),
+    activityId: row.activityId,
+    hasEvidence: row.documentBlobKey !== null,
     milestoneId: row.milestoneId,
     milestoneTitle: row.milestone?.title ?? null,
     recordedByName: row.recordedBy.name,
@@ -254,32 +262,36 @@ export async function correctReceipt(
 export async function recordExpense(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  input: unknown
+  input: unknown,
+  meta: AuditRequestMeta = {},
 ): Promise<{ id: string }> {
   const actor = await assertProjectAccess(user, projectId, EXPENSE_ROLES);
   const id = idSchema.parse(projectId);
-  const data = expenseSchema.parse(input);
+  const data = expenseWithEvidenceSchema.parse(input);
   await assertExpenseCategory(data.category);
   await assertSpendAllowed(prisma, id, data.category);
   notInFuture(data.spentOn, "spentOn");
   if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
     throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");
   }
-  if (data.supersedesId) {
-    const original = await prisma.expenseEntry.findFirst({
-      where: { id: data.supersedesId, projectId: id },
-      select: { supersededBy: { select: { id: true } } },
+  if (data.documentBlobKey) {
+    assertOwnedBlobKey(actor, data.documentBlobKey);
+    const upload = await prisma.uploadedPhoto.findUnique({
+      where: { blobName: data.documentBlobKey, uploadedById: actor.id }, select: { id: true },
     });
-    if (!original) throw new ProjectInputError("That expense is not part of this project.", "supersedesId");
-    if (original.supersededBy) throw new ProjectInputError("This expense was already corrected. Correct the newest version.");
+    if (!upload) throw new ProjectInputError("Confirm your uploaded bill before recording this expense.", "documentBlobKey");
   }
-
   try {
     return await prisma.$transaction(async (tx) => {
+      const original = await expenseBeingCorrected(tx, id, data.supersedesId);
+      const activityId = data.activityId === undefined ? original?.activityId ?? null : data.activityId;
+      const milestoneId = await expenseMilestone(tx, id, activityId, data.milestoneId);
       const row = await tx.expenseEntry.create({
         data: {
           projectId: id,
-          milestoneId: data.milestoneId,
+          milestoneId,
+          activityId,
+          documentBlobKey: data.documentBlobKey,
           amount: data.amount,
           spentOn: data.spentOn,
           description: encodeExpense(data.category, data.description),
@@ -292,7 +304,8 @@ export async function recordExpense(
         entityType: "expense_entry",
         entityId: row.id,
         action: data.supersedesId ? "correct" : "create",
-        after: { projectId: id, ...data },
+        after: { projectId: id, ...data, activityId, milestoneId },
+        ...meta,
       });
       return { id: row.id };
     });
@@ -302,4 +315,29 @@ export async function recordExpense(
     }
     throw error;
   }
+}
+
+async function expenseBeingCorrected(tx: Prisma.TransactionClient, projectId: string, supersedesId: string | null) {
+  if (!supersedesId) return null;
+  const original = await tx.expenseEntry.findFirst({
+    where: { id: supersedesId, projectId },
+    select: { activityId: true, supersededBy: { select: { id: true } } },
+  });
+  if (!original) throw new ProjectInputError("That expense is not part of this project.", "supersedesId");
+  if (original.supersededBy) throw new ProjectInputError("This expense was already corrected. Correct the newest version.");
+  return original;
+}
+
+async function expenseMilestone(
+  tx: Prisma.TransactionClient, projectId: string, activityId: string | null, milestoneId: string | null,
+): Promise<string | null> {
+  if (!activityId) return milestoneId;
+  const activity = await tx.activity.findFirst({
+    where: { id: activityId, milestone: { projectId } }, select: { milestoneId: true },
+  });
+  if (!activity) throw new ProjectInputError("Choose a line item from this project.", "activityId");
+  if (milestoneId && milestoneId !== activity.milestoneId) {
+    throw new ProjectInputError("Choose the milestone that contains this line item.", "milestoneId");
+  }
+  return activity.milestoneId;
 }
