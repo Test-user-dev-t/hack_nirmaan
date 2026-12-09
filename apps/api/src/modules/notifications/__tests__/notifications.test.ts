@@ -232,6 +232,10 @@ describe("notifications (real Postgres)", () => {
       expect(JSON.parse(String((sendNotification.mock.calls[0] as unknown[])[1]))).toMatchObject({ title: "Hello", url: "/dashboard" });
       expect(sendMail).toHaveBeenCalledTimes(1);
       expect(JSON.stringify(sendMail.mock.calls[0])).toContain(pm.email);
+      const sent = (sendMail.mock.calls[0] as unknown[])[0] as { html: string; text: string; subject: string };
+      expect(sent.subject).toBe("Hello");
+      expect(sent.html).toContain("<table");
+      expect(sent.text).toContain("Body");
       // A second run does not send again.
       expect(await deliverPending()).toMatchObject({ pushSent: 0, emailSent: 0 });
     });
