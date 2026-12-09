@@ -167,3 +167,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Verified all requested checks, including 173 API tests against PostgreSQL 16, 76 web tests, 21 shared tests and a live Azurite upload and download through an interaction.
 - Next, R5 connects the conversation and escalation screens, and R6 verifies the integrated journey. Storage currently accepts JPEG, PNG and WebP. Email forwarding is deferred by the requirements plan.
 - PR blocked by GitHub HTTP 403 on the lane branch push. The commit is available as a Git bundle based on `claude/req-r0`.
+## Lane R4
+
+- Added admin team management and staff team and job-title assignment. Added Operations report drafting and submission, Partnerships finalisation and sent-date recording, and cadence-generated report dues for projects and grants.
+- Added Excel line-item preview and commit. The importer creates activity plans and sends spreadsheet statuses through the existing Partnership review queue.
+- Report reminder logic covers seven days, two days, and overdue. The integration lane needs to call it from the existing daily worker so reminders run automatically and proposal-derived cadences are reconciled.
+- Next, connect the R4 endpoints to the admin and project screens, and exercise them in the integrated Playwright journey.
+- GitHub rejected the lane branch push with HTTP 403, which blocked opening the PR. The merged branch is available as `REQ-R4.bundle`.

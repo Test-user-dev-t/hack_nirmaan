@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from "express";
-import { ADMIN_ROLES } from "@nirman/shared";
+import { z } from "zod";
+import { ADMIN_ROLES, teamUserParamsSchema, updateUserTeamSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { assertHasRole } from "@/lib/permissions";
@@ -12,6 +13,9 @@ import {
   updateStaffRole,
 } from "./service";
 
+import { getUserTeam, updateUserTeam } from "./team";
+
+const emptyQuery = z.strictObject({});
 const requireAdmin: RequestHandler = (_req, res, next) => {
   assertHasRole(currentUser(res), ADMIN_ROLES);
   next();
@@ -47,4 +51,16 @@ peopleRouter.post("/contacts/:contactId/revoke", async (req, res) => {
   res.json(
     await revokePartnerContact(currentUser(res), String(req.params.contactId), auditMeta(req))
   );
+});
+
+peopleRouter.get("/:userId/team", async (req, res) => {
+  const { userId } = teamUserParamsSchema.parse(req.params);
+  emptyQuery.parse(req.query);
+  res.json(await getUserTeam(userId));
+});
+
+peopleRouter.patch("/:userId/team", jsonBody, async (req, res) => {
+  const { userId } = teamUserParamsSchema.parse(req.params);
+  emptyQuery.parse(req.query);
+  res.json(await updateUserTeam(currentUser(res), userId, updateUserTeamSchema.parse(req.body), auditMeta(req)));
 });

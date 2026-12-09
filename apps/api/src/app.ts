@@ -27,8 +27,10 @@ import { fieldRouter } from "@/modules/field/routes";
 import { notificationsRouter } from "@/modules/notifications/routes";
 import { opsRouter } from "@/modules/ops/routes";
 import { oversightRouter } from "@/modules/oversight/routes";
+import { teamsRouter } from "@/modules/teams/routes";
+import { lineItemImportRouter } from "@/modules/imports/routes";
 import { peopleRouter } from "@/modules/people/routes";
-import { reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
+import { grantReportCadenceRouter, reportIssueRouter, reportsRouter } from "@/modules/reports/routes";
 import { commentsRouter, reviewsRouter } from "@/modules/reviews/routes";
 import { submissionsRouter } from "@/modules/submissions/routes";
 import { opportunitiesRouter } from "@/modules/opportunities/routes";
@@ -66,6 +68,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/oversight", oversightRouter);
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/people", peopleRouter);
+  app.use("/api/teams", teamsRouter);
   app.use("/api/tasks", tasksRouter);
   app.use("/api/requests", requestsRouter);
   app.use("/api/account-requests", accountRequestsRouter);
@@ -76,6 +79,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/storage", storageRouter);
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/partners", partnersRouter);
+  app.use("/api/grants/:grantId/report-cadence", grantReportCadenceRouter);
   app.use("/api/grants", grantsRouter);
   app.use("/api/projects/:id/sites", sitesRouter);
   app.use("/api/projects/:id/activities", activitiesRouter);
@@ -86,6 +90,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/projects/:id", projectMoneyRouter);
   app.use("/api", interactionsRouter);
   app.use("/api", escalationsRouter);
+  app.use("/api/projects/:id/import/line-items", lineItemImportRouter);
   app.use("/api/projects", projectsRouter);
   app.use("/api", opportunitiesRouter);
   app.use("/api", proposalsRouter);

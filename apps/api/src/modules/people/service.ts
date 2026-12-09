@@ -20,6 +20,7 @@ import { prisma } from "@/lib/db";
 import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { assertNotLastPartnershipManager } from "@/modules/projects/members";
+import { lockTeamAssignments } from "@/modules/teams/service";
 
 /** Ensure at least one active admin remains before removing or demoting an admin account. */
 async function assertAnotherActiveAdminExists(
@@ -38,7 +39,7 @@ async function assertAnotherActiveAdminExists(
 /** Sites and funders to choose from, plus staff accounts and external users. */
 export async function getPeopleOptions(
   user: AuthenticatedUser | null | undefined
-): Promise<PeopleOptions> {
+): Promise<PeopleOptions & { staff: (StaffMemberSummary & { teamId: string | null; jobTitle: string | null })[] }> {
   assertHasRole(user, ADMIN_ROLES);
   const [sites, partners, field, contacts, staffRows] = await Promise.all([
     prisma.site.findMany({
@@ -76,13 +77,15 @@ export async function getPeopleOptions(
         role: true,
         disabledAt: true,
         disabledReason: true,
+        teamId: true,
+        jobTitle: true,
         createdAt: true,
         _count: { select: { projectMemberships: true } },
       },
     }),
   ]);
 
-  const staff: StaffMemberSummary[] = [];
+  const staff: (StaffMemberSummary & { teamId: string | null; jobTitle: string | null })[] = [];
   for (const row of staffRows) {
     const parsed = parseRole(row.role);
     if (!parsed || !isStaffRole(parsed)) continue;
@@ -93,6 +96,8 @@ export async function getPeopleOptions(
       role: parsed,
       disabledAt: row.disabledAt?.toISOString() ?? null,
       disabledReason: row.disabledReason ?? null,
+      teamId: row.teamId,
+      jobTitle: row.jobTitle,
       projectCount: row._count.projectMemberships,
       createdAt: row.createdAt.toISOString(),
     });
@@ -247,9 +252,10 @@ export async function updateStaffRole(
   }
 
   return prisma.$transaction(async (tx) => {
+    await lockTeamAssignments(tx);
     const target = await tx.user.findUnique({
       where: { id: targetId },
-      select: { id: true, email: true, role: true, disabledAt: true },
+      select: { id: true, email: true, role: true, disabledAt: true, teamId: true },
     });
     if (!target) throw new ApiError(404, "not_found", "User not found.");
 
@@ -273,14 +279,14 @@ export async function updateStaffRole(
     // Moving a project's only manager to a role without write access would strand it.
     if (!MANAGER_ROLES.includes(data.role)) await assertNotLastPartnershipManager(tx, targetId);
 
-    await tx.user.update({ where: { id: targetId }, data: { role: data.role } });
+    await tx.user.update({ where: { id: targetId }, data: { role: data.role, teamId: null } });
     await writeAudit(tx, {
       actorId: user.id,
       entityType: "user",
       entityId: targetId,
       action: "role_change",
-      before: { role: currentRole, email: target.email },
-      after: { role: data.role, email: target.email },
+      before: { role: currentRole, email: target.email, teamId: target.teamId },
+      after: { role: data.role, email: target.email, teamId: null },
       ...meta,
     });
     return { id: targetId, role: data.role };

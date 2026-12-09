@@ -70,6 +70,18 @@ export async function generateReport(
   const actor = await assertProjectAccess(user, projectId, REPORT_ROLES);
   const id = idSchema.parse(projectId);
   const period = reportPeriodSchema.parse(input);
+  const managed = await prisma.project.findFirst({
+    where: {
+      id,
+      OR: [
+        { reportCadence: { isNot: null } },
+        { funding: { some: { grant: { reportCadence: { isNot: null } } } } },
+        { reportSnapshots: { some: { draftedById: { not: null } } } },
+      ],
+    },
+    select: { id: true },
+  });
+  if (managed) throw new ApiError(409, "conflict", "Use the Operations draft workflow for this project's reports.");
   const data = await resolveReportData(id, period);
   const where = { projectId: id, ...period };
   const generatedAt = new Date();
@@ -137,7 +149,7 @@ function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSe
 /** Every generated report of a project, newest first. All members may read them. */
 export async function countReports(user: AuthenticatedUser | null | undefined, projectId: string): Promise<number> {
   await assertProjectAccess(user, projectId, ROLES);
-  return prisma.reportSnapshot.count({ where: { projectId: idSchema.parse(projectId) } });
+  return prisma.reportSnapshot.count({ where: { projectId: idSchema.parse(projectId), status: { in: ["FINALISED", "SENT"] } } });
 }
 
 export async function listReports(
@@ -147,7 +159,7 @@ export async function listReports(
 ): Promise<ReportListItem[]> {
   await assertProjectAccess(user, projectId, ROLES);
   const rows = await prisma.reportSnapshot.findMany({
-    where: { projectId: idSchema.parse(projectId) },
+    where: { projectId: idSchema.parse(projectId), status: { in: ["FINALISED", "SENT"] } },
     orderBy: [{ generatedAt: "desc" }, { versionNo: "desc" }, { id: "desc" }],
     ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: listSelect,
@@ -159,10 +171,10 @@ async function loadSnapshot(user: AuthenticatedUser | null | undefined, projectI
   await assertProjectAccess(user, projectId, ROLES);
   const row = await prisma.reportSnapshot.findFirst({
     where: { id: idSchema.parse(reportId), projectId: idSchema.parse(projectId) },
-    select: { ...listSelect, dataJson: true, pdfBlobKey: true },
+    select: { ...listSelect, dataJson: true, pdfBlobKey: true, status: true },
   });
   if (!row) throw new ApiError(404, "not_found", "Report not found.");
-  return { item: toListItem(row), data: row.dataJson as unknown as ReportData, pdfBlobKey: row.pdfBlobKey };
+  return { item: toListItem(row), data: row.dataJson as unknown as ReportData, pdfBlobKey: row.pdfBlobKey, status: row.status };
 }
 
 export async function getReport(
@@ -181,12 +193,19 @@ export async function downloadReport(
   reportId: string,
   format: ReportFormat
 ): Promise<{ fileName: string; contentType: string; body: Buffer }> {
-  const { item, data, pdfBlobKey } = await loadSnapshot(user, projectId, reportId);
-  const name = `${data.project.code}-report-${item.periodStart}-to-${item.periodEnd}-v${item.versionNo}`;
+  const { item, data, pdfBlobKey, status } = await loadSnapshot(user, projectId, reportId);
+  if (!pdfBlobKey) throw new ApiError(409, "conflict", "Finalise this report before downloading it.");
+  // The sent row reuses the finalised export. Match its filename and workbook metadata.
+  const finalised = status === "SENT" ? await prisma.reportSnapshot.findFirst({
+    where: { projectId, pdfBlobKey, status: "FINALISED", versionNo: { lt: item.versionNo } },
+    select: listSelect,
+  }) : null;
+  const document = finalised ? toListItem(finalised) : item;
+  const name = `${data.project.code}-report-${item.periodStart}-to-${item.periodEnd}-v${document.versionNo}`;
   if (format === "pdf") {
     return { fileName: `${name}.pdf`, contentType: "application/pdf", body: await downloadBlob(pdfBlobKey) };
   }
-  const meta: ReportMeta = { versionNo: item.versionNo, generatedAt: item.generatedAt, generatedByName: item.generatedByName };
+  const meta: ReportMeta = { versionNo: document.versionNo, generatedAt: document.generatedAt, generatedByName: document.generatedByName };
   return {
     fileName: `${name}.xlsx`,
     contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
