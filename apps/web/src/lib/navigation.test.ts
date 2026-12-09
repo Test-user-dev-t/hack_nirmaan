@@ -7,13 +7,13 @@ const expected: Record<Role, string[]> = {
     "Accounts /admin/accounts", "Account requests /admin/account-requests",
     "Change requests /requests", "Audit /admin/audit",
     "Escalations /admin/escalations", "Oversight flags /admin/oversight", "Teams and job titles /admin/teams", "Pipeline /pipeline",
-    "Dashboard /dashboard", "Projects /projects", "Reports status /reports", "Review history /reviews/history", "Partners /partners",
+    "Dashboard /dashboard", "Portfolio health /portfolio", "Projects /projects", "Reports status /reports", "Review history /reviews/history", "Partners /partners",
   ],
   partnership: [
-    "Overview /dashboard", "Pipeline /pipeline", "Projects /projects", "Reports status /reports", "Review queue /reviews", "Change requests /requests",
+    "Overview /dashboard", "Portfolio health /portfolio", "Pipeline /pipeline", "Projects /projects", "Reports status /reports", "Review queue /reviews", "Change requests /requests",
     "Partners /partners", "Tasks /tasks", "Calendar /calendar",
   ],
-  ops: ["Tasks /tasks", "Progress /progress", "Dashboard /dashboard", "Feasibility inbox /feasibility", "Field staff requests /field-requests", "Change requests /requests", "Projects /projects", "Reports status /reports", "Calendar /calendar"],
+  ops: ["Tasks /tasks", "Progress /progress", "Dashboard /dashboard", "Portfolio health /portfolio", "Feasibility inbox /feasibility", "Field staff requests /field-requests", "Change requests /requests", "Projects /projects", "Reports status /reports", "Calendar /calendar"],
   field: ["My tasks /field"],
   donor: ["Funded projects /portal", "Issued reports /portal/reports"],
 };

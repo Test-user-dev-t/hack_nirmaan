@@ -7,7 +7,7 @@
  * one transaction, so a failure leaves nothing behind. It never runs against production.
  *
  * Environment:
- *   EXCEL_SEED_FILE          another workbook with the same sheets (default: the sample in prisma/data)
+ *   EXCEL_SEED_FILE          path to a local workbook with the expected sheets (required)
  *   EXCEL_SEED_SHIFT_MONTHS  months to move every date forward (default: so the tracker's "as of"
  *                            month becomes this month)
  *   SEED_PASSWORD            password for every imported person (default: the local demo password)
@@ -15,7 +15,6 @@
  *   EXCEL_SEED_DRY_RUN=1     show what would be imported, write nothing
  */
 import { randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import { assertSeedAllowed } from "../../src/modules/auth/seed-guard";
@@ -27,7 +26,6 @@ import { VERTICALS, readTracker, type VerticalKey } from "./workbook";
 const TRACKER_AS_OF = utcDate(2026, 2, 18);
 const MARKER = { entityType: "seed", entityId: "excel-tracker", action: "imported" } as const;
 const IMPORTER_EMAIL = `tracker-import@${EMAIL_DOMAIN}`;
-const DEFAULT_FILE = fileURLToPath(new URL("../data/nirmaan-tracker-sample.xlsx", import.meta.url));
 const CHUNK = 1000;
 
 const prisma = new PrismaClient();
@@ -157,7 +155,8 @@ async function main(): Promise<void> {
     return;
   }
 
-  const file = process.env.EXCEL_SEED_FILE?.trim() || DEFAULT_FILE;
+  const file = process.env.EXCEL_SEED_FILE?.trim();
+  if (!file) throw new Error("Set EXCEL_SEED_FILE to a local tracker workbook.");
   const now = today();
   const shiftMonths = shiftFromEnv(now);
   const tracker = await readTracker(file);
@@ -199,7 +198,7 @@ async function main(): Promise<void> {
     return;
   }
   await write(plan, importerId, {
-    file: file === DEFAULT_FILE ? "prisma/data/nirmaan-tracker-sample.xlsx" : "EXCEL_SEED_FILE",
+    file: "EXCEL_SEED_FILE",
     shiftMonths,
     trackerAsOf: isoDay(TRACKER_AS_OF),
     counts: summary,

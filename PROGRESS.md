@@ -13,6 +13,13 @@ Phase: Requirements lanes R0–R5 are integrated on `claude/req-integration`. La
 - Added a synthetic tracker fixture and PostgreSQL coverage for all three cadences, authorisation, Excel exports and reminder delivery. All requested checks passed, including 201 API, 110 web and 21 shared tests. A 390 px Chromium check verified keyboard filtering, the sticky project column and the Excel download.
 - Next for R7A: map imported verticals and report obligations to the existing programme and report due records. Imported tracker ticks do not constitute recorded sends.
 - Git metadata in the workspace is read-only. The merge and lane commit use writable Git metadata. GitHub rejected the lane branch push with HTTP 403, so PR creation is blocked. The lane is available as a verified Git bundle.
+## Lane R7B
+
+- Added read-time line-item RAG, a project roll-up, and a staff-scoped Master Dashboard replacement at `GET /api/portfolio/rag`. The dashboard links to `/portfolio/health` for vertical counts, donor and district filters, and reasons on red or amber projects.
+- Added a synthetic workbook covering the six tracker verticals, Master Dashboard and Reports Status layout. The merge keeps the Excel seeder available through `EXCEL_SEED_FILE` and removes main's workbook from the tree after finding rows shared with the private tracker.
+- Verified dependency installation, Prisma generation, workspace and Playwright typechecks, lint, and the production web build. Vitest passed 199 API tests on PostgreSQL 16, 110 web tests and 38 shared tests. Chromium verified filter and keyboard drill-down at phone width, no horizontal overflow at 320 or 390 px, and no axe WCAG A/AA violations in light or dark mode.
+- R7A will supply the imported programme, district, due date and update history through the existing project and activity relations. R7C can reuse the synthetic Reports Status tab.
+- Publishing is blocked by GitHub HTTP 403. The merge and lane commits are available in `REQ-R7B.bundle`. The original workbook is already present in main's Git history.
 
 ## Lane R6
 

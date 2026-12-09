@@ -19,6 +19,7 @@ const NAV_ITEMS = {
     { href: "/admin/teams", label: "Teams and job titles", icon: "accounts" },
     { href: "/pipeline", label: "Pipeline", icon: "projects", activePrefix: "/opportunities" },
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+    { href: "/portfolio", label: "Portfolio health", icon: "progress" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/reports", label: "Reports status", icon: "reports" },
     { href: "/reviews/history", label: "Review history", icon: "reviews" },
@@ -26,6 +27,7 @@ const NAV_ITEMS = {
   ],
   partnership: [
     { href: "/dashboard", label: "Overview", icon: "dashboard" },
+    { href: "/portfolio", label: "Portfolio health", icon: "progress" },
     { href: "/pipeline", label: "Pipeline", icon: "projects", activePrefix: "/opportunities" },
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/reports", label: "Reports status", icon: "reports" },
@@ -39,6 +41,7 @@ const NAV_ITEMS = {
     { href: "/tasks", label: "Tasks", icon: "tasks" },
     { href: "/progress", label: "Progress", icon: "progress" },
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+    { href: "/portfolio", label: "Portfolio health", icon: "progress" },
     { href: "/feasibility", label: "Feasibility inbox", icon: "requests", activePrefix: "/opportunities" },
     { href: "/field-requests", label: "Field staff requests", icon: "accountRequest" },
     { href: "/requests", label: "Change requests", icon: "requests" },

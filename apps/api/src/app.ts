@@ -13,6 +13,7 @@ import { auditRouter } from "@/modules/audit/routes";
 import { activitiesRouter, milestoneActivitiesRouter, sitesRouter } from "@/modules/delivery/routes";
 import { catalogRouter } from "@/modules/catalog/routes";
 import { programsRouter } from "@/modules/programs/routes";
+import { portfolioRagRouter } from "@/modules/status/routes";
 import { dashboardRouter } from "@/modules/dashboard/routes";
 import { docsRouter } from "@/modules/docs/routes";
 import { healthRouter } from "@/modules/health/routes";
@@ -78,6 +79,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/programs", programsRouter);
   app.use("/api/storage", storageRouter);
   app.use("/api/dashboard", dashboardRouter);
+  app.use("/api/portfolio", portfolioRagRouter);
   app.use("/api/partners", partnersRouter);
   app.use("/api/grants/:grantId/report-cadence", grantReportCadenceRouter);
   app.use("/api/grants", grantsRouter);
