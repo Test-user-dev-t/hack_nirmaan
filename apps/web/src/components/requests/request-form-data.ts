@@ -1,35 +1,24 @@
-import { idSchema } from "@nirman/shared";
-import { z } from "zod";
-import { REQUEST_KINDS, type RequestKind } from "@/lib/api-types/requests";
+import { createChangeRequestWorkflowSchema, toDateOnly, type CreateChangeRequestWorkflowInput } from "@nirman/shared";
 
-export const REQUEST_KIND_LABELS: Record<RequestKind, string> = {
-  EXTRA_FUNDS: "Extra funds",
-  TIMELINE_EXTENSION: "Timeline extension",
-  RESOURCE: "Resources",
+export const REQUEST_KIND_LABELS: Record<CreateChangeRequestWorkflowInput["kind"], string> = {
+  EXTRA_FUNDS: "Budget overrun",
+  TIMELINE_EXTENSION: "Timeline delay",
+  RESOURCE: "Scope change",
   OTHER: "Other",
 };
 
-const requestFormSchema = z.object({
-  projectId: idSchema,
-  kind: z.enum(REQUEST_KINDS),
-  amount: z.string().trim()
-    .regex(/^\d+(\.\d+)?$/, "Enter an amount without commas.")
-    .refine((value) => /[1-9]/.test(value), "Enter an amount greater than zero.")
-    .optional(),
-  neededBy: z.iso.date("Enter a valid date.").optional(),
-  reason: z.string().trim().min(1, "Enter a reason for the request."),
-}).refine((input) => input.kind !== "EXTRA_FUNDS" || input.amount !== undefined, {
-  path: ["amount"],
-  message: "Enter the amount you need.",
-});
-
-export function readRequestForm(form: FormData) {
+export function readRequestForm(form: FormData, attachmentBlobKey?: string) {
   const kind = form.get("kind");
-  return requestFormSchema.safeParse({
+  const result = createChangeRequestWorkflowSchema.safeParse({
     projectId: form.get("projectId"),
     kind,
+    activityId: form.get("activityId") || undefined,
+    attachmentBlobKey,
     amount: kind === "EXTRA_FUNDS" ? form.get("amount") || undefined : undefined,
     neededBy: form.get("neededBy") || undefined,
     reason: form.get("reason"),
   });
+  if (!result.success) return result;
+  const { neededBy, ...fields } = result.data;
+  return { success: true as const, data: { ...fields, ...(neededBy ? { neededBy: toDateOnly(neededBy) } : {}) } };
 }

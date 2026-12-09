@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ClipboardCheck, FolderKanban, Plus, Upload } from "lucide-react";
@@ -8,9 +9,12 @@ import {
   SUBMITTER_ROLES,
   formatDate,
   hasRole,
+  pageQuerySchema,
   type DashboardSummary,
   type ReviewQueueItem,
 } from "@nirman/shared";
+import { NeedsAcknowledgement } from "@/components/dashboard/needs-acknowledgement";
+import { PageLoading } from "@/components/page-loading";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { YourWork } from "@/components/dashboard/your-work";
@@ -38,9 +42,12 @@ function greeting(): string {
 }
 
 /** Dashboard for every signed-in user. Admin sees all projects; others see their own. */
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: {
+  searchParams: Promise<{ ackCursor?: string | string[] }>;
+}) {
   const { user } = await requireServerSession();
   if (!hasRole(user, ROLES)) redirect("/forbidden");
+  const cursor = pageQuerySchema.shape.cursor.safeParse((await searchParams).ackCursor);
   const isReviewer = hasRole(user, REVIEWER_ROLES);
   const canSubmit = hasRole(user, SUBMITTER_ROLES);
   const [summary, queue] = await Promise.all([
@@ -85,6 +92,10 @@ export default async function DashboardPage() {
           </>
         }
       />
+
+      {user.role !== "admin" ? <Suspense key={cursor.success ? cursor.data : undefined} fallback={<PageLoading label="Loading acknowledgements" />}>
+        <NeedsAcknowledgement cursor={cursor.success ? cursor.data : undefined} />
+      </Suspense> : null}
 
       <YourWork
         summary={summary}

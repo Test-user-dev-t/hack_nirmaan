@@ -67,10 +67,10 @@ export function GenerateDonorReport({ projects }: { projects: readonly { id: str
   return (
     <>
       {projects.length === 1 && projects[0] ? (
-        <Link href={`/projects/${projects[0].id}?tab=reports`} className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Generate donor report</Link>
+        <Link href={`/projects/${projects[0].id}?tab=reports`} className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Donor reports</Link>
       ) : projects.length ? (
         <details className="relative">
-          <summary className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Generate donor report</summary>
+          <summary className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Donor reports</summary>
           <ul aria-label="Choose a project for the donor report" className="absolute z-10 mt-1 max-h-64 w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-md">
             {projects.map((project) => (
               <li key={project.id}><Link href={`/projects/${project.id}?tab=reports`} className="block rounded-md px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50">{project.name}</Link></li>

@@ -174,3 +174,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Report reminder logic covers seven days, two days, and overdue. The integration lane needs to call it from the existing daily worker so reminders run automatically and proposal-derived cadences are reconciled.
 - Next, connect the R4 endpoints to the admin and project screens, and exercise them in the integrated Playwright journey.
 - GitHub rejected the lane branch push with HTTP 403, which blocked opening the PR. The merged branch is available as `REQ-R4.bundle`.
+## Lane R5B
+
+- Added project Budget, Line items and Conversation tabs, the acknowledgement dashboard widget, and project escalation. Change requests now show the donor decision timeline and provide Partnerships with forwarding and evidence-backed decision forms.
+- Operations saves and submits a report draft. Partnerships finalises the submitted version and records when it was sent. The review queue uses “Accept for donor report”.
+- Verification passed for dependency installation, Prisma generation, typecheck, lint, 88 web tests, 21 shared tests, the Playwright typecheck, and the production web build. The API suite passed 183 tests on PostgreSQL 16 with R2, R3 and R4 merged in a separate test checkout. Three Playwright journeys exercised change requests, project communication and donor reports. Browser smoke tests also passed axe WCAG 2.1 AA checks at 390 px.
+- Next for R2: expose a direct change request read and request-scoped attachment links for project members. Next for R6: run the full lifecycle with the other UI lane and Admin escalation resolution.
+- GitHub rejected branch publishing with HTTP 403. The lane is available in the verified Git bundle `REQ-R5B.bundle`.

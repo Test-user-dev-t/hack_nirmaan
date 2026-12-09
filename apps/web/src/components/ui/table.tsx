@@ -2,9 +2,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /** Data table. Scrolls sideways on small screens instead of squeezing columns. */
-export function Table({ className, caption, ...props }: React.TableHTMLAttributes<HTMLTableElement> & { caption?: string }) {
+export function Table({ className, caption, keyboardScroll = false, ...props }: React.TableHTMLAttributes<HTMLTableElement> & { caption?: string; keyboardScroll?: boolean }) {
   return (
-    <div className="-mx-px overflow-x-auto">
+    <div className="-mx-px overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-nirmaan-blue"
+      tabIndex={keyboardScroll ? 0 : undefined} role={keyboardScroll ? "region" : undefined} aria-label={keyboardScroll ? caption : undefined}>
       <table className={cn("w-full border-collapse text-left text-sm", className)} {...props}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {props.children}
