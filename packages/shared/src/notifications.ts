@@ -21,6 +21,19 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
+/**
+ * The kinds worth an email. The rest stay in the inbox (and push), so email is not noisy: someone
+ * who never opens the app still hears about what needs them, not about every small step.
+ */
+export const EMAIL_KINDS: readonly NotificationKind[] = [
+  "changes_requested",
+  "expense_queried",
+  "report_issued",
+  "funder_question",
+  "funder_reply",
+  "daily_digest",
+];
+
 /** Push services a browser can register. Anything else is refused, so the server never calls an address chosen by a user. */
 const PUSH_HOST_SUFFIXES = [
   "fcm.googleapis.com",

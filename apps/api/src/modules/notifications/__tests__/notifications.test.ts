@@ -194,33 +194,58 @@ describe("notifications (real Postgres)", () => {
       await expect(subscribePush(ops, { endpoint: "https://fcm.googleapis.com/fcm/send/extra", keys })).rejects.toThrow();
     });
 
-    it("sends nothing when push and email are not set up, and leaves messages to be sent later", async () => {
+    it("sends nothing when push and email are not set up, and does not send a backlog when they are switched on later", async () => {
       await notify(prisma, { userIds: [ops.id], kind: "daily_digest", title: "t", body: "b", url: "/x", dedupeKey: "n1" });
       expect(await deliverPending()).toMatchObject({ pushSent: 0, emailSent: 0 });
-      expect(await prisma.notificationDelivery.count()).toBe(0);
+      expect((await prisma.notificationDelivery.findMany()).every((d) => d.status === "SKIPPED")).toBe(true);
+      process.env.SMTP_URL = "smtp://localhost:2525";
+      process.env.MAIL_FROM = "no-reply@example.org";
+      expect(await deliverPending()).toMatchObject({ pushSent: 0, emailSent: 0 });
+      expect(sendMail).not.toHaveBeenCalled();
     });
 
-    it("sends by push and email once, respects choices, and drops devices the browser says are gone", async () => {
+    it("pushes to devices, emails only important messages to people push did not reach, and never both", async () => {
       process.env.VAPID_PUBLIC_KEY = "pub";
       process.env.VAPID_PRIVATE_KEY = "priv";
       process.env.VAPID_SUBJECT = "mailto:ops@example.org";
       process.env.SMTP_URL = "smtp://localhost:2525";
       process.env.MAIL_FROM = "Nirmaan <no-reply@example.org>";
       await subscribePush(ops, { endpoint: PUSH, keys });
-      await notify(prisma, { userIds: [ops.id, pm.id], kind: "daily_digest", title: "Hello", body: "Body", url: "/dashboard", dedupeKey: "n2" });
-      await setPreferences(pm, { emailEnabled: false, pushEnabled: true });
+      // ops has a device; pm has none; field turned email off.
+      await setPreferences(field, { emailEnabled: false, pushEnabled: true });
+      await notify(prisma, { userIds: [ops.id, pm.id, field.id], kind: "daily_digest", title: "Hello", body: "Body", url: "/dashboard", dedupeKey: "n2" });
+      await notify(prisma, { userIds: [ops.id, pm.id], kind: "field_update_received", title: "Small step", body: "b", url: "/x", dedupeKey: "n2b" });
       const run = await deliverPending();
-      expect(run).toMatchObject({ pushSent: 1, emailSent: 1 });
-      expect(sendNotification).toHaveBeenCalledTimes(1);
+      // Push: ops got both messages. Email: only pm, only for the important one.
+      expect(run).toMatchObject({ pushSent: 2, emailSent: 1 });
+      expect(sendNotification).toHaveBeenCalledTimes(2);
       expect(JSON.parse(String((sendNotification.mock.calls[0] as unknown[])[1]))).toMatchObject({ title: "Hello", url: "/dashboard" });
       expect(sendMail).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(sendMail.mock.calls[0])).toContain(pm.email);
       // A second run does not send again.
       expect(await deliverPending()).toMatchObject({ pushSent: 0, emailSent: 0 });
-      // The browser says the device is gone: it is switched off, not retried.
+    });
+
+    it("falls back to email when the browser says the device is gone", async () => {
+      process.env.VAPID_PUBLIC_KEY = "pub";
+      process.env.VAPID_PRIVATE_KEY = "priv";
+      process.env.VAPID_SUBJECT = "mailto:ops@example.org";
+      process.env.SMTP_URL = "smtp://localhost:2525";
+      process.env.MAIL_FROM = "no-reply@example.org";
+      await subscribePush(ops, { endpoint: PUSH, keys });
       sendNotification.mockRejectedValueOnce(Object.assign(new Error("gone"), { statusCode: 410 }));
-      await notify(prisma, { userIds: [ops.id], kind: "daily_digest", title: "Again", body: "b", url: "/x", dedupeKey: "n3" });
-      await deliverPending();
+      await notify(prisma, { userIds: [ops.id], kind: "report_issued", title: "Again", body: "b", url: "/x", dedupeKey: "n3" });
+      expect(await deliverPending()).toMatchObject({ pushSent: 0, emailSent: 1 });
       expect((await prisma.pushSubscription.findUnique({ where: { endpoint: PUSH } }))?.revokedAt).not.toBeNull();
+    });
+
+    it("does not send old messages", async () => {
+      process.env.SMTP_URL = "smtp://localhost:2525";
+      process.env.MAIL_FROM = "no-reply@example.org";
+      await prisma.notification.create({
+        data: { userId: ops.id, kind: "daily_digest", title: "Old", body: "b", url: "/x", dedupeKey: "old", createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) },
+      });
+      expect(await deliverPending()).toMatchObject({ considered: 0, emailSent: 0 });
     });
 
     it("retries a failed email a few times, then stops", async () => {
@@ -230,7 +255,7 @@ describe("notifications (real Postgres)", () => {
       await notify(prisma, { userIds: [ops.id], kind: "daily_digest", title: "t", body: "b", url: "/x", dedupeKey: "n4" });
       for (let i = 0; i < 5; i += 1) await deliverPending();
       expect(sendMail).toHaveBeenCalledTimes(3);
-      expect((await prisma.notificationDelivery.findFirst())?.status).toBe("FAILED");
+      expect((await prisma.notificationDelivery.findFirst({ where: { channel: "EMAIL" } }))?.status).toBe("FAILED");
       sendMail.mockResolvedValue({});
     });
   });
