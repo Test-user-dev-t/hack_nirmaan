@@ -58,13 +58,13 @@ export function ReviewDetail({
       <Card>
         <CardHeader
           actions={
-            <Link href={fullPage} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+            <Link href={fullPage} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
               Full page <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           }
         >
-          <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-medium text-slate-500">{projectCode}</p><StateBadge state={submission.state} /></div>
-          <h2 id="review-detail-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
+          <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-medium text-muted-foreground">{projectCode}</p><StateBadge state={submission.state} /></div>
+          <h2 id="review-detail-heading" tabIndex={-1} className="text-lg font-semibold text-foreground focus:outline-none">
             {projectName}
           </h2>
           <CardDescription>
@@ -80,7 +80,7 @@ export function ReviewDetail({
       </Card>
 
       {children ? (
-        <Card className="border-emerald-200">
+        <Card className="border-success">
           <CardHeader><CardTitle>Your decision</CardTitle></CardHeader>
           <CardContent className="pt-0">{children}</CardContent>
         </Card>
@@ -95,12 +95,12 @@ export function ReviewDetail({
           </CardHeader>
           <CardContent className="space-y-4 pt-0 text-sm">
             {submission.activities.length > 0 ? (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-border">
                 {submission.activities.map((activity, index) => (
                   <li key={index} className="flex flex-wrap items-start justify-between gap-2 py-2">
                     <span>
-                      <span className="font-medium text-slate-900">{activity.title}</span>
-                      {activity.note ? <span className="block text-slate-600">{activity.note}</span> : null}
+                      <span className="font-medium text-foreground">{activity.title}</span>
+                      {activity.note ? <span className="block text-muted-foreground">{activity.note}</span> : null}
                     </span>
                     <Badge variant={activity.state === "COMPLETED" ? "success" : activity.state === "BLOCKED" ? "danger" : "secondary"}>
                       {ACTIVITY_STATE_LABELS[activity.state]}
@@ -110,7 +110,7 @@ export function ReviewDetail({
               </ul>
             ) : null}
             {submission.notes ? (
-              <blockquote className="whitespace-pre-line rounded-lg border-l-4 border-indigo-200 bg-slate-50 px-4 py-3 text-slate-700">
+              <blockquote className="whitespace-pre-line rounded-lg border-l-4 border-ring bg-muted px-4 py-3 text-muted-foreground">
                 {submission.notes}
               </blockquote>
             ) : null}
@@ -143,10 +143,10 @@ export function KpiComparison({ baseline, compared }: { baseline: SubmissionDeta
         </CardDescription>
       </CardHeader>
       {compared.length === 0 ? (
-        <CardContent className="pt-0 text-sm text-slate-500">No KPI figures in this update.</CardContent>
+        <CardContent className="pt-0 text-sm text-muted-foreground">No KPI figures in this update.</CardContent>
       ) : (
         <CardContent className="pt-0">
-          <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_minmax(5rem,0.9fr)] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 @min-[38rem]:grid">
+          <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_minmax(5rem,0.9fr)] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground @min-[38rem]:grid">
             <span>KPI</span>
             <span className="text-right">Last approved</span>
             <span aria-hidden="true" />
@@ -159,22 +159,22 @@ export function KpiComparison({ baseline, compared }: { baseline: SubmissionDeta
                 key={`${row.kpiName}-${row.siteName ?? ""}`}
                 className={cn(
                   "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 @min-[38rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_minmax(5rem,0.9fr)]",
-                  row.change === "down" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"
+                  row.change === "down" ? "border-warning-text bg-warning-muted" : "border-border"
                 )}
               >
                 <span className="col-span-2 min-w-0 @min-[38rem]:col-span-1">
-                  <span className="block font-medium text-slate-900">{row.kpiName}</span>
-                  <span className="block text-xs text-slate-500">{row.siteName ?? "All sites"}</span>
+                  <span className="block font-medium text-foreground">{row.kpiName}</span>
+                  <span className="block text-xs text-muted-foreground">{row.siteName ?? "All sites"}</span>
                 </span>
-                <span className="rounded-lg bg-slate-50 px-3 py-2 text-left @min-[38rem]:text-right">
-                  <span className="block text-[11px] text-slate-500 @min-[38rem]:hidden">Last approved</span>
-                  <span className="break-words tabular-nums text-slate-600">{row.previous === null ? "Not reported" : `${show(row.previous)} ${row.unit}`}</span>
+                <span className="rounded-lg bg-muted px-3 py-2 text-left @min-[38rem]:text-right">
+                  <span className="block text-[11px] text-muted-foreground @min-[38rem]:hidden">Last approved</span>
+                  <span className="break-words tabular-nums text-muted-foreground">{row.previous === null ? "Not reported" : `${show(row.previous)} ${row.unit}`}</span>
                 </span>
-                <ArrowRight className="hidden h-4 w-4 text-slate-400 @min-[38rem]:block" aria-hidden="true" />
-                <span className="rounded-lg bg-emerald-50 px-3 py-2 text-left @min-[38rem]:text-right">
-                  <span className="block text-[11px] text-emerald-800 @min-[38rem]:hidden">This update</span>
-                  <span className="break-words text-base font-semibold tabular-nums text-slate-900">{show(row.value)}</span>{" "}
-                  <span className="text-xs text-slate-500">{row.unit}</span>
+                <ArrowRight className="hidden h-4 w-4 text-muted-foreground @min-[38rem]:block" aria-hidden="true" />
+                <span className="rounded-lg bg-success-muted px-3 py-2 text-left @min-[38rem]:text-right">
+                  <span className="block text-[11px] text-success @min-[38rem]:hidden">This update</span>
+                  <span className="break-words text-base font-semibold tabular-nums text-foreground">{show(row.value)}</span>{" "}
+                  <span className="text-xs text-muted-foreground">{row.unit}</span>
                 </span>
                 <span className="col-span-2 @min-[38rem]:col-span-1">
                   <ChangeBadge row={row} />

@@ -20,13 +20,13 @@ export function IssuedReports({ reports }: { reports: DonorReportItem[] }) {
 
   return (
     <Card className={DONOR_CARD}>
-      <ul aria-label="Issued donor reports" className="divide-y divide-[#d5d3c9]">
+      <ul aria-label="Issued donor reports" className="divide-y divide-border">
         {reports.map((report) => {
           const period = `${formatDate(report.periodStart)} – ${formatDate(report.periodEnd)}`;
           return (
             <li key={report.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#e6f4ee] text-[#003629]" aria-hidden="true">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary" aria-hidden="true">
                   <FileText className="size-5" />
                 </span>
                 <div className="min-w-0 space-y-1">
@@ -37,7 +37,7 @@ export function IssuedReports({ reports }: { reports: DonorReportItem[] }) {
                       {" – "}
                       <time dateTime={report.periodEnd}>{formatDate(report.periodEnd)}</time>
                     </span>
-                    <Badge variant="secondary" className="bg-[#f4f3ee] font-mono text-[#4a524d] ring-[#d5d3c9]">v{report.versionNo}</Badge>
+                    <Badge variant="secondary" className="bg-muted font-mono text-muted-foreground ring-border">v{report.versionNo}</Badge>
                   </div>
                   <p className={`text-xs tabular-nums ${DONOR_MUTED}`}>
                     Issued <time dateTime={report.issuedOn}>{formatDate(report.issuedOn)}</time>
@@ -52,7 +52,7 @@ export function IssuedReports({ reports }: { reports: DonorReportItem[] }) {
                 href={`/api/donor/reports/${encodeURIComponent(report.id)}/download?format=pdf`}
                 className={buttonVariants({
                   variant: "outline",
-                  className: "min-h-11 w-full border-[#d5d3c9] text-[#003629] shadow-none hover:bg-[#e6f4ee] hover:text-[#003629] sm:w-auto",
+                  className: "min-h-11 w-full border-border text-primary shadow-none hover:bg-primary-muted hover:text-primary sm:w-auto",
                 })}
                 aria-label={`Download PDF for ${report.projectName}, ${period}, version ${report.versionNo}`}
               >

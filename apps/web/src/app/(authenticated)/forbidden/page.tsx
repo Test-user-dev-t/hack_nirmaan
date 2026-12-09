@@ -24,14 +24,14 @@ export default async function ForbiddenPage() {
   const { user } = await requireServerSession();
   return (
     <>
-      <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white px-6 py-10 text-center shadow-card">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600" aria-hidden="true">
+      <div className="mx-auto max-w-xl rounded-xl border border-border bg-card px-6 py-10 text-center shadow-card">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive-muted text-destructive" aria-hidden="true">
           <ShieldAlert className="h-6 w-6" />
         </span>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-red-700">Error 403</p>
-        <h1 className="mt-1 text-xl font-semibold text-slate-900">You do not have access to this page</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          You are signed in as {user.name} with the <strong className="font-semibold text-slate-800">{ROLE_NAMES[user.role]}</strong> role.
+        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-destructive">Error 403</p>
+        <h1 className="mt-1 text-xl font-semibold text-foreground">You do not have access to this page</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You are signed in as {user.name} with the <strong className="font-semibold text-foreground">{ROLE_NAMES[user.role]}</strong> role.
           Projects are only visible to their members, and some actions depend on your role.
         </p>
         <div className="mt-6">
@@ -50,8 +50,8 @@ export default async function ForbiddenPage() {
           <dl className="space-y-3 text-sm">
             {RULES.map(([role, text]) => (
               <div key={role}>
-                <dt className="font-semibold text-slate-900">{role}</dt>
-                <dd className="text-slate-600">{text}</dd>
+                <dt className="font-semibold text-foreground">{role}</dt>
+                <dd className="text-muted-foreground">{text}</dd>
               </div>
             ))}
           </dl>

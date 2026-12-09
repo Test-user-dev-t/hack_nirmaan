@@ -59,7 +59,7 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
       ) : (
         <ul className="space-y-3">
           {data.comments.map((comment) => (
-            <li key={comment.id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/40 p-3.5 text-sm">
+            <li key={comment.id} className="space-y-2 rounded-lg border border-border bg-muted p-3.5 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {comment.isBlocker ? (
@@ -72,15 +72,15 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                       {comment.resolvedAt ? "Blocker (resolved)" : "Blocker"}
                     </Badge>
                   ) : null}
-                  {!single ? <span className="font-medium text-slate-700">{comment.target.label}</span> : null}
+                  {!single ? <span className="font-medium text-muted-foreground">{comment.target.label}</span> : null}
                 </div>
-                <span className="text-xs text-slate-500 tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {comment.authorName}, {formatDate(comment.createdAt)}
                 </span>
               </div>
-              <p className="whitespace-pre-wrap break-words text-slate-800">{comment.body}</p>
+              <p className="whitespace-pre-wrap break-words text-foreground">{comment.body}</p>
               {comment.resolvedAt ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Resolved by {comment.resolvedByName}, {formatDate(comment.resolvedAt)}
                 </p>
               ) : (
@@ -93,10 +93,10 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
 
       {data.targets.length === 0 ? (
         data.comments.length > 0 ? (
-          <p className="text-sm text-slate-600">Add a milestone first, then you can comment on it.</p>
+          <p className="text-sm text-muted-foreground">Add a milestone first, then you can comment on it.</p>
         ) : null
       ) : (
-        <div className="border-t border-slate-200 pt-4">
+        <div className="border-t border-border pt-4">
           <ActionForm action={commentAction.bind(null, projectId)} submitLabel="Add comment">
             {(state) => (
               <>
@@ -116,12 +116,12 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                     )}
                   </Field>
                 )}
-                {single && state.fieldErrors.target ? <p className="text-sm text-red-700">{state.fieldErrors.target}</p> : null}
+                {single && state.fieldErrors.target ? <p className="text-sm text-destructive">{state.fieldErrors.target}</p> : null}
                 <Field idPrefix="comment" name="body" label="Comment" state={state}>
                   {(props) => <Textarea {...props} maxLength={2000} />}
                 </Field>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-indigo-600" />
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-primary" />
                   This is a blocker (work cannot go ahead until it is resolved)
                 </label>
               </>

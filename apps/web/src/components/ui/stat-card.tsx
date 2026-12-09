@@ -3,11 +3,11 @@ import { ArrowRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TONES = {
-  indigo: "bg-indigo-50 text-indigo-600",
-  emerald: "bg-emerald-50 text-emerald-600",
-  amber: "bg-amber-50 text-amber-600",
-  red: "bg-red-50 text-red-600",
-  slate: "bg-slate-100 text-slate-600",
+  indigo: "bg-primary-muted text-primary",
+  emerald: "bg-success-muted text-success",
+  amber: "bg-warning-muted text-warning-text",
+  red: "bg-destructive-muted text-destructive",
+  slate: "bg-muted text-muted-foreground",
 } as const;
 
 /** A headline number with its label. The icon is decoration; the label carries the meaning. */
@@ -30,33 +30,33 @@ export function StatCard({
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
+        <p className="text-xs font-medium text-muted-foreground sm:text-sm">{label}</p>
         <span className={cn("hidden h-9 w-9 shrink-0 items-center sm:flex justify-center rounded-lg", TONES[tone])} aria-hidden="true">
           <Icon className="h-[18px] w-[18px]" />
         </span>
       </div>
       <p
         className={cn(
-          "mt-2 font-semibold tracking-tight text-slate-900 tabular-nums",
+          "mt-2 font-semibold tracking-tight text-foreground tabular-nums",
           String(value).length > 9 ? "text-lg sm:text-xl xl:text-2xl" : "text-2xl sm:text-3xl"
         )}
       >
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
       {href ? (
-        <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-700">
+        <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
           View <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
       ) : null}
     </>
   );
-  const frame = "block rounded-xl border border-slate-200 bg-white p-4 shadow-card sm:p-5";
+  const frame = "block rounded-xl border border-border bg-card p-4 shadow-card sm:p-5";
   if (!href) return <div className={frame}>{body}</div>;
   return (
     <Link
       href={href}
-      className={cn(frame, "group transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md")}
+      className={cn(frame, "group transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-ring hover:shadow-md")}
     >
       {body}
     </Link>

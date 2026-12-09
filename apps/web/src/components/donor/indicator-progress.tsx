@@ -16,23 +16,23 @@ export function IndicatorProgress({ indicator, compact = false }: { indicator: D
         <p className={DONOR_MUTED}>
           {provenance.verifiedOn ? (
             <>
-              <strong className="text-[#003629]">{formatIndicator(achieved)}</strong>
+              <strong className="text-primary">{formatIndicator(achieved)}</strong>
               {target === null ? ` ${unit}` : ` of ${formatIndicator(target)} ${unit}`}
             </>
           ) : "Awaiting verified figures"}
         </p>
-        {percent !== null ? <span className="font-semibold text-[#003629]">{formatPercent(percent)}</span> : null}
+        {percent !== null ? <span className="font-semibold text-primary">{formatPercent(percent)}</span> : null}
       </div>
       {percent !== null ? (
-        <div className="relative h-2 overflow-hidden rounded-full bg-[#ecebe4]" aria-hidden="true">
-          <div className="h-full rounded-full bg-[#1b4d3e]" style={{ width: progressWidth(percent) }} />
+        <div className="relative h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-chart-1" style={{ width: progressWidth(percent) }} />
           {plannedWidth !== null && !compact ? (
-            <div className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[#126967] ring-1 ring-white" style={{ left: plannedWidth }} />
+            <div className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground ring-1 ring-card" style={{ left: plannedWidth }} />
           ) : null}
         </div>
       ) : null}
       {!compact ? (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#4a524d]">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {provenance.verifiedOn ? <span>Verified <time dateTime={provenance.verifiedOn}>{formatDate(provenance.verifiedOn)}</time></span> : null}
           {!provenance.verifiedOn && target !== null ? <span>Target {formatIndicator(target)} {unit}</span> : null}
           {provenance.verifiedOn && target === null ? <span>Target pending</span> : null}

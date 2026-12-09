@@ -83,7 +83,7 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
           <Card key={project.projectId} className="print:break-inside-avoid">
             <CardHeader actions={project.health ? <HealthChip status={project.health.status} /> : null}>
               <CardTitle>
-                <Link href={`/projects/${project.projectId}`} className="inline-flex items-center gap-1 hover:text-indigo-700">
+                <Link href={`/projects/${project.projectId}`} className="inline-flex items-center gap-1 hover:text-primary">
                   {project.label}
                   <ArrowUpRight className="h-4 w-4 print:hidden" aria-hidden="true" />
                 </Link>
@@ -111,7 +111,7 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
                       .filter((g) => grantIds.has(g.grantId))
                       .map((g) => (
                         <TR key={g.grantId}>
-                          <TD className="font-medium text-slate-900">{g.title}</TD>
+                          <TD className="font-medium text-foreground">{g.title}</TD>
                           <TD className={numeric}><Money currency={project.money!.currency} value={g.allocated} /></TD>
                           <TD className={numeric}><Money currency={project.money!.currency} value={g.received} /></TD>
                           <TD className={`${numeric} hidden sm:table-cell`}><Money currency={project.money!.currency} value={g.notYetReceived} /></TD>
@@ -126,26 +126,26 @@ export default async function PartnerReportPage({ params }: { params: Promise<{ 
                       ["Spent", project.money.spent],
                       ["Balance", project.money.balance],
                     ].map(([label, value]) => (
-                      <div key={label} className="rounded-lg bg-slate-50 p-3">
-                        <dt className="text-xs text-slate-500">{label}</dt>
-                        <dd className="mt-1 font-semibold text-slate-900"><Money currency={project.money!.currency} value={value!} /></dd>
+                      <div key={label} className="rounded-lg bg-muted p-3">
+                        <dt className="text-xs text-muted-foreground">{label}</dt>
+                        <dd className="mt-1 font-semibold text-foreground"><Money currency={project.money!.currency} value={value!} /></dd>
                       </div>
                     ))}
                   </dl>
                   <div>
-                    <h3 className="mb-3 text-sm font-semibold text-slate-900">Progress against targets</h3>
+                    <h3 className="mb-3 text-sm font-semibold text-foreground">Progress against targets</h3>
                     <KpiBars kpis={project.kpis} />
                   </div>
                 </CardContent>
               </>
             ) : (
-              <CardContent className="pt-0 text-sm text-slate-500">You are not a member of this project, so its figures are not shown.</CardContent>
+              <CardContent className="pt-0 text-sm text-muted-foreground">You are not a member of this project, so its figures are not shown.</CardContent>
             )}
           </Card>
         ))
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         Spending is recorded per project across all funders. Progress figures come from approved updates only; photos appear in
         donor reports only with consent.
       </p>

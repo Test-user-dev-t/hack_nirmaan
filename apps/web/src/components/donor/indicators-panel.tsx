@@ -21,7 +21,7 @@ export function IndicatorsPanel({ indicators }: { indicators: DonorIndicator[] }
         ) : (
           <>
             <IndicatorChart rows={rows} />
-            <ul className="divide-y divide-[#ecebe4]">
+            <ul className="divide-y divide-muted">
               {indicators.map((indicator) => (
                 <li key={indicator.id} className="py-3 last:pb-0">
                   <IndicatorProgress indicator={indicator} />

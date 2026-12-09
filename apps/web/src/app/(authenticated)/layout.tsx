@@ -12,7 +12,7 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
   );
   if (issue) {
     return (
-      <main className="impacthub grid min-h-dvh place-items-center bg-surface p-4 text-on-surface">
+      <main className="impacthub grid min-h-dvh place-items-center bg-background p-4 text-foreground">
         <SessionUnavailable forbidden={issue.forbidden} />
       </main>
     );

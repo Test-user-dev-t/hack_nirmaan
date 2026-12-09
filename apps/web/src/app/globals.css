@@ -1,67 +1,201 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --color-primary: #003629;
-  --color-primary-container: #1b4d3e;
-  --color-on-primary-container: #e6f4ee;
-  --color-secondary: #126967;
-  --color-surface: #faf9f6;
-  --color-surface-container-lowest: #fff;
-  --color-surface-container-low: #f4f3ee;
-  --color-surface-container: #ecebe4;
-  --color-on-surface: #1a1d1b;
-  --color-on-surface-variant: #4a524d;
-  --color-outline: #6e7671;
-  --color-outline-variant: #d5d3c9;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-error: #b91c1c;
-  --color-error-container: #fee2e2;
-  --color-on-error-container: #7f1d1d;
-  /* Slightly darker than Tailwind's slate-500 so muted text passes WCAG AA (4.5:1) on the page
-     background and on tinted cards. */
-  --color-slate-500: #5a6b84;
-  /* Brand: Nirmaan blue. The app's components use the "indigo" scale for brand colour; it is mapped
-     here to blue so every screen changes together. Text shades keep WCAG AA contrast. */
-  --color-indigo-50: #eff6ff;
-  --color-indigo-100: #dbeafe;
-  --color-indigo-200: #bfdbfe;
-  --color-indigo-300: #93c5fd;
-  --color-indigo-400: #60a5fa;
-  --color-indigo-500: #3b82f6;
-  --color-indigo-600: #1d4ed8;
-  --color-indigo-700: #1e40af;
-  --color-indigo-800: #1e3a8a;
-  --color-indigo-900: #172e6e;
-  --color-indigo-950: #0f1f4d;
-  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-muted: var(--primary-muted);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-muted: var(--warning-muted);
+  --color-warning-text: var(--warning-text);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-muted: var(--info-muted);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted-foreground: var(--brand-muted-foreground);
+  --color-brand-panel: var(--brand-panel);
+  --color-brand-border: var(--brand-border);
+  --color-overlay: var(--overlay);
+  --color-overlay-foreground: var(--overlay-foreground);
+
+  /* Keep Stitch surface names and the brand-blue indigo scale available to parallel UI work. */
+  --color-surface: var(--background);
+  --color-surface-container-lowest: var(--card);
+  --color-surface-container-low: var(--muted);
+  --color-surface-container: var(--muted);
+  --color-on-surface: var(--foreground);
+  --color-on-surface-variant: var(--muted-foreground);
+  --color-outline: var(--border);
+  --color-outline-variant: var(--border);
+  --color-primary-container: var(--primary-hover);
+  --color-on-primary-container: var(--primary-foreground);
+  --color-error: var(--destructive);
+  --color-error-container: var(--destructive-muted);
+  --color-on-error-container: var(--destructive);
+  --color-indigo-50: var(--primary-muted);
+  --color-indigo-100: var(--primary-muted);
+  --color-indigo-200: var(--border);
+  --color-indigo-300: var(--border);
+  --color-indigo-400: var(--ring);
+  --color-indigo-500: var(--ring);
+  --color-indigo-600: var(--primary);
+  --color-indigo-700: var(--primary);
+  --color-indigo-800: var(--primary);
+  --color-indigo-900: var(--primary);
+  --color-indigo-950: var(--primary);
+}
+
+@theme {
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--overlay) 8%, transparent);
 }
 
 :root {
-  --background: #f6f7fb;
-  --foreground: #0f172a;
+  color-scheme: light;
+  --background: #F6F8FC;
+  --foreground: #2C2C2C;
+  --card: #FFFFFF;
+  --card-foreground: var(--foreground);
+  --muted: #EEF2F8;
+  --muted-foreground: #47566A;
+  --primary: #003C7A;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #2C5495;
+  --primary-muted: #E6F0FC;
+  --secondary: #2C5495;
+  --secondary-foreground: #FFFFFF;
+  --accent: #33C9F3;
+  --accent-foreground: #102A3A;
+  --destructive: #A52535;
+  --destructive-foreground: #FFFFFF;
+  --destructive-hover: #8B1D2C;
+  --destructive-muted: #FDE9EB;
+  --success: #186347;
+  --success-foreground: #FFFFFF;
+  --success-muted: #E4F4EC;
+  --warning: #FFBC00;
+  --warning-foreground: #2C2C2C;
+  --warning-hover: #F2AC00;
+  --warning-muted: #FFF3D3;
+  --warning-text: #75410C;
+  --info: #215980;
+  --info-foreground: #FFFFFF;
+  --info-muted: #E4F3FA;
+  --border: #778497;
+  --ring: #2C5495;
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--warning-text);
+  --chart-4: #7F4F97;
+  --chart-5: var(--destructive);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--card-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--primary-muted);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: #003C7A;
+  --brand-foreground: #FFFFFF;
+  --brand-muted-foreground: #E6F0FC;
+  --brand-panel: #2C5495;
+  --brand-border: #A9C7EB;
+  --overlay: #101825;
+  --overlay-foreground: #FFFFFF;
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-feature-settings: "cv11", "ss01";
+/* Printed reports use the light palette regardless of the screen preference. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --background: #111B2A;
+    --foreground: #EDF2FA;
+    --card: #192638;
+    --muted: #243349;
+    --muted-foreground: #BECDDF;
+    --primary: #9ACCFF;
+    --primary-foreground: #10263F;
+    --primary-hover: #BADEFF;
+    --primary-muted: #213D60;
+    --secondary: #B6CBF0;
+    --secondary-foreground: #182D49;
+    --destructive: #FFABB2;
+    --destructive-foreground: #41131D;
+    --destructive-hover: #FFC2C8;
+    --destructive-muted: #462A37;
+    --success: #92DDB7;
+    --success-foreground: #103624;
+    --success-muted: #1E3B37;
+    --warning-hover: #FFD054;
+    --warning-muted: #3C3423;
+    --warning-text: #F4DBA7;
+    --info: #9CD9EF;
+    --info-foreground: #142F3C;
+    --info-muted: #203D4C;
+    --border: #7A8CA3;
+    --ring: #9ACCFF;
+    --chart-4: #D8B3EF;
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  :where(*, ::before, ::after) {
+    border-color: var(--border);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-color, var(--ring));
+    outline-offset: 2px;
+  }
 }
 
 .impacthub {
-  --focus-color: var(--color-secondary);
   font-variant-numeric: tabular-nums;
-}
-
-/* Visible focus for every interactive element, including links. In the base layer so a
-   component's own focus style (ring, or none for a box focused by code) takes precedence. */
-@layer base {
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--focus-color, #1d4ed8);
-    outline-offset: 2px;
-  }
 }
 
 /* Motion: short, purposeful, and switched off below for people who ask for less motion. */

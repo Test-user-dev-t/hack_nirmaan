@@ -38,12 +38,12 @@ function TaskRows({ tasks, today, showStatus = false }: { tasks: TaskDto[]; toda
   );
   return (
     <FieldCard className="overflow-hidden p-0">
-      <ul className="divide-y divide-[#d5d3c9]">
+      <ul className="divide-y divide-border">
         {ordered.map((task) => {
           const due = taskDue(task, today);
           return (
             <li key={task.id}>
-              <Link href={`/field/tasks/${encodeURIComponent(task.id)}`} className="flex min-h-14 items-center gap-2 p-3.5 outline-offset-[-3px] hover:bg-[#f4f3ee]">
+              <Link href={`/field/tasks/${encodeURIComponent(task.id)}`} className="flex min-h-14 items-center gap-2 p-3.5 outline-offset-[-3px] hover:bg-muted">
                 <span className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                   <span className="block text-sm font-semibold">{task.title}</span>
                   <span className={cn("block text-[13px]", fieldMuted)}>
@@ -54,7 +54,7 @@ function TaskRows({ tasks, today, showStatus = false }: { tasks: TaskDto[]; toda
                   {due ? <Badge variant={due === "Overdue" ? "danger" : "warning"}>{due}</Badge> : null}
                   {showStatus ? <TaskBadge status={task.status} /> : null}
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-[#4a524d]" aria-hidden="true" />
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>
             </li>
           );
@@ -98,9 +98,9 @@ export function FieldHome({ name }: { name: string }) {
       </div>
 
       <dl aria-label="Work summary" className="grid grid-cols-3 gap-2">
-        <Count label="Due today" value={dueToday ?? "—"} className="text-[#003629]" />
-        <Count label="Overdue" value={overdue ?? "—"} className="text-[#b91c1c]" />
-        <Count label="Blockers" value={openBlockers ?? "—"} className="text-[#92400e]" />
+        <Count label="Due today" value={dueToday ?? "—"} className="text-primary" />
+        <Count label="Overdue" value={overdue ?? "—"} className="text-destructive" />
+        <Count label="Blockers" value={openBlockers ?? "—"} className="text-warning-text" />
       </dl>
 
       <FieldData resource={updates}>
@@ -130,11 +130,11 @@ export function FieldHome({ name }: { name: string }) {
         {(data) => (
           <FieldCard className="space-y-2">
             <div className="flex min-w-0 items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">
-              <MapPin className="size-4 shrink-0 text-[#126967]" aria-hidden="true" /> {data.site.name}
+              <MapPin className="size-4 shrink-0 text-secondary" aria-hidden="true" /> {data.site.name}
             </div>
             <p className={cn("text-[13px] [overflow-wrap:anywhere]", fieldMuted)}>{data.project.name}</p>
             {data.due ? (
-              <Link className="flex min-h-11 items-center rounded text-sm font-medium text-[#126967] underline" href="/field/submit">
+              <Link className="flex min-h-11 items-center rounded text-sm font-medium text-secondary underline" href="/field/submit">
                 {data.due.label} update due
               </Link>
             ) : null}
@@ -159,10 +159,10 @@ export function FieldTasks() {
         <FieldData resource={site}>
           {({ activities, site }) => activities.length ? (
             <FieldCard className="p-0">
-              <ul className="divide-y divide-[#d5d3c9]">
+              <ul className="divide-y divide-border">
                 {activities.map((activity) => (
                   <li key={activity.id}>
-                    <Link className="flex min-h-14 items-center justify-between gap-2 p-3.5 text-sm outline-offset-[-3px] hover:bg-[#f4f3ee]" href={`/field/activities/${encodeURIComponent(activity.id)}`}>
+                    <Link className="flex min-h-14 items-center justify-between gap-2 p-3.5 text-sm outline-offset-[-3px] hover:bg-muted" href={`/field/activities/${encodeURIComponent(activity.id)}`}>
                       <span className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="block font-semibold">{activity.title}</span>
                         <span className={fieldMuted}>{site.name}</span>

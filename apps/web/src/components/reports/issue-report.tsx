@@ -54,9 +54,9 @@ export function IssueReport({ reportId, issue }: { reportId: string; issue: Issu
   }
 
   return (
-    <section aria-labelledby="issue-report-heading" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <section aria-labelledby="issue-report-heading" className="space-y-3 rounded-xl border border-border bg-card p-4">
       <h2 id="issue-report-heading" className="font-semibold">Issue to funders</h2>
-      <p className="text-sm text-slate-600">Issuing makes this frozen version available to funding partners in their portal. Issuance is permanent.</p>
+      <p className="text-sm text-muted-foreground">Issuing makes this frozen version available to funding partners in their portal. Issuance is permanent.</p>
       {audience ? (
         <>
           {audience.partners.length ? (
@@ -65,18 +65,18 @@ export function IssueReport({ reportId, issue }: { reportId: string; issue: Issu
                 <li key={partner.name}>
                   <p className="font-medium">{partner.name}</p>
                   {partner.contacts.length ? (
-                    <ul className="space-y-1 text-slate-600">
+                    <ul className="space-y-1 text-muted-foreground">
                       {partner.contacts.map((contact) => (
                         <li key={contact.email} className="break-all">{contact.name} · {contact.email}</li>
                       ))}
                     </ul>
-                  ) : <p className="text-slate-600">No active contacts</p>}
+                  ) : <p className="text-muted-foreground">No active contacts</p>}
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-slate-600">No funding partners are linked to this project.</p>}
+          ) : <p className="text-sm text-muted-foreground">No funding partners are linked to this project.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className="bg-emerald-900 hover:bg-emerald-800" loading={busy} onClick={issueReport}>Confirm &amp; issue</Button>
+            <Button type="button" className="bg-primary hover:bg-primary-hover" loading={busy} onClick={issueReport}>Confirm &amp; issue</Button>
             <Button type="button" variant="outline" disabled={busy} onClick={() => { setAudience(null); setError(""); }}>Cancel</Button>
           </div>
         </>

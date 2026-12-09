@@ -85,13 +85,13 @@ export function ListFilter({
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
 
-      <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-3.5">
+      <div className="border-t border-border bg-muted px-5 py-3.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1 space-y-1.5">
             <Label htmlFor={searchId}>{searchLabel}</Label>
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
@@ -132,13 +132,13 @@ export function ListFilter({
           ) : null}
         </div>
 
-        <p aria-live="polite" className="mt-2.5 text-xs font-medium text-slate-500 tabular-nums">
+        <p aria-live="polite" className="mt-2.5 text-xs font-medium text-muted-foreground tabular-nums">
           {filtered.length} of {rows.length} {itemLabel}
         </p>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border-t border-slate-100 p-5">
+        <div className="border-t border-border p-5">
           <EmptyState
             icon={Search}
             title={emptyTitle}

@@ -13,7 +13,7 @@ export const needsCorrection = (update: FieldUpdate) => update.state === "change
 
 export function CorrectionCard({ update }: { update: FieldUpdate }) {
   return (
-    <FieldCard className="space-y-2 border-[#b91c1c]/40">
+    <FieldCard className="space-y-2 border-destructive">
       <h3 className="text-sm font-semibold">Correction requested</h3>
       <p className={cn("text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]", fieldMuted)}>
         {update.periodLabel}{update.reviewerComment ? ` · ${update.reviewerComment}` : ""}
@@ -50,10 +50,10 @@ export function FieldAlerts() {
                 <h2 id="field-history" className="text-base font-semibold">Update history</h2>
                 {updates.length ? (
                   <FieldCard className="p-0">
-                    <ul className="divide-y divide-[#d5d3c9]">
+                    <ul className="divide-y divide-border">
                       {updates.map((update) => (
                         <li key={update.id}>
-                          <Link className="flex min-h-14 flex-wrap items-center justify-between gap-2 p-3.5 outline-offset-[-3px] hover:bg-[#f4f3ee]" href={`/field/updates/${encodeURIComponent(update.id)}`}>
+                          <Link className="flex min-h-14 flex-wrap items-center justify-between gap-2 p-3.5 outline-offset-[-3px] hover:bg-muted" href={`/field/updates/${encodeURIComponent(update.id)}`}>
                             <span className="text-sm font-semibold">{update.periodLabel}</span>
                             <UpdateBadge update={update} />
                           </Link>

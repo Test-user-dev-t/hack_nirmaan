@@ -118,13 +118,13 @@ export function AssignTaskForm({
   const fields = { idPrefix: "assign-task", state };
 
   return (
-    <Card className="border-stone-300 shadow-none">
+    <Card className="border-border shadow-none">
       <CardHeader>
         <CardTitle>Assign task</CardTitle>
       </CardHeader>
       <CardContent>
         {projects.length === 0 ? (
-          <p className="text-sm text-slate-600">Join a project to assign tasks.</p>
+          <p className="text-sm text-muted-foreground">Join a project to assign tasks.</p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <fieldset disabled={pending} className="min-w-0 space-y-4">
@@ -137,7 +137,7 @@ export function AssignTaskForm({
                   </NativeSelect>
                 )}
               </Field>
-              {projectId && !result ? <p role="status" className="text-sm text-slate-600">Loading project options…</p> : null}
+              {projectId && !result ? <p role="status" className="text-sm text-muted-foreground">Loading project options…</p> : null}
               {result && "error" in result ? (
                 <Alert variant="error" role="alert">
                   {result.error}
@@ -201,7 +201,7 @@ export function AssignTaskForm({
               </Field>
             </fieldset>
             {state.message ? <Alert variant="error" role="alert">{state.message}</Alert> : null}
-            <Button type="submit" loading={pending} disabled={!options?.members.length} className="w-full bg-[#003629] hover:bg-[#1B4D3E]">
+            <Button type="submit" loading={pending} disabled={!options?.members.length} className="w-full bg-primary hover:bg-primary-hover">
               {pending ? null : <Plus aria-hidden="true" />}
               {pending ? "Assigning…" : "Assign task"}
             </Button>

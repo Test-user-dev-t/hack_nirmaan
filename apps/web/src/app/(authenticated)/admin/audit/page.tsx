@@ -49,7 +49,7 @@ export default async function AuditPage({
   return (
     <>
       <PageHeader title="Audit log" description="Read-only history of actions across Nirmaan." />
-      <Card className="border-stone-200 shadow-none">
+      <Card className="border-border shadow-none">
         <CardHeader><CardTitle>Filter activity</CardTitle></CardHeader>
         <CardContent>
           <form key={filterParams.toString()} action="/admin/audit" aria-label="Audit filters" className="space-y-4">
@@ -69,7 +69,7 @@ export default async function AuditPage({
                 </div>
               ))}
             </div>
-            <p className="text-xs text-slate-600">Dates use UTC. Text filters match exact values.</p>
+            <p className="text-xs text-muted-foreground">Dates use UTC. Text filters match exact values.</p>
             <div className="flex flex-wrap gap-2">
               <Button type="submit">Apply filters</Button>
               <Link href="/admin/audit" className={buttonVariants({ variant: "outline" })}>Clear filters</Link>

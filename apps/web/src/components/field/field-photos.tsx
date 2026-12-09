@@ -66,7 +66,7 @@ export function FieldPhotos({ photos, onChange, disabled }: {
       <FieldCard className="space-y-3">
         <h2 className="text-sm font-semibold">Field photo evidence</h2>
         {photos.map((photo, index) => (
-          <div key={photo.id} className="overflow-hidden rounded-lg border border-[#d5d3c9] bg-[#faf9f6]">
+          <div key={photo.id} className="overflow-hidden rounded-lg border border-border bg-background">
             <Preview file={photo.file} />
             <div className="flex items-center justify-between gap-2 px-2">
               <span className="min-w-0 truncate text-[13px]" title={photo.file.name}>{photo.file.name}</span>
@@ -74,10 +74,10 @@ export function FieldPhotos({ photos, onChange, disabled }: {
                 <X aria-hidden="true" />
               </Button>
             </div>
-            <label className={cn("flex min-h-11 items-center gap-3 border-t border-[#d5d3c9] p-2 text-[13px]", fieldMuted)}>
+            <label className={cn("flex min-h-11 items-center gap-3 border-t border-border p-2 text-[13px]", fieldMuted)}>
               <input
                 type="checkbox"
-                className="size-5 shrink-0 accent-[#003629]"
+                className="size-5 shrink-0 accent-primary"
                 checked={photo.consentForReports}
                 disabled={disabled}
                 onChange={(event) => onChange(photos.map((item) => item.id === photo.id ? { ...item, consentForReports: event.target.checked } : item))}

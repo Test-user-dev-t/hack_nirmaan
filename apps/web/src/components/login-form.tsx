@@ -55,8 +55,8 @@ export function LoginForm() {
     <div className="w-full max-w-sm">
       <div className="mb-8 space-y-2">
         <span className="lg:hidden"><NirmaanLogo tone="light" /></span>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-        <p className="text-sm text-slate-500">Welcome back. Use your Nirmaan work account.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
+        <p className="text-sm text-muted-foreground">Welcome back. Use your Nirmaan work account.</p>
       </div>
       <div>
         {/* method="post" keeps the password out of the URL if the page script has not loaded yet. */}
@@ -91,7 +91,7 @@ export function LoginForm() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="rounded-lg border border-destructive bg-destructive-muted px-3 py-2 text-sm text-destructive"
             >
               {errorMessage}
             </div>

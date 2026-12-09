@@ -45,13 +45,13 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
             <span className="flex flex-wrap gap-x-5 gap-y-1">
               {partner.contactName ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <User className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   {partner.contactName}
                 </span>
               ) : null}
               {partner.contactEmail ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Mail className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <Mail className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   {partner.contactEmail}
                 </span>
               ) : null}
@@ -124,11 +124,11 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
                 {partner.grants.map((grant) => (
                   <TR key={grant.id}>
                     <TD>
-                      <Link href={`/grants/${grant.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                      <Link href={`/grants/${grant.id}`} className="font-medium text-foreground hover:text-primary">
                         {grant.title}
                       </Link>
                       {grant.agreementRef ? (
-                        <span className="block text-xs text-slate-500">Ref: {grant.agreementRef}</span>
+                        <span className="block text-xs text-muted-foreground">Ref: {grant.agreementRef}</span>
                       ) : null}
                     </TD>
                     <TD className="hidden sm:table-cell tabular-nums">
@@ -186,11 +186,11 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
                   <TR key={project.projectId ?? `hidden-${index}`}>
                     <TD>
                       {project.projectId ? (
-                        <Link href={`/projects/${project.projectId}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <Link href={`/projects/${project.projectId}`} className="font-medium text-foreground hover:text-primary">
                           {project.label}
                         </Link>
                       ) : (
-                        <span className="text-slate-500">{project.label}</span>
+                        <span className="text-muted-foreground">{project.label}</span>
                       )}
                     </TD>
                     <TD className="text-right">

@@ -36,7 +36,7 @@ export function Accounts({ options, currentUserId }: { options: PeopleOptions; c
   const visible = filterAccounts(accounts, search, role, status);
 
   function actions(account: AdminAccount) {
-    if (account.id === currentUserId) return <span className="text-sm text-slate-500">Your account</span>;
+    if (account.id === currentUserId) return <span className="text-sm text-muted-foreground">Your account</span>;
     const choices: AccountAction[] = account.disabledAt ? ["reactivate"] : ["deactivate", "delete"];
 
     return (
@@ -46,7 +46,7 @@ export function Accounts({ options, currentUserId }: { options: PeopleOptions; c
             key={action}
             size="sm"
             variant={action === "delete" ? "ghost" : "outline"}
-            className={action === "delete" ? "text-red-700 hover:text-red-800" : undefined}
+            className={action === "delete" ? "text-destructive hover:text-destructive" : undefined}
             aria-label={`${action[0].toUpperCase()}${action.slice(1)} ${account.name}`}
             onClick={() => setSelection({ account, action })}
           >
@@ -64,10 +64,10 @@ export function Accounts({ options, currentUserId }: { options: PeopleOptions; c
         description="Create accounts and manage sign-in access."
         actions={<Button onClick={() => setCreating(true)}><Plus aria-hidden="true" /> Create account</Button>}
       />
-      <Card className="border-stone-200 shadow-none">
+      <Card className="border-border shadow-none">
         <CardHeader>
           <CardTitle>Users</CardTitle>
-          <p role="status" className="text-sm text-slate-600">{visible.length} {visible.length === 1 ? "account" : "accounts"}</p>
+          <p role="status" className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? "account" : "accounts"}</p>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
           <div className="space-y-1.5">
@@ -96,30 +96,30 @@ export function Accounts({ options, currentUserId }: { options: PeopleOptions; c
           </CardContent>
         ) : (
           <>
-            <ul aria-label="User accounts" className="divide-y divide-stone-200 border-t border-stone-200 md:hidden">
+            <ul aria-label="User accounts" className="divide-y divide-border border-t border-border md:hidden">
               {visible.map((account) => (
                 <li key={account.id} className="space-y-3 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="break-words text-sm font-semibold">{account.name}</p>
-                      <p className="break-all text-sm text-slate-600">{account.email}</p>
+                      <p className="break-all text-sm text-muted-foreground">{account.email}</p>
                     </div>
                     <StatusBadge account={account} />
                   </div>
-                  <p className="text-sm text-slate-700">{ROLE_LABELS[account.role]}</p>
+                  <p className="text-sm text-muted-foreground">{ROLE_LABELS[account.role]}</p>
                   {actions(account)}
                 </li>
               ))}
             </ul>
             <div className="hidden md:block">
               <Table caption="User accounts">
-                <THead className="border-stone-200 bg-stone-50">
+                <THead className="border-border bg-muted">
                   <TR><TH>Account</TH><TH>Role</TH><TH>Status</TH><TH>Actions</TH></TR>
                 </THead>
                 <TBody>
                   {visible.map((account) => (
                     <TR key={account.id}>
-                      <TD><p className="font-semibold">{account.name}</p><p className="break-all text-slate-600">{account.email}</p></TD>
+                      <TD><p className="font-semibold">{account.name}</p><p className="break-all text-muted-foreground">{account.email}</p></TD>
                       <TD>{ROLE_LABELS[account.role]}</TD>
                       <TD><StatusBadge account={account} /></TD>
                       <TD>{actions(account)}</TD>

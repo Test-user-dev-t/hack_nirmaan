@@ -17,8 +17,8 @@ import { AddKpiForm } from "./add-kpi-form";
 function Detail({ term, value }: { term: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{term}</dt>
-      <dd className="mt-0.5 text-sm font-medium break-words text-slate-900">{value}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{term}</dt>
+      <dd className="mt-0.5 text-sm font-medium break-words text-foreground">{value}</dd>
     </div>
   );
 }
@@ -32,7 +32,7 @@ function KpiCard({ kpi }: { kpi: KpiDto }) {
         {kpi.milestoneTitle ? <CardDescription>Milestone: {kpi.milestoneTitle}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-4">
-        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-100 bg-slate-50/50 p-4 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted p-4 sm:grid-cols-3">
           <Detail
             term="Current target"
             value={current ? `${formatAmount(current.targetValue)} ${kpi.unit}` : "Not set"}

@@ -40,7 +40,7 @@ export async function FundsSection({
             </CardHeader>
             <CardContent>
               {money.grantOptions.length === 0 ? (
-                <p className="text-sm text-slate-500">Link a grant to this project before recording receipts.</p>
+                <p className="text-sm text-muted-foreground">Link a grant to this project before recording receipts.</p>
               ) : (
                 <ReceiptForm projectId={projectId} grants={money.grantOptions} schedules={schedules} />
               )}
@@ -65,7 +65,7 @@ export async function FundsSection({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Financial progress</h2>
-          <p className="text-sm text-slate-600">Track funds received from CSR partners and spending reported for the project.</p>
+          <p className="text-sm text-muted-foreground">Track funds received from CSR partners and spending reported for the project.</p>
         </div>
         {canReceive ? <Link href={`/grants/expenses?projectId=${encodeURIComponent(projectId)}`} className={buttonVariants({ variant: "outline" })}>Expense checks</Link> : null}
       </div>
@@ -84,7 +84,7 @@ export async function FundsSection({
         </CardHeader>
         {money.grants.length === 0 ? (
           <CardContent>
-            <p className="text-sm text-slate-500">No grant funds this project yet.</p>
+            <p className="text-sm text-muted-foreground">No grant funds this project yet.</p>
           </CardContent>
         ) : (
           <>
@@ -100,8 +100,8 @@ export async function FundsSection({
               <TBody>
                 {money.grants.map((grant) => (
                   <TR key={grant.grantId}>
-                    <TD className="font-medium text-slate-900">{grant.partnerName} · {canReceive ? (
-                      <Link href={`/grants/${grant.grantId}#instalments`} className="text-emerald-900 underline">{grant.title}</Link>
+                    <TD className="font-medium text-foreground">{grant.partnerName} · {canReceive ? (
+                      <Link href={`/grants/${grant.grantId}#instalments`} className="text-success underline">{grant.title}</Link>
                     ) : grant.title}</TD>
                     <TD className={numeric}><Money currency={c} value={grant.allocated} /></TD>
                     <TD className={numeric}><Money currency={c} value={grant.received} /></TD>
@@ -125,17 +125,17 @@ export async function FundsSection({
             {scheduleResults.some((result) => result.status === "rejected") ? <Alert variant="warning" role="status">Some grant schedules could not be loaded.</Alert> : null}
             {schedules.map((schedule) => (
               <div key={schedule.grantId}>
-                <h3 className="font-medium"><Link href={`/grants/${schedule.grantId}#instalments`} className="text-emerald-900 underline">{schedule.grantTitle}</Link></h3>
+                <h3 className="font-medium"><Link href={`/grants/${schedule.grantId}#instalments`} className="text-success underline">{schedule.grantTitle}</Link></h3>
                 {schedule.instalments.length ? (
-                  <ul className="divide-y divide-stone-200">
+                  <ul className="divide-y divide-border">
                     {schedule.instalments.map((row) => (
                       <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
-                        <span>{row.label}<span className="block text-xs text-slate-600">{formatDate(row.dueOn)} · <Money currency={schedule.currency} value={row.amount} /></span></span>
+                        <span>{row.label}<span className="block text-xs text-muted-foreground">{formatDate(row.dueOn)} · <Money currency={schedule.currency} value={row.amount} /></span></span>
                         <InstalmentBadge status={row.status} />
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-sm text-slate-600">No instalments scheduled.</p>}
+                ) : <p className="text-sm text-muted-foreground">No instalments scheduled.</p>}
               </div>
             ))}
           </CardContent>
@@ -146,18 +146,18 @@ export async function FundsSection({
       <Card>
         <CardHeader><CardTitle>Funds received</CardTitle><CardDescription>Money that has arrived from donors, newest first.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          {money.receipts.length === 0 ? <p className="text-sm text-slate-500">No receipts recorded yet.</p> : (
-            <ul className="divide-y divide-slate-200">
+          {money.receipts.length === 0 ? <p className="text-sm text-muted-foreground">No receipts recorded yet.</p> : (
+            <ul className="divide-y divide-border">
               {money.receipts.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className={row.reversedById ? "text-slate-500 line-through" : "font-medium"}>
+                    <p className={row.reversedById ? "text-muted-foreground line-through" : "font-medium"}>
                       <Money currency={c} value={row.amount} />
                     </p>
-                    <p className="text-slate-600">
+                    <p className="text-muted-foreground">
                       {row.reversesId ? "Reversal (cancels an earlier receipt)" : `${row.grantTitle} · ${row.reference ?? "No reference"}`}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {formatDate(row.receivedOn)} · recorded by {row.recordedByName}
                       {row.reversedById ? " · Cancelled" : ""}
                       {row.instalmentId ? ` · ${trancheNames.get(row.instalmentId) ?? "Linked tranche"}` : ""}
@@ -174,19 +174,19 @@ export async function FundsSection({
       <Card>
         <CardHeader><CardTitle>Reported spending</CardTitle><CardDescription>Corrections add a new entry; the original stays visible.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          {money.expenses.length === 0 ? <p className="text-sm text-slate-500">No spending recorded yet.</p> : (
-            <ul className="divide-y divide-slate-200">
+          {money.expenses.length === 0 ? <p className="text-sm text-muted-foreground">No spending recorded yet.</p> : (
+            <ul className="divide-y divide-border">
               {money.expenses.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className={row.supersededById ? "text-slate-500 line-through" : "font-medium"}>
+                    <p className={row.supersededById ? "text-muted-foreground line-through" : "font-medium"}>
                       <Money currency={c} value={row.amount} /> · {row.category}
                     </p>
-                    <p className="break-words text-slate-600">
+                    <p className="break-words text-muted-foreground">
                       {row.description}
                       {row.milestoneTitle ? ` (${row.milestoneTitle})` : ""}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {formatDate(row.spentOn)} · recorded by {row.recordedByName}
                       {row.supersedesId ? " · Correction" : ""}
                       {row.supersededById ? " · Replaced by a correction" : ""}
@@ -196,7 +196,7 @@ export async function FundsSection({
                     <div className="w-full space-y-1">
                       <Badge variant={row.check.decision === "VERIFIED" ? "success" : "warning"}>{row.check.decision === "VERIFIED" ? "Verified" : "Queried"}</Badge>
                       {row.check.note ? <p className="whitespace-pre-wrap break-words text-xs">{row.check.note}</p> : null}
-                      <p className="text-xs text-slate-500">{row.check.checkedByName} · {formatDate(row.check.checkedAt)}</p>
+                      <p className="text-xs text-muted-foreground">{row.check.checkedByName} · {formatDate(row.check.checkedAt)}</p>
                     </div>
                   ) : !row.supersededById && Number(row.amount) !== 0 ? <Badge variant="secondary">Unchecked</Badge> : null}
                   {canSpend && !row.supersededById ? <CorrectEntry projectId={projectId} money={money} expense={row} /> : null}

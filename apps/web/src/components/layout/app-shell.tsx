@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, PanelLeft, Search, X } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { activeNavItem, FIELD_TABS, homeForRole, navigationForRole } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -14,14 +15,14 @@ import { NAV_ICONS } from "./nav-items";
 import { BrandLink, SidebarContent, SignOutButton } from "./sidebar";
 
 const SIDEBAR_STORAGE_KEY = "nirmaan.sidebar-collapsed";
-const ICON_BUTTON = "border-outline-variant bg-surface-container-lowest text-on-surface-variant shadow-none transition-colors duration-100 hover:bg-surface-container-low hover:text-on-surface focus-visible:ring-secondary";
+const ICON_BUTTON = "border-border bg-card text-muted-foreground shadow-none transition-colors duration-100 hover:bg-muted hover:text-foreground focus-visible:ring-secondary";
 
 function FieldTabs({ pathname }: { pathname: string }) {
   const active = activeNavItem(FIELD_TABS, pathname);
   return (
     <nav
       aria-label="Field tabs"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface-container-lowest pb-[env(safe-area-inset-bottom)] lg:left-(--sidebar-width) print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:left-(--sidebar-width) print:hidden"
     >
       <div className="mx-auto grid h-14 max-w-lg grid-cols-3">
         {FIELD_TABS.map((item) => {
@@ -34,8 +35,8 @@ function FieldTabs({ pathname }: { pathname: string }) {
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-visible:outline-offset-[-3px]",
                 item === active
-                  ? "bg-primary-container/10 text-primary"
-                  : "text-on-surface-variant hover:bg-surface-container-low",
+                  ? "bg-primary-muted text-primary"
+                  : "text-muted-foreground hover:bg-muted",
               )}
             >
               <Icon className="size-5" aria-hidden="true" />
@@ -108,15 +109,15 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
 
   return (
     <div className={cn(
-      "impacthub min-h-screen bg-surface text-sm text-on-surface",
+      "impacthub min-h-screen bg-background text-sm text-foreground",
       collapsed ? "[--sidebar-width:4rem]" : "[--sidebar-width:15rem]",
     )}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface-container-lowest focus:px-4 focus:py-2 focus:font-medium">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:font-medium">
         Skip to content
       </a>
       <aside
         id="desktop-sidebar"
-        className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-width) flex-col border-r border-outline-variant bg-surface-container-lowest lg:flex print:!hidden"
+        className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-width) flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex print:!hidden"
       >
         <div className={cn("flex h-14 shrink-0 items-center px-4", collapsed && "justify-center px-0")}>
           <BrandLink role={user.role} compact={collapsed} />
@@ -125,7 +126,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
       </aside>
 
       <div className={cn("min-w-0 lg:ml-(--sidebar-width) print:ml-0", isField && "pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:pb-0")}>
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-lowest px-4 sm:gap-4 sm:px-6 print:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-card px-4 sm:gap-4 sm:px-6 print:hidden">
           <div className="hidden min-w-0 items-center gap-3 lg:flex">
             <Button
               type="button"
@@ -140,10 +141,10 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
               <PanelLeft aria-hidden="true" />
             </Button>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[13px]">
-              <Link href={homeForRole(user.role)} className="shrink-0 rounded-xs text-on-surface-variant hover:underline">Nirmaan ImpactHub</Link>
+              <Link href={homeForRole(user.role)} className="shrink-0 rounded-xs text-muted-foreground hover:underline">Nirmaan ImpactHub</Link>
               {current ? (
                 <>
-                  <span className="text-outline" aria-hidden="true">/</span>
+                  <span className="text-muted-foreground" aria-hidden="true">/</span>
                   <span className="truncate font-semibold">{current.label}</span>
                 </>
               ) : null}
@@ -155,14 +156,15 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
               type="button"
               variant="outline"
               size="icon"
-              className={cn(ICON_BUTTON, "lg:w-60 lg:justify-start lg:bg-surface lg:px-3")}
+              className={cn(ICON_BUTTON, "lg:w-60 lg:justify-start lg:bg-background lg:px-3")}
               aria-label="Search (Ctrl or Command + K)"
               onClick={openCommandPalette}
             >
               <Search aria-hidden="true" />
               <span className="hidden flex-1 text-left text-[13px] lg:inline">Search</span>
-              <kbd className="hidden rounded-sm border border-outline-variant px-1 font-mono text-[10px] lg:inline" aria-hidden="true">Ctrl K</kbd>
+              <kbd className="hidden rounded-sm border border-border px-1 font-mono text-[10px] lg:inline" aria-hidden="true">Ctrl K</kbd>
             </Button>
+            <ThemeToggle />
             {isField ? (
               <div className="lg:hidden"><SignOutButton compact /></div>
             ) : (
@@ -200,7 +202,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
             if (event.target === event.currentTarget) menu.current?.close();
           }}
           onKeyDown={trapMenuKeys}
-          className="motion-slide-in fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface-container-lowest text-on-surface backdrop:bg-black/40 print:hidden"
+          className="motion-slide-in fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-sidebar text-sidebar-foreground backdrop:bg-overlay/40 print:hidden"
         >
           <div className="flex h-full flex-col">
             <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3">
@@ -210,7 +212,7 @@ export function AppShell({ user, children }: { user: AuthenticatedUser; children
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="shrink-0 text-on-surface-variant hover:bg-surface-container-low focus-visible:ring-secondary"
+                className="shrink-0 text-muted-foreground hover:bg-muted focus-visible:ring-secondary"
                 aria-label="Close menu"
                 onClick={() => menu.current?.close()}
               >

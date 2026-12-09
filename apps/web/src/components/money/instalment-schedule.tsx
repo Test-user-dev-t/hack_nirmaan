@@ -36,7 +36,7 @@ export function InstalmentBadge({ status }: { status: InstalmentStatus }) {
 export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments }) {
   const path = `/api/grants/${encodeURIComponent(schedule.grantId)}/instalments`;
   return (
-    <Card id="instalments" className="scroll-mt-4 border-stone-200">
+    <Card id="instalments" className="scroll-mt-4 border-border">
       <CardHeader>
         <CardTitle>Funding tranche schedule</CardTitle>
         <CardDescription>
@@ -51,11 +51,11 @@ export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments })
               <TR key={row.id}>
                 <TD>
                   <span className="block font-medium">{row.label}</span>
-                  <time dateTime={row.dueOn} className="block text-xs tabular-nums text-slate-600">{formatDate(row.dueOn)}</time>
+                  <time dateTime={row.dueOn} className="block text-xs tabular-nums text-muted-foreground">{formatDate(row.dueOn)}</time>
                 </TD>
                 <TD className={numeric}>
                   <span className="block"><Money currency={schedule.currency} value={row.amount} /></span>
-                  <span className="block text-xs text-slate-600"><Money currency={schedule.currency} value={row.received} /> received</span>
+                  <span className="block text-xs text-muted-foreground"><Money currency={schedule.currency} value={row.received} /> received</span>
                 </TD>
                 <TD>
                   <InstalmentBadge status={row.status} />
@@ -65,10 +65,10 @@ export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments })
             ))}
           </TBody>
         </Table>
-      ) : <CardContent><p className="text-sm text-slate-600">No instalments scheduled.</p></CardContent>}
-      <CardContent className="space-y-3 border-t border-stone-200 pt-4">
-        <details className="rounded-lg border border-stone-200 p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-emerald-900">Schedule an instalment</summary>
+      ) : <CardContent><p className="text-sm text-muted-foreground">No instalments scheduled.</p></CardContent>}
+      <CardContent className="space-y-3 border-t border-border pt-4">
+        <details className="rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-success">Schedule an instalment</summary>
           <div className="pt-4">
             <ActionForm action={(_state, data) => save(path, data, "Instalment scheduled.")} submitLabel="Schedule instalment" footer="inline">
               {(state) => (
@@ -88,7 +88,7 @@ export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments })
           </div>
         </details>
         {schedule.instalments.filter((row) => !row.cancelledAt && Number(row.received) === 0).map((row) => (
-          <details key={row.id} className="rounded-lg border border-stone-200 p-3">
+          <details key={row.id} className="rounded-lg border border-border p-3">
             <summary className="cursor-pointer break-words text-sm font-medium">Cancel {row.label}</summary>
             <div className="pt-4">
               <ActionForm action={(_state, data) => save(`${path}/${encodeURIComponent(row.id)}/cancel`, data, "Instalment cancelled.")} submitLabel="Cancel instalment" footer="inline">

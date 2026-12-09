@@ -17,7 +17,7 @@ export function AdminNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Administration" className="flex flex-wrap gap-1 rounded-xl border border-stone-200 bg-white p-2">
+    <nav aria-label="Administration" className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-2">
       {links.map(({ href, label, Icon }) => {
         const active = pathname === href;
         return (
@@ -27,7 +27,7 @@ export function AdminNav() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium",
-              active ? "bg-indigo-50 text-indigo-700" : "text-slate-700 hover:bg-stone-100",
+              active ? "bg-primary-muted text-primary" : "text-muted-foreground hover:bg-muted",
             )}
           >
             <Icon aria-hidden="true" className="size-4" />

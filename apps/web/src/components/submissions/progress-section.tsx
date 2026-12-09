@@ -43,11 +43,11 @@ function History({ projectId, submissions }: { projectId: string; submissions: S
         {submissions.map((item) => (
           <TR key={item.id}>
             <TD>
-              <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+              <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-foreground hover:text-primary">
                 {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
               </Link>
-              {item.supersedesId ? <span className="block text-xs text-slate-500">Correction of an earlier submission</span> : null}
-              {item.supersededById ? <span className="block text-xs text-amber-700">Corrected by a newer submission</span> : null}
+              {item.supersedesId ? <span className="block text-xs text-muted-foreground">Correction of an earlier submission</span> : null}
+              {item.supersededById ? <span className="block text-xs text-warning-text">Corrected by a newer submission</span> : null}
             </TD>
             <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
             <TD className="hidden md:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
@@ -95,12 +95,12 @@ export async function ProgressSection({
           </CardHeader>
           <CardContent className="space-y-4">
             {form.context?.correcting ? (
-              <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">
+              <div className="rounded-lg border border-ring bg-primary-muted p-3 text-sm text-primary">
                 <p>This sends a new submission. The earlier one stays in the history.</p>
                 {form.context.correcting.photoCount > 0 ? (
                   <p>Its photos stay with it. Add any photos the correction needs again.</p>
                 ) : null}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-primary underline">
                   Cancel correction
                 </Link>
               </div>
@@ -108,9 +108,9 @@ export async function ProgressSection({
             {form.context ? (
               <SubmissionForm key={form.context.correcting?.id ?? "new"} projectId={projectId} context={form.context} />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-destructive">
                 {form.problem}{" "}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-primary underline">
                   Back to the form
                 </Link>
               </p>

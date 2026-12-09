@@ -4,15 +4,15 @@ export function PageLoading({ label = "Loading" }: { label?: string }) {
     <div className="space-y-6" role="status" aria-live="polite">
       <span className="sr-only">{label}...</span>
       <div className="space-y-2">
-        <div className="h-4 w-40 animate-pulse rounded bg-slate-200" />
-        <div className="h-7 w-72 animate-pulse rounded bg-slate-200" />
+        <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+        <div className="h-7 w-72 animate-pulse rounded bg-muted" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl bg-white shadow-card" />
+          <div key={i} className="h-28 animate-pulse rounded-xl bg-card shadow-card" />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-white shadow-card" />
+      <div className="h-64 animate-pulse rounded-xl bg-card shadow-card" />
     </div>
   );
 }

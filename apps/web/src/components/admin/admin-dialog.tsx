@@ -34,10 +34,10 @@ export function AdminDialog({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-stone-200 bg-white p-5 text-slate-900 shadow-lg backdrop:bg-slate-900/45 sm:p-6"
+      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-5 text-foreground shadow-lg backdrop:bg-overlay/45 sm:p-6"
     >
       <h2 id={titleId} className="break-words text-lg font-semibold">{title}</h2>
-      {description && <p id={descriptionId} className="mt-1 break-words text-sm text-slate-600">{description}</p>}
+      {description && <p id={descriptionId} className="mt-1 break-words text-sm text-muted-foreground">{description}</p>}
       <div className="mt-5">{children}</div>
     </dialog>
   );

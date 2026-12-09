@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (user.role !== "admin") redirect("/forbidden");
 
   return (
-    <div className="space-y-6 rounded-xl bg-[#faf9f6] p-2 sm:p-4">
+    <div className="space-y-6 rounded-xl bg-background p-2 sm:p-4">
       <AdminNav />
       {children}
     </div>

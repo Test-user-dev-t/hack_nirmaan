@@ -87,16 +87,16 @@ export function RequestDecision({
           <fieldset className="space-y-2" aria-describedby={fields.decision ? "decision-error" : undefined}>
             <legend className="text-sm font-medium">Decision</legend>
             <div className="flex flex-wrap gap-2">
-              <Label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3">
-                <input className="accent-indigo-600" name="decision" type="radio" value="APPROVED" required />
+              <Label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border px-3">
+                <input className="accent-primary" name="decision" type="radio" value="APPROVED" required />
                 Approve
               </Label>
-              <Label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3">
-                <input className="accent-indigo-600" name="decision" type="radio" value="REJECTED" required />
+              <Label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border px-3">
+                <input className="accent-primary" name="decision" type="radio" value="REJECTED" required />
                 Reject
               </Label>
             </div>
-            {fields.decision && <p id="decision-error" className="text-xs text-red-700">{fields.decision}</p>}
+            {fields.decision && <p id="decision-error" className="text-xs text-destructive">{fields.decision}</p>}
           </fieldset>
           <LabelledField id="decision-note" label="Decision note" error={fields.note}>
             {(props) => <Textarea {...props} name="note" rows={3} required />}

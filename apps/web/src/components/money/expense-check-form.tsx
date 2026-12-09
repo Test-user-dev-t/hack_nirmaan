@@ -12,8 +12,8 @@ export function ExpenseCheckForm({ projectId, expenseId }: { projectId: string; 
   const path = `/api/projects/${encodeURIComponent(projectId)}/money/expenses/${encodeURIComponent(expenseId)}/checks`;
 
   return (
-    <details className="w-full rounded-lg border border-stone-200 p-3">
-      <summary className="cursor-pointer font-medium text-emerald-900">Check expense</summary>
+    <details className="w-full rounded-lg border border-border p-3">
+      <summary className="cursor-pointer font-medium text-success">Check expense</summary>
       <div className="pt-4">
         <ActionForm
           action={async (_state, data) => {

@@ -79,15 +79,15 @@ export function ReportGenerator({ projectId, projectName, partners, defaultPerio
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(15rem,1fr)_minmax(0,2.6fr)]">
-      <Card className="border-stone-200 print:hidden">
+      <Card className="border-border print:hidden">
         <CardHeader>
           <CardTitle>Report configuration</CardTitle>
           <CardDescription>Choose a reporting period and preview the approved data.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <dl className="space-y-2 rounded-lg bg-stone-50 p-3 text-sm">
-            <div><dt className="text-xs text-slate-600">Project</dt><dd className="font-medium">{projectName}</dd></div>
-            <div><dt className="text-xs text-slate-600">Funding partners</dt><dd>{partners.join(", ") || "No linked funders"}</dd></div>
+          <dl className="space-y-2 rounded-lg bg-muted p-3 text-sm">
+            <div><dt className="text-xs text-muted-foreground">Project</dt><dd className="font-medium">{projectName}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Funding partners</dt><dd>{partners.join(", ") || "No linked funders"}</dd></div>
           </dl>
           <form
             className="space-y-3"
@@ -123,8 +123,8 @@ export function ReportGenerator({ projectId, projectName, partners, defaultPerio
           {previewIsCurrent ? (
             <>
               <Alert variant="info">Pending updates and photos without recorded consent are excluded.</Alert>
-              <p className="text-sm text-slate-600">Generating saves a frozen version for review before issuance.</p>
-              <Button type="button" className="bg-emerald-900 hover:bg-emerald-800" disabled={busy !== ""} loading={busy === "generate"} onClick={generate}>
+              <p className="text-sm text-muted-foreground">Generating saves a frozen version for review before issuance.</p>
+              <Button type="button" className="bg-primary hover:bg-primary-hover" disabled={busy !== ""} loading={busy === "generate"} onClick={generate}>
                 Generate report
               </Button>
             </>

@@ -14,29 +14,29 @@ export function Table({ className, caption, ...props }: React.TableHTMLAttribute
 }
 
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("border-y border-slate-200 bg-slate-50/80", className)} {...props} />;
+  return <thead className={cn("border-y border-border bg-muted", className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn("divide-y divide-slate-100", className)} {...props} />;
+  return <tbody className={cn("divide-y divide-border", className)} {...props} />;
 }
 
 export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("transition-colors hover:bg-slate-50/70", className)} {...props} />;
+  return <tr className={cn("transition-colors hover:bg-muted", className)} {...props} />;
 }
 
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
       scope="col"
-      className={cn("whitespace-nowrap px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-slate-500 first:pl-5 last:pr-5", className)}
+      className={cn("whitespace-nowrap px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-muted-foreground first:pl-5 last:pr-5", className)}
       {...props}
     />
   );
 }
 
 export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-4 py-3 align-middle text-slate-700 first:pl-5 last:pr-5", className)} {...props} />;
+  return <td className={cn("px-4 py-3 align-middle text-muted-foreground first:pl-5 last:pr-5", className)} {...props} />;
 }
 
 /** Right-aligned, tabular figures for numbers and money. */

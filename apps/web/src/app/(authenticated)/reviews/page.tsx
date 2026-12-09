@@ -57,8 +57,8 @@ async function SelectedReview({ item, nextHref, queueLength }: { item: ReviewQue
         {submission.reviews.length === 0 && !submission.supersededById ? (
           <div className="space-y-4">
             <QueueDecision key={submissionId} submissionId={submissionId} nextHref={nextHref} remainingAfter={queueLength - 1} />
-            <details className="rounded-lg border border-slate-200 p-3">
-              <summary className="cursor-pointer text-sm font-medium text-emerald-900">Request clarification</summary>
+            <details className="rounded-lg border border-border p-3">
+              <summary className="cursor-pointer text-sm font-medium text-success">Request clarification</summary>
               <div className="pt-4"><ClarificationForm projectId={projectId} submissionId={submissionId} /></div>
             </details>
           </div>
@@ -147,7 +147,7 @@ async function ReviewQueue({ searchParams }: ReviewQueueProps) {
           <QueueList entries={queue.map((item) => toEntry(item, today, projectPartners.get(item.projectId) ?? []))} selectedId={selected.submissionId} />
         </aside>
         <section aria-label="Open update" className={cn("min-w-0", !phoneShowsDetail && "hidden lg:block")}>
-          <Link href="/reviews" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 lg:hidden">
+          <Link href="/reviews" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-primary lg:hidden">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to the queue
           </Link>

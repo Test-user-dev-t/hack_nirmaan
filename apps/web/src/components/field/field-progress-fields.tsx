@@ -34,7 +34,7 @@ export function KpiField({ kpi, row, onChange }: {
     <FieldCard className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <Label htmlFor={id} className="min-w-0 text-sm [overflow-wrap:anywhere]">{kpi.name}</Label>
-        <span className="text-xs font-medium text-[#126967]">{cumulative ? "Cumulative" : "Incremental"}</span>
+        <span className="text-xs font-medium text-secondary">{cumulative ? "Cumulative" : "Incremental"}</span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p id={`${id}-previous`} className={cn("text-[13px] tabular-nums [overflow-wrap:anywhere]", fieldMuted)}>
@@ -108,7 +108,7 @@ export function ExpenseFields({ expenses, categories, onChange }: {
         {expenses.map((expense, index) => {
           const prefix = `${id}-${index}`;
           return (
-            <fieldset className="space-y-2 rounded-lg border border-[#d5d3c9] p-2" key={index}>
+            <fieldset className="space-y-2 rounded-lg border border-border p-2" key={index}>
               <legend className="px-1 text-xs font-medium">Expense {index + 1}</legend>
               <Label htmlFor={`${prefix}-amount`}>Amount in rupees</Label>
               <Input id={`${prefix}-amount`} inputMode="decimal" className={fieldControl} value={expense.amount}

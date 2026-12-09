@@ -69,12 +69,12 @@ export async function ProgressBoard({ name }: { name: string }) {
             <CardContent>
               {assignments && today ? (
                 assignments.open.length ? (
-                  <ul className="divide-y divide-slate-200">
+                  <ul className="divide-y divide-border">
                     {assignments.open.map((task) => (
                       <li key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div className="min-w-0 flex-1 basis-48 space-y-1">
                           <p className="break-words text-sm font-semibold">{task.title}</p>
-                          <p className="break-words text-sm text-slate-600">{task.projectName} · {taskStatus[task.status]}</p>
+                          <p className="break-words text-sm text-muted-foreground">{task.projectName} · {taskStatus[task.status]}</p>
                           <div className="flex flex-wrap gap-2">
                             <Badge variant={task.dueDate < today ? "danger" : task.dueDate === today ? "warning" : "secondary"}>
                               <CalendarClock aria-hidden="true" />
@@ -103,12 +103,12 @@ export async function ProgressBoard({ name }: { name: string }) {
             <CardContent>
               {checks ? (
                 checks.length ? (
-                  <ul className="divide-y divide-slate-200">
+                  <ul className="divide-y divide-border">
                     {checks.map((check) => (
                       <li key={check.submissionId} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div className="min-w-0 flex-1 basis-48 space-y-1">
                           <p className="break-words text-sm font-semibold">{check.projectName}{check.siteName ? ` · ${check.siteName}` : ""}</p>
-                          <p className="break-words text-sm text-slate-600">{check.submittedByName} · {formatDate(check.periodStart)} to {formatDate(check.periodEnd)}</p>
+                          <p className="break-words text-sm text-muted-foreground">{check.submittedByName} · {formatDate(check.periodStart)} to {formatDate(check.periodEnd)}</p>
                           {check.isCorrection ? <Badge variant="secondary">Revised update</Badge> : null}
                         </div>
                         <Link
@@ -135,11 +135,11 @@ export async function ProgressBoard({ name }: { name: string }) {
             <CardContent className="space-y-3">
               {incompleteHistory ? <LoadProblem problem="Some returned updates could not be loaded. Reload the page to try again." /> : null}
               {returned.length ? (
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-border">
                   {returned.map(({ project, submission }) => (
                     <li key={submission.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                       <p className="break-words text-sm font-semibold">{project.name}</p>
-                      <p className="break-words text-sm text-slate-600">{submission.submittedByName} · {formatDate(submission.periodStart)} to {formatDate(submission.periodEnd)}</p>
+                      <p className="break-words text-sm text-muted-foreground">{submission.submittedByName} · {formatDate(submission.periodStart)} to {formatDate(submission.periodEnd)}</p>
                       <Link
                         href={progressHref({ projectId: project.id, corrects: submission.id })}
                         aria-label={`View returned update from ${submission.submittedByName} for ${project.name}, ${formatDate(submission.periodEnd)}`}
@@ -158,16 +158,16 @@ export async function ProgressBoard({ name }: { name: string }) {
             <CardContent>
               {projects.data ? (
                 projects.data.projects.length ? (
-                  <ul className="divide-y divide-slate-200">
+                  <ul className="divide-y divide-border">
                     {projects.data.projects.map((project) => (
                       <li key={project.id} className="py-3 first:pt-0 last:pb-0">
                         <Link
                           href={`/projects/${encodeURIComponent(project.id)}?tab=progress`}
-                          className="break-words text-sm font-semibold text-indigo-800 underline-offset-4 hover:underline"
+                          className="break-words text-sm font-semibold text-primary underline-offset-4 hover:underline"
                         >
                           {project.name}
                         </Link>
-                        <p className="break-words text-sm text-slate-600">{[project.code, ...project.partners].join(" · ")}</p>
+                        <p className="break-words text-sm text-muted-foreground">{[project.code, ...project.partners].join(" · ")}</p>
                       </li>
                     ))}
                   </ul>

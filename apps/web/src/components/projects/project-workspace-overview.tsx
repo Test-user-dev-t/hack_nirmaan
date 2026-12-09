@@ -59,7 +59,7 @@ export function ProjectWorkspaceOverview({ project, kpis, finances, comments, su
       </div>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card className="min-w-0">
-          <CardHeader actions={<ProjectSectionLink href={`${path}?tab=commitments`} className="text-sm font-semibold text-indigo-700 hover:underline">Manage commitments</ProjectSectionLink>}>
+          <CardHeader actions={<ProjectSectionLink href={`${path}?tab=commitments`} className="text-sm font-semibold text-primary hover:underline">Manage commitments</ProjectSectionLink>}>
             <CardTitle>Key donor commitments</CardTitle>
             <CardDescription>Approved actuals, plan to date, and the current target.</CardDescription>
           </CardHeader>
@@ -71,7 +71,7 @@ export function ProjectWorkspaceOverview({ project, kpis, finances, comments, su
                   const figure = kpis.find((item) => item.kpiId === kpi.id);
                   return (
                     <TR key={kpi.id}>
-                      <TD className="font-medium">{kpi.name}<span className="block text-xs text-slate-500">{kpi.unit}</span></TD>
+                      <TD className="font-medium">{kpi.name}<span className="block text-xs text-muted-foreground">{kpi.unit}</span></TD>
                       <TD className="tabular-nums">{figure ? formatAmount(figure.achieved) : "—"}</TD>
                       <TD className="tabular-nums">{figure?.planned ? formatAmount(figure.planned) : "—"}</TD>
                       <TD className="tabular-nums">{formatAmount(version.targetValue)}</TD>
@@ -81,41 +81,41 @@ export function ProjectWorkspaceOverview({ project, kpis, finances, comments, su
                 })}
               </TBody>
             </Table>
-          ) : <CardContent><p className="text-sm text-slate-500">No donor commitments yet.</p></CardContent>}
+          ) : <CardContent><p className="text-sm text-muted-foreground">No donor commitments yet.</p></CardContent>}
         </Card>
         <Card>
-          <CardHeader actions={<ProjectSectionLink href={`${path}?tab=milestones`} className="text-sm font-semibold text-indigo-700 hover:underline">View all</ProjectSectionLink>}>
+          <CardHeader actions={<ProjectSectionLink href={`${path}?tab=milestones`} className="text-sm font-semibold text-primary hover:underline">View all</ProjectSectionLink>}>
             <CardTitle>Upcoming milestones</CardTitle>
           </CardHeader>
           <CardContent>
             {nextMilestones.length ? (
               <ul className="space-y-3">
                 {nextMilestones.map((milestone) => (
-                  <li key={milestone.id} className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm">
-                    <Flag className="mt-0.5 size-4 shrink-0 text-indigo-700" aria-hidden="true" />
-                    <div><p className="break-words font-medium">{milestone.title}</p><p className="text-xs text-slate-500">Due {formatDate(milestone.targetDate)}</p></div>
+                  <li key={milestone.id} className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
+                    <Flag className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div><p className="break-words font-medium">{milestone.title}</p><p className="text-xs text-muted-foreground">Due {formatDate(milestone.targetDate)}</p></div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-slate-500">No upcoming milestones.</p>}
+            ) : <p className="text-sm text-muted-foreground">No upcoming milestones.</p>}
           </CardContent>
         </Card>
       </div>
       <Card>
-        <CardHeader actions={<ProjectSectionLink href={`${path}?tab=evidence`} className="text-sm font-semibold text-indigo-700 hover:underline">Open evidence library</ProjectSectionLink>}>
+        <CardHeader actions={<ProjectSectionLink href={`${path}?tab=evidence`} className="text-sm font-semibold text-primary hover:underline">Open evidence library</ProjectSectionLink>}>
           <CardTitle>Verified field evidence</CardTitle>
         </CardHeader>
         <CardContent>
           {evidence.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {evidence.map((update) => (
-                <li className="rounded-lg border border-slate-200 p-3 text-sm" key={update.id}>
-                  <Link href={`${path}/submissions/${update.id}`} className="font-semibold text-indigo-700 hover:underline">{formatDate(update.periodStart)} – {formatDate(update.periodEnd)}</Link>
-                  <p className="mt-1 text-slate-600">{update.photoCount} {update.photoCount === 1 ? "photo" : "photos"} · {update.submittedByName}</p>
+                <li className="rounded-lg border border-border p-3 text-sm" key={update.id}>
+                  <Link href={`${path}/submissions/${update.id}`} className="font-semibold text-primary hover:underline">{formatDate(update.periodStart)} – {formatDate(update.periodEnd)}</Link>
+                  <p className="mt-1 text-muted-foreground">{update.photoCount} {update.photoCount === 1 ? "photo" : "photos"} · {update.submittedByName}</p>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-slate-500">No photos in approved updates yet.</p>}
+          ) : <p className="text-sm text-muted-foreground">No photos in approved updates yet.</p>}
         </CardContent>
       </Card>
       <OverviewSection project={project} />

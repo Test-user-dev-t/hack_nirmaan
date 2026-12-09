@@ -51,7 +51,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
         title={compact ? "Sign out" : undefined}
         onClick={signOut}
         className={cn(
-          "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:ring-secondary",
+          "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-secondary",
           !compact && "w-full justify-start px-2.5",
         )}
       >
@@ -62,7 +62,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
         <p
           role="alert"
           className={cn(
-            "rounded-lg bg-error-container p-2 text-xs text-on-error-container",
+            "rounded-lg bg-destructive-muted p-2 text-xs text-destructive",
             compact && "absolute bottom-full left-0 z-10 mb-2 w-40 max-lg:top-full max-lg:right-0 max-lg:bottom-auto max-lg:left-auto max-lg:mt-2",
           )}
         >
@@ -100,8 +100,8 @@ export function SidebarContent({ user, pathname, collapsed = false, onNavigate }
                 "flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-100 lg:min-h-9",
                 collapsed && "justify-center px-0",
                 isActive
-                  ? "bg-primary-container/10 text-primary"
-                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface",
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <Icon className="size-[18px] shrink-0" aria-hidden="true" />
@@ -110,13 +110,13 @@ export function SidebarContent({ user, pathname, collapsed = false, onNavigate }
           );
         })}
       </nav>
-      <div className={cn("space-y-2 border-t border-outline-variant p-3", collapsed && "flex flex-col items-center")}>
+      <div className={cn("space-y-2 border-t border-border p-3", collapsed && "flex flex-col items-center")}>
         <div className={cn("flex items-center gap-2.5 p-1", collapsed && "p-0")} title={collapsed ? user.name : undefined}>
-          <Avatar name={user.name} size="sm" className="bg-primary text-white" />
+          <Avatar name={user.name} size="sm" className="bg-sidebar-primary text-sidebar-primary-foreground" />
           <div className={cn("min-w-0", collapsed && "sr-only")}>
             <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-on-surface-variant">{user.email}</p>
-            <p data-testid="user-role-badge" className="truncate text-[11px] font-medium text-on-surface-variant">
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            <p data-testid="user-role-badge" className="truncate text-[11px] font-medium text-muted-foreground">
               {ROLE_LABELS[user.role]}
             </p>
           </div>

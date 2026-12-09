@@ -30,7 +30,7 @@ function GrantAllocation({ programs }: { programs: ProgramRollup[] }) {
   }
 
   return (
-    <Card className="border-stone-200 shadow-none">
+    <Card className="border-border shadow-none">
       <CardHeader><CardTitle>Programme grant allocation</CardTitle></CardHeader>
       <CardContent className="space-y-5">
         {!groups.size && <EmptyState icon={Banknote} title="No programme allocations yet" />}
@@ -38,7 +38,7 @@ function GrantAllocation({ programs }: { programs: ProgramRollup[] }) {
           const total = [...group.amounts.values()].reduce((sum, amount) => sum + amount, 0);
           return (
             <section key={key} aria-label={`${FUND_ORIGIN_LABELS[group.origin]} allocation in ${group.currency}`} className="space-y-3">
-              <p className="text-xs font-semibold text-slate-600">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {FUND_ORIGIN_LABELS[group.origin]} · {group.currency} {formatAmount((total / 100).toFixed(2))}
               </p>
               <ul className="space-y-3">
@@ -54,8 +54,8 @@ function GrantAllocation({ programs }: { programs: ProgramRollup[] }) {
                           {group.currency} {formatAmount((amount / 100).toFixed(2))} ({Math.round(percent)}%)
                         </span>
                       </div>
-                      <div className="h-2.5 rounded-full bg-stone-100" aria-hidden="true">
-                        <div className="h-full rounded-full bg-[#126967]" style={{ width: `${percent}%` }} />
+                      <div className="h-2.5 rounded-full bg-muted" aria-hidden="true">
+                        <div className="h-full rounded-full bg-secondary" style={{ width: `${percent}%` }} />
                       </div>
                     </li>
                   );
@@ -101,13 +101,13 @@ export function LeadershipOverview({
           icon={FolderOpen}
           hint={`Across ${partners.size} ${partners.size === 1 ? "partner" : "partners"}`}
         />
-        <Card className="space-y-2 border-stone-200 p-4 shadow-none sm:p-5">
-          <h2 className="text-sm font-medium text-slate-600">Total sanctioned</h2>
-          {!money.length && <p className="text-sm text-slate-600">No grants yet</p>}
+        <Card className="space-y-2 border-border p-4 shadow-none sm:p-5">
+          <h2 className="text-sm font-medium text-muted-foreground">Total sanctioned</h2>
+          {!money.length && <p className="text-sm text-muted-foreground">No grants yet</p>}
           {(["DOMESTIC", "FCRA"] as const).filter((origin) => money.some((row) => row.fundOrigin === origin)).map((origin) => (
             <div key={origin}>
               <p className="break-words text-lg font-semibold tracking-tight tabular-nums">{sanctioned(origin)}</p>
-              <p className="text-xs text-slate-600">{FUND_ORIGIN_LABELS[origin]}</p>
+              <p className="text-xs text-muted-foreground">{FUND_ORIGIN_LABELS[origin]}</p>
             </div>
           ))}
         </Card>
@@ -116,7 +116,7 @@ export function LeadershipOverview({
       </section>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <GrantAllocation programs={programs} />
-        <Card className="min-w-0 border-stone-200 shadow-none">
+        <Card className="min-w-0 border-border shadow-none">
           <CardHeader><CardTitle>Projects requiring executive intervention</CardTitle></CardHeader>
           <CardContent>
             {!dashboard.needsAttention.length ? (
@@ -127,15 +127,15 @@ export function LeadershipOverview({
             ) : (
               <ul className="space-y-3">
                 {dashboard.needsAttention.map((project) => (
-                  <li key={project.id} className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3">
+                  <li key={project.id} className="space-y-2 rounded-lg border border-border bg-muted p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <Link href={`/projects/${encodeURIComponent(project.id)}`} className="min-w-0 break-words text-sm font-semibold text-indigo-700 hover:underline">
+                      <Link href={`/projects/${encodeURIComponent(project.id)}`} className="min-w-0 break-words text-sm font-semibold text-primary hover:underline">
                         {project.name}
                       </Link>
                       <HealthChip status={project.status} />
                     </div>
-                    {project.partners.length > 0 && <p className="break-words text-xs text-slate-600">{project.partners.join(" · ")}</p>}
-                    <ul className="space-y-1 text-sm text-slate-700">
+                    {project.partners.length > 0 && <p className="break-words text-xs text-muted-foreground">{project.partners.join(" · ")}</p>}
+                    <ul className="space-y-1 text-sm text-muted-foreground">
                       {project.reasons.map((reason, index) => <li key={index} className="break-words">{reason}</li>)}
                     </ul>
                   </li>

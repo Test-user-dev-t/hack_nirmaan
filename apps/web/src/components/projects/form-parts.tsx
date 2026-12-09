@@ -53,12 +53,12 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
         "aria-describedby": describedBy || undefined,
       })}
       {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-slate-500">
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-red-700">
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
           {error}
         </p>
       ) : null}
@@ -208,8 +208,8 @@ export function ActionForm({ action, submitLabel, footer = "flush", children }: 
       <div
         className={
           footer === "flush"
-            ? "-mx-5 -mb-5 flex items-center gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-5 py-3"
-            : "flex items-center gap-2 border-t border-slate-200 pt-3"
+            ? "-mx-5 -mb-5 flex items-center gap-2 rounded-b-xl border-t border-border bg-muted px-5 py-3"
+            : "flex items-center gap-2 border-t border-border pt-3"
         }
       >
         <Button type="submit" loading={pending || leaving}>

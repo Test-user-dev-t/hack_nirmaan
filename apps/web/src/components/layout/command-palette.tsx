@@ -228,10 +228,10 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[12vh] print:hidden" role="dialog" aria-modal="true" aria-label="Search and jump">
-      <div className="motion-fade absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
-      <div className="toast-in relative w-full max-w-xl overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg">
-        <div className="flex items-center gap-3 border-b border-outline-variant px-4">
-          <Search className="h-5 w-5 shrink-0 text-outline" aria-hidden="true" />
+      <div className="motion-fade absolute inset-0 bg-overlay/40" onClick={close} aria-hidden="true" />
+      <div className="toast-in relative w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+        <div className="flex items-center gap-3 border-b border-border px-4">
+          <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             ref={inputRef}
             value={query}
@@ -247,13 +247,13 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             aria-controls={listId}
             aria-activedescendant={results[active] ? optionId(active) : undefined}
             aria-autocomplete="list"
-            className="h-14 w-full bg-transparent text-sm text-on-surface placeholder:text-outline focus:outline-none"
+            className="h-14 w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
-          <kbd className="hidden rounded-sm border border-outline-variant px-1.5 py-0.5 text-[11px] font-medium text-on-surface-variant sm:inline">Esc</kbd>
+          <kbd className="hidden rounded-sm border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline">Esc</kbd>
         </div>
 
         {!data || data.message || results.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-on-surface-variant" role="status">
+          <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
             {!data ? "Loading search results…" : data.message ?? <>Nothing matches &ldquo;{query}&rdquo;.</>}
           </p>
         ) : null}
@@ -265,7 +265,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             return (
               <li key={command.id} role="presentation">
                 {heading ? (
-                  <p className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-on-surface-variant uppercase" aria-hidden="true">
+                  <p className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase" aria-hidden="true">
                     {heading}
                   </p>
                 ) : null}
@@ -277,7 +277,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
                   onClick={() => go(command.href)}
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
-                    i === active ? "bg-primary-container/10 text-primary" : "text-on-surface-variant"
+                    i === active ? "bg-primary-muted text-primary" : "text-muted-foreground"
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -285,7 +285,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
                     {command.label}
                     <span className="sr-only">, {command.group.slice(0, -1).toLowerCase()}</span>
                   </span>
-                  {command.hint ? <span className="shrink-0 font-mono text-xs text-on-surface-variant">{command.hint}</span> : null}
+                  {command.hint ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{command.hint}</span> : null}
                   {i === active ? <ArrowRight className="size-4 shrink-0" aria-hidden="true" /> : null}
                 </div>
               </li>
@@ -293,10 +293,10 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
           })}
         </ul>
 
-        <div className="hidden items-center gap-4 border-t border-outline-variant bg-surface-container-low px-4 py-2.5 text-[11px] text-on-surface-variant sm:flex">
+        <div className="hidden items-center gap-4 border-t border-border bg-muted px-4 py-2.5 text-[11px] text-muted-foreground sm:flex">
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded-sm border border-outline-variant bg-white px-1">↑</kbd>
-            <kbd className="rounded-sm border border-outline-variant bg-white px-1">↓</kbd> to move
+            <kbd className="rounded-sm border border-border bg-card px-1">↑</kbd>
+            <kbd className="rounded-sm border border-border bg-card px-1">↓</kbd> to move
           </span>
           <span className="inline-flex items-center gap-1">
             <CornerDownLeft className="h-3 w-3" aria-hidden="true" /> to open

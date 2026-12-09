@@ -76,11 +76,11 @@ export default async function SubmissionPage({
               <span className="block">{item.submittedByName}, sent {formatDate(item.submittedAt)}</span>
               {item.supersedesId ? (
                 <span className="block">
-                  This corrects an <Link href={link(item.supersedesId)} className="text-indigo-700 underline">earlier submission</Link>.
+                  This corrects an <Link href={link(item.supersedesId)} className="text-primary underline">earlier submission</Link>.
                 </span>
               ) : null}
               {item.supersededById ? (
-                <span className="block text-amber-700">
+                <span className="block text-warning-text">
                   This was corrected by a <Link href={link(item.supersededById)} className="underline">newer submission</Link>.
                 </span>
               ) : null}
@@ -108,12 +108,12 @@ export default async function SubmissionPage({
         <div className="min-w-0 space-y-6">
         {comparison ? <KpiComparison {...comparison} /> : (
         <Section title="KPI values">
-          {item.values.length === 0 ? <p className="text-slate-500">No values in this submission.</p> : (
-            <ul className="divide-y divide-slate-100">
+          {item.values.length === 0 ? <p className="text-muted-foreground">No values in this submission.</p> : (
+            <ul className="divide-y divide-border">
               {item.values.map((row) => (
                 <li key={`${row.kpiName}|${row.siteName}`} className="flex flex-wrap justify-between gap-2 py-2.5">
-                  <span className="text-slate-700">{row.kpiName}{row.siteName ? <span className="text-slate-500">, {row.siteName}</span> : ""}</span>
-                  <span className="font-semibold tabular-nums text-slate-900">{row.value} {row.unit}</span>
+                  <span className="text-muted-foreground">{row.kpiName}{row.siteName ? <span className="text-muted-foreground">, {row.siteName}</span> : ""}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{row.value} {row.unit}</span>
                 </li>
               ))}
             </ul>
@@ -123,12 +123,12 @@ export default async function SubmissionPage({
         )}
 
         <Section title="Activity status">
-          {item.activities.length === 0 ? <p className="text-slate-500">No activity updates.</p> : (
-            <ul className="divide-y divide-slate-100">
+          {item.activities.length === 0 ? <p className="text-muted-foreground">No activity updates.</p> : (
+            <ul className="divide-y divide-border">
               {item.activities.map((row, index) => (
                 <li key={index} className="py-2">
                   <p><span className="font-medium">{row.title}</span>: {ACTIVITY_STATE_LABELS[row.state]}</p>
-                  {row.note ? <p className="break-words text-slate-600">{row.note}</p> : null}
+                  {row.note ? <p className="break-words text-muted-foreground">{row.note}</p> : null}
                 </li>
               ))}
             </ul>
@@ -136,7 +136,7 @@ export default async function SubmissionPage({
         </Section>
 
         <Section title="Notes">
-          <p className="whitespace-pre-wrap break-words">{item.notes ?? <span className="text-slate-500">No notes.</span>}</p>
+          <p className="whitespace-pre-wrap break-words">{item.notes ?? <span className="text-muted-foreground">No notes.</span>}</p>
         </Section>
 
         <div id="evidence">
@@ -150,27 +150,27 @@ export default async function SubmissionPage({
           <VerificationTrail projectId={id} item={item} reports={reports} />
         </Section>
         <Section title="Review">
-          {item.reviews.length === 0 ? <p className="text-slate-500">Not reviewed yet.</p> : (
+          {item.reviews.length === 0 ? <p className="text-muted-foreground">Not reviewed yet.</p> : (
             <ol className="space-y-2">
               {item.reviews.map((review, index) => (
-                <li key={review.id} className={index === 0 ? "rounded-lg border border-slate-200 bg-slate-50/70 p-3" : "rounded-lg border border-dashed border-slate-200 p-3 text-slate-500"}>
+                <li key={review.id} className={index === 0 ? "rounded-lg border border-border bg-muted p-3" : "rounded-lg border border-dashed border-border p-3 text-muted-foreground"}>
                   <p className="font-medium">
                     {review.decision === "APPROVED" ? "Approved" : "Changes requested"}
                     {index === 0 ? " (current)" : " (earlier decision)"}
                   </p>
                   {review.comment ? <p className="whitespace-pre-wrap break-words">{review.comment}</p> : null}
-                  <p className="text-xs text-slate-500">{review.reviewerName}, {formatDate(review.decidedAt)}</p>
+                  <p className="text-xs text-muted-foreground">{review.reviewerName}, {formatDate(review.decidedAt)}</p>
                 </li>
               ))}
             </ol>
           )}
           {canReview ? (
-            <div className="mt-4 border-t border-slate-200 pt-4">
+            <div className="mt-4 border-t border-border pt-4">
               <h3 className="mb-3 font-semibold">{item.reviews.length ? "Change the decision" : "Your decision"}</h3>
               <ReviewForm submissionId={item.id} />
               {item.reviews.length === 0 ? (
-                <details className="mt-4 rounded-lg border border-slate-200 p-3">
-                  <summary className="cursor-pointer font-medium text-emerald-900">Request clarification</summary>
+                <details className="mt-4 rounded-lg border border-border p-3">
+                  <summary className="cursor-pointer font-medium text-success">Request clarification</summary>
                   <div className="pt-3"><ClarificationForm projectId={id} submissionId={item.id} /></div>
                 </details>
               ) : null}

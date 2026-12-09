@@ -39,8 +39,8 @@ function Status({ partner }: { partner: FunderPortfolioRow }) {
 function PartnerName({ partner }: { partner: PartnerRow }) {
   return (
     <>
-      <Link href={`/partners/${partner.partnerId}`} className="break-words font-semibold text-emerald-900 hover:underline">{partner.name}</Link>
-      <span className="mt-1 block text-xs text-slate-600">{[PARTNER_KIND_LABELS[partner.kind], partner.contactName].filter(Boolean).join(" · ")}</span>
+      <Link href={`/partners/${partner.partnerId}`} className="break-words font-semibold text-success hover:underline">{partner.name}</Link>
+      <span className="mt-1 block text-xs text-muted-foreground">{[PARTNER_KIND_LABELS[partner.kind], partner.contactName].filter(Boolean).join(" · ")}</span>
     </>
   );
 }
@@ -49,9 +49,9 @@ function NextReport({ partner }: { partner: FunderPortfolioRow }) {
   return partner.nextReport ? (
     <>
       <span className="block tabular-nums">{formatDate(partner.nextReport.dueOn)}</span>
-      <span className="block text-xs text-slate-600">{partner.nextReport.kindLabel}</span>
+      <span className="block text-xs text-muted-foreground">{partner.nextReport.kindLabel}</span>
     </>
-  ) : <span className="text-slate-600">None scheduled</span>;
+  ) : <span className="text-muted-foreground">None scheduled</span>;
 }
 
 function committed(partner: PartnerRow) {
@@ -69,7 +69,7 @@ export function PartnerPortfolio({ partners }: { partners: PartnerRow[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-stone-200 bg-white p-4">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
         <div className="min-w-0 flex-1 basis-48 space-y-1.5">
           <Label htmlFor="partner-search">Search partners</Label>
           <Input id="partner-search" type="search" placeholder="Name or contact" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -86,21 +86,21 @@ export function PartnerPortfolio({ partners }: { partners: PartnerRow[] }) {
           <Button type="button" variant={view === "cards" ? "secondary" : "ghost"} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</Button>
         </div>
       </div>
-      <p role="status" className="text-xs text-slate-600">{visible.length} of {partners.length} partners</p>
+      <p role="status" className="text-xs text-muted-foreground">{visible.length} of {partners.length} partners</p>
       {visible.length === 0 ? (
         <EmptyState icon={Search} title="No partners match" description="Try a different name or deadline status." />
       ) : view === "cards" ? (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((partner) => (
             <li key={partner.partnerId} className="min-w-0">
-              <Card className="h-full border-stone-200">
+              <Card className="h-full border-border">
                 <CardContent className="space-y-3 pt-5">
                   <div><PartnerName partner={partner} /></div>
                   <Status partner={partner} />
                   <dl className="grid gap-2 text-sm">
-                    <div><dt className="text-slate-600">Grants and projects</dt><dd>{partner.grantCount} grants · {partner.projectCount} projects</dd></div>
-                    <div><dt className="text-slate-600">Sanctioned</dt><dd className="font-medium tabular-nums">{committed(partner)}</dd></div>
-                    <div><dt className="text-slate-600">Next report</dt><dd><NextReport partner={partner} /></dd></div>
+                    <div><dt className="text-muted-foreground">Grants and projects</dt><dd>{partner.grantCount} grants · {partner.projectCount} projects</dd></div>
+                    <div><dt className="text-muted-foreground">Sanctioned</dt><dd className="font-medium tabular-nums">{committed(partner)}</dd></div>
+                    <div><dt className="text-muted-foreground">Next report</dt><dd><NextReport partner={partner} /></dd></div>
                   </dl>
                 </CardContent>
               </Card>
@@ -131,25 +131,25 @@ export function PartnerPortfolio({ partners }: { partners: PartnerRow[] }) {
 
 export function PartnerDeadlines({ portfolio }: { portfolio: FunderPortfolioRow }) {
   return (
-    <Card className="border-stone-200">
+    <Card className="border-border">
       <CardContent className="space-y-3 pt-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">Partnership deadlines</h2>
           <Status partner={portfolio} />
         </div>
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <div><dt className="text-xs text-slate-600">Next report</dt><dd><NextReport partner={portfolio} /></dd></div>
+          <div><dt className="text-xs text-muted-foreground">Next report</dt><dd><NextReport partner={portfolio} /></dd></div>
           <div>
-            <dt className="text-xs text-slate-600">Next instalment</dt>
+            <dt className="text-xs text-muted-foreground">Next instalment</dt>
             <dd>{portfolio.nextInstalment ? (
               <>
-                <Link href={`/grants/${portfolio.nextInstalment.grantId}#instalments`} className="block font-medium text-emerald-900 underline">{portfolio.nextInstalment.label}</Link>
+                <Link href={`/grants/${portfolio.nextInstalment.grantId}#instalments`} className="block font-medium text-success underline">{portfolio.nextInstalment.label}</Link>
                 <span className="block">{formatDate(portfolio.nextInstalment.dueOn)} · <Money value={portfolio.nextInstalment.outstanding} currency={portfolio.nextInstalment.currency} /> outstanding</span>
               </>
             ) : "None scheduled"}</dd>
           </div>
           {portfolio.overdueReports || portfolio.overdueInstalments ? (
-            <div><dt className="text-xs text-slate-600">Overdue</dt><dd>{portfolio.overdueReports} reports · {portfolio.overdueInstalments} instalments</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Overdue</dt><dd>{portfolio.overdueReports} reports · {portfolio.overdueInstalments} instalments</dd></div>
           ) : null}
         </dl>
       </CardContent>

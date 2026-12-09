@@ -33,14 +33,14 @@ function SummarySection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-900">{title}</h4>
+        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
         <Button type="button" variant="outline" size="sm" onClick={onEdit} aria-label={editLabel}>
           Edit
         </Button>
       </div>
-      <div className="text-sm text-slate-700">{children}</div>
+      <div className="text-sm text-muted-foreground">{children}</div>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export function SubmissionSummary({ context, draft, onEditStep, saving = false }
     <fieldset disabled={saving} className="min-w-0 space-y-3">
       <legend className="sr-only">Review your update</legend>
       <SummarySection title="Reporting period" editLabel="Edit reporting period" onEdit={() => onEditStep(1)}>
-        <p className="font-medium text-slate-900">
+        <p className="font-medium text-foreground">
           {draft.periodStart && draft.periodEnd
             ? `${formatDate(draft.periodStart)} to ${formatDate(draft.periodEnd)}`
             : "Not set"}
@@ -93,17 +93,17 @@ export function SubmissionSummary({ context, draft, onEditStep, saving = false }
 
       <SummarySection title="KPI values" editLabel="Edit KPI values" onEdit={() => onEditStep(2)}>
         {enteredValues.length === 0 ? (
-          <p className="text-slate-600">No KPI values entered.</p>
+          <p className="text-muted-foreground">No KPI values entered.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {enteredValues.map((row) => (
               <li key={row.key} className="space-y-1 py-2 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span>{row.label}</span>
-                  <span className="font-semibold tabular-nums text-slate-900">{row.value}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{row.value}</span>
                 </div>
-                {row.change ? <p className="text-xs text-slate-600 tabular-nums">{row.change}</p> : null}
-                {row.reason ? <p className="text-xs text-amber-800">Explanation: {row.reason}</p> : null}
+                {row.change ? <p className="text-xs text-muted-foreground tabular-nums">{row.change}</p> : null}
+                {row.reason ? <p className="text-xs text-warning-text">Explanation: {row.reason}</p> : null}
               </li>
             ))}
           </ul>
@@ -112,15 +112,15 @@ export function SubmissionSummary({ context, draft, onEditStep, saving = false }
 
       <SummarySection title="Activities" editLabel="Edit activities" onEdit={() => onEditStep(3)}>
         {enteredActivities.length === 0 ? (
-          <p className="text-slate-600">No activity updates.</p>
+          <p className="text-muted-foreground">No activity updates.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {enteredActivities.map((row) => (
               <li key={row.id} className="py-2 first:pt-0 last:pb-0">
                 <p>
-                  <span className="font-medium text-slate-900">{row.title}</span>: {row.state}
+                  <span className="font-medium text-foreground">{row.title}</span>: {row.state}
                 </p>
-                {row.note ? <p className="text-xs text-slate-600">{row.note}</p> : null}
+                {row.note ? <p className="text-xs text-muted-foreground">{row.note}</p> : null}
               </li>
             ))}
           </ul>
@@ -130,12 +130,12 @@ export function SubmissionSummary({ context, draft, onEditStep, saving = false }
       <SummarySection title="Notes and photos" editLabel="Edit notes and photos" onEdit={() => onEditStep(4)}>
         <div className="space-y-2">
           <p className="whitespace-pre-wrap break-words">
-            {draft.notes.trim() ? draft.notes : <span className="text-slate-600">No notes.</span>}
+            {draft.notes.trim() ? draft.notes : <span className="text-muted-foreground">No notes.</span>}
           </p>
           {draft.photos.length === 0 ? (
-            <p className="text-slate-600">No photos.</p>
+            <p className="text-muted-foreground">No photos.</p>
           ) : (
-            <ul className="space-y-1 text-xs text-slate-700">
+            <ul className="space-y-1 text-xs text-muted-foreground">
               {draft.photos.map((photo) => (
                 <li key={photo.key} className="break-all">
                   {photo.file.name} ({photo.consent ? "Consent given for reports" : "No consent for reports"})
@@ -146,7 +146,7 @@ export function SubmissionSummary({ context, draft, onEditStep, saving = false }
         </div>
       </SummarySection>
 
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
+      <p className="rounded-lg border border-border bg-muted px-3.5 py-2.5 text-sm text-muted-foreground">
         A submission cannot be edited afterwards. You can send a correction.
       </p>
     </fieldset>

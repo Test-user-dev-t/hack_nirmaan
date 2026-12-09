@@ -70,20 +70,20 @@ export function FirstCheckForm({ submissionId }: { submissionId: string }) {
             <legend className="text-sm font-medium">First-check decision</legend>
             <div className="flex flex-wrap gap-3">
               {([["PASSED", "Pass"], ["CHANGES_REQUESTED", "Send back"]] as const).map(([value, label]) => (
-                <Label key={value} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3">
+                <Label key={value} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3">
                   <input
                     type="radio"
                     name="check-decision"
                     value={value}
                     checked={decision === value}
                     onChange={() => setDecision(value)}
-                    className="accent-indigo-600"
+                    className="accent-primary"
                   />
                   {label}
                 </Label>
               ))}
             </div>
-            {errors.decision ? <p id="check-decision-error" role="alert" className="text-sm text-red-700">{errors.decision}</p> : null}
+            {errors.decision ? <p id="check-decision-error" role="alert" className="text-sm text-destructive">{errors.decision}</p> : null}
             <LabelledField
               id="check-comment"
               label={decision === "CHANGES_REQUESTED" ? "What needs to change?" : "Note (optional)"}

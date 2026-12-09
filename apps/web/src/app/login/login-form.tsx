@@ -14,7 +14,7 @@ import { homeForRole } from "@/lib/navigation";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
-const INPUT_STYLE = "border-outline-variant bg-surface-container-lowest text-on-surface shadow-none placeholder:text-outline focus-visible:border-secondary focus-visible:ring-secondary/30 aria-invalid:border-error";
+const INPUT_STYLE = "border-border bg-card text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring aria-invalid:border-destructive";
 
 export function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -67,7 +67,7 @@ export function LoginForm() {
   return (
     <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div className="space-y-1.5">
-        <Label htmlFor="email" className="block text-xs leading-4 text-on-surface">Work email</Label>
+        <Label htmlFor="email" className="block text-xs leading-4 text-foreground">Work email</Label>
         <Input
           id="email"
           name="email"
@@ -79,11 +79,11 @@ export function LoginForm() {
           aria-describedby={fieldErrors.email ? "email-error" : undefined}
           className={INPUT_STYLE}
         />
-        {fieldErrors.email ? <p id="email-error" role="alert" className="text-xs text-error">{fieldErrors.email}</p> : null}
+        {fieldErrors.email ? <p id="email-error" role="alert" className="text-xs text-destructive">{fieldErrors.email}</p> : null}
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="password" className="block text-xs leading-4 text-on-surface">Password</Label>
+        <Label htmlFor="password" className="block text-xs leading-4 text-foreground">Password</Label>
         <Input
           id="password"
           name="password"
@@ -94,16 +94,16 @@ export function LoginForm() {
           aria-describedby={fieldErrors.password ? "password-error" : undefined}
           className={INPUT_STYLE}
         />
-        {fieldErrors.password ? <p id="password-error" role="alert" className="text-xs text-error">{fieldErrors.password}</p> : null}
+        {fieldErrors.password ? <p id="password-error" role="alert" className="text-xs text-destructive">{fieldErrors.password}</p> : null}
       </div>
 
-      <label className="flex min-h-8 items-center gap-2 text-[13px] text-on-surface-variant">
+      <label className="flex min-h-8 items-center gap-2 text-[13px] text-muted-foreground">
         <input type="checkbox" name="rememberMe" defaultChecked className="size-4 shrink-0 accent-primary" />
         Keep me signed in on this workstation
       </label>
 
       {errorMessage ? (
-        <Alert variant="error" role="alert" className="border-error/20 bg-error-container text-on-error-container">
+        <Alert variant="error" role="alert" className="border-destructive bg-destructive-muted text-destructive">
           {errorMessage}
         </Alert>
       ) : null}
@@ -112,7 +112,7 @@ export function LoginForm() {
         type="submit"
         size="lg"
         loading={submitting}
-        className="w-full bg-primary text-[13px] whitespace-normal text-white shadow-none transition-colors duration-100 hover:bg-primary-container focus-visible:ring-secondary"
+        className="w-full border border-warning-text bg-warning text-[13px] whitespace-normal text-warning-foreground shadow-none transition-colors duration-100 hover:bg-warning-hover focus-visible:ring-ring dark:border-warning-foreground"
       >
         {submitting ? "Signing in…" : "Sign in to workspace"}
         {submitting ? null : <ArrowRight aria-hidden="true" />}

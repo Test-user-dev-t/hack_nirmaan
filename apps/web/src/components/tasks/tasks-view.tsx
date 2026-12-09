@@ -33,7 +33,7 @@ function TaskList({
   const headingId = useId();
 
   return (
-    <Card role="region" aria-labelledby={headingId} className="border-stone-300 shadow-none">
+    <Card role="region" aria-labelledby={headingId} className="border-border shadow-none">
       <CardHeader>
         <CardTitle id={headingId}>{title}</CardTitle>
       </CardHeader>
@@ -41,7 +41,7 @@ function TaskList({
         {tasks.length === 0 ? (
           <EmptyState icon={ClipboardList} title={onUpdated ? "No tasks assigned to you" : "No tasks assigned yet"} />
         ) : (
-          <ul className="divide-y divide-stone-200">
+          <ul className="divide-y divide-border">
             {tasks.map((task) => {
               const { Icon, variant } = STATUS_BADGES[task.status];
               return (
@@ -49,14 +49,14 @@ function TaskList({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold">{task.title}</h3>
-                      <Link href={`/projects/${encodeURIComponent(task.projectId)}`} className="text-sm text-emerald-900 underline-offset-4 hover:underline">
+                      <Link href={`/projects/${encodeURIComponent(task.projectId)}`} className="text-sm text-success underline-offset-4 hover:underline">
                         {task.projectName}
                       </Link>
                     </div>
                     <Badge variant={variant}><Icon aria-hidden="true" />{STATUS_LABELS[task.status]}</Badge>
                   </div>
-                  {task.description ? <p className="whitespace-pre-wrap text-sm text-slate-700">{task.description}</p> : null}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                  {task.description ? <p className="whitespace-pre-wrap text-sm text-muted-foreground">{task.description}</p> : null}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                     <span>{onUpdated ? "From" : "Assignee"} {onUpdated ? task.createdBy.name : task.assignee.name}</span>
                     <span>Due <time dateTime={task.dueDate}>{formatDate(task.dueDate)}</time></span>
                     <Badge variant={task.priority === "HIGH" ? "warning" : "secondary"}>{PRIORITY_LABELS[task.priority]} priority</Badge>

@@ -62,13 +62,13 @@ export function RequestForm({
   const fields = { idPrefix: "new-request", state };
 
   return (
-    <Card className="border-stone-300 shadow-none">
+    <Card className="border-border shadow-none">
       <CardHeader>
         <CardTitle>New request</CardTitle>
       </CardHeader>
       <CardContent>
         {projects.length === 0 ? (
-          <p className="text-sm text-slate-600">Join a project to send a request.</p>
+          <p className="text-sm text-muted-foreground">Join a project to send a request.</p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <fieldset disabled={pending} className="min-w-0 space-y-4">
@@ -102,7 +102,7 @@ export function RequestForm({
               </Field>
             </fieldset>
             {state.message ? <Alert variant="error" role="alert">{state.message}</Alert> : null}
-            <Button type="submit" loading={pending} className="w-full bg-[#003629] hover:bg-[#1B4D3E]">
+            <Button type="submit" loading={pending} className="w-full bg-primary hover:bg-primary-hover">
               {pending ? null : <Plus aria-hidden="true" />}
               {pending ? "Sending…" : "Send request"}
             </Button>

@@ -13,7 +13,7 @@ export async function KpiProgressCard({ projectId }: { projectId: string }) {
         <CardDescription>Approved data only. Each KPI is compared with its own current target.</CardDescription>
       </CardHeader>
       <CardContent className="px-0 [&_figcaption]:px-5 [&_figure>div:first-of-type]:px-5">
-        {kpis.length === 0 ? <p className="px-5 text-sm text-slate-500">No KPIs yet.</p> : <KpiChart kpis={kpis} />}
+        {kpis.length === 0 ? <p className="px-5 text-sm text-muted-foreground">No KPIs yet.</p> : <KpiChart kpis={kpis} />}
       </CardContent>
     </Card>
   );

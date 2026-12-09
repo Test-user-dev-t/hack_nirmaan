@@ -12,15 +12,15 @@ export function TeamSection({ project }: { project: ProjectDetail }) {
   }
   return (
     <section aria-label="Team" className="space-y-3">
-      <p className="text-sm text-slate-500">Only these people (and admins) can see this project.</p>
+      <p className="text-sm text-muted-foreground">Only these people (and admins) can see this project.</p>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {project.members.map((member) => (
           <li key={member.id}>
             <Card className="flex items-center gap-4 p-5">
 <Avatar name={member.name} size="lg" />
               <div className="min-w-0 text-sm">
-                <p className="font-medium text-slate-900">{member.name}</p>
-                <p className="truncate text-slate-500">{member.email}</p>
+                <p className="font-medium text-foreground">{member.name}</p>
+                <p className="truncate text-muted-foreground">{member.email}</p>
                 <Badge variant="secondary" className="mt-1">{PROJECT_ROLE_LABELS[member.role]}</Badge>
               </div>
             </Card>

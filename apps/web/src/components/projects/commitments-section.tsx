@@ -8,7 +8,7 @@ import { ChangeTargetForm } from "./change-target-form";
 
 function Acknowledgement({ version }: { version: CommitmentDto }) {
   return version.version === 1
-    ? <span className="text-slate-500">Baseline</span>
+    ? <span className="text-muted-foreground">Baseline</span>
     : <Badge variant="secondary">Unavailable</Badge>;
 }
 
@@ -33,9 +33,9 @@ export function CommitmentsSection({ project, canManage }: { project: ProjectDet
               <TBody>
                 {current.map(({ kpi, version, original }) => (
                   <TR key={kpi.id} id={canManage ? undefined : `commitment-${kpi.id}`}>
-                    <TD className="font-medium"><a href={`#commitment-${kpi.id}`} className="text-indigo-700 hover:underline">{kpi.name}</a></TD>
-                    <TD className="tabular-nums">{formatAmount(original.targetValue)} {kpi.unit}<span className="block text-xs text-slate-500">{formatDate(original.deadline)}</span></TD>
-                    <TD className="tabular-nums">{formatAmount(version.targetValue)} {kpi.unit}<span className="block text-xs text-slate-500">{formatDate(version.deadline)}</span></TD>
+                    <TD className="font-medium"><a href={`#commitment-${kpi.id}`} className="text-primary hover:underline">{kpi.name}</a></TD>
+                    <TD className="tabular-nums">{formatAmount(original.targetValue)} {kpi.unit}<span className="block text-xs text-muted-foreground">{formatDate(original.deadline)}</span></TD>
+                    <TD className="tabular-nums">{formatAmount(version.targetValue)} {kpi.unit}<span className="block text-xs text-muted-foreground">{formatDate(version.deadline)}</span></TD>
                     <TD><Acknowledgement version={version} /></TD>
                   </TR>
                 ))}
@@ -44,8 +44,8 @@ export function CommitmentsSection({ project, canManage }: { project: ProjectDet
             {canManage ? (
               <CardContent className="space-y-2 pt-4">
                 {current.map(({ kpi, version }) => (
-                  <details key={kpi.id} className="scroll-mt-5 rounded-lg border border-slate-200 p-3" id={`commitment-${kpi.id}`}>
-                    <summary className="cursor-pointer font-semibold text-sm text-indigo-700">Revise {kpi.name}</summary>
+                  <details key={kpi.id} className="scroll-mt-5 rounded-lg border border-border p-3" id={`commitment-${kpi.id}`}>
+                    <summary className="cursor-pointer font-semibold text-sm text-primary">Revise {kpi.name}</summary>
                     <div className="mt-3"><ChangeTargetForm projectId={project.id} kpiId={kpi.id} currentTarget={version.targetValue} currentDeadline={version.deadline} /></div>
                   </details>
                 ))}
@@ -60,14 +60,14 @@ export function CommitmentsSection({ project, canManage }: { project: ProjectDet
           {history.length ? (
             <ol className="space-y-3">
               {history.map(({ kpi, version }) => (
-                <li className="rounded-lg border border-slate-200 p-3 text-sm" key={version.id}>
+                <li className="rounded-lg border border-border p-3 text-sm" key={version.id}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="font-semibold"><span className="font-mono text-slate-600">v{version.version}</span> · {kpi.name}</p>
+                    <p className="font-semibold"><span className="font-mono text-muted-foreground">v{version.version}</span> · {kpi.name}</p>
                     <Acknowledgement version={version} />
                   </div>
                   <p className="mt-1 tabular-nums">{formatAmount(version.targetValue)} {kpi.unit} · Due {formatDate(version.deadline)}</p>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-slate-600">{version.reason}</p>
-                  <p className="mt-1 text-xs text-slate-500">{version.changedByName} · {formatDate(version.createdAt)}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{version.reason}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{version.changedByName} · {formatDate(version.createdAt)}</p>
                 </li>
               ))}
             </ol>

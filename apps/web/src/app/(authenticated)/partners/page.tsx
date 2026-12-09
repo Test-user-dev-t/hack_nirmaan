@@ -29,7 +29,7 @@ export default async function PartnersPage() {
         description="Manage donor accounts, grants, and reporting deadlines."
         actions={(
           <>
-            <a href="#add-partner" className={buttonVariants({ className: "bg-emerald-900 hover:bg-emerald-800" })}><Plus aria-hidden="true" /> New partnership</a>
+            <a href="#add-partner" className={buttonVariants({ className: "bg-primary hover:bg-primary-hover" })}><Plus aria-hidden="true" /> New partnership</a>
             <Link href="/projects/new" className={buttonVariants({ variant: "outline" })}><FolderKanban aria-hidden="true" /> Create project</Link>
           </>
         )}

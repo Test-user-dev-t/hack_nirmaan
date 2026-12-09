@@ -10,30 +10,30 @@ export function ReviewForm({ submissionId }: { submissionId: string }) {
       {(state) => (
         <>
           <fieldset className="space-y-2" aria-describedby={state.fieldErrors.decision ? "decision-error" : undefined}>
-            <legend className="text-sm font-medium text-slate-800">Decision</legend>
+            <legend className="text-sm font-medium text-foreground">Decision</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50/50">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card p-3 text-sm transition-colors hover:bg-muted has-[:checked]:border-ring has-[:checked]:bg-primary-muted">
                 <input
                   type="radio"
                   name="decision"
                   value="APPROVED"
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
                   required
                 />
-                <span className="font-medium text-slate-800">Approve for donor report</span>
+                <span className="font-medium text-foreground">Approve for donor report</span>
               </label>
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-sm transition-colors hover:bg-slate-50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card p-3 text-sm transition-colors hover:bg-muted has-[:checked]:border-warning-text has-[:checked]:bg-warning-muted">
                 <input
                   type="radio"
                   name="decision"
                   value="CHANGES_REQUESTED"
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
                 />
-                <span className="font-medium text-slate-800">Request correction</span>
+                <span className="font-medium text-foreground">Request correction</span>
               </label>
             </div>
             {state.fieldErrors.decision ? (
-              <p id="decision-error" className="text-sm text-red-700">{state.fieldErrors.decision}</p>
+              <p id="decision-error" className="text-sm text-destructive">{state.fieldErrors.decision}</p>
             ) : null}
           </fieldset>
           <Field idPrefix="review" name="comment" label="Comment (required when requesting a correction)" state={state}>

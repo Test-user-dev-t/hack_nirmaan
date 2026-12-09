@@ -12,10 +12,10 @@ function EvidencePhoto({ photo }: { photo: DonorPhoto }) {
   const [failed, setFailed] = useState(false);
 
   return (
-    <figure className="overflow-hidden rounded-lg border border-[#d5d3c9] bg-[#faf9f6]">
-      <div className="relative aspect-[16/10] bg-[#ecebe4]">
+    <figure className="overflow-hidden rounded-lg border border-border bg-background">
+      <div className="relative aspect-[16/10] bg-muted">
         {failed ? (
-          <p className="flex h-full items-center justify-center p-2 text-center text-sm text-[#4a524d]">
+          <p className="flex h-full items-center justify-center p-2 text-center text-sm text-muted-foreground">
             Photo unavailable
           </p>
         ) : (
@@ -30,9 +30,9 @@ function EvidencePhoto({ photo }: { photo: DonorPhoto }) {
           />
         )}
       </div>
-      <figcaption className="space-y-1 border-t border-[#d5d3c9] p-3">
+      <figcaption className="space-y-1 border-t border-border p-3">
         <p className="break-words text-sm font-semibold">{photo.caption || "Field photo"}</p>
-        <time dateTime={photo.date} className="block text-xs text-[#4a524d] tabular-nums">{formatDate(photo.date)}</time>
+        <time dateTime={photo.date} className="block text-xs text-muted-foreground tabular-nums">{formatDate(photo.date)}</time>
       </figcaption>
     </figure>
   );

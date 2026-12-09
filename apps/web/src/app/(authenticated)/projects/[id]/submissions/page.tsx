@@ -53,7 +53,7 @@ export default async function SubmissionHistoryPage({ params }: { params: Promis
               row: (
                 <TR key={item.id}>
                   <TD>
-                    <Link href={href} className="font-medium text-emerald-900 underline-offset-4 hover:underline">{period}</Link>
+                    <Link href={href} className="font-medium text-success underline-offset-4 hover:underline">{period}</Link>
                     <span className="mt-1 block text-xs">{item.submittedByName} · {formatDate(item.submittedAt)}</span>
                   </TD>
                   <TD>

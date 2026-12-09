@@ -11,7 +11,7 @@ export function requestTitle(item: AdminRequest): string {
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium text-slate-600">{label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-words text-sm">{children}</dd>
     </div>
   );
@@ -24,7 +24,7 @@ export function RequestDetails({ item }: { item: AdminRequest }) {
 
   return (
     <div className="space-y-3">
-      <dl className="grid gap-3 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:grid-cols-2">
+      <dl className="grid gap-3 rounded-lg border border-border bg-muted p-3 sm:grid-cols-2">
         <Detail label="Project">{item.projectName}</Detail>
         {account && <Detail label="Site">{account.siteName}</Detail>}
         <Detail label="Requested by">{requester}</Detail>
@@ -38,7 +38,7 @@ export function RequestDetails({ item }: { item: AdminRequest }) {
         <Detail label="Reason"><span className="whitespace-pre-wrap">{item.reason}</span></Detail>
       </dl>
       {item.decision && (
-        <dl className="space-y-3 rounded-lg border border-stone-200 p-3">
+        <dl className="space-y-3 rounded-lg border border-border p-3">
           <Detail label="Decision by">
             {item.decision.by.name} · <time dateTime={item.decision.at}>{formatDate(item.decision.at)}</time>
           </Detail>

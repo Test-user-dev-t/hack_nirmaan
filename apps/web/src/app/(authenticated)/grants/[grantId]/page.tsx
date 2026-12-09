@@ -52,13 +52,13 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         description={
           <span className="flex flex-wrap gap-x-5 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
-              <CalendarRange className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <CalendarRange className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               {formatDate(grant.startDate)} to {grant.endDate ? formatDate(grant.endDate) : "open"}
             </span>
             <span>{FUND_ORIGIN_LABELS[grant.fundOrigin]}</span>
             {grant.agreementRef ? (
               <span className="inline-flex items-center gap-1.5">
-                <FileText className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Agreement ref: {grant.agreementRef}
               </span>
             ) : null}
@@ -142,17 +142,17 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
                   <TR key={row.projectId ?? `hidden-${index}`}>
                     <TD>
                       {row.projectId ? (
-                        <Link href={`/projects/${row.projectId}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <Link href={`/projects/${row.projectId}`} className="font-medium text-foreground hover:text-primary">
                           {row.label}
                         </Link>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 text-slate-500">
-                          <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                          <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                           {row.label}
                         </span>
                       )}
                     </TD>
-                    <TD className={cn(numeric, "font-medium text-slate-900")}>
+                    <TD className={cn(numeric, "font-medium text-foreground")}>
                       <Money currency={grant.currency} value={row.amount} />
                     </TD>
                   </TR>

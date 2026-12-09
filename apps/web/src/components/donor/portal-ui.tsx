@@ -3,9 +3,9 @@ import { BadgeCheck } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export const DONOR_CARD = "border-[#d5d3c9] text-[#1a1d1b] shadow-none";
-export const DONOR_MUTED = "text-[#4a524d]";
-export const DONOR_LINK = "text-[#126967] underline-offset-4 hover:underline";
+export const DONOR_CARD = "border-border text-foreground shadow-none";
+export const DONOR_MUTED = "text-muted-foreground";
+export const DONOR_LINK = "text-secondary underline-offset-4 hover:underline";
 
 export function DonorHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -30,7 +30,7 @@ export function DonorPanel({
     <section aria-labelledby={`${id}-heading`} id={id} className={cn("scroll-mt-4", className)}>
       <Card className={DONOR_CARD}>
         <CardHeader>
-          <CardTitle id={`${id}-heading`} className="text-[#1a1d1b]">{title}</CardTitle>
+          <CardTitle id={`${id}-heading`} className="text-foreground">{title}</CardTitle>
         </CardHeader>
         {children}
       </Card>
@@ -40,7 +40,7 @@ export function DonorPanel({
 
 export function VerificationNote({ children }: { children: ReactNode }) {
   return (
-    <aside className="flex items-start gap-3 rounded-lg border border-[#c5ded0] bg-[#e6f4ee] p-4 text-sm text-[#003629]">
+    <aside className="flex items-start gap-3 rounded-lg border border-border bg-primary-muted p-4 text-sm text-primary">
       <BadgeCheck className="size-5 shrink-0" aria-hidden="true" />
       <p>{children}</p>
     </aside>

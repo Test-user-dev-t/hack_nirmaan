@@ -43,14 +43,14 @@ export default async function DonorProjectPage({ params }: { params: Promise<{ p
             </li>
             {project.lastVerifiedOn ? (
               <li className="flex items-start gap-1.5">
-                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-[#126967]" aria-hidden="true" />
+                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
                 <span>Last verified <time dateTime={project.lastVerifiedOn}>{formatDate(project.lastVerifiedOn)}</time></span>
               </li>
             ) : null}
           </ul>
           {project.description ? <p className={`max-w-3xl break-words text-sm leading-relaxed ${DONOR_MUTED}`}>{project.description}</p> : null}
         </DonorHeading>
-        <nav aria-label="Project sections" className="flex flex-wrap gap-x-2 border-t border-[#d5d3c9] text-sm font-medium">
+        <nav aria-label="Project sections" className="flex flex-wrap gap-x-2 border-t border-border text-sm font-medium">
           <a href="#progress" className={sectionLink}>KPI progress</a>
           {project.money ? <a href="#financials" className={sectionLink}>Financial progress</a> : null}
           <a href="#evidence" className={sectionLink}>Evidence</a>

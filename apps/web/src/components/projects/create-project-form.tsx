@@ -238,9 +238,9 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
         <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {SETUP_STEPS.map((label, index) => (
             <li key={label}>
-              <Button type="button" variant="outline" aria-current={step === index ? "step" : undefined} disabled={index > furthest || saving || unconfirmed || (projectSaved && index < 2)} onClick={() => move(index)} className={cn("h-auto min-h-14 w-full justify-start whitespace-normal px-3 text-left", step === index && "border-indigo-400 bg-indigo-50 text-indigo-900 disabled:opacity-100")}>
+              <Button type="button" variant="outline" aria-current={step === index ? "step" : undefined} disabled={index > furthest || saving || unconfirmed || (projectSaved && index < 2)} onClick={() => move(index)} className={cn("h-auto min-h-14 w-full justify-start whitespace-normal px-3 text-left", step === index && "border-ring bg-primary-muted text-primary disabled:opacity-100")}>
                 {index < step ? <Check aria-hidden="true" /> : null}
-                <span><span className="block text-xs text-slate-500">Step {index + 1}</span>{label}</span>
+                <span><span className="block text-xs text-muted-foreground">Step {index + 1}</span>{label}</span>
               </Button>
             </li>
           ))}
@@ -274,8 +274,8 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
                     <DraftInput name="code" label="Project code" value={draft.info.code} errors={fields} hint="Use letters, numbers, and hyphens." onChange={(code) => setDraft({ ...draft, info: { ...draft.info, code } })} />
                     {programs.length ? (
                       <DraftSelect name="programTemplateId" label="Program template (optional)" value={draft.templateId} errors={fields} choices={programs.map((program) => ({ value: program.id, label: program.name }))} placeholder="Start without a template" onChange={selectTemplate} />
-                    ) : <p className="text-sm text-slate-500">No program templates are available. You can enter your own milestones and commitments.</p>}
-                    {templateLoading ? <p role="status" className="text-sm text-slate-600">Loading program template…</p> : null}
+                    ) : <p className="text-sm text-muted-foreground">No program templates are available. You can enter your own milestones and commitments.</p>}
+                    {templateLoading ? <p role="status" className="text-sm text-muted-foreground">Loading program template…</p> : null}
                     {templateError ? <Alert variant="error" role="alert">{templateError} <Button type="button" size="sm" variant="outline" onClick={() => { setTemplateError(""); setTemplateRetry(templateRetry + 1); }}>Retry</Button></Alert> : null}
                     <div className="grid gap-4 sm:grid-cols-2">
                       <DraftInput name="startDate" label="Start date" type="date" value={draft.info.startDate} errors={fields} onChange={(startDate) => setDraft({ ...draft, info: { ...draft.info, startDate } })} />
@@ -292,14 +292,14 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
                 ) : null}
                 {step === 2 ? (
                   <>
-                    {template?.kpis.length ? <p className="text-sm text-slate-600">Enter targets for the template indicators you want to include.</p> : null}
+                    {template?.kpis.length ? <p className="text-sm text-muted-foreground">Enter targets for the template indicators you want to include.</p> : null}
                     {template?.kpis.map((item) => {
                       const target = draft.templateTargets[item.id] ?? { targetValue: "", deadline: "" };
                       function update(patch: Partial<typeof target>) {
                         setDraft((value) => ({ ...value, templateTargets: { ...value.templateTargets, [item.id]: { ...target, ...patch } } }));
                       }
                       return (
-                        <fieldset key={item.id} disabled={projectSaved} className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-3">
+                        <fieldset key={item.id} disabled={projectSaved} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                           <legend className="px-1 text-sm font-semibold">{item.name}</legend>
                           <div className="grid gap-4 sm:grid-cols-2">
                             <DraftInput name={`${item.id}.targetValue`} label={`Target (${item.unit})`} decimal value={target.targetValue} errors={fields} onChange={(targetValue) => update({ targetValue })} />
@@ -308,9 +308,9 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
                         </fieldset>
                       );
                     })}
-                    {!template?.kpis.length && !draft.indicators.length ? <p className="text-sm text-slate-500">No commitments added yet.</p> : null}
+                    {!template?.kpis.length && !draft.indicators.length ? <p className="text-sm text-muted-foreground">No commitments added yet.</p> : null}
                     {draft.indicators.map((item, index) => (
-                      <fieldset key={item.key} disabled={progress.indicators.includes(item.key)} className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-3">
+                      <fieldset key={item.key} disabled={progress.indicators.includes(item.key)} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                         <legend className="px-1 text-sm font-semibold">Commitment {index + 1}</legend>
                         <DraftInput name={`${item.key}.name`} label="Deliverable" value={item.name} errors={fields} onChange={(name) => updateIndicator(item.key, { name })} />
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -327,17 +327,17 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
                 {step === 3 ? (
                   <>
                     {template?.milestones.length ? (
-                      <ul className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm">
+                      <ul className="space-y-2 rounded-lg border border-border p-3 text-sm">
                         {template.milestones.map((item) => <li key={item.id}><strong>{item.title}</strong> · {item.dueAfterDays} days from start, by project end</li>)}
                       </ul>
                     ) : null}
-                    {!template?.milestones.length && !draft.milestones.length ? <p className="text-sm text-slate-500">No milestones added yet.</p> : null}
+                    {!template?.milestones.length && !draft.milestones.length ? <p className="text-sm text-muted-foreground">No milestones added yet.</p> : null}
                     {draft.milestones.map((item, index) => {
                       function update(patch: Partial<typeof item>) {
                         setDraft((value) => ({ ...value, milestones: value.milestones.map((row) => row.key === item.key ? { ...row, ...patch } : row) }));
                       }
                       return (
-                        <fieldset key={item.key} disabled={Boolean(progress.milestones[item.key])} className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-3">
+                        <fieldset key={item.key} disabled={Boolean(progress.milestones[item.key])} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                           <legend className="px-1 text-sm font-semibold">Milestone {index + 1}</legend>
                           <DraftInput name={`${item.key}.title`} label="Milestone title" value={item.title} errors={fields} onChange={(title) => update({ title })} />
                           <DraftInput name={`${item.key}.targetDate`} label="Due date" type="date" value={item.targetDate} errors={fields} onChange={(targetDate) => update({ targetDate })} />
@@ -352,14 +352,14 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
                 {step === 4 ? (
                   <>
                     {template?.kpis.filter((item) => draft.templateTargets[item.id]?.targetValue.trim()).map((item) => (
-                      <div key={item.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+                      <div key={item.id} className="rounded-lg border border-border p-3 text-sm">
                         <p className="font-semibold">{item.name}</p>
                         <p>{KPI_TYPE_LABELS[item.type]} · {KPI_AGGREGATION_LABELS[item.aggregation]} · {FREQUENCY_LABELS[item.frequency]}</p>
                       </div>
                     ))}
-                    {!draft.indicators.length && !projectInput(draft).kpiTargets?.length ? <p className="text-sm text-slate-500">Add a donor commitment to define an indicator.</p> : null}
+                    {!draft.indicators.length && !projectInput(draft).kpiTargets?.length ? <p className="text-sm text-muted-foreground">Add a donor commitment to define an indicator.</p> : null}
                     {draft.indicators.map((item) => (
-                      <fieldset key={item.key} disabled={progress.indicators.includes(item.key)} className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-3">
+                      <fieldset key={item.key} disabled={progress.indicators.includes(item.key)} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                         <legend className="px-1 text-sm font-semibold">{item.name}</legend>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <DraftSelect name={`${item.key}.type`} label="Indicator type" value={item.type} errors={fields} choices={choices(KPI_TYPE_LABELS)} onChange={(type) => updateIndicator(item.key, { type })} />
@@ -379,7 +379,7 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
                       <DraftSelect name="partnershipId" label="Partnership Manager" value={draft.partnershipId} errors={fields} choices={peopleOptions(partnership)} onChange={(partnershipId) => setDraft({ ...draft, partnershipId })} />
                     )}
                     <DraftSelect name="opsId" label="Operations Manager" value={draft.opsId} errors={fields} choices={peopleOptions(ops)} placeholder="Choose an Operations Manager" onChange={(opsId) => setDraft({ ...draft, opsId })} />
-                    {ops.length ? <p className="text-sm text-slate-600">The selected Operations Manager gains access to the project workspace and can submit progress.</p> : <Alert>No Operations Manager is available. Ask an admin to add an Operations account.</Alert>}
+                    {ops.length ? <p className="text-sm text-muted-foreground">The selected Operations Manager gains access to the project workspace and can submit progress.</p> : <Alert>No Operations Manager is available. Ask an admin to add an Operations account.</Alert>}
                   </>
                 ) : null}
               </fieldset>
@@ -401,12 +401,12 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
           <CardHeader><CardTitle>Project setup summary</CardTitle></CardHeader>
           <CardContent>
             <dl className="space-y-3 text-sm">
-              <div><dt className="text-slate-500">Project</dt><dd className="break-words font-medium">{draft.info.name || "—"}</dd></div>
-              <div><dt className="text-slate-500">CSR partner and grant</dt><dd className="break-words font-medium">{grants.find((grant) => grant.id === draft.funding.grantId)?.label ?? "—"}</dd></div>
-              <div><dt className="text-slate-500">Duration</dt><dd className="font-medium">{draft.info.startDate && draft.info.endDate ? `${formatDate(draft.info.startDate)} – ${formatDate(draft.info.endDate)}` : "—"}</dd></div>
-              <div><dt className="text-slate-500">Sanctioned amount</dt><dd className="font-medium tabular-nums">{draft.funding.fundingAmount ? formatAmount(draft.funding.fundingAmount) : "—"}</dd></div>
-              <div><dt className="text-slate-500">Commitments defined</dt><dd className="font-medium">{draft.indicators.length + (projectInput(draft).kpiTargets?.length ?? 0)}</dd></div>
-              <div><dt className="text-slate-500">Operations Manager</dt><dd className="font-medium">{ops.find((person) => person.id === draft.opsId)?.name ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">Project</dt><dd className="break-words font-medium">{draft.info.name || "—"}</dd></div>
+              <div><dt className="text-muted-foreground">CSR partner and grant</dt><dd className="break-words font-medium">{grants.find((grant) => grant.id === draft.funding.grantId)?.label ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">Duration</dt><dd className="font-medium">{draft.info.startDate && draft.info.endDate ? `${formatDate(draft.info.startDate)} – ${formatDate(draft.info.endDate)}` : "—"}</dd></div>
+              <div><dt className="text-muted-foreground">Sanctioned amount</dt><dd className="font-medium tabular-nums">{draft.funding.fundingAmount ? formatAmount(draft.funding.fundingAmount) : "—"}</dd></div>
+              <div><dt className="text-muted-foreground">Commitments defined</dt><dd className="font-medium">{draft.indicators.length + (projectInput(draft).kpiTargets?.length ?? 0)}</dd></div>
+              <div><dt className="text-muted-foreground">Operations Manager</dt><dd className="font-medium">{ops.find((person) => person.id === draft.opsId)?.name ?? "—"}</dd></div>
             </dl>
           </CardContent>
         </Card>

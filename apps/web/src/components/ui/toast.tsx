@@ -53,7 +53,7 @@ export const toast = {
 };
 
 const ICONS = { success: CheckCircle2, error: XCircle, info: Info } as const;
-const ICON_COLOURS = { success: "text-emerald-600", error: "text-red-600", info: "text-indigo-600" } as const;
+const ICON_COLOURS = { success: "text-success", error: "text-destructive", info: "text-primary" } as const;
 
 function ToastCard({ item }: { item: ToastItem }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -78,20 +78,20 @@ function ToastCard({ item }: { item: ToastItem }) {
       onMouseLeave={start}
       onFocus={stop}
       onBlur={start}
-      className="toast-in pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg ring-1 ring-black/5"
+      className="toast-in pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-lg ring-1 ring-overlay/5"
     >
       <Icon className={cn("mt-0.5 size-5 shrink-0", ICON_COLOURS[item.kind])} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-slate-900">
+        <p className="text-sm font-medium text-foreground">
           {item.kind === "error" ? <span className="sr-only">Error: </span> : null}
           {item.message}
         </p>
-        {item.description ? <p className="mt-0.5 text-sm text-slate-600">{item.description}</p> : null}
+        {item.description ? <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p> : null}
       </div>
       <button
         type="button"
         onClick={() => dismiss(item.id)}
-        className="-m-1 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        className="-m-1 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label="Dismiss notification"
       >
         <X className="size-4" aria-hidden="true" />

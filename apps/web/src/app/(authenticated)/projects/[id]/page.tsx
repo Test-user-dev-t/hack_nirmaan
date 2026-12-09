@@ -158,7 +158,7 @@ export default async function ProjectDetailPage({
             <span className="inline-flex items-center gap-1.5"><Building2 className="size-4 shrink-0" aria-hidden="true" />{project.partners.join(", ") || "No CSR partner"}</span>
             {locations.length ? <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 shrink-0" aria-hidden="true" />{locations.join(", ")}</span> : null}
             <span className="inline-flex items-center gap-1.5 tabular-nums"><CalendarRange className="size-4 shrink-0" aria-hidden="true" />{formatDate(project.startDate)} – {formatDate(project.endDate)}</span>
-            <ProjectSectionLink href={`${path}#team`} className="inline-flex items-center gap-1.5 text-indigo-700 hover:underline"><Users className="size-4 shrink-0" aria-hidden="true" />PM · {pm || "Unassigned"} / Ops · {ops || "Unassigned"}</ProjectSectionLink>
+            <ProjectSectionLink href={`${path}#team`} className="inline-flex items-center gap-1.5 text-primary hover:underline"><Users className="size-4 shrink-0" aria-hidden="true" />PM · {pm || "Unassigned"} / Ops · {ops || "Unassigned"}</ProjectSectionLink>
           </span>
         }
         actions={
@@ -168,7 +168,7 @@ export default async function ProjectDetailPage({
           </>
         }
       />
-      <nav aria-label="Project sections" className="rounded-lg border border-slate-200 bg-white p-1.5">
+      <nav aria-label="Project sections" className="rounded-lg border border-border bg-card p-1.5">
         <ul className="flex flex-wrap gap-1">
           {TABS.map((item) => {
             const active = item.key === tab;
@@ -177,7 +177,7 @@ export default async function ProjectDetailPage({
                 <ProjectSectionLink
                   aria-current={active ? "page" : undefined}
                   href={item.key === "overview" ? path : `${path}?tab=${item.key}`}
-                  className={cn("block rounded-md px-3 py-2 text-sm font-medium", active ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50")}
+                  className={cn("block rounded-md px-3 py-2 text-sm font-medium", active ? "bg-primary-muted text-primary" : "text-muted-foreground hover:bg-muted")}
                 >{item.label}</ProjectSectionLink>
               </li>
             );

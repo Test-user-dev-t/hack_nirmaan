@@ -43,9 +43,9 @@ export function MilestonesSection({ project, canManage, activities, discussion }
   function activityButton(activity: ActivityRow) {
     return (
       <button type="button" aria-pressed={selected?.id === activity.id} onClick={() => selectDiscussion("activity", activity.id)}
-        className="w-full min-w-0 rounded-lg border border-slate-200 bg-white p-3 text-left text-sm hover:border-indigo-400 aria-pressed:border-indigo-400 aria-pressed:bg-indigo-50">
+        className="w-full min-w-0 rounded-lg border border-border bg-card p-3 text-left text-sm hover:border-ring aria-pressed:border-ring aria-pressed:bg-primary-muted">
         <span className="block break-words font-semibold">{activity.title}</span>
-        <span className="mt-0.5 block text-xs text-slate-500">{activity.ownerName ?? "Unassigned"} · {activity.dueDate ? `Due ${formatDate(activity.dueDate)}` : "No due date"}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{activity.ownerName ?? "Unassigned"} · {activity.dueDate ? `Due ${formatDate(activity.dueDate)}` : "No due date"}</span>
         {blocked.has(activity.id) ? <Badge variant="danger" className="mt-2"><AlertTriangle aria-hidden="true" /> Open blocker</Badge> : null}
       </button>
     );
@@ -73,18 +73,18 @@ export function MilestonesSection({ project, canManage, activities, discussion }
                 { label: "Open blocker", items: open.filter((activity) => blocked.has(activity.id)) },
                 { label: "No open blocker", items: open.filter((activity) => !blocked.has(activity.id)) },
               ].map((lane) => (
-                <section aria-label={lane.label} key={lane.label} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <section aria-label={lane.label} key={lane.label} className="min-w-0 rounded-lg border border-border bg-muted p-3">
                   <h3 className="mb-3 text-sm font-semibold">{lane.label} ({lane.items.length})</h3>
-                  {lane.items.length ? <ul className="space-y-2">{lane.items.map((activity) => <li key={activity.id}>{activityButton(activity)}</li>)}</ul> : <p className="text-sm text-slate-500">No activities</p>}
+                  {lane.items.length ? <ul className="space-y-2">{lane.items.map((activity) => <li key={activity.id}>{activityButton(activity)}</li>)}</ul> : <p className="text-sm text-muted-foreground">No activities</p>}
                 </section>
               ))}
             </div>
           ) : view === "timeline" ? (
-            <ol className="space-y-3 border-l border-slate-200 pl-4">
+            <ol className="space-y-3 border-l border-border pl-4">
               {project.milestones.map((milestone) => (
                 <li key={milestone.id} className="text-sm">
-                  <p className="text-slate-600 tabular-nums">{formatDate(milestone.targetDate)}</p>
-                  <button type="button" className="text-left font-semibold text-indigo-700 hover:underline" onClick={() => selectDiscussion("milestone", milestone.id)}>{milestone.title}</button>
+                  <p className="text-muted-foreground tabular-nums">{formatDate(milestone.targetDate)}</p>
+                  <button type="button" className="text-left font-semibold text-primary hover:underline" onClick={() => selectDiscussion("milestone", milestone.id)}>{milestone.title}</button>
                 </li>
               ))}
             </ol>
@@ -94,18 +94,18 @@ export function MilestonesSection({ project, canManage, activities, discussion }
                 const { variant, Icon } = STATUS[milestone.status];
                 const items = open.filter((activity) => activity.milestoneId === milestone.id);
                 return (
-                  <details key={milestone.id} open className="min-w-0 rounded-lg border border-slate-200">
-                    <summary className="cursor-pointer rounded-lg bg-slate-50 px-3 py-3 text-sm">
+                  <details key={milestone.id} open className="min-w-0 rounded-lg border border-border">
+                    <summary className="cursor-pointer rounded-lg bg-muted px-3 py-3 text-sm">
                       <span className="break-words font-semibold">{milestone.title}</span>
-                      <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         Due {formatDate(milestone.targetDate)} · {items.length} {items.length === 1 ? "activity" : "activities"}
                         <Badge variant={variant}><Icon aria-hidden="true" />{MILESTONE_STATUS_LABELS[milestone.status]}</Badge>
                       </span>
                     </summary>
                     <div className="space-y-2 p-3">
-                      {milestone.description ? <p className="break-words text-sm text-slate-600">{milestone.description}</p> : null}
-                      {items.length ? <ul className="space-y-2">{items.map((activity) => <li key={activity.id}>{activityButton(activity)}</li>)}</ul> : <p className="text-sm text-slate-500">No activities yet.</p>}
-                      <button type="button" className="text-sm font-semibold text-indigo-700 hover:underline" onClick={() => selectDiscussion("milestone", milestone.id)}>Discuss {milestone.title}</button>
+                      {milestone.description ? <p className="break-words text-sm text-muted-foreground">{milestone.description}</p> : null}
+                      {items.length ? <ul className="space-y-2">{items.map((activity) => <li key={activity.id}>{activityButton(activity)}</li>)}</ul> : <p className="text-sm text-muted-foreground">No activities yet.</p>}
+                      <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => selectDiscussion("milestone", milestone.id)}>Discuss {milestone.title}</button>
                     </div>
                   </details>
                 );
@@ -122,7 +122,7 @@ export function MilestonesSection({ project, canManage, activities, discussion }
             {selected ? <CardDescription>{selected.ownerName ?? "Unassigned"} · {selected.dueDate ? `Due ${formatDate(selected.dueDate)}` : "No due date"}{selected.siteName ? ` · ${selected.siteName}` : ""}</CardDescription> : null}
           </CardHeader>
           <CardContent>
-            {selected?.expectedEvidence ? <p className="mb-4 text-sm text-slate-700">Expected evidence · {selected.expectedEvidence}</p> : null}
+            {selected?.expectedEvidence ? <p className="mb-4 text-sm text-muted-foreground">Expected evidence · {selected.expectedEvidence}</p> : null}
             <CommentsPanel key={selectedId} projectId={project.id} data={targeted} />
           </CardContent>
         </Card>

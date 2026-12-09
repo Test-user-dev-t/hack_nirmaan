@@ -61,7 +61,7 @@ export async function CalendarPage({
       <CalendarControls period={period} reportOnly={reportOnly} />
       <Suspense
         key={`${period.from}/${period.to}`}
-        fallback={<p role="status" className="rounded-xl border border-stone-200 bg-white p-5 text-sm text-slate-600">Loading calendar events…</p>}
+        fallback={<p role="status" className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">Loading calendar events…</p>}
       >
         <CalendarResults period={period} today={today} reportOnly={reportOnly} />
       </Suspense>

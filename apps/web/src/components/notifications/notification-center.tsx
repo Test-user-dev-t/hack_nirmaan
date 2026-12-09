@@ -80,20 +80,20 @@ export function NotificationCenter() {
   }
 
   return (
-    <Card className="max-w-xl border-[#D5D3C9] shadow-none">
+    <Card className="max-w-xl border-border shadow-none">
       <CardHeader className="items-center gap-1 px-4 pb-3 pt-4 sm:px-5" actions={notifications.length > 0 && (
         <Button
           type="button"
           size="sm"
           variant="link"
-          className="min-h-11 text-[#126967] aria-disabled:opacity-50 aria-disabled:no-underline"
+          className="min-h-11 text-secondary aria-disabled:opacity-50 aria-disabled:no-underline"
           aria-disabled={!hasUnread || marking}
           onClick={() => void markRead()}
         >
           Mark all read
         </Button>
       )}>
-        <h1 className="text-base leading-6 font-semibold text-[#1A1D1B]">Notification center</h1>
+        <h1 className="text-base leading-6 font-semibold text-foreground">Notification center</h1>
       </CardHeader>
       <CardContent className="space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
         <p role="status" className="sr-only">{announcement}</p>
@@ -101,8 +101,8 @@ export function NotificationCenter() {
         {state.status === "loading" && (
           <div role="status" className="space-y-3">
             <span className="sr-only">Loading notifications…</span>
-            <div aria-hidden="true" className="h-20 motion-safe:animate-pulse rounded-lg border border-[#D5D3C9] bg-[#F4F3EE]" />
-            <div aria-hidden="true" className="h-20 motion-safe:animate-pulse rounded-lg border border-[#D5D3C9] bg-[#F4F3EE]" />
+            <div aria-hidden="true" className="h-20 motion-safe:animate-pulse rounded-lg border border-border bg-muted" />
+            <div aria-hidden="true" className="h-20 motion-safe:animate-pulse rounded-lg border border-border bg-muted" />
           </div>
         )}
         {state.status === "forbidden" && (

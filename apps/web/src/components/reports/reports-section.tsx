@@ -28,7 +28,7 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
   return (
     <div className="min-w-0 space-y-6">
       <Card>
-        <CardHeader actions={canGenerate ? <a href="#generate-report" className={buttonVariants({ className: "bg-emerald-900 hover:bg-emerald-800" })}>Generate donor report</a> : undefined}>
+        <CardHeader actions={canGenerate ? <a href="#generate-report" className={buttonVariants({ className: "bg-primary hover:bg-primary-hover" })}>Generate donor report</a> : undefined}>
           <CardTitle>Reports library</CardTitle>
           <CardDescription>Frozen and issued donor reports for {project.name}.</CardDescription>
         </CardHeader>
@@ -54,9 +54,9 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
                   return (
                     <TR key={report.id}>
                       <TD>
-                        <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-foreground hover:text-primary">
                           {project.name}
-                          <span className="block text-xs font-normal text-slate-600">{period}</span>
+                          <span className="block text-xs font-normal text-muted-foreground">{period}</span>
                         </Link>
                       </TD>
                       <TD className={numeric}>v{report.versionNo}</TD>
@@ -64,7 +64,7 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
                       <TD className="hidden sm:table-cell tabular-nums">{formatDate(report.generatedAt)}</TD>
                       <TD>
                         <Badge className="mb-2" variant={report.issue ? "success" : "secondary"}>{report.issue ? "Issued" : "Frozen draft"}</Badge>
-                        {report.issue ? <p className="mb-2 text-xs text-slate-600">{formatDate(report.issue.issuedAt)}</p> : null}
+                        {report.issue ? <p className="mb-2 text-xs text-muted-foreground">{formatDate(report.issue.issuedAt)}</p> : null}
                         <DownloadLinks projectId={projectId} reportId={report.id} label={`${period} version ${report.versionNo}`} />
                       </TD>
                     </TR>

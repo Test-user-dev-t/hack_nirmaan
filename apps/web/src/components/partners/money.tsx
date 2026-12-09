@@ -24,7 +24,7 @@ export function formatRemainingAmount(currency: string, value: string): string {
 export function RemainingMoney({ currency, value }: { currency: string; value: string }) {
   const over = Number(value) < 0;
   return (
-    <span className={over ? "font-medium text-red-700 tabular-nums" : "tabular-nums"}>
+    <span className={over ? "font-medium text-destructive tabular-nums" : "tabular-nums"}>
       {formatRemainingAmount(currency, value)}
     </span>
   );

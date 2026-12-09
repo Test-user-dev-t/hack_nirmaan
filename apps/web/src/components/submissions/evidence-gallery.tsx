@@ -24,7 +24,7 @@ export function EvidenceGallery({ submissions, showSource = false }: { submissio
   })));
   const visible = photos.filter(({ status }) => filter === "all" || status === filter);
   if (!photos.length) {
-    return <p className="flex items-center gap-2 text-sm text-slate-500"><ImageIcon className="size-4" aria-hidden="true" /> No photos with this update.</p>;
+    return <p className="flex items-center gap-2 text-sm text-muted-foreground"><ImageIcon className="size-4" aria-hidden="true" /> No photos with this update.</p>;
   }
 
   return (
@@ -39,22 +39,22 @@ export function EvidenceGallery({ submissions, showSource = false }: { submissio
         </NativeSelect>
       </div>
       <p role="status" className="sr-only">{visible.length} matching photos</p>
-      {visible.length === 0 ? <p className="text-sm text-slate-500">No photos match this filter.</p> : (
+      {visible.length === 0 ? <p className="text-sm text-muted-foreground">No photos match this filter.</p> : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {visible.map(({ photo, status, submission }) => {
             const { icon: Icon, label, variant } = statuses[status];
             return (
-              <li key={photo.id} className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <li key={photo.id} className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
                 <a href={photo.readUrl} target="_blank" rel="noreferrer" className="block focus-visible:outline-offset-[-3px]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.readUrl} alt={photo.fileName} loading="lazy" className="aspect-video w-full bg-slate-100 object-cover" />
+                  <img src={photo.readUrl} alt={photo.fileName} loading="lazy" className="aspect-video w-full bg-muted object-cover" />
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 <div className="space-y-1.5 p-3">
                   <p className="break-all text-sm font-medium">{photo.fileName}</p>
-                  {showSource ? <p className="text-xs text-slate-600">Submitted {formatDate(submission.submittedAt)} by {submission.submittedByName}</p> : null}
+                  {showSource ? <p className="text-xs text-muted-foreground">Submitted {formatDate(submission.submittedAt)} by {submission.submittedByName}</p> : null}
                   <Badge variant={variant}><Icon aria-hidden="true" />{label}</Badge>
-                  <p className="text-xs text-slate-600">{photo.consentForReports ? "Consent recorded" : "No report consent"}</p>
+                  <p className="text-xs text-muted-foreground">{photo.consentForReports ? "Consent recorded" : "No report consent"}</p>
                 </div>
               </li>
             );

@@ -36,7 +36,7 @@ export function RequestQueue({ initialItems, status }: { initialItems: AdminRequ
       {items.map((item) => {
         const { variant, Icon } = requestStatusStyle[item.status];
         return (
-          <Card key={item.id} className="border-stone-200 shadow-none">
+          <Card key={item.id} className="border-border shadow-none">
             <CardHeader
               actions={item.status === "PENDING" && (
                 <Button variant="outline" aria-label={`Review request for ${requestTitle(item)}`} onClick={() => setSelected(item)}>

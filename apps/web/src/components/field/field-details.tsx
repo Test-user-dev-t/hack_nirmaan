@@ -45,7 +45,7 @@ function ActivityComments({ activity }: { activity: FieldActivity }) {
                 {comments.length ? (
                   <ul className="space-y-2">
                     {comments.map((comment) => (
-                      <li key={comment.id} className="space-y-1 rounded-lg border border-[#d5d3c9] bg-[#faf9f6] p-3">
+                      <li key={comment.id} className="space-y-1 rounded-lg border border-border bg-background p-3">
                         <p className="text-sm font-semibold">{comment.author}</p>
                         {comment.date ? <time dateTime={comment.date} className={cn("text-xs", fieldMuted)}>{fieldDate(comment.date)}</time> : null}
                         <p className={cn("text-sm whitespace-pre-wrap [overflow-wrap:anywhere]", fieldMuted)}>{comment.text}</p>

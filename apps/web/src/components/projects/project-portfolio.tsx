@@ -97,10 +97,10 @@ export function ProjectPortfolio({ rows, dues }: { rows: PortfolioProject[]; due
               return (
                 <TR className="cursor-pointer" key={project.id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a")) router.push(href); }}>
                   <TD className="min-w-0 break-words">
-                    <Link href={href} className="font-semibold text-indigo-700 hover:underline">{project.name}</Link>
-                    <span className="mt-1 block text-xs text-slate-500">{project.partners.join(", ") || "No CSR partner"}</span>
-                    <span className="block text-xs text-slate-500">{range(project)}</span>
-                    <span className="mt-1 block text-xs text-slate-600 sm:hidden"><NextDeliverable project={project} due={nextReports.get(project.id)} /></span>
+                    <Link href={href} className="font-semibold text-primary hover:underline">{project.name}</Link>
+                    <span className="mt-1 block text-xs text-muted-foreground">{project.partners.join(", ") || "No CSR partner"}</span>
+                    <span className="block text-xs text-muted-foreground">{range(project)}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground sm:hidden"><NextDeliverable project={project} due={nextReports.get(project.id)} /></span>
                   </TD>
                   <TD className="hidden lg:table-cell">{project.program ?? "—"}</TD>
                   <TD className="hidden xl:table-cell">{project.opsManager ?? "Unassigned"}</TD>
@@ -116,12 +116,12 @@ export function ProjectPortfolio({ rows, dues }: { rows: PortfolioProject[]; due
       ) : (
         <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((project) => (
-            <Link key={project.id} href={`/projects/${project.id}`} className="block min-w-0 space-y-2 rounded-lg border border-slate-200 p-4 hover:border-indigo-400 hover:bg-indigo-50">
+            <Link key={project.id} href={`/projects/${project.id}`} className="block min-w-0 space-y-2 rounded-lg border border-border p-4 hover:border-ring hover:bg-primary-muted">
               <div className="flex items-start justify-between gap-2">
-                <p className="break-words font-semibold text-indigo-700">{project.name}</p>
-                <ArrowUpRight className="size-4 shrink-0 text-indigo-700" aria-hidden="true" />
+                <p className="break-words font-semibold text-primary">{project.name}</p>
+                <ArrowUpRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
               </div>
-              <p className="text-sm text-slate-500">{project.partners.join(", ") || "No CSR partner"} · {range(project)}</p>
+              <p className="text-sm text-muted-foreground">{project.partners.join(", ") || "No CSR partner"} · {range(project)}</p>
               <PortfolioHealthBadge project={project} />
               <dl className="space-y-1 text-sm">
                 <div><dt className="inline font-medium">Program </dt><dd className="inline">{project.program ?? "Unspecified"}</dd></div>
@@ -133,7 +133,7 @@ export function ProjectPortfolio({ rows, dues }: { rows: PortfolioProject[]; due
         </CardContent>
       )}
       <CardFooter className="flex-wrap justify-between">
-        <p aria-live="polite" className="text-sm text-slate-500">{matching.length ? `Showing ${first + 1}–${first + visible.length} of ${matching.length} projects` : "0 projects"}</p>
+        <p aria-live="polite" className="text-sm text-muted-foreground">{matching.length ? `Showing ${first + 1}–${first + visible.length} of ${matching.length} projects` : "0 projects"}</p>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
           <Button type="button" variant="outline" size="sm" disabled={first + PAGE_SIZE >= matching.length} onClick={() => setPage(page + 1)}>Next</Button>

@@ -15,31 +15,31 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
   const completed = data.milestones.filter((row) => row.status === "done").length;
 
   return (
-    <article className="mx-auto max-w-4xl rounded-xl border border-stone-200 bg-white p-4 text-sm text-slate-800 sm:p-6 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
-      <header className="space-y-4 border-b border-slate-200 pb-6">
+    <article className="mx-auto max-w-4xl rounded-xl border border-border bg-card p-4 text-sm text-foreground sm:p-6 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <header className="space-y-4 border-b border-border pb-6">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-900">Nirmaan{funders.length ? ` · ${funders.join(" · ")}` : ""}</p>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">CSR impact report — {data.project.name}</h2>
+          <p className="text-xs font-semibold uppercase tracking-wider text-success">Nirmaan{funders.length ? ` · ${funders.join(" · ")}` : ""}</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">CSR impact report — {data.project.name}</h2>
           {data.project.description ? (
-            <p className="max-w-3xl text-sm text-slate-600">{data.project.description}</p>
+            <p className="max-w-3xl text-sm text-muted-foreground">{data.project.description}</p>
           ) : null}
         </div>
 
-        <dl className="grid grid-cols-1 gap-4 rounded-lg border border-stone-200 bg-stone-50 p-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted p-4 sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Project code</dt>
-            <dd className="mt-1 font-medium text-slate-900">{data.project.code}</dd>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Project code</dt>
+            <dd className="mt-1 font-medium text-foreground">{data.project.code}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Reporting period</dt>
-            <dd className="mt-1 font-medium text-slate-900 tabular-nums">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Reporting period</dt>
+            <dd className="mt-1 font-medium text-foreground tabular-nums">
               {formatDate(data.period.start)} to {formatDate(data.period.end)}
             </dd>
           </div>
         </dl>
       </header>
 
-      <section className="space-y-2 border-b border-slate-200 py-5">
+      <section className="space-y-2 border-b border-border py-5">
         <h3 className="text-base font-semibold">Executive summary</h3>
         <p>{data.approvedSubmissions === 0
           ? "No progress updates were approved for this reporting period."
@@ -48,16 +48,16 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
         </p>
       </section>
 
-      <div className="divide-y divide-slate-200">
+      <div className="divide-y divide-border">
         {tables.map((table) => {
           const isNumericCol = table.columns.map((_, colIndex) =>
             table.rows.some((row) => typeof row[colIndex] !== "string")
           );
           return (
             <section key={table.key} className="space-y-3 py-6 print:break-inside-avoid">
-              <h3 className="text-base font-semibold text-slate-900">{table.title}</h3>
+              <h3 className="text-base font-semibold text-foreground">{table.title}</h3>
               {table.rows.length === 0 ? (
-                <p className="text-sm text-slate-500">{table.empty}</p>
+                <p className="text-sm text-muted-foreground">{table.empty}</p>
               ) : (
                 <Table caption={table.title}>
                   <THead>
@@ -90,16 +90,16 @@ export function ReportView({ data, photos }: { data: ReportData; photos: ReportP
         })}
 
         <section className="space-y-3 pt-6 print:break-inside-avoid">
-          <h3 className="text-base font-semibold text-slate-900">Approved photographic evidence</h3>
+          <h3 className="text-base font-semibold text-foreground">Approved photographic evidence</h3>
           {photos.length === 0 ? (
-            <p className="text-sm text-slate-500">No photos with consent in this period.</p>
+            <p className="text-sm text-muted-foreground">No photos with consent in this period.</p>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
               {photos.map((photo) => (
-                <li key={photo.evidenceId} className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/40">
+                <li key={photo.evidenceId} className="overflow-hidden rounded-lg border border-border bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.readUrl} alt={photo.fileName} className="h-36 w-full object-cover" />
-                  <p className="break-all px-3 py-2 text-xs text-slate-600">{photo.fileName}</p>
+                  <p className="break-all px-3 py-2 text-xs text-muted-foreground">{photo.fileName}</p>
                 </li>
               ))}
             </ul>

@@ -9,16 +9,16 @@ import { formatDonorMoney } from "./presentation";
 
 function ProjectCard({ project }: { project: DonorProjectRow }) {
   return (
-    <Card className={`relative h-full transition-colors focus-within:border-[#126967] hover:border-[#126967] ${DONOR_CARD}`}>
+    <Card className={`relative h-full transition-colors focus-within:border-secondary hover:border-secondary ${DONOR_CARD}`}>
       <CardContent className="space-y-4 p-4">
         <div className="space-y-1">
           <h3 className="text-base font-semibold">
             <Link
               href={`/donor/projects/${encodeURIComponent(project.id)}`}
-              className="flex items-start justify-between gap-2 rounded text-[#003629] after:absolute after:inset-0 after:rounded-xl after:content-['']"
+              className="flex items-start justify-between gap-2 rounded text-primary after:absolute after:inset-0 after:rounded-xl after:content-['']"
             >
               <span className="min-w-0 break-words">{project.name}</span>
-              <ArrowRight className="mt-0.5 size-4 shrink-0 text-[#126967]" aria-hidden="true" />
+              <ArrowRight className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
             </Link>
           </h3>
           {project.location ? (
@@ -28,14 +28,14 @@ function ProjectCard({ project }: { project: DonorProjectRow }) {
             </p>
           ) : null}
         </div>
-        <div className="rounded-lg bg-[#f4f3ee] p-3">
+        <div className="rounded-lg bg-muted p-3">
           {project.lead ? <IndicatorProgress indicator={project.lead} compact /> : (
             <p className={`text-sm ${DONOR_MUTED}`}>No indicators to display</p>
           )}
         </div>
         {project.lastVerifiedOn ? (
           <p className={`flex items-start gap-1.5 text-xs ${DONOR_MUTED}`}>
-            <BadgeCheck className="size-3.5 shrink-0 text-[#126967]" aria-hidden="true" />
+            <BadgeCheck className="size-3.5 shrink-0 text-secondary" aria-hidden="true" />
             <span>Last verified <time dateTime={project.lastVerifiedOn}>{formatDate(project.lastVerifiedOn)}</time></span>
           </p>
         ) : null}
@@ -64,7 +64,7 @@ export function FundedProjects({ data }: { data: DonorOverview }) {
         <EmptyState icon={FolderKanban} title="No grants to display" description="Funded projects will appear here when they’re linked to your organisation’s grants." />
       ) : data.grants.map((grant) => (
         <section key={grant.id} className="space-y-3">
-          <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-[#d5d3c9] pb-3">
+          <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
             <div className="min-w-0">
               <h2 className="break-words text-xl font-semibold tracking-tight">{grant.title}</h2>
               <p className={`mt-1 text-sm tabular-nums ${DONOR_MUTED}`}>
@@ -73,7 +73,7 @@ export function FundedProjects({ data }: { data: DonorOverview }) {
               </p>
             </div>
             {grant.amountCommitted !== null ? (
-              <p className="max-w-full break-words rounded-lg bg-[#e6f4ee] px-3 py-2 text-sm font-medium text-[#003629] tabular-nums">
+              <p className="max-w-full break-words rounded-lg bg-primary-muted px-3 py-2 text-sm font-medium text-primary tabular-nums">
                 {formatDonorMoney(grant.amountCommitted, grant.currency)} committed
               </p>
             ) : null}

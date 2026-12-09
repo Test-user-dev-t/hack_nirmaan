@@ -28,12 +28,12 @@ export function TemporaryPassword({ password, onDone }: { password: string; onDo
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600">Copy this password and share it securely. It is only shown here.</p>
+      <p className="text-sm text-muted-foreground">Copy this password and share it securely. It is only shown here.</p>
       <div className="space-y-1.5">
         <Label htmlFor={id}>Temporary password</Label>
         <Input ref={input} id={id} value={password} autoComplete="off" readOnly className="font-mono" />
       </div>
-      <p role="status" className="text-sm text-slate-600">{copyMessage}</p>
+      <p role="status" className="text-sm text-muted-foreground">{copyMessage}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={copyPassword}>
           <Copy aria-hidden="true" /> Copy password

@@ -46,8 +46,8 @@ export function TaskStatusForm({ task, onUpdated }: { task: TaskDto; onUpdated: 
   }
 
   return (
-    <details className="rounded-lg border border-stone-200 bg-stone-50 px-3">
-      <summary className="min-h-10 cursor-pointer py-2.5 text-sm font-medium text-emerald-950">
+    <details className="rounded-lg border border-border bg-muted px-3">
+      <summary className="min-h-10 cursor-pointer py-2.5 text-sm font-medium text-success">
         Update status<span className="sr-only"> for {task.title}</span>
       </summary>
       <form onSubmit={submit} className="space-y-3 pb-3">

@@ -43,7 +43,7 @@ export async function FirstCheckView({ projectId, submissionId }: { projectId: s
               <section className="space-y-2">
                 <h3 className="font-semibold">Impact indicator values</h3>
                 {update.values.length ? (
-                  <ul className="divide-y divide-slate-200">
+                  <ul className="divide-y divide-border">
                     {update.values.map((item) => (
                       <li className="flex flex-wrap justify-between gap-x-3 py-2" key={JSON.stringify([item.kpiName, item.siteName, item.value])}>
                         <span className="break-words">{item.kpiName}{item.siteName ? ` · ${item.siteName}` : ""}</span>
@@ -51,7 +51,7 @@ export async function FirstCheckView({ projectId, submissionId }: { projectId: s
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-slate-600">No indicator values submitted.</p>}
+                ) : <p className="text-muted-foreground">No indicator values submitted.</p>}
               </section>
               <section className="space-y-2">
                 <h3 className="font-semibold">Activities and notes</h3>
@@ -60,27 +60,27 @@ export async function FirstCheckView({ projectId, submissionId }: { projectId: s
                     {update.activities.map((item, index) => (
                       <li key={index} className="break-words">
                         <span className="font-medium">{item.title}</span> · {ACTIVITY_STATE_LABELS[item.state]}
-                        {item.note ? <p className="text-slate-600">{item.note}</p> : null}
+                        {item.note ? <p className="text-muted-foreground">{item.note}</p> : null}
                       </li>
                     ))}
                   </ul>
                 ) : null}
-                <p className="whitespace-pre-wrap break-words text-slate-600">{update.notes ?? "No notes submitted."}</p>
+                <p className="whitespace-pre-wrap break-words text-muted-foreground">{update.notes ?? "No notes submitted."}</p>
               </section>
               <section className="space-y-2">
                 <h3 className="font-semibold">Photo evidence</h3>
                 {update.evidence.length ? (
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {update.evidence.map((photo) => (
-                      <li key={photo.id} className="min-w-0 rounded-lg border border-slate-200 p-2">
-                        <a href={photo.readUrl} target="_blank" rel="noreferrer" className="break-all text-indigo-800 underline underline-offset-2">
+                      <li key={photo.id} className="min-w-0 rounded-lg border border-border p-2">
+                        <a href={photo.readUrl} target="_blank" rel="noreferrer" className="break-all text-primary underline underline-offset-2">
                           {photo.fileName} <span className="sr-only">(opens in a new tab)</span>
                         </a>
-                        <p className="text-xs text-slate-600">{photo.consentForReports ? "Consent given for reports" : "Internal use only"}</p>
+                        <p className="text-xs text-muted-foreground">{photo.consentForReports ? "Consent given for reports" : "Internal use only"}</p>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-slate-600">No photos attached.</p>}
+                ) : <p className="text-muted-foreground">No photos attached.</p>}
               </section>
             </CardContent>
           </Card>

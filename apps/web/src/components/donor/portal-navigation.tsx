@@ -29,7 +29,7 @@ export function DonorNavigation() {
             aria-current={current ? "page" : active ? "location" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-2 rounded-lg px-2 text-[13px] font-medium transition-colors lg:px-3",
-              active ? "bg-[#e6f4ee] text-[#003629]" : "text-[#4a524d] hover:bg-[#f4f3ee]",
+              active ? "bg-primary-muted text-primary" : "text-muted-foreground hover:bg-muted",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -68,14 +68,14 @@ export function DonorSignOut() {
       <Button
         type="button"
         variant="ghost"
-        className="text-[#003629] hover:bg-[#e6f4ee] hover:text-[#003629]"
+        className="text-primary hover:bg-primary-muted"
         disabled={signingOut}
         onClick={signOut}
       >
         <LogOut aria-hidden="true" />
         {signingOut ? "Signing out…" : "Sign out"}
       </Button>
-      {failed ? <p role="alert" className="text-xs text-red-800">Sign-out failed. Try again.</p> : null}
+      {failed ? <p role="alert" className="text-xs text-destructive">Sign-out failed. Try again.</p> : null}
     </div>
   );
 }

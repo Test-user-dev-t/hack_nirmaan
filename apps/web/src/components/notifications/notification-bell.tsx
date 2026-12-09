@@ -43,11 +43,11 @@ export function NotificationBell() {
       className={buttonVariants({
         variant: "outline",
         size: "icon",
-        className: "relative size-11 shrink-0 border-[#D5D3C9] text-[#4A524D] shadow-none hover:bg-[#F4F3EE]",
+        className: "relative size-11 shrink-0 border-border text-muted-foreground shadow-none hover:bg-muted",
       })}
     >
       <Bell aria-hidden="true" />
-      {hasUnread && <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full bg-[#B91C1C]" />}
+      {hasUnread && <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full bg-destructive" />}
     </Link>
   );
 }

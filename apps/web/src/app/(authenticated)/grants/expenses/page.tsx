@@ -37,11 +37,11 @@ export default async function ExpenseQueuePage({ searchParams }: { searchParams:
             <Card key={item.expenseId}>
               <CardHeader>
                 <CardTitle className="break-words">{item.description}</CardTitle>
-                <Link href={`/projects/${item.projectId}?tab=funds`} className="text-sm text-emerald-900 underline">{item.projectName}</Link>
+                <Link href={`/projects/${item.projectId}?tab=funds`} className="text-sm text-success underline">{item.projectName}</Link>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <p><Money currency={item.currency} value={item.amount} /> · {item.category}</p>
-                <p className="text-slate-600">{formatDate(item.spentOn)} · Recorded by {item.recordedByName}</p>
+                <p className="text-muted-foreground">{formatDate(item.spentOn)} · Recorded by {item.recordedByName}</p>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant={item.state === "queried" ? "warning" : "secondary"}>{item.state === "queried" ? "Queried" : "Unchecked"}</Badge>
                   <Badge variant="secondary">{item.hasBill ? "Bill on file" : "No bill recorded"}</Badge>

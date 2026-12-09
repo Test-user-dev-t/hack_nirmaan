@@ -24,12 +24,12 @@ export default async function ReviewHistoryPage() {
       />
       {projects.length ? (
         <Card>
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-border">
             {projects.map((project) => (
               <li key={project.id}>
-                <Link href={`/projects/${project.id}/submissions`} className="block rounded-lg px-5 py-4 hover:bg-emerald-50">
+                <Link href={`/projects/${project.id}/submissions`} className="block rounded-lg px-5 py-4 hover:bg-success-muted">
                   <span className="block text-sm font-semibold">{project.name}</span>
-                  <span className="block text-xs text-slate-600">{[project.code, ...project.partners].join(" · ")}</span>
+                  <span className="block text-xs text-muted-foreground">{[project.code, ...project.partners].join(" · ")}</span>
                 </Link>
               </li>
             ))}

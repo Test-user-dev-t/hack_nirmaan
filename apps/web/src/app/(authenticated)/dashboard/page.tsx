@@ -70,7 +70,7 @@ export default async function DashboardPage() {
               <Link href="/reviews" className={buttonVariants({ variant: "outline" })}>
                 <ClipboardCheck aria-hidden="true" />
                 Review queue
-                <span className="rounded-full bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 tabular-nums">
+                <span className="rounded-full bg-primary-muted px-1.5 text-xs font-semibold text-primary tabular-nums">
                   {queue.length}
                   <span className="sr-only"> waiting</span>
                 </span>
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
             <Card className="xl:col-span-2">
               <CardHeader
                 actions={
-                  <Link href="/projects" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+                  <Link href="/projects" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
                     All projects <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 }
@@ -130,10 +130,10 @@ export default async function DashboardPage() {
                   {summary.projects.map((project) => (
                     <TR key={project.id}>
                       <TD>
-                        <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <Link href={`/projects/${project.id}`} className="font-medium text-foreground hover:text-primary">
                           {project.name}
                         </Link>
-                        <span className="block text-xs text-slate-500">{project.code}</span>
+                        <span className="block text-xs text-muted-foreground">{project.code}</span>
                       </TD>
                       <TD className="hidden md:table-cell">{project.partners.join(", ") || "None"}</TD>
                       <TD className="hidden sm:table-cell tabular-nums">
@@ -168,22 +168,22 @@ export default async function DashboardPage() {
               </CardHeader>
               <CardContent>
                 {summary.needsAttention.length === 0 ? (
-                  <p className="text-sm text-slate-500">Every project is on track.</p>
+                  <p className="text-sm text-muted-foreground">Every project is on track.</p>
                 ) : (
                   <ul className="space-y-3">
                     {summary.needsAttention.map((project) => (
-                      <li key={project.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+                      <li key={project.id} className="rounded-lg border border-border p-3 text-sm">
                         <div className="flex items-start justify-between gap-2">
-                          <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
-                            <span className="block text-xs font-normal text-slate-500">{project.code}</span>
+                          <Link href={`/projects/${project.id}`} className="font-medium text-foreground hover:text-primary">
+                            <span className="block text-xs font-normal text-muted-foreground">{project.code}</span>
                             {project.name}
                           </Link>
                           <HealthChip status={project.status} />
                         </div>
-                        <ul className="mt-2 space-y-1 text-slate-600">
+                        <ul className="mt-2 space-y-1 text-muted-foreground">
                           {project.reasons.map((reason) => (
                             <li key={reason} className="flex gap-2">
-                              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
+                              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-border" aria-hidden="true" />
                               {reason}
                             </li>
                           ))}
@@ -203,16 +203,16 @@ export default async function DashboardPage() {
 
           <section aria-labelledby="kpi-heading" className="space-y-4">
             <div>
-              <h2 id="kpi-heading" className="text-lg font-semibold text-slate-900">KPI progress</h2>
-              <p className="text-sm text-slate-500">Each KPI against its own target. Amber means below the amount planned by now.</p>
+              <h2 id="kpi-heading" className="text-lg font-semibold text-foreground">KPI progress</h2>
+              <p className="text-sm text-muted-foreground">Each KPI against its own target. Amber means below the amount planned by now.</p>
             </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {progress.map(({ project, kpis }) => (
                 <Card key={project.id}>
                   <CardHeader actions={<HealthChip status={project.status} />}>
-                    <p className="text-xs font-medium text-slate-500">{project.code}</p>
+                    <p className="text-xs font-medium text-muted-foreground">{project.code}</p>
                     <CardTitle>
-                      <Link href={`/projects/${project.id}`} className="hover:text-indigo-700">{project.name}</Link>
+                      <Link href={`/projects/${project.id}`} className="hover:text-primary">{project.name}</Link>
                     </CardTitle>
                   </CardHeader>
                   <CardContent>

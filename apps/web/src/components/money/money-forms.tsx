@@ -171,15 +171,15 @@ export function CorrectEntry({
         {open ? "Close" : "Correct"}
       </Button>
       {open ? (
-        <div id={`correct-${id}`} className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-          <p className="mb-3 text-xs text-slate-600">
+        <div id={`correct-${id}`} className="mt-3 rounded-lg border border-border bg-muted p-4">
+          <p className="mb-3 text-xs text-muted-foreground">
             The original stays in the record. {receipt ? "It is cancelled by a reversal, and the figures below are recorded." : "The new figures replace it in all totals."}
           </p>
           {receipt ? (
             <StatefulForm action={correctReceiptAction.bind(null, projectId, receipt.id)} submitLabel="Save correction" footer="inline">
               <ReceiptFields grants={money.grantOptions} schedules={schedules} values={receipt} prefix={`fix-${id}`} />
-              <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" name="cancel" className="h-4 w-4 accent-indigo-600" />
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input type="checkbox" name="cancel" className="h-4 w-4 accent-primary" />
                 Cancel this receipt only (the money was never received)
               </label>
             </StatefulForm>

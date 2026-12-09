@@ -27,14 +27,14 @@ function RequestRow({ request }: { request: ChangeRequestDto }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 break-words">
           <h3 className="text-sm font-semibold">{REQUEST_KIND_LABELS[request.kind]}</h3>
-          <Link href={`/projects/${encodeURIComponent(request.projectId)}`} className="text-sm text-emerald-900 underline-offset-4 hover:underline">
+          <Link href={`/projects/${encodeURIComponent(request.projectId)}`} className="text-sm text-success underline-offset-4 hover:underline">
             {request.projectName}
           </Link>
         </div>
         <Badge variant={variant}><Icon aria-hidden="true" />{label}</Badge>
       </div>
-      <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{request.reason}</p>
-      <dl className="flex flex-wrap gap-x-4 gap-y-1 break-words text-xs text-slate-600">
+      <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{request.reason}</p>
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 break-words text-xs text-muted-foreground">
         <div><dt className="sr-only">Raised by</dt><dd>{request.raisedBy.name} · {formatDate(request.createdAt)}</dd></div>
         {request.neededBy ? <div className="flex gap-1"><dt>Needed by</dt><dd>{formatDate(request.neededBy)}</dd></div> : null}
         {request.amount != null ? (
@@ -42,9 +42,9 @@ function RequestRow({ request }: { request: ChangeRequestDto }) {
         ) : null}
       </dl>
       {request.decision ? (
-        <div className="space-y-1 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+        <div className="space-y-1 rounded-lg border border-border bg-muted p-3 text-sm">
           <p className="break-words font-medium">{label} by {request.decision.by.name} · {formatDate(request.decision.at)}</p>
-          {request.decision.note ? <p className="whitespace-pre-wrap break-words text-slate-700">{request.decision.note}</p> : null}
+          {request.decision.note ? <p className="whitespace-pre-wrap break-words text-muted-foreground">{request.decision.note}</p> : null}
         </div>
       ) : null}
     </li>
@@ -65,7 +65,7 @@ export function RequestsView({ initialRequests, projects }: { initialRequests: C
         setFilter("");
       }} />}
     >
-      <Card className="border-stone-300 shadow-none">
+      <Card className="border-border shadow-none">
         <CardHeader
           actions={requests.length > 0 ? (
             <div className="flex items-center gap-2">
@@ -81,7 +81,7 @@ export function RequestsView({ initialRequests, projects }: { initialRequests: C
         </CardHeader>
         <CardContent>
           {visible.length ? (
-            <ul className="divide-y divide-stone-200">{visible.map((request) => <RequestRow key={request.id} request={request} />)}</ul>
+            <ul className="divide-y divide-border">{visible.map((request) => <RequestRow key={request.id} request={request} />)}</ul>
           ) : (
             <EmptyState icon={Inbox} title={filter ? "No requests match this status" : "No requests yet"} />
           )}

@@ -13,7 +13,7 @@ export function SplitLayout({ children, aside, jumpLabel }: { children: ReactNod
         {jumpLabel ? (
           <a
             href="#side-panel"
-            className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-indigo-300 bg-indigo-50/50 px-4 text-sm font-medium text-indigo-700 lg:hidden"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-ring bg-primary-muted px-4 text-sm font-medium text-primary lg:hidden"
           >
             <ArrowDown className="h-4 w-4" aria-hidden="true" />
             {jumpLabel}

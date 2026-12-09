@@ -21,9 +21,9 @@ function currencyAmount(currency: string, value: string) {
 }
 
 const HEALTH = [
-  { label: "On track", color: "bg-emerald-700", statuses: ["on_track"] },
-  { label: "At risk", color: "bg-amber-500", statuses: ["behind_plan", "stale"] },
-  { label: "Delayed", color: "bg-red-600", statuses: ["overdue"] },
+  { label: "On track", color: "bg-success", statuses: ["on_track"] },
+  { label: "At risk", color: "bg-chart-3", statuses: ["behind_plan", "stale"] },
+  { label: "Delayed", color: "bg-destructive", statuses: ["overdue"] },
 ];
 
 function DashboardFilters({ rows, partner, program, health, onPartner, onProgram, onHealth }: {
@@ -38,7 +38,7 @@ function DashboardFilters({ rows, partner, program, health, onPartner, onProgram
   const partners = [...new Set(rows.flatMap((row) => row.partners))].sort();
   const programs = [...new Set(rows.flatMap((row) => row.program ? [row.program] : []))].sort();
   return (
-    <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3">
+    <div className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-3">
       <div className="space-y-1">
         <Label htmlFor="overview-partner">CSR partner</Label>
         <NativeSelect id="overview-partner" value={partner} onChange={(event) => onPartner(event.target.value)}>
@@ -112,9 +112,9 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
             ) : rows.length ? (
               <details className="relative">
                 <summary className={buttonVariants({ variant: "outline" })}><FileText aria-hidden="true" /> Generate donor report</summary>
-                <ul aria-label="Choose a project for the donor report" className="absolute z-10 mt-1 max-h-64 w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-md">
+                <ul aria-label="Choose a project for the donor report" className="absolute z-10 mt-1 max-h-64 w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-md">
                   {rows.map((project) => (
-                    <li key={project.id}><Link href={`/projects/${project.id}?tab=reports`} className="block rounded-md px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50">{project.name}</Link></li>
+                    <li key={project.id}><Link href={`/projects/${project.id}?tab=reports`} className="block rounded-md px-3 py-2 text-sm font-medium text-primary hover:bg-primary-muted">{project.name}</Link></li>
                   ))}
                 </ul>
               </details>
@@ -129,9 +129,9 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
       ) : null}
       <section aria-label="Portfolio totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {metrics.map(({ label, value, icon: Icon, href }) => (
-          <Link key={label} href={href} className="min-w-0 border border-slate-200 bg-white p-4 hover:border-indigo-400 rounded-xl">
-            <span className="flex items-start justify-between gap-2 text-sm font-medium text-slate-600">
-              {label}<Icon className="size-4 shrink-0 text-indigo-700" aria-hidden="true" />
+          <Link key={label} href={href} className="min-w-0 border border-border bg-card p-4 hover:border-ring rounded-xl">
+            <span className="flex items-start justify-between gap-2 text-sm font-medium text-muted-foreground">
+              {label}<Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
             </span>
             <span className="mt-2 block text-2xl font-semibold tabular-nums">{value}</span>
           </Link>
@@ -140,12 +140,12 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader actions={<Link href="/projects" className="text-sm font-semibold text-indigo-700 hover:underline">View all</Link>}>
+          <CardHeader actions={<Link href="/projects" className="text-sm font-semibold text-primary hover:underline">View all</Link>}>
             <CardTitle>Portfolio health distribution</CardTitle>
             <CardDescription>Active projects as of {formatDate(today)}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div aria-hidden="true" className="flex h-3 overflow-hidden rounded-full bg-slate-100">
+            <div aria-hidden="true" className="flex h-3 overflow-hidden rounded-full bg-muted">
               {groups.map((group) => <span key={group.label} className={group.color} style={{ width: selected.length ? `${group.count / selected.length * 100}%` : 0 }} />)}
             </div>
             <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
@@ -162,24 +162,24 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
         <Card id="needs-attention" className="scroll-mt-6">
           <CardHeader><CardTitle>Priority action items</CardTitle></CardHeader>
           <CardContent>
-            {!attention.length && !pending.length && !deadlines.length ? <p className="text-sm text-slate-500">No action items for these projects.</p> : null}
+            {!attention.length && !pending.length && !deadlines.length ? <p className="text-sm text-muted-foreground">No action items for these projects.</p> : null}
             <ul className="space-y-3 text-sm">
               {attention.slice(0, 3).map((row) => (
-                <li key={row.id} className="rounded-lg border border-slate-200 p-3">
-                  <Link href={`/projects/${row.id}?tab=milestones`} className="font-semibold text-indigo-700 hover:underline">{row.name}</Link>
-                  <p className="text-slate-600">{row.health?.reasons[0]}</p>
+                <li key={row.id} className="rounded-lg border border-border p-3">
+                  <Link href={`/projects/${row.id}?tab=milestones`} className="font-semibold text-primary hover:underline">{row.name}</Link>
+                  <p className="text-muted-foreground">{row.health?.reasons[0]}</p>
                 </li>
               ))}
               {pending[0] ? (
-                <li className="rounded-lg border border-slate-200 p-3">
-                  <Link href="/reviews" className="font-semibold text-indigo-700 hover:underline">Verify {pending[0].projectName} update</Link>
-                  <p className="text-slate-600">Submitted by {pending[0].submittedByName} · {formatDate(pending[0].submittedAt)}</p>
+                <li className="rounded-lg border border-border p-3">
+                  <Link href="/reviews" className="font-semibold text-primary hover:underline">Verify {pending[0].projectName} update</Link>
+                  <p className="text-muted-foreground">Submitted by {pending[0].submittedByName} · {formatDate(pending[0].submittedAt)}</p>
                 </li>
               ) : null}
               {deadlines[0] ? (
-                <li className="rounded-lg border border-slate-200 p-3">
-                  <Link href={`/projects/${deadlines[0].projectId}?tab=reports`} className="font-semibold text-indigo-700 hover:underline">{deadlines[0].kindLabel} · {deadlines[0].projectName}</Link>
-                  <p className="text-slate-600">{deadlines[0].status === "overdue" ? "Was due" : "Due"} {formatDate(deadlines[0].dueOn)}</p>
+                <li className="rounded-lg border border-border p-3">
+                  <Link href={`/projects/${deadlines[0].projectId}?tab=reports`} className="font-semibold text-primary hover:underline">{deadlines[0].kindLabel} · {deadlines[0].projectName}</Link>
+                  <p className="text-muted-foreground">{deadlines[0].status === "overdue" ? "Was due" : "Due"} {formatDate(deadlines[0].dueOn)}</p>
                 </li>
               ) : null}
             </ul>
@@ -193,10 +193,10 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
           <CardDescription>Approved actuals against each indicator’s plan to date and current target.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 lg:grid-cols-2">
-          {selected.every((row) => !row.health?.kpis.length) ? <p className="text-sm text-slate-500">No indicators to display.</p> : null}
+          {selected.every((row) => !row.health?.kpis.length) ? <p className="text-sm text-muted-foreground">No indicators to display.</p> : null}
           {selected.filter((row) => row.health?.kpis.length).map((row) => (
-            <div key={row.id} className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-4">
-              <h3 className="font-semibold"><Link href={`/projects/${row.id}?tab=kpis`} className="text-indigo-700 hover:underline">{row.name}</Link></h3>
+            <div key={row.id} className="min-w-0 space-y-3 rounded-lg border border-border p-4">
+              <h3 className="font-semibold"><Link href={`/projects/${row.id}?tab=kpis`} className="text-primary hover:underline">{row.name}</Link></h3>
               <KpiBars kpis={row.health?.kpis ?? []} />
             </div>
           ))}
@@ -205,7 +205,7 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card id="active-projects" className="min-w-0 scroll-mt-6">
-          <CardHeader actions={<Link href="/projects" className="text-sm font-semibold text-indigo-700 hover:underline">Open portfolio</Link>}><CardTitle>Active CSR project status</CardTitle></CardHeader>
+          <CardHeader actions={<Link href="/projects" className="text-sm font-semibold text-primary hover:underline">Open portfolio</Link>}><CardTitle>Active CSR project status</CardTitle></CardHeader>
           {selected.length ? (
             <Table caption="Active CSR project status">
               <THead><tr><TH>Project &amp; partner</TH><TH>Health</TH><TH className="hidden xl:table-cell">Next deliverable</TH><TH className="hidden xl:table-cell">Spent / received</TH></tr></THead>
@@ -213,8 +213,8 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
                 {selected.slice(0, 6).map((row) => (
                   <TR key={row.id}>
                     <TD>
-                      <Link href={`/projects/${row.id}`} className="font-semibold text-indigo-700 hover:underline">{row.name}</Link>
-                      <span className="block text-xs text-slate-500">{row.partners.join(", ") || "No CSR partner"}{row.opsManager ? ` · ${row.opsManager}` : ""}</span>
+                      <Link href={`/projects/${row.id}`} className="font-semibold text-primary hover:underline">{row.name}</Link>
+                      <span className="block text-xs text-muted-foreground">{row.partners.join(", ") || "No CSR partner"}{row.opsManager ? ` · ${row.opsManager}` : ""}</span>
                     </TD>
                     <TD><PortfolioHealthBadge project={row} /></TD>
                     <TD className="hidden xl:table-cell"><NextDeliverable project={row} due={dues.find((due) => due.projectId === row.id && (due.status === "upcoming" || due.status === "due_soon"))} /></TD>
@@ -223,7 +223,7 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
                 ))}
               </TBody>
             </Table>
-          ) : <CardContent><p className="text-sm text-slate-500">No active projects to display.</p></CardContent>}
+          ) : <CardContent><p className="text-sm text-muted-foreground">No active projects to display.</p></CardContent>}
         </Card>
 
         <div className="space-y-4">
@@ -234,23 +234,23 @@ export function PartnershipOverview({ today, rows, dues, queue }: {
                 <ul className="space-y-3 text-sm">
                   {recentUpdates.map((row) => (
                     <li key={row.id}>
-                      <Link href={`/projects/${row.id}?tab=progress`} className="font-semibold text-indigo-700 hover:underline">{row.name}</Link>
-                      <p className="text-slate-600">Progress update · {row.health?.latestSubmissionAt ? formatDate(row.health.latestSubmissionAt) : ""}</p>
+                      <Link href={`/projects/${row.id}?tab=progress`} className="font-semibold text-primary hover:underline">{row.name}</Link>
+                      <p className="text-muted-foreground">Progress update · {row.health?.latestSubmissionAt ? formatDate(row.health.latestSubmissionAt) : ""}</p>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="text-sm text-slate-500">No progress updates yet.</p>}
+              ) : <p className="text-sm text-muted-foreground">No progress updates yet.</p>}
             </CardContent>
           </Card>
           <Card id="report-deadlines" className="scroll-mt-6">
           <CardHeader><CardTitle>Report deadlines</CardTitle></CardHeader>
           <CardContent>
-            {deadlines.length === 0 ? <p className="text-sm text-slate-500">No upcoming or overdue reports for these projects.</p> : (
+            {deadlines.length === 0 ? <p className="text-sm text-muted-foreground">No upcoming or overdue reports for these projects.</p> : (
               <ul className="space-y-3 text-sm">
                 {deadlines.map((due) => (
                   <li key={due.id}>
-                    <Link href={`/projects/${due.projectId}?tab=reports`} className="font-semibold text-indigo-700 hover:underline">{due.kindLabel} · {due.projectName}</Link>
-                    <p className={due.status === "overdue" ? "text-red-800" : "text-slate-600"}>{due.status === "overdue" ? "Was due" : "Due"} {formatDate(due.dueOn)}</p>
+                    <Link href={`/projects/${due.projectId}?tab=reports`} className="font-semibold text-primary hover:underline">{due.kindLabel} · {due.projectName}</Link>
+                    <p className={due.status === "overdue" ? "text-destructive" : "text-muted-foreground"}>{due.status === "overdue" ? "Was due" : "Due"} {formatDate(due.dueOn)}</p>
                   </li>
                 ))}
               </ul>

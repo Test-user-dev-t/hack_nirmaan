@@ -20,10 +20,10 @@ export default async function LoginPage() {
   if (session) redirect(homeForRole(session.user.role));
 
   return (
-    <main className="impacthub grid min-h-dvh grid-rows-[auto_1fr] bg-surface text-sm text-on-surface lg:grid-cols-12 lg:grid-rows-1">
+    <main className="impacthub grid min-h-dvh grid-rows-[auto_1fr] bg-background text-sm text-foreground lg:grid-cols-12 lg:grid-rows-1">
       <section
         aria-label="About Nirmaan ImpactHub"
-        className="flex flex-col gap-8 bg-primary p-4 text-white sm:px-8 lg:col-span-5 lg:justify-between lg:p-10"
+        className="flex flex-col gap-8 bg-brand p-4 text-brand-foreground sm:px-8 lg:col-span-5 lg:justify-between lg:p-10"
       >
         <ImpactHubBrand inverse />
 
@@ -31,24 +31,24 @@ export default async function LoginPage() {
           <p className="text-[36px] leading-[44px] font-bold tracking-[-0.75px] text-balance">
             From commitments to measurable impact.
           </p>
-          <p className="leading-5 text-pretty text-on-primary-container">
+          <p className="leading-5 text-pretty text-brand-muted-foreground">
             Connect corporate CSR grants, work in the field, verified evidence and donor reporting across India.
           </p>
-          <figure className="overflow-hidden rounded-xl border border-white/20">
+          <figure className="overflow-hidden rounded-xl border border-brand-border">
             <Image
               src={classroom}
               alt="Learners at desktop computers in a classroom"
               sizes="(min-width: 1024px) 40vw, 1px"
               className="h-48 w-full object-cover"
             />
-            <figcaption className="flex flex-wrap justify-between gap-2 bg-primary-container px-3 py-2.5 text-xs font-medium">
+            <figcaption className="flex flex-wrap justify-between gap-2 bg-brand-panel px-3 py-2.5 text-xs font-medium">
               <span>Digital learning · Telangana</span>
-              <span className="text-on-primary-container">Illustration</span>
+              <span className="text-brand-muted-foreground">Illustration</span>
             </figcaption>
           </figure>
         </div>
 
-        <p className="hidden text-[11px] font-semibold text-on-primary-container lg:block">
+        <p className="hidden text-[11px] font-semibold text-brand-muted-foreground lg:block">
           Nirmaan Organization · Operations and Partnerships Portal
         </p>
       </section>
@@ -57,13 +57,13 @@ export default async function LoginPage() {
         {issue ? (
           <SessionUnavailable forbidden={issue.forbidden} />
         ) : (
-          <Card className="w-full max-w-md space-y-6 border-outline-variant bg-surface-container-lowest p-6 text-on-surface shadow-none sm:p-8">
+          <Card className="w-full max-w-md space-y-6 border-border bg-card p-6 text-foreground shadow-none sm:p-8">
             <div className="space-y-1">
               <h1 className="text-2xl leading-8 font-semibold tracking-[-0.4px]">Sign in to ImpactHub</h1>
-              <p className="leading-5 text-on-surface-variant">Use the email and password for your workspace account.</p>
+              <p className="leading-5 text-muted-foreground">Use the email and password for your workspace account.</p>
             </div>
             <LoginForm />
-            <p className="border-t border-outline-variant pt-4 text-xs leading-4 text-on-surface-variant">
+            <p className="border-t border-border pt-4 text-xs leading-4 text-muted-foreground">
               Need help signing in? Contact your workspace administrator.
             </p>
           </Card>
