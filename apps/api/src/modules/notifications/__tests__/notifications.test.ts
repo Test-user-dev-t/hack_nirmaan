@@ -26,7 +26,7 @@ const { sendMail, sendNotification } = vi.hoisted(() => ({
   sendNotification: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({})),
 }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
-vi.mock("web-push", () => ({ default: { setVapidDetails: vi.fn(), sendNotification } }));
+vi.mock("web-push", () => ({ setVapidDetails: vi.fn(), sendNotification }));
 
 const u = (id: string, role: Role): AuthenticatedUser => ({ id, role, name: id, email: `${id}@nirman.org` });
 const admin = u("nt-admin", "admin");
@@ -40,7 +40,7 @@ const PUSH = "https://fcm.googleapis.com/fcm/send/abc123";
 const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
 
 const inbox = async (user: AuthenticatedUser) => (await listNotifications(user, {})).notifications;
-const settle = () => new Promise((r) => setTimeout(r, 150)); // events are sent after the action returns
+const settle = async () => {}; // events are saved before the action returns
 
 async function truncateAll() {
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE "partner", "user" RESTART IDENTITY CASCADE`);
@@ -176,6 +176,16 @@ describe("notifications (real Postgres)", () => {
       expect((await inbox(donor)).map((n) => n.kind)).toEqual(["funder_reply"]);
       expect((await inbox(donorB)).length).toBe(0);
       await expect(replyToFunder(ops, "nt-snap", { partnerId: "nt-fa", body: "x" })).rejects.toBeInstanceOf(AuthorizationError);
+    });
+  });
+
+  describe("the real sending libraries", () => {
+    it("have the exports deliver.ts uses (the mocks above would hide a wrong import style)", async () => {
+      const push = await vi.importActual<Record<string, unknown>>("web-push");
+      expect(typeof push.sendNotification).toBe("function");
+      expect(typeof push.setVapidDetails).toBe("function");
+      const mail = await vi.importActual<{ default: { createTransport: unknown } }>("nodemailer");
+      expect(typeof mail.default.createTransport).toBe("function");
     });
   });
 

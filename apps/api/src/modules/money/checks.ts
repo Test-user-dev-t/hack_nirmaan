@@ -60,8 +60,8 @@ export async function createExpenseCheck(
       ...meta,
     });
     return { id: check.id, recordedById: expense.recordedById };
-  }).then(({ id, recordedById }) => {
-    if (data.decision === "QUERIED") void expenseQueried(pid, eid, recordedById);
+  }).then(async ({ id, recordedById }) => {
+    if (data.decision === "QUERIED") await expenseQueried(pid, eid, recordedById);
     return { id };
   });
 }
