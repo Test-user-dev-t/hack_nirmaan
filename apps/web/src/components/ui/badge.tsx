@@ -7,13 +7,14 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
-        secondary: "bg-slate-100 text-slate-700 ring-slate-500/20",
-        outline: "bg-white text-slate-700 ring-slate-300",
-        success: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-        warning: "bg-amber-50 text-amber-800 ring-amber-600/25",
-        danger: "bg-red-50 text-red-700 ring-red-600/20",
-        info: "bg-sky-50 text-sky-700 ring-sky-600/20",
+        default: "bg-brand-soft text-brand-ink ring-brand/20",
+        secondary: "bg-surface-2 text-ink-2 ring-line-strong/60",
+        outline: "bg-surface text-ink-2 ring-line-strong",
+        success: "bg-ok-soft text-ok-ink ring-ok/25",
+        warning: "bg-warn-soft text-warn-ink ring-warn/30",
+        danger: "bg-bad-soft text-bad-ink ring-bad/25",
+        quiet: "bg-quiet-soft text-quiet-ink ring-quiet/25",
+        info: "bg-info-soft text-info-ink ring-info/25",
       },
     },
     defaultVariants: { variant: "default" },
