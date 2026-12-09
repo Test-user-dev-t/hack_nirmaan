@@ -4,7 +4,7 @@
 
 say "Apps"
 az containerapp list -g "$RG" --query "[].{name:name, state:properties.runningStatus, image:properties.template.containers[0].image}" -o table
-az containerapp job list -g "$RG" --query "[].{job:name}" -o table
+az containerapp job list -g "$RG" --query "[].{job:name}" -o table 2>/dev/null || true
 
 if [ "$API_INGRESS" = "external" ]; then
   URL="$(api_url)"

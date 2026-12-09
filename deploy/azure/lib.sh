@@ -23,12 +23,20 @@ set +a
 : "${ADMIN_SEED_PASSWORD:?Set ADMIN_SEED_PASSWORD in sandbox.env}"
 [ "${#ADMIN_SEED_PASSWORD}" -ge 12 ] || die "ADMIN_SEED_PASSWORD must be at least 12 characters."
 [ "$ADMIN_SEED_PASSWORD" != "NirmanDemo123!" ] || die "ADMIN_SEED_PASSWORD must not be the public default."
-AZ_LOCATION="${AZ_LOCATION:-centralindia}"
+AZ_RESOURCE_GROUP="${AZ_RESOURCE_GROUP:-}"   # an existing group to use (needed where you cannot create groups, e.g. training labs)
 NAME_PREFIX="${NAME_PREFIX:-nirman}"
 API_INGRESS="${API_INGRESS:-external}"
 case "$API_INGRESS" in external|internal) ;; *) die "API_INGRESS must be external or internal." ;; esac
 
 az account set --subscription "$AZ_SUBSCRIPTION"
+
+# With AZ_RESOURCE_GROUP set we deploy into that group and never create or delete the group itself.
+if [ -n "$AZ_RESOURCE_GROUP" ]; then
+  az group show -n "$AZ_RESOURCE_GROUP" >/dev/null 2>&1 || die "Resource group '$AZ_RESOURCE_GROUP' not found in this subscription."
+  AZ_LOCATION="${AZ_LOCATION:-$(az group show -n "$AZ_RESOURCE_GROUP" --query location -o tsv)}"
+else
+  AZ_LOCATION="${AZ_LOCATION:-centralindia}"
+fi
 
 # Secrets and generated names live here (gitignored, readable only by you).
 mkdir -p "$STATE_DIR"
@@ -52,13 +60,16 @@ state_default() { # state_default KEY command... : keep the stored value, or gen
 
 SUFFIX="$(state_default SUFFIX sh -c 'LC_ALL=C tr -dc a-z0-9 </dev/urandom | head -c 5')"
 
-RG="${NAME_PREFIX}-sandbox-rg"
+# The database can sit in another region when yours is closed to new PostgreSQL servers.
+PG_LOCATION="${PG_LOCATION:-$AZ_LOCATION}"
+RG="${AZ_RESOURCE_GROUP:-${NAME_PREFIX}-sandbox-rg}"
+LOGS="${NAME_PREFIX}-${SUFFIX}-logs"
 ACR="${NAME_PREFIX}${SUFFIX}acr"              # letters and digits only
 SA="${NAME_PREFIX}${SUFFIX}store"             # letters and digits only, 3-24 characters
 PG="${NAME_PREFIX}-${SUFFIX}-pg"
 PGDB="nirman"
 PGUSER="nirmanadmin"
-CAE="${NAME_PREFIX}-sandbox-env"
+CAE="${CAE_NAME:-${NAME_PREFIX}-sandbox-env}"   # some labs only allow one fixed name
 API_APP="${NAME_PREFIX}-api"
 WORKER_APP="${NAME_PREFIX}-worker"
 MIGRATE_JOB="${NAME_PREFIX}-migrate"
