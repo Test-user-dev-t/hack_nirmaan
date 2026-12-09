@@ -107,3 +107,7 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 ## Done (hardening: API, schema and tests)
 - Target change guard, first-check escalation and reminders, ops overview `checksOverdue`, grant `allowedCategories` enforced on spending, role CHECK constraint, `program_lead` table dropped, roll-up scoped to membership, daily caps, new tests in `modules/hardening`.
 - Not done: several sites per field coordinator (needs the one-site unique index dropped and every field read to take a site), on-behalf-of visibility for intermediary funders' members (needs a decision on modelling them), a read-only leadership role (you asked for five roles).
+
+## Done (scoping sweep)
+- Funder portfolio and photo reads scoped by project membership; VIEWER rows grant nothing; storage routes check role. Every route except the public health probe was checked for a user check.
+- Open (by design, not bugs): admin sits in every operational role list; there is no read-only leadership role and no separate finance role (five roles only).

@@ -31,18 +31,17 @@ export function assertHasRole(
   }
 }
 
-/** Query Postgres `project_member` to verify whether a user belongs to a project. */
+/**
+ * Query Postgres `project_member` to verify whether a user belongs to a project. A VIEWER row
+ * (a retired project role that can no longer be assigned) grants nothing, so it can never carry
+ * write access.
+ */
 export async function isProjectMember(
   userId: string,
   projectId: string
 ): Promise<boolean> {
-  const membership = await prisma.projectMember.findUnique({
-    where: {
-      projectId_userId: {
-        projectId,
-        userId,
-      },
-    },
+  const membership = await prisma.projectMember.findFirst({
+    where: { projectId, userId, role: { not: "VIEWER" } },
     select: { id: true },
   });
   return membership !== null;
@@ -60,7 +59,7 @@ async function staffReachesProject(user: AuthenticatedUser, projectId: string): 
 /** The same rule as a database filter, for lists of projects. */
 export function staffProjectFilter(user: AuthenticatedUser): Prisma.ProjectWhereInput {
   if (ORG_WIDE_ROLES.includes(user.role)) return {};
-  return { members: { some: { userId: user.id } } };
+  return { members: { some: { userId: user.id, role: { not: "VIEWER" } } } };
 }
 
 /**
@@ -218,7 +217,7 @@ export async function resolveProjectAccess(
     return { role: caller.role, siteId: null, isDonor: false };
   }
   const row = await prisma.projectMember.findFirst({
-    where: { projectId, userId: caller.id, siteId: null },
+    where: { projectId, userId: caller.id, siteId: null, role: { not: "VIEWER" } },
     select: { id: true },
   });
   if (!row) throw forbidden("You do not have access to this project.");

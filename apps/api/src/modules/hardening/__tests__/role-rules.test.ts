@@ -6,6 +6,8 @@ import { acknowledgeReport, askAboutReport, getDonorThread, getStaffThreads, rep
 import { raiseFieldBlocker, listFieldBlockers, createFieldUpdate } from "@/modules/field/service";
 import { createExpenseCheck } from "@/modules/money/checks";
 import { recordExpense } from "@/modules/money/service";
+import { getFunderPortfolio } from "@/modules/partners/portfolio";
+import { assertCanReadPhoto, photoVisibility } from "@/modules/storage/service";
 import { getProgramRollup } from "@/modules/programs/rollup";
 import { changeKpiTarget } from "@/modules/projects/service";
 import { createSubmissionCheck, listCheckQueue } from "@/modules/reviews/checks";
@@ -243,6 +245,54 @@ describe("role rules (real Postgres)", () => {
       const replay = await createFieldUpdate(field, { ...payload, values: [{ kpiId: "rr-kpi", value: "999" }] });
       expect(replay).toEqual({ id: first.id, duplicate: true });
       expect(await prisma.submission.count({ where: { clientId: "upd-aaaaaaaa" } })).toBe(1);
+    });
+  });
+
+  describe("scoping", () => {
+    it("shows a partnership manager project detail in the funder portfolio only for projects they belong to", async () => {
+      const mine = await getFunderPortfolio(pm);
+      const labels = mine.funders.flatMap((f) => (f.nextReport ? [f.nextReport.projectLabel] : []));
+      expect(labels.every((l) => !l.includes("RR-OTHER"))).toBe(true);
+      // Funder B only funds the project pm does not belong to: no project spend is counted for them.
+      const funderB = mine.funders.find((f) => f.partnerId === "rr-fb");
+      expect(funderB?.projectCount ?? 0).toBe(0);
+      expect((await getFunderPortfolio(admin)).funders.find((f) => f.partnerId === "rr-fb")?.projectCount).toBe(1);
+    });
+
+    it("lets partnership read only photos from their own projects, and ops only their own uploads", async () => {
+      await prisma.uploadedPhoto.deleteMany({ where: { blobName: { startsWith: "uploads/rr-field/" } } });
+      await prisma.uploadedPhoto.createMany({
+        data: [
+          { blobName: "uploads/rr-field/mine.png", fileName: "a.png", contentType: "image/png", sizeBytes: 10, uploadedById: field.id },
+          { blobName: "uploads/rr-field/other.png", fileName: "b.png", contentType: "image/png", sizeBytes: 10, uploadedById: field.id },
+        ],
+      });
+      await prisma.submission.create({
+        data: {
+          id: "rr-ph",
+          projectId: P,
+          periodStart: new Date("2026-04-01"),
+          periodEnd: new Date("2026-04-30"),
+          submittedById: field.id,
+          evidence: { create: { blobKey: "uploads/rr-field/mine.png", fileName: "a.png", contentType: "image/png", sizeBytes: 10, uploadedById: field.id } },
+        },
+      });
+      const mine = { blobName: "uploads/rr-field/mine.png", uploadedById: field.id };
+      const other = { blobName: "uploads/rr-field/other.png", uploadedById: field.id };
+      await expect(assertCanReadPhoto(pm, mine)).resolves.toBeDefined();
+      await expect(assertCanReadPhoto(otherPm, mine)).rejects.toBeInstanceOf(AuthorizationError);
+      await expect(assertCanReadPhoto(pm, other)).rejects.toBeInstanceOf(AuthorizationError);
+      await expect(assertCanReadPhoto(ops, mine)).rejects.toBeInstanceOf(AuthorizationError);
+      await expect(assertCanReadPhoto(admin, other)).resolves.toBeDefined();
+      expect(await prisma.uploadedPhoto.count({ where: { AND: [await photoVisibility(pm), { blobName: { startsWith: "uploads/rr-field/" } }] } })).toBe(1);
+      expect(await prisma.uploadedPhoto.count({ where: { AND: [await photoVisibility(admin), { blobName: { startsWith: "uploads/rr-field/" } }] } })).toBe(2);
+    });
+
+    it("treats a retired VIEWER membership as no access at all", async () => {
+      await prisma.projectMember.create({ data: { projectId: "rr-other", userId: ops.id, role: "VIEWER" } });
+      await expect(recordExpense(ops, "rr-other", { category: "Training", description: "x", amount: "1", spentOn: "2026-04-10" })).rejects.toBeInstanceOf(
+        AuthorizationError
+      );
     });
   });
 
