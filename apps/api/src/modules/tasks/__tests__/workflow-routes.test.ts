@@ -149,6 +149,8 @@ describe("L0 workflow routes", () => {
       dueDate: date, priority: "HIGH", status: "TODO", milestoneId: null, activityId: null,
       createdAt: expect.any(String), updatedAt: expect.any(String),
     });
+    expect((await get("admin", `/api/tasks?scope=assigned&projectId=${projectId}`).expect(200)).body.items).toEqual([task.body]);
+    await post("admin", `/api/tasks/${id}/status`, { status: "DONE" }).expect(403);
     expect((await get("ops", "/api/tasks?scope=assigned&status=TODO").expect(200)).body.items).toContainEqual(task.body);
     expect((await get("partnership", "/api/tasks?scope=created").expect(200)).body.items).toContainEqual(task.body);
     expect((await get("ops2", "/api/tasks?scope=assigned").expect(200)).body).toEqual({ items: [] });

@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import {
   CHECK_ESCALATION_DAYS,
-  FIELD_SETUP_ROLES,
+  ROLES,
   parseDateOnly,
   reportableMonths,
   toDateOnly,
@@ -21,7 +21,7 @@ import { latestCheck, latestReview, submissionState } from "@/modules/submission
  * from the same records as the rest of the product.
  */
 export async function getOpsOverview(user: AuthenticatedUser | null | undefined): Promise<OpsOverview> {
-  assertHasRole(user, FIELD_SETUP_ROLES);
+  assertHasRole(user, ROLES);
   const month = reportableMonths(toDateOnly(today()), 1)[0];
   if (!month) throw new Error("No reporting month.");
   const monthStart = parseDateOnly(month.start);

@@ -1,4 +1,4 @@
-import { toDateOnly, MANAGER_ROLES, ROLES } from "@nirman/shared";
+import { toDateOnly, MANAGER_ROLES, OPERATIONAL_STAFF_ROLES, ROLES } from "@nirman/shared";
 import type { CreateProjectOptions, ProjectDetail, ProjectListItem } from "@nirman/shared";
 import type { CommitmentVersion, Prisma } from "@prisma/client";
 import { plainSearch, type PageRequest } from "@/lib/pagination";
@@ -205,7 +205,7 @@ export async function getCreateProjectOptions(
       select: { id: true, title: true, partner: { select: { name: true } } },
     }),
     prisma.user.findMany({
-      where: { role: { in: [...ROLES] } },
+      where: { role: { in: [...OPERATIONAL_STAFF_ROLES] } },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),

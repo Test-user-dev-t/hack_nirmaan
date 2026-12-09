@@ -1,6 +1,7 @@
 import type { PageRequest } from "@/lib/pagination";
 import type { Prisma } from "@prisma/client";
 import {
+  OPERATIONAL_STAFF_ROLES,
   ROLES,
   commentSchema,
   formatDate,
@@ -112,7 +113,7 @@ export async function createComment(
   projectId: string,
   input: unknown
 ): Promise<{ id: string }> {
-  const actor = await assertProjectAccess(user, projectId, ROLES);
+  const actor = await assertProjectAccess(user, projectId, OPERATIONAL_STAFF_ROLES);
   const id = idSchema.parse(projectId);
   const data = commentSchema.parse(input);
 
@@ -155,7 +156,7 @@ export async function resolveComment(
   projectId: string,
   commentId: string
 ): Promise<{ resolvedAt: string }> {
-  const actor = await assertProjectAccess(user, projectId, ROLES);
+  const actor = await assertProjectAccess(user, projectId, OPERATIONAL_STAFF_ROLES);
   const id = idSchema.parse(projectId);
   const commentKey = idSchema.parse(commentId);
 

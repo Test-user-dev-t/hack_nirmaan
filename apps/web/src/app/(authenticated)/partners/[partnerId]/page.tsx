@@ -3,7 +3,7 @@ import { apiGet } from "@/lib/api-server";
 import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, Plus, User, Wallet } from "lucide-react";
-import { formatDate, type FunderPortfolio, type PartnerDetail } from "@nirman/shared";
+import { MANAGER_ROLES, hasRole, formatDate, type FunderPortfolio, type PartnerDetail } from "@nirman/shared";
 import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -13,11 +13,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
-import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { getOr404, requirePartnershipViewSession } from "@/lib/manager-page";
 import { cn } from "@/lib/utils";
 
 export default async function PartnerPage({ params }: { params: Promise<{ partnerId: string }> }) {
-  await requireManagerSession();
+  const { user } = await requirePartnershipViewSession();
+  const canManage = hasRole(user, MANAGER_ROLES);
   const { partnerId } = await params;
   const [{ partner }, portfolio] = await Promise.all([
     getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`),
@@ -66,10 +67,10 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
             <FileText aria-hidden="true" />
             Partner report
           </Link>
-          <a href="#add-grant" className={buttonVariants()}>
+          {canManage ? <a href="#add-grant" className={buttonVariants()}>
             <Plus aria-hidden="true" />
             Add grant
-          </a>
+          </a> : null}
           </>
         }
       />
@@ -99,13 +100,13 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
             <EmptyState
               icon={Landmark}
               title="No grants yet"
-              description="Add a grant below to record funds committed by this partner."
-              action={
+              description={canManage ? "Add a grant below to record funds committed by this partner." : undefined}
+              action={canManage ? (
                 <a href="#add-grant" className={buttonVariants({ variant: "outline" })}>
                   <Plus aria-hidden="true" />
                   Add grant
                 </a>
-              }
+              ) : undefined}
             />
           </CardContent>
         ) : (
@@ -152,12 +153,14 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         )}
       </Card>
 
-      <GrantForm
-        partnerId={partner.id}
-        cardId="add-grant"
-        title="Add a grant"
-        description="Record the sanctioned grant amount, currency, and agreement period."
-      />
+      {canManage ? (
+        <GrantForm
+          partnerId={partner.id}
+          cardId="add-grant"
+          title="Add a grant"
+          description="Record the sanctioned grant amount, currency, and agreement period."
+        />
+      ) : null}
 
       <Card className="overflow-hidden">
         <CardHeader>
@@ -215,12 +218,14 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         )}
       </Card>
 
-      <PartnerForm
-        partnerId={partner.id}
-        values={partner}
-        title="Partner details"
-        description="Update the organisation name or primary contact."
-      />
+      {canManage ? (
+        <PartnerForm
+          partnerId={partner.id}
+          values={partner}
+          title="Partner details"
+          description="Update the organisation name or primary contact."
+        />
+      ) : null}
     </>
   );
 }

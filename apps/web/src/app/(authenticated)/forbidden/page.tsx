@@ -47,7 +47,7 @@ export default async function ForbiddenPage() {
       <Card className="mx-auto max-w-xl">
         <CardHeader>
           <CardTitle>Who can do what</CardTitle>
-          <CardDescription>Ask an admin to add you to a project if you need access.</CardDescription>
+          <CardDescription>Ask a project manager to add you to the project if you need access.</CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="space-y-3 text-sm">

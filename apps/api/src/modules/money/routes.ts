@@ -1,6 +1,7 @@
+import { EXPENSE_CHECK_ROLES, EXPENSE_ROLES, RECEIPT_ROLES } from "@nirman/shared";
 import { pageOf, parsePage } from "@/lib/pagination";
 import { Router } from "express";
-import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { currentUser, jsonBody, requireProjectAccess, requireRoles, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { createExpenseCheck, listExpenseQueue } from "./checks";
 import { correctReceipt, getProjectMoney, recordExpense, recordReceipt } from "./service";
@@ -14,22 +15,22 @@ moneyRouter.use(requireSession, requireProjectAccess);
 moneyRouter.get("/", async (req, res) => {
   res.json(await getProjectMoney(currentUser(res), projectId(req.params)));
 });
-moneyRouter.post("/receipts", jsonBody, async (req, res) => {
+moneyRouter.post("/receipts", requireRoles(RECEIPT_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await recordReceipt(currentUser(res), projectId(req.params), req.body));
 });
-moneyRouter.post("/receipts/:receiptId/correct", jsonBody, async (req, res) => {
+moneyRouter.post("/receipts/:receiptId/correct", requireRoles(RECEIPT_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await correctReceipt(currentUser(res), projectId(req.params), String(req.params.receiptId), req.body));
 });
-moneyRouter.post("/expenses", jsonBody, async (req, res) => {
+moneyRouter.post("/expenses", requireRoles(EXPENSE_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await recordExpense(currentUser(res), projectId(req.params), req.body));
 });
-moneyRouter.post("/expenses/:expenseId/checks", jsonBody, async (req, res) => {
+moneyRouter.post("/expenses/:expenseId/checks", requireRoles(EXPENSE_CHECK_ROLES), jsonBody, async (req, res) => {
   res
     .status(201)
     .json(await createExpenseCheck(currentUser(res), projectId(req.params), String(req.params.expenseId), req.body, auditMeta(req)));
 });
 
-/** Mounted at /api/expense-checks. Admin and partnership: spending that still needs checking against its bill. */
+/** Mounted at /api/expense-checks. Spending that still needs checking against its bill. */
 export const financeRouter = Router();
 financeRouter.use(requireSession);
 

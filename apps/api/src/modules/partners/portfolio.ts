@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
-  MANAGER_ROLES,
+  PARTNERSHIP_VIEW_ROLES,
   toDateOnly,
   type FunderMoney,
   type FundOrigin,
@@ -24,7 +24,7 @@ const ZERO = new Prisma.Decimal(0);
  * comes from the same records the grant and project screens use.
  */
 export async function getFunderPortfolio(user: AuthenticatedUser | null | undefined): Promise<FunderPortfolio> {
-  assertHasRole(user, MANAGER_ROLES);
+  assertHasRole(user, PARTNERSHIP_VIEW_ROLES);
   const asOf = today();
 
   const partners = await prisma.partner.findMany({

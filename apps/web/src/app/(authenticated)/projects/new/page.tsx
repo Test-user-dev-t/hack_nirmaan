@@ -40,7 +40,7 @@ export default async function NewProjectPage() {
         <CreateProjectForm
           {...options}
           currentUserId={user.id}
-          creatorAlwaysMember={user.role !== "admin"}
+          creatorAlwaysMember
         />
       )}
     </div>

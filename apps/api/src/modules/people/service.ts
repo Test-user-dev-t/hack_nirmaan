@@ -270,7 +270,7 @@ export async function updateStaffRole(
       );
     }
 
-    // Ops cannot manage projects, so moving a project's only manager there would strand it.
+    // Moving a project's only manager to a role without write access would strand it.
     if (!MANAGER_ROLES.includes(data.role)) await assertNotLastPartnershipManager(tx, targetId);
 
     await tx.user.update({ where: { id: targetId }, data: { role: data.role } });

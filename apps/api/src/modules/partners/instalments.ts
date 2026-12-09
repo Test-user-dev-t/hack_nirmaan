@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import {
   MANAGER_ROLES,
+  PARTNERSHIP_VIEW_ROLES,
   cancelPlanSchema,
   idSchema,
   instalmentSchema,
@@ -80,7 +81,7 @@ export async function listGrantInstalments(
   user: AuthenticatedUser | null | undefined,
   grantId: string
 ): Promise<GrantInstalments> {
-  manager(user);
+  assertHasRole(user, PARTNERSHIP_VIEW_ROLES);
   const grant = await loadGrant(idSchema.parse(grantId));
   const rows = await prisma.grantInstalment.findMany({
     where: { grantId: grant.id },

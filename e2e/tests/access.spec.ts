@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USERS, signIn, signOut, type DemoRole } from "./helpers";
+import { PROJECT, PROJECT_NAME, USERS, signIn, signOut, type DemoRole } from "./helpers";
 
 for (const role of Object.keys(USERS) as DemoRole[]) {
   test(`${role} can sign in and out`, async ({ page }) => {
@@ -26,6 +26,29 @@ test("ops does not see the create project button", async ({ page }) => {
   await expect(page.getByRole("link", { name: "New project" })).toHaveCount(0);
   await page.goto("/projects/new");
   await expect(page.getByRole("heading", { name: "You do not have access to this page" })).toBeVisible();
+});
+
+test("admin can inspect projects and partners without operational controls", async ({ page }) => {
+  await signIn(page, "admin");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Review history" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Review queue" })).toHaveCount(0);
+
+  await page.goto("/projects");
+  await expect(page.getByRole("link", { name: "New project" })).toHaveCount(0);
+  await page.goto(PROJECT);
+  await expect(page.getByRole("heading", { name: PROJECT_NAME, level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Generate donor report" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Log commitment change" })).toHaveCount(0);
+  await page.goto(`${PROJECT}?tab=milestones`);
+  await expect(page.getByText("Comments and blockers", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add comment" })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/partners");
+  await expect(page.getByRole("heading", { name: "CSR partnerships" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "New partnership" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create partnership" })).toHaveCount(0);
 });
 
 test("partnership sees the create project button", async ({ page }) => {

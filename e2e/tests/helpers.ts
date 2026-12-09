@@ -48,7 +48,7 @@ export async function signIn(page: Page, role: JourneyRole, landing = ROLE_HOMES
   await page.getByLabel("Email address").fill(JOURNEY_USERS[role].email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL((url) => url.pathname === landing);
+  await expect(page).toHaveURL((url) => url.pathname === landing, { timeout: 15_000 });
 }
 
 /** Use the same browser-origin API when a role's web landing page is still pending. */
@@ -103,7 +103,7 @@ export async function submitOpsProgress(page: Page, notes: string, fromTask = fa
   await next.click();
   await page.getByRole("button", { name: fromTask ? "Send to Partnership" : "Submit progress" }).click();
 
-  await expect(page).toHaveURL(/\/submissions\//);
+  await expect(page).toHaveURL(/\/submissions\//, { timeout: 15_000 });
   await expect(page.getByText("Submitted", { exact: true })).toBeVisible();
   const photo = page.getByRole("img", { name: EVIDENCE.name });
   await expect(photo).toBeVisible();

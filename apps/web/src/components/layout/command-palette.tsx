@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, CornerDownLeft, FolderKanban, Handshake, Plus, Search } from "lucide-react";
-import { MANAGER_ROLES, ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import { MANAGER_ROLES, PARTNERSHIP_VIEW_ROLES, ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
 import { apiGet } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
 import { FIELD_TABS, navigationForRole } from "@/lib/navigation";
@@ -131,7 +131,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const listId = useId();
   const canSeeProjects = hasRole(user, ROLES);
-  const canSeePartners = hasRole(user, MANAGER_ROLES);
+  const canSeePartners = hasRole(user, PARTNERSHIP_VIEW_ROLES);
   const data = useData(open, canSeeProjects, canSeePartners);
   const searchLabel = canSeePartners ? "Search pages, projects and partners" : canSeeProjects ? "Search pages and projects" : "Search pages";
 

@@ -52,6 +52,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByText(notes, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Generate report" }).click();
+  await expect(page).toHaveURL(/\/reports\/[^/?]+$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: /Donor report, version \d+/ })).toBeVisible();
 
   for (const [format, extension] of [["PDF", ".pdf"], ["Excel", ".xlsx"]] as const) {
