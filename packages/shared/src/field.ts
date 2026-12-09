@@ -12,6 +12,32 @@ import { MAX_EVIDENCE_PHOTOS, isLowerValue, type Baseline, findBaseline } from "
  * types below carry them.
  */
 
+/** The sending app's own id for one update or blocker, so a retry after a dropped signal stores it once. */
+export const clientIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{8,64}$/, "Use 8 to 64 letters, numbers, dashes or underscores.");
+
+/** When the coordinator's phone says it was written (ISO time). Kept apart from the server's own time. */
+const capturedAtSchema = z.iso.datetime({ offset: true, message: "Use an ISO date and time." }).transform((v) => new Date(v));
+
+/** A problem a field coordinator raises without waiting for month-end. */
+export const fieldBlockerSchema = z.object({
+  body: z.string().trim().min(1, "Say what is stuck.").max(1000, "Keep this under 1000 characters."),
+  activityId: idSchema.nullish().transform((v) => v ?? null),
+  clientId: clientIdSchema.optional(),
+});
+
+/** A coordinator's own blocker, in their words: open or sorted. No staff names. */
+export interface FieldBlocker {
+  id: string;
+  body: string;
+  activityTitle: string | null;
+  raisedAt: string;
+  resolved: boolean;
+  resolvedAt: string | null;
+}
+
 /** The three answers a coordinator gives for each assigned activity. */
 export const FIELD_OUTCOMES = ["done", "partly", "not_done"] as const;
 export type FieldOutcome = (typeof FIELD_OUTCOMES)[number];
@@ -128,6 +154,8 @@ export function fieldSubmissionSchema(context: { today: string; baselines: reado
       expenses: z.array(fieldExpenseSchema).max(50, "Add at most 50 spending lines."),
       evidence: z.array(fieldEvidenceSchema).max(MAX_EVIDENCE_PHOTOS, `Add at most ${MAX_EVIDENCE_PHOTOS} photos.`),
       notes: text(4000),
+      clientId: clientIdSchema.optional(),
+      capturedAt: capturedAtSchema.optional(),
     })
     .superRefine((data, ctx) => {
       const fail = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });

@@ -165,6 +165,8 @@ export interface CommentDto {
   resolvedAt: string | null;
   resolvedByName: string | null;
   target: CommentTarget;
+  /** The site a field coordinator raised it about, if any. */
+  siteName: string | null;
 }
 
 export interface CommentsResponse {
