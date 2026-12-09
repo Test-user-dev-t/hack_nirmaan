@@ -1,3 +1,5 @@
+"use server";
+
 import { apiPost, apiPut } from "./api-client";
 import { toFormState, type FormState } from "./form-state";
 
