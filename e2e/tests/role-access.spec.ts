@@ -20,14 +20,14 @@ const ACCESS_CASES = {
     pendingPages: [people, accountDecisions, field, portal, donorReports],
   },
   field: {
-    pages: ["/reviews", "/projects/new"],
-    api: ["/api/reviews/queue", "/api/people", "/api/donor/overview"],
-    pendingPages: [people, accountDecisions, accountRequests, requests, calendar, portal, donorReports],
+    pages: ["/reviews", "/projects/new", calendar],
+    api: ["/api/reviews/queue", "/api/people", "/api/donor/overview", "/api/calendar"],
+    pendingPages: [people, accountDecisions, accountRequests, requests, portal, donorReports],
   },
   donor: {
-    pages: ["/reviews", "/projects/new"],
-    api: ["/api/reviews/queue", "/api/people", "/api/field/today"],
-    pendingPages: [people, accountDecisions, accountRequests, tasks, requests, calendar, field],
+    pages: ["/reviews", "/projects/new", calendar],
+    api: ["/api/reviews/queue", "/api/people", "/api/field/today", "/api/calendar"],
+    pendingPages: [people, accountDecisions, accountRequests, tasks, requests, field],
   },
 } satisfies Record<JourneyRole, { pages: string[]; api: string[]; pendingPages: string[] }>;
 

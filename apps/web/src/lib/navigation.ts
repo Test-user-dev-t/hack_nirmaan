@@ -19,7 +19,6 @@ const NAV_ITEMS = {
     { href: "/projects", label: "Projects", icon: "projects" },
     { href: "/reviews", label: "Review queue", icon: "reviews" },
     { href: "/requests", label: "Requests", icon: "requests" },
-    { href: "/report-calendar", label: "Report calendar", icon: "reports" },
     { href: "/tasks", label: "Tasks", icon: "tasks" },
     { href: "/calendar", label: "Calendar", icon: "calendar" },
   ],

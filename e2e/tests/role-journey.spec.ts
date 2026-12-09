@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import type { DonorReportItem, PeopleOptions, ProjectMemberDto, ReportListItem } from "@nirman/shared";
+import type { CalendarItem, DonorReportItem, PeopleOptions, ProjectMemberDto, ReportListItem } from "@nirman/shared";
 import {
   JOURNEY_USERS, PROJECT, PROJECT_ID, PROJECT_NAME, ROLE_PAGES, USERS, signIn, signInViaApi, signOut, submitOpsProgress,
 } from "./helpers";
@@ -267,11 +267,9 @@ test.fixme("donor sees only issued reports and has no edit controls", {
   await expect(reports.getByRole("link", { name: edits })).toHaveCount(0);
 });
 
-test.fixme("partnership and operations see the assigned deadline in their calendars", {
-  annotation: { type: "fixme", description: "The calendar views, including Partnership's report calendar filter, and L0 feed are pending." },
-}, async ({ page }) => {
+test("partnership and operations see the assigned deadline on Calendar", async ({ page, baseURL }) => {
   const title = `Check evidence deadline ${randomUUID()}`;
-  await signIn(page, "partnership");
+  await signInViaApi(page.request, baseURL, USERS.partnership.email);
   const { today } = await getJson<{ today: string }>(page.request, "/api/dashboard/summary");
   const feed = `/api/calendar?from=${today}&to=${today}`;
   const ops = await projectMember(page.request, USERS.ops.email);
@@ -280,22 +278,55 @@ test.fixme("partnership and operations see the assigned deadline in their calend
     data: { kind: "PROGRESS", periodStart: `${today.slice(0, 8)}01`, periodEnd: today, dueOn: today },
   });
   await expect(due).toBeOK();
+  const { id: dueId } = await due.json() as { id: string };
 
   for (const role of ["partnership", "ops"] as const) {
-    if (role === "ops") await signIn(page, role);
-    const { items } = await getJson<{ items: { date: string; kind: string; title: string; projectId: string }[] }>(page.request, feed);
+    if (role === "ops") await signInViaApi(page.request, baseURL, USERS.ops.email);
+    const { items } = await getJson<{ items: CalendarItem[] }>(page.request, feed);
     expect(items).toContainEqual(expect.objectContaining({ date: today, kind: "TASK", title, projectId: PROJECT_ID, href: expect.any(String) }));
-    await page.goto(ROLE_PAGES.calendar);
+    await page.goto(role === "partnership" ? "/dashboard" : ROLE_PAGES.tasks);
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: /calendar/i })).toHaveCount(1);
+    await nav.getByRole("link", { name: "Calendar", exact: true }).click();
     const calendar = page.getByRole("main");
-    await expect(calendar.getByText(title, { exact: true })).toBeVisible();
+    const agenda = calendar.getByRole("list", { name: "Scheduled events" });
+    await expect(calendar.getByRole("heading", { name: "Calendar", exact: true })).toBeVisible();
+    await expect(calendar.getByRole("table")).toBeVisible();
+    await expect(agenda.getByRole("link", { name: title })).toBeVisible();
     if (role === "partnership") {
-      const report = items.find((item) => item.date === today && item.kind === "REPORT_DUE" && item.projectId === PROJECT_ID);
-      if (!report) throw new Error("The feed is missing the seeded report deadline");
-      await page.getByRole("link", { name: "Report calendar" }).click();
-      await expect(page.getByRole("heading", { name: "Report calendar" })).toBeVisible();
-      await expect(calendar.getByText(report.title, { exact: true }).first()).toBeVisible();
-      await expect(calendar.getByText(title, { exact: true })).toHaveCount(0);
-      await signOut(page);
+      const report = items.find((item) => item.id === dueId);
+      if (!report) throw new Error("The feed is missing the new report deadline");
+      await page.goto("/report-calendar");
+      await expect(page).toHaveURL(/\/calendar\?type=REPORT_DUE$/);
+      const reportFilter = calendar.getByRole("group", { name: "Event type" }).getByRole("link", { name: "Report dues" });
+      await expect(reportFilter).toHaveAttribute("aria-current", "true");
+      await expect(agenda.getByRole("link", { name: report.title, exact: true }).first()).toBeVisible();
+      const status = report.status.replaceAll("_", " ");
+      await expect(agenda.getByText(status.charAt(0).toUpperCase() + status.slice(1), { exact: true }).first()).toBeVisible();
+      await expect(agenda.getByRole("link", { name: `Start report: ${report.title}, ${PROJECT_NAME}`, exact: true }).first())
+        .toHaveAttribute("href", `${PROJECT}/reports#generate-report`);
+      await expect(agenda.getByRole("link", { name: title })).toHaveCount(0);
+      const projectFilter = calendar.getByRole("group", { name: "Project", exact: true }).getByRole("link", { name: PROJECT_NAME });
+      await projectFilter.click();
+      await expect(projectFilter).toHaveAttribute("aria-current", "true");
+      await calendar.getByRole("link", { name: "Agenda", exact: true }).click();
+      await expect(page).toHaveURL((url) => url.searchParams.get("view") === "agenda"
+        && url.searchParams.get("type") === "REPORT_DUE" && url.searchParams.get("projectId") === PROJECT_ID);
+      await expect(calendar.getByRole("table")).toHaveCount(0);
+      await expect(agenda.getByRole("link", { name: report.title, exact: true }).first()).toBeVisible();
+      const desktop = page.viewportSize();
+      await page.setViewportSize({ width: 320, height: 812 });
+      await expect(calendar.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
+      await expect.poll(() => page.evaluate<number>("document.documentElement.scrollWidth")).toBe(320);
+      const month = calendar.getByRole("link", { name: "Month", exact: true });
+      await month.focus();
+      await month.press("Enter");
+      await expect(calendar.getByRole("table")).toBeVisible();
+      await expect.poll(() => page.evaluate<number>("document.documentElement.scrollWidth")).toBe(320);
+      if (desktop) await page.setViewportSize(desktop);
+      await page.context().clearCookies();
+    } else {
+      await expect(agenda.getByRole("link", { name: /^Start report/ })).toHaveCount(0);
     }
   }
 });

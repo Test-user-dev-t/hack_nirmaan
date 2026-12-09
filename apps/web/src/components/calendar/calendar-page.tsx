@@ -1,22 +1,29 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { hasRole, MANAGER_ROLES, REPORT_ROLES } from "@nirman/shared";
+import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiRequestError } from "@/lib/api-error";
 import { apiGet } from "@/lib/api-server";
 import type { CalendarItem } from "@/lib/api-types/calendar";
 import { requireServerSession } from "@/lib/session";
-import { calendarPeriod, type CalendarPeriod, type CalendarQuery } from "./calendar-dates";
+import { cn } from "@/lib/utils";
+import { calendarFilters, calendarPeriod, type CalendarFilters, type CalendarPeriod, type CalendarQuery } from "./calendar-dates";
 import { CalendarControls, CalendarSchedule } from "./calendar-schedule";
-import { Alert } from "@/components/ui/alert";
+import styles from "./calendar.module.css";
 
 async function CalendarResults({
   period,
   today,
-  reportOnly,
+  filters,
+  canStartReport,
+  canSeeInstalments,
 }: {
   period: CalendarPeriod;
   today: string;
-  reportOnly: boolean;
+  filters: CalendarFilters;
+  canStartReport: boolean;
+  canSeeInstalments: boolean;
 }) {
   let items: CalendarItem[];
   try {
@@ -26,23 +33,35 @@ async function CalendarResults({
     if (error instanceof ApiRequestError && error.status === 403) redirect("/forbidden");
     if (error instanceof ApiRequestError && error.status === 401) redirect("/login");
     return (
-      <Alert variant="error" role="alert" title="Could not load the calendar">
+      <Alert
+        variant="error"
+        role="alert"
+        title="Could not load the calendar"
+        className={styles.card}
+      >
         Refresh the page to try again.
       </Alert>
     );
   }
-  return <CalendarSchedule period={period} today={today} items={items} reportOnly={reportOnly} />;
+  return (
+    <CalendarSchedule
+      period={period}
+      today={today}
+      items={items}
+      filters={filters}
+      canStartReport={canStartReport}
+      canSeeInstalments={canSeeInstalments}
+    />
+  );
 }
 
 export async function CalendarPage({
   searchParams,
-  reportOnly = false,
 }: {
   searchParams: Promise<CalendarQuery>;
-  reportOnly?: boolean;
 }) {
   const { user } = await requireServerSession();
-  if (user.role !== "partnership" && (reportOnly || user.role !== "ops")) redirect("/forbidden");
+  if (user.role !== "partnership" && user.role !== "ops") redirect("/forbidden");
 
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: process.env.APP_TIME_ZONE || "Asia/Kolkata",
@@ -50,21 +69,28 @@ export async function CalendarPage({
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-  const period = calendarPeriod(await searchParams, today, reportOnly);
+  const query = await searchParams;
+  const period = calendarPeriod(query, today);
+  const filters = calendarFilters(query);
+  const canSeeInstalments = hasRole(user, MANAGER_ROLES);
+  if (!canSeeInstalments && filters.type === "INSTALMENT") filters.type = undefined;
 
   return (
-    <>
-      <PageHeader
-        title={reportOnly ? "Report calendar" : "Calendar"}
-        description={reportOnly ? "Donor report deadlines and grant instalments." : undefined}
-      />
-      <CalendarControls period={period} reportOnly={reportOnly} />
+    <div className={cn(styles.calendar, "min-w-0 space-y-6")}>
+      <PageHeader title={<span className="text-(--calendar-text)">Calendar</span>} />
+      <CalendarControls period={period} filters={filters} />
       <Suspense
         key={`${period.from}/${period.to}`}
-        fallback={<p role="status" className="rounded-xl border border-stone-200 bg-white p-5 text-sm text-slate-600">Loading calendar events…</p>}
+        fallback={<p role="status" className={cn(styles.card, "rounded-xl border p-5 text-sm")}>Loading calendar events…</p>}
       >
-        <CalendarResults period={period} today={today} reportOnly={reportOnly} />
+        <CalendarResults
+          period={period}
+          today={today}
+          filters={filters}
+          canStartReport={hasRole(user, REPORT_ROLES)}
+          canSeeInstalments={canSeeInstalments}
+        />
       </Suspense>
-    </>
+    </div>
   );
 }

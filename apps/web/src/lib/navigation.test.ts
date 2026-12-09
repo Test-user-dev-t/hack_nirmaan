@@ -9,7 +9,7 @@ const expected: Record<Role, string[]> = {
   ],
   partnership: [
     "Overview /dashboard", "Projects /projects", "Review queue /reviews", "Requests /requests",
-    "Report calendar /report-calendar", "Tasks /tasks", "Calendar /calendar",
+    "Tasks /tasks", "Calendar /calendar",
   ],
   ops: ["Tasks /tasks", "Progress /progress", "Field staff requests /field-requests", "Calendar /calendar"],
   field: ["My tasks /field"],

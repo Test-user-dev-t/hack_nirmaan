@@ -1,0 +1,43 @@
+.calendar {
+  --calendar-text: var(--color-foreground, var(--foreground));
+  --calendar-muted-text: var(--color-muted-foreground, var(--color-on-surface-variant, var(--calendar-text)));
+  --calendar-card: var(--color-card, var(--color-surface-container-lowest, var(--background)));
+  --calendar-muted: var(--color-muted, var(--color-surface-container-low, var(--background)));
+  --calendar-outline: var(--color-outline, var(--calendar-text));
+  color: var(--calendar-text);
+}
+
+.card {
+  border-color: var(--calendar-outline);
+  background-color: var(--calendar-card);
+  color: var(--calendar-text);
+  box-shadow: none;
+}
+
+.mutedSurface {
+  background-color: var(--calendar-muted);
+  color: var(--calendar-text);
+}
+
+.mutedText {
+  color: var(--calendar-muted-text);
+}
+
+.control {
+  border-color: currentColor;
+  background-color: var(--calendar-card);
+  color: var(--calendar-text);
+  box-shadow: none;
+}
+
+.control:hover,
+.control[aria-current] {
+  background-color: var(--calendar-muted);
+  color: var(--calendar-text);
+}
+
+.control:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  box-shadow: none;
+}
