@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import type { Prisma } from "@prisma/client";
 import {
   ROLES,
@@ -59,8 +60,9 @@ function toDto(row: CommentRow): CommentDto {
 export async function listComments(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  submissionId?: string
-): Promise<CommentsResponse> {
+  submissionId?: string,
+  page?: PageRequest
+): Promise<CommentsResponse & { total: number }> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
 
@@ -99,7 +101,8 @@ export async function listComments(
   const comments = rows.map(toDto);
   const openBlocker = (c: CommentDto) => (c.isBlocker && !c.resolvedAt ? 0 : 1);
   comments.sort((a, b) => openBlocker(a) - openBlocker(b));
-  return { comments, targets };
+  // Open blockers come first on page one, so the page is cut after sorting.
+  return { comments: page ? comments.slice(page.offset, page.offset + page.limit) : comments, targets, total: comments.length };
 }
 
 /** Any project member may comment. The target must belong to the same project. */

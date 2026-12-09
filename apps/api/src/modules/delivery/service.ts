@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
 import {
   FIELD_SETUP_ROLES,
@@ -25,14 +26,24 @@ const isDuplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnow
 
 const toIso = (date: Date | null) => date?.toISOString() ?? null;
 
+export async function countSites(user: AuthenticatedUser | null | undefined, projectId: string): Promise<number> {
+  await assertProjectAccess(user, projectId, ROLES);
+  return prisma.site.count({ where: { projectId: idSchema.parse(projectId) } });
+}
+
 export async function listSites(
   user: AuthenticatedUser | null | undefined,
-  projectId: string
+  projectId: string,
+  page?: PageRequest
 ): Promise<{ sites: SiteRow[] }> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
   const [sites, coordinators] = await Promise.all([
-    prisma.site.findMany({ where: { projectId: id }, orderBy: [{ archivedAt: "asc" }, { name: "asc" }] }),
+    prisma.site.findMany({
+      where: { projectId: id },
+      orderBy: [{ archivedAt: "asc" }, { name: "asc" }, { id: "asc" }],
+      ...(page ? { skip: page.offset, take: page.limit } : {}),
+    }),
     prisma.projectMember.findMany({
       where: { projectId: id, role: "FIELD", siteId: { not: null }, user: { disabledAt: null } },
       select: { siteId: true, user: { select: { id: true, name: true } } },

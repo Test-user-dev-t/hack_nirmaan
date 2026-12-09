@@ -119,3 +119,7 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Done (quieter notification delivery)
 - Email only for important kinds and only when push did not reach the person; only fresh messages (last hour) are sent; unconfigured channels are marked skipped, so no backlog on first setup. No schema change, no UI.
+
+## Done (pagination)
+- Paged: projects, funders, a project's updates, sites, reports, comments, first-check queue, review queue, spending queue, field agent's own updates, photos, funder reports. Shared `pageQuerySchema`, `apps/api/src/lib/pagination.ts`, OpenAPI documents `limit`/`cursor`/`q`. 11 new tests. No schema change, no UI.
+- Note for the UI: lists now return at most 50 rows by default; screens must follow `page.nextCursor`.

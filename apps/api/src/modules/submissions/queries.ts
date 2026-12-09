@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import type { Prisma } from "@prisma/client";
 import {
   ROLES,
@@ -42,14 +43,21 @@ function toListItem(row: SummaryRow): SubmissionListItem {
 }
 
 /** Submission history, newest first. Every project member may read it. */
+export async function countSubmissions(user: AuthenticatedUser | null | undefined, projectId: string): Promise<number> {
+  await assertProjectAccess(user, projectId, ROLES);
+  return prisma.submission.count({ where: { projectId } });
+}
+
 export async function listSubmissions(
   user: AuthenticatedUser | null | undefined,
-  projectId: string
+  projectId: string,
+  page?: PageRequest
 ): Promise<SubmissionListItem[]> {
   await assertProjectAccess(user, projectId, ROLES);
   const rows = await prisma.submission.findMany({
     where: { projectId },
-    orderBy: { submittedAt: "desc" },
+    orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     include: summaryInclude,
   });
   return rows.map(toListItem);

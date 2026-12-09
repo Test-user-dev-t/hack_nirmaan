@@ -1,7 +1,9 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import {
+  countSites,
   createActivity,
   createSite,
   listActivities,
@@ -20,7 +22,11 @@ export const sitesRouter = Router({ mergeParams: true });
 sitesRouter.use(requireSession, requireProjectAccess);
 
 sitesRouter.get("/", async (req, res) => {
-  res.json(await listSites(currentUser(res), projectId(req.params)));
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const id = projectId(req.params);
+  const [list, total] = await Promise.all([listSites(user, id, page), countSites(user, id)]);
+  res.json({ ...list, page: pageInfo(page, total, list.sites.length) });
 });
 sitesRouter.post("/", jsonBody, async (req, res) => {
   res.status(201).json(await createSite(currentUser(res), projectId(req.params), req.body, auditMeta(req)));

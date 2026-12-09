@@ -1,3 +1,4 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
@@ -5,6 +6,7 @@ import { addInstalment, cancelInstalment, listGrantInstalments } from "./instalm
 import { getFunderPortfolio } from "./portfolio";
 import {
   createGrant,
+  countPartners,
   createPartner,
   getGrant,
   getPartner,
@@ -18,8 +20,11 @@ import {
 export const partnersRouter = Router();
 partnersRouter.use(requireSession);
 
-partnersRouter.get("/", async (_req, res) => {
-  res.json({ partners: await listPartners(currentUser(res)) });
+partnersRouter.get("/", async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [partners, total] = await Promise.all([listPartners(user, page), countPartners(user, page.q)]);
+  res.json({ partners, page: pageInfo(page, total, partners.length) });
 });
 partnersRouter.post("/", jsonBody, async (req, res) => {
   res.status(201).json(await createPartner(currentUser(res), req.body));

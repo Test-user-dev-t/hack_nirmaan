@@ -1,6 +1,7 @@
 import { toDateOnly, MANAGER_ROLES, ROLES } from "@nirman/shared";
 import type { CreateProjectOptions, ProjectDetail, ProjectListItem } from "@nirman/shared";
-import type { CommitmentVersion } from "@prisma/client";
+import type { CommitmentVersion, Prisma } from "@prisma/client";
+import { plainSearch, type PageRequest } from "@/lib/pagination";
 import {
   assertHasRole,
   assertProjectAccess,
@@ -30,14 +31,29 @@ function toCommitment(row: CommitmentVersion & { changedBy: { name: string } }) 
 }
 
 /** Admins see every project; everyone else only projects they are a member of. */
+function projectListWhere(user: AuthenticatedUser, q: string | undefined): Prisma.ProjectWhereInput {
+  return {
+    ...staffProjectFilter(user),
+    ...(q ? { OR: [{ name: { contains: plainSearch(q), mode: "insensitive" } }, { code: { contains: plainSearch(q), mode: "insensitive" } }] } : {}),
+  };
+}
+
+/** How many projects the caller can see (matching the search text, if any). */
+export async function countProjects(user: AuthenticatedUser | null | undefined, q?: string): Promise<number> {
+  assertHasRole(user, ROLES);
+  return prisma.project.count({ where: projectListWhere(user, q) });
+}
+
 export async function listProjects(
   user: AuthenticatedUser | null | undefined,
-  currentDate: Date = today()
+  currentDate: Date = today(),
+  page?: PageRequest
 ): Promise<ProjectListItem[]> {
   assertHasRole(user, ROLES);
   const projects = await prisma.project.findMany({
-    where: staffProjectFilter(user),
+    where: projectListWhere(user, page?.q),
     orderBy: { code: "asc" },
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: {
       id: true,
       code: true,

@@ -1,7 +1,8 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { idSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
-import { getFieldToday, listFieldUpdates } from "./queries";
+import { countFieldUpdates, getFieldToday, listFieldUpdates } from "./queries";
 import { correctFieldUpdate, createFieldUpdate, getFieldUpdate, listFieldBlockers, raiseFieldBlocker } from "./service";
 
 /**
@@ -15,8 +16,11 @@ fieldRouter.get("/today", async (_req, res) => {
   res.json(await getFieldToday(currentUser(res)));
 });
 
-fieldRouter.get("/submissions", async (_req, res) => {
-  res.json({ updates: await listFieldUpdates(currentUser(res)) });
+fieldRouter.get("/submissions", async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [updates, total] = await Promise.all([listFieldUpdates(user, page), countFieldUpdates(user)]);
+  res.json({ updates, page: pageInfo(page, total, updates.length) });
 });
 
 fieldRouter.get("/submissions/:submissionId", async (req, res) => {

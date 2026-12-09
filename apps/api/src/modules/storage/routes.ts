@@ -1,3 +1,4 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import {
@@ -11,7 +12,7 @@ import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { prisma } from "@/lib/db";
 import { assertHasRole } from "@/lib/permissions";
 import { createReadSasUrl, createUploadSasUrl } from "./blob";
-import { listPhotosForUser, toPhotoRecord } from "./queries";
+import { countPhotosForUser, listPhotosForUser, toPhotoRecord } from "./queries";
 import { assertCanReadPhoto } from "./service";
 import { sanitizeFileName } from "./validation";
 import { verifyUploadedPhoto } from "./verify";
@@ -20,7 +21,10 @@ export const storageRouter = Router();
 
 storageRouter.get("/photos", requireSession, async (_req, res) => {
   assertHasRole(currentUser(res), ROLES);
-  res.json({ photos: await listPhotosForUser(currentUser(res)) });
+  const page = parsePage(_req.query);
+  const user = currentUser(res);
+  const [photos, total] = await Promise.all([listPhotosForUser(user, page), countPhotosForUser(user)]);
+  res.json({ photos, page: pageInfo(page, total, photos.length) });
 });
 
 /** Issue a short-lived write-only SAS URL for an authenticated user. */

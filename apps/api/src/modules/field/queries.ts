@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import type { ActivityState, Prisma } from "@prisma/client";
 import {
   fieldOutcomeFor,
@@ -75,10 +76,11 @@ function toFieldUpdate(row: UpdateRow): FieldUpdate {
   };
 }
 
-async function loadOwnUpdates(scope: FieldScope, take: number): Promise<FieldUpdate[]> {
+async function loadOwnUpdates(scope: FieldScope, take: number, skip = 0): Promise<FieldUpdate[]> {
   const rows = await prisma.submission.findMany({
     where: ownUpdatesWhere(scope),
     orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+    skip,
     take,
     select: updateSelect,
   });
@@ -149,9 +151,14 @@ export async function getFieldToday(user: AuthenticatedUser | null | undefined):
 }
 
 /** The coordinator's own history, newest first, with the review outcome on each. */
-export async function listFieldUpdates(user: AuthenticatedUser | null | undefined): Promise<FieldUpdate[]> {
+export async function countFieldUpdates(user: AuthenticatedUser | null | undefined): Promise<number> {
   const scope = await assertFieldScope(user);
-  return loadOwnUpdates(scope, 50);
+  return prisma.submission.count({ where: ownUpdatesWhere(scope) });
+}
+
+export async function listFieldUpdates(user: AuthenticatedUser | null | undefined, page?: PageRequest): Promise<FieldUpdate[]> {
+  const scope = await assertFieldScope(user);
+  return loadOwnUpdates(scope, page?.limit ?? 50, page?.offset ?? 0);
 }
 
 /** One of the coordinator's own updates, or null. */

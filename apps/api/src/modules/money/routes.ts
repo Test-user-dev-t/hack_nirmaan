@@ -1,3 +1,4 @@
+import { pageOf, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
@@ -32,6 +33,8 @@ moneyRouter.post("/expenses/:expenseId/checks", jsonBody, async (req, res) => {
 export const financeRouter = Router();
 financeRouter.use(requireSession);
 
-financeRouter.get("/queue", async (_req, res) => {
-  res.json(await listExpenseQueue(currentUser(res)));
+financeRouter.get("/queue", async (req, res) => {
+  const page = parsePage(req.query);
+  const { items, page: info } = pageOf((await listExpenseQueue(currentUser(res))).queue, page);
+  res.json({ queue: items, page: info });
 });
