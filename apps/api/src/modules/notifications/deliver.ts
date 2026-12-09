@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import type { NotificationChannel } from "@prisma/client";
 import { EMAIL_KINDS, type NotificationKind } from "@nirman/shared";
 import { prisma } from "@/lib/db";
