@@ -1,7 +1,10 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
+import { countCheckQueue, createSubmissionCheck, listCheckQueue } from "./checks";
 import { createComment, listComments, resolveComment } from "./comments";
-import { createReview, listReviewQueue } from "./service";
+import { countReviewQueue, createReview, listReviewQueue } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
 
@@ -12,8 +15,22 @@ reviewsRouter.post("/submissions/:id/reviews", requireSession, jsonBody, async (
   res.status(201).json(await createReview(currentUser(res), String(req.params.id), req.body));
 });
 
-reviewsRouter.get("/reviews/queue", requireSession, async (_req, res) => {
-  res.json({ queue: await listReviewQueue(currentUser(res)) });
+reviewsRouter.post("/submissions/:id/checks", requireSession, jsonBody, async (req, res) => {
+  res.status(201).json(await createSubmissionCheck(currentUser(res), String(req.params.id), req.body, auditMeta(req)));
+});
+
+reviewsRouter.get("/checks/queue", requireSession, async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [queue, total] = await Promise.all([listCheckQueue(user, page), countCheckQueue(user)]);
+  res.json({ queue, page: pageInfo(page, total, queue.length) });
+});
+
+reviewsRouter.get("/reviews/queue", requireSession, async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [queue, total] = await Promise.all([listReviewQueue(user, page), countReviewQueue(user)]);
+  res.json({ queue, page: pageInfo(page, total, queue.length) });
 });
 
 /** Mounted at /api/projects/:id/comments. */
@@ -22,7 +39,9 @@ commentsRouter.use(requireSession, requireProjectAccess);
 
 commentsRouter.get("/", async (req, res) => {
   const submissionId = typeof req.query.submissionId === "string" ? req.query.submissionId : undefined;
-  res.json(await listComments(currentUser(res), projectId(req.params), submissionId));
+  const page = parsePage(req.query);
+  const { total, ...list } = await listComments(currentUser(res), projectId(req.params), submissionId, page);
+  res.json({ ...list, page: pageInfo(page, total, list.comments.length) });
 });
 
 commentsRouter.post("/", jsonBody, async (req, res) => {

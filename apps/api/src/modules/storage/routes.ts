@@ -1,6 +1,8 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import {
+  ROLES,
   confirmUploadSchema,
   readUrlQuerySchema,
   uploadUrlRequestSchema,
@@ -8,8 +10,9 @@ import {
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { prisma } from "@/lib/db";
+import { assertHasRole } from "@/lib/permissions";
 import { createReadSasUrl, createUploadSasUrl } from "./blob";
-import { listPhotosForUser, toPhotoRecord } from "./queries";
+import { countPhotosForUser, listPhotosForUser, toPhotoRecord } from "./queries";
 import { assertCanReadPhoto } from "./service";
 import { sanitizeFileName } from "./validation";
 import { verifyUploadedPhoto } from "./verify";
@@ -17,7 +20,11 @@ import { verifyUploadedPhoto } from "./verify";
 export const storageRouter = Router();
 
 storageRouter.get("/photos", requireSession, async (_req, res) => {
-  res.json({ photos: await listPhotosForUser(currentUser(res)) });
+  assertHasRole(currentUser(res), ROLES);
+  const page = parsePage(_req.query);
+  const user = currentUser(res);
+  const [photos, total] = await Promise.all([listPhotosForUser(user, page), countPhotosForUser(user)]);
+  res.json({ photos, page: pageInfo(page, total, photos.length) });
 });
 
 /** Issue a short-lived write-only SAS URL for an authenticated user. */
@@ -34,6 +41,7 @@ storageRouter.post("/upload-url", requireSession, jsonBody, async (req, res) => 
  */
 storageRouter.post("/confirm", requireSession, jsonBody, async (req, res) => {
   const user = currentUser(res);
+  assertHasRole(user, ROLES);
   const data = confirmUploadSchema.parse(req.body);
   const actual = await verifyUploadedPhoto(user, data);
 
@@ -53,12 +61,13 @@ storageRouter.post("/confirm", requireSession, jsonBody, async (req, res) => {
 
 /** Issue a short-lived read-only SAS URL for an authorized user. */
 storageRouter.get("/read-url", requireSession, async (req, res) => {
+  assertHasRole(currentUser(res), ROLES);
   const { blobName } = readUrlQuerySchema.parse({ blobName: req.query.blobName ?? "" });
   const photo = await prisma.uploadedPhoto.findUnique({ where: { blobName } });
   if (!photo) {
     throw new ApiError(404, "not_found", "Photo not found.");
   }
-  assertCanReadPhoto(currentUser(res), photo.uploadedById);
+  await assertCanReadPhoto(currentUser(res), photo);
   const sas = await createReadSasUrl(photo.blobName);
   res.json({ readUrl: sas.url, expiresAt: sas.expiresAt });
 });

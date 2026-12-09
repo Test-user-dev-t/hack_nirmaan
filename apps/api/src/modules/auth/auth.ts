@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/db";
 
@@ -39,6 +40,29 @@ export function createAuth(
           required: true,
           defaultValue: "ops",
           input: false,
+        },
+        disabledAt: {
+          type: "date",
+          required: false,
+          input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const target = await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { disabledAt: true },
+            });
+            if (target?.disabledAt) {
+              throw new APIError("FORBIDDEN", {
+                message: "Your account has been suspended. Contact an administrator.",
+              });
+            }
+            return { data: session };
+          },
         },
       },
     },

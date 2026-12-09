@@ -8,7 +8,7 @@ import {
   type ProjectHealthRow,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
-import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, assertProjectAccess, staffProjectFilter, type AuthenticatedUser } from "@/lib/permissions";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
 import { today as currentDate } from "@/modules/projects/today";
 import { computeProjectHealth } from "./health";
@@ -74,7 +74,7 @@ export async function getDashboardSummary(
 ): Promise<DashboardSummary> {
   assertHasRole(user, ROLES);
   const projects = await prisma.project.findMany({
-    where: user.role === "admin" ? {} : { members: { some: { userId: user.id } } },
+    where: staffProjectFilter(user),
     orderBy: { code: "asc" },
     select: {
       id: true,
@@ -82,7 +82,7 @@ export async function getDashboardSummary(
       name: true,
       startDate: true,
       funding: { select: { grant: { select: { partner: { select: { name: true } } } } } },
-      milestones: { select: { title: true, targetDate: true, activities: { select: { id: true } } } },
+      milestones: { select: { title: true, targetDate: true, activities: { where: { archivedAt: null }, select: { id: true } } } },
       submissions: { orderBy: { submittedAt: "desc" }, take: 1, select: { submittedAt: true } },
     },
   });

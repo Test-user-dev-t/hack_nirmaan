@@ -59,8 +59,8 @@ describe("reminders job (real Postgres)", () => {
   it("picks exactly the active projects that are overdue or stale", async () => {
     const alerts = await findProjectAlerts(today);
     expect(alerts).toEqual([
-      { projectId: "rm-overdue", code: "RM-OVERDUE", name: "rm-overdue", overdueMilestones: [{ title: "Setup", targetDate: "2026-12-01" }], staleDays: null },
-      { projectId: "rm-stale", code: "RM-STALE", name: "rm-stale", overdueMilestones: [], staleDays: 14 },
+      { projectId: "rm-overdue", code: "RM-OVERDUE", name: "rm-overdue", overdueMilestones: [{ title: "Setup", targetDate: "2026-12-01" }], staleDays: null, checksWaiting: 0 },
+      { projectId: "rm-stale", code: "RM-STALE", name: "rm-stale", overdueMilestones: [], staleDays: 14, checksWaiting: 0 },
     ]);
   });
 
@@ -85,6 +85,6 @@ describe("reminders job (real Postgres)", () => {
     // On the 6th, rm-fine has also gone 14 days without an update, so its member is told too.
     expect(both.map((r) => r.written).sort()).toEqual([0, 4]);
     const row = await prisma.auditLog.findFirstOrThrow({ where: { entityId: "rm-ops:2026-12-05" } });
-    expect(row.afterJson).toMatchObject({ sent: false, alerts: [{ code: "RM-OVERDUE" }] });
+    expect(row.afterJson).toMatchObject({ sent: true, alerts: [{ code: "RM-OVERDUE" }] });
   });
 });

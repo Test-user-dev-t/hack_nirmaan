@@ -14,6 +14,7 @@ import { PrismaClient, type Prisma } from "@prisma/client";
 import type { ExpenseCategory } from "@nirman/shared";
 import { assertSeedAllowed } from "../src/modules/auth/seed-guard";
 import { encodeExpense } from "../src/modules/money/encoding";
+import { seedFieldAndDonorDemo } from "./seed-roles";
 
 const prisma = new PrismaClient();
 const DAY = 24 * 60 * 60 * 1000;
@@ -331,6 +332,7 @@ async function main(): Promise<void> {
   await earlierMonths(project, opsId, partnershipId);
   await waitingForReview(opsId);
   await money(adminId, partnershipId, opsId);
+  await seedFieldAndDonorDemo(prisma);
   console.log("Seeded demo progress: NIR-2026-01 (overdue, 5 months of history), NIR-2026-04 (on track, 1 update waiting for review), NIR-2026-05 (stale); money on all three.");
 }
 

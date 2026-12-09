@@ -7,6 +7,9 @@ export interface AuthenticatedUser {
   role: Role;
 }
 
+/** Roles that administer users, project assignments, and audit logs. */
+export const ADMIN_ROLES: readonly Role[] = ["admin"];
+
 /** Roles that may create projects, plan them and set targets. Ops is read-only here. */
 export const MANAGER_ROLES: readonly Role[] = ["admin", "partnership"];
 
@@ -19,8 +22,36 @@ export const REVIEWER_ROLES: readonly Role[] = ["admin", "partnership"];
 /** Roles that may preview and generate donor reports. Every project member can read them. */
 export const REPORT_ROLES: readonly Role[] = ["admin", "partnership"];
 
-/** Roles that record funds received from donors. */
+/** Roles that record funds received from donors. Finance books them; partnership may too. */
 export const RECEIPT_ROLES: readonly Role[] = ["admin", "partnership"];
+
+/** Roles that check a field update before it reaches the final review. */
+export const CHECKER_ROLES: readonly Role[] = ["admin", "ops"];
+
+/**
+ * If operations has not checked a field update after this many days, the project's partnership
+ * manager may do the first check instead, so approvals cannot stall. They then cannot also give
+ * the final review of that update.
+ */
+export const CHECK_ESCALATION_DAYS = 3;
+export const ESCALATED_CHECKER_ROLES: readonly Role[] = ["partnership"];
+/** Operations and project staff are reminded when a field update has waited this long. */
+export const CHECK_REMINDER_DAYS = 2;
+
+/** Roles that check recorded spending against its bill. */
+export const EXPENSE_CHECK_ROLES: readonly Role[] = ["admin", "partnership"];
+
+/**
+ * Roles that set up where and how the work happens: sites, activities and who works at them.
+ * These are not funder commitments, so operations may do them.
+ */
+export const FIELD_SETUP_ROLES: readonly Role[] = ["admin", "partnership", "ops"];
+
+/** Roles that may read a programme's roll-up (non-admins only for projects they belong to). */
+export const PROGRAM_VIEW_ROLES: readonly Role[] = ["admin", "partnership"];
+
+/** Roles that read across every project without being a member of each. */
+export const ORG_WIDE_ROLES: readonly Role[] = ["admin"];
 
 /** Roles that record project spending. */
 export const EXPENSE_ROLES: readonly Role[] = ["admin", "ops"];

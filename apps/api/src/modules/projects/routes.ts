@@ -1,11 +1,14 @@
 import express, { Router, type Request, type RequestHandler } from "express";
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
 import { assertHasRole } from "@/lib/permissions";
-import { MANAGER_ROLES } from "@nirman/shared";
-import { getCreateProjectOptions, getProjectDetail, listProjects } from "./queries";
-import { addActivity, addKpi, addMilestone, changeKpiTarget, createProject, updateActivity } from "./service";
 import { importProjectPlan, inspectProjectPlanFile, previewProjectPlanImport } from "@/modules/imports/service";
+import { FIELD_SETUP_ROLES, MANAGER_ROLES } from "@nirman/shared";
+import { addProjectMember, listProjectMembers, removeProjectMember } from "./members";
+import { getCreateProjectOptions, getProjectDetail, listProjects, countProjects } from "./queries";
+import { addKpi, addMilestone, changeKpiTarget, createProject, updateActivity } from "./service";
 
 /*
  * Order on every route: session, then role and project access, then input validation.
@@ -33,8 +36,17 @@ function importRequest(req: Request): { fileName: string; bytes: Buffer; mapping
   return { fileName, bytes: req.body, mapping: req.header("x-import-mapping") };
 }
 
-projectsRouter.get("/", async (_req, res) => {
-  res.json({ projects: await listProjects(currentUser(res)) });
+/** Sites, activities and who works at them are set up by operations as well as managers. */
+const requireFieldSetup: RequestHandler = (_req, res, next) => {
+  assertHasRole(currentUser(res), FIELD_SETUP_ROLES);
+  next();
+};
+
+projectsRouter.get("/", async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [projects, total] = await Promise.all([listProjects(user, undefined, page), countProjects(user, page.q)]);
+  res.json({ projects, page: pageInfo(page, total, projects.length) });
 });
 
 projectsRouter.get("/options", async (_req, res) => {
@@ -78,21 +90,6 @@ projectsRouter.post(
   }
 );
 
-projectsRouter.post(
-  "/:id/milestones/:milestoneId/activities",
-  requireProjectAccess,
-  requireManager,
-  jsonBody,
-  async (req, res) => {
-    res.status(201).json(await addActivity(
-      currentUser(res),
-      String(req.params.id),
-      String(req.params.milestoneId),
-      req.body
-    ));
-  }
-);
-
 projectsRouter.put(
   "/:id/activities/:activityId",
   requireProjectAccess,
@@ -123,5 +120,44 @@ projectsRouter.post(
     res
       .status(201)
       .json(await changeKpiTarget(currentUser(res), String(id), String(kpiId), req.body));
+  }
+);
+
+projectsRouter.get("/:id/members", requireProjectAccess, async (req, res) => {
+  res.json({ members: await listProjectMembers(currentUser(res), String(req.params.id)) });
+});
+
+projectsRouter.post(
+  "/:id/members",
+  requireProjectAccess,
+  requireFieldSetup,
+  jsonBody,
+  async (req, res) => {
+    res
+      .status(201)
+      .json(
+        await addProjectMember(
+          currentUser(res),
+          String(req.params.id),
+          req.body,
+          auditMeta(req)
+        )
+      );
+  }
+);
+
+projectsRouter.delete(
+  "/:id/members/:memberId",
+  requireProjectAccess,
+  requireFieldSetup,
+  async (req, res) => {
+    res.json(
+      await removeProjectMember(
+        currentUser(res),
+        String(req.params.id),
+        String(req.params.memberId),
+        auditMeta(req)
+      )
+    );
   }
 );

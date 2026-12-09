@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
@@ -26,7 +27,7 @@ import { resolveReportData } from "./resolve";
 
 const PDF_IMAGE_FORMATS: Record<string, "png" | "jpg"> = { "image/png": "png", "image/jpeg": "jpg" };
 
-async function withReadUrls(data: ReportData): Promise<ReportPhoto[]> {
+export async function withReadUrls(data: ReportData): Promise<ReportPhoto[]> {
   return Promise.all(
     data.photos.map(async (photo) => ({
       evidenceId: photo.evidenceId,
@@ -36,7 +37,7 @@ async function withReadUrls(data: ReportData): Promise<ReportPhoto[]> {
   );
 }
 
-async function loadImages(data: ReportData): Promise<ReportImages> {
+export async function loadImages(data: ReportData): Promise<ReportImages> {
   const images: ReportImages = new Map();
   for (const photo of data.photos) {
     const format = PDF_IMAGE_FORMATS[photo.contentType];
@@ -117,6 +118,7 @@ const listSelect = {
   versionNo: true,
   generatedAt: true,
   generatedBy: { select: { name: true } },
+  issue: { select: { issuedAt: true, issuedBy: { select: { name: true } } } },
 } satisfies Prisma.ReportSnapshotSelect;
 
 function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSelect }>): ReportListItem {
@@ -127,18 +129,26 @@ function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSe
     versionNo: row.versionNo,
     generatedByName: row.generatedBy.name,
     generatedAt: row.generatedAt.toISOString(),
+    issue: row.issue ? { issuedAt: row.issue.issuedAt.toISOString(), issuedByName: row.issue.issuedBy.name } : null,
   };
 }
 
 /** Every generated report of a project, newest first. All members may read them. */
+export async function countReports(user: AuthenticatedUser | null | undefined, projectId: string): Promise<number> {
+  await assertProjectAccess(user, projectId, ROLES);
+  return prisma.reportSnapshot.count({ where: { projectId: idSchema.parse(projectId) } });
+}
+
 export async function listReports(
   user: AuthenticatedUser | null | undefined,
-  projectId: string
+  projectId: string,
+  page?: PageRequest
 ): Promise<ReportListItem[]> {
   await assertProjectAccess(user, projectId, ROLES);
   const rows = await prisma.reportSnapshot.findMany({
     where: { projectId: idSchema.parse(projectId) },
-    orderBy: [{ generatedAt: "desc" }, { versionNo: "desc" }],
+    orderBy: [{ generatedAt: "desc" }, { versionNo: "desc" }, { id: "desc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: listSelect,
   });
   return rows.map(toListItem);

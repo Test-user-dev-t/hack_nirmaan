@@ -8,16 +8,21 @@ datasource db {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          String    @default("ops")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+  id                     String    @id
+  name                   String
+  email                  String    @unique
+  emailVerified          Boolean   @default(false)
+  image                  String?
+  role                   String    @default("ops")
+  disabledAt             DateTime?
+  disabledReason         String?
+  disabledById           String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  disabledBy             User?     @relation("UserDisabledBy", fields: [disabledById], references: [id])
+  usersDisabled          User[]    @relation("UserDisabledBy")
+  sessions               Session[]
+  accounts               Account[]
 
   projectsCreated      Project[]                   @relation("ProjectCreatedBy")
   projectMemberships   ProjectMember[]             @relation("ProjectMembership")
@@ -33,9 +38,26 @@ model User {
   expensesRecorded     ExpenseEntry[]              @relation("ExpenseRecorder")
   reportsGenerated     ReportSnapshot[]            @relation("ReportGenerator")
   auditEntries         AuditLog[]                  @relation("AuditActor")
-  notifications        Notification[]
+  legacyNotifications  LegacyNotification[]
+
+  partnerContacts        PartnerContact[] @relation("PartnerContactUser")
+  partnerContactsInvited PartnerContact[] @relation("PartnerContactInvitedBy")
+  reportsIssued          ReportIssue[]    @relation("ReportIssuedBy")
+  reportAcknowledgements ReportAcknowledgement[]
+  reportMessages         ReportMessage[]
+
+  submissionChecks SubmissionCheck[] @relation("SubmissionChecker")
+  expenseChecks    ExpenseCheck[]    @relation("ExpenseChecker")
+
+  instalmentsScheduled GrantInstalment[] @relation("InstalmentCreator")
+  instalmentsCancelled GrantInstalment[] @relation("InstalmentCanceller")
+  reportDuesScheduled  ReportDue[]       @relation("ReportDueCreator")
+  reportDuesCancelled  ReportDue[]       @relation("ReportDueCanceller")
 
   @@map("user")
+  notifications          Notification[]
+  pushSubscriptions      PushSubscription[]
+  notificationPreference NotificationPreference?
 }
 
 model Session {
@@ -111,6 +133,7 @@ enum ProjectRole {
   PARTNERSHIP_MANAGER
   OPS_MANAGER
   VIEWER
+  FIELD // one site of one project: ProjectMember.siteId is always set
 }
 
 enum KpiType {
@@ -144,7 +167,8 @@ enum ReviewDecision {
 
 // ---------------------------- PARTNERS AND FUNDING --------------------------
 model Partner {
-  id           String   @id @default(cuid())
+  id           String      @id @default(cuid())
+  kind         PartnerKind @default(CORPORATE)
   name         String
   contactName  String?
   contactEmail String?
@@ -152,9 +176,32 @@ model Partner {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  grants DonorGrant[]
+  grants   DonorGrant[]
+  contacts PartnerContact[]
+  reportAcknowledgements ReportAcknowledgement[]
+  reportMessages         ReportMessage[]
 
   @@map("partner")
+}
+
+// A donor login: a contact at a CSR partner. Never a project member; their projects are derived
+// PartnerContact (not revoked) -> Partner -> DonorGrant -> ProjectFunding -> Project.
+model PartnerContact {
+  id               String    @id @default(cuid())
+  partnerId        String
+  userId           String
+  canSeeFinancials Boolean   @default(false)
+  invitedById      String?
+  createdAt        DateTime  @default(now())
+  revokedAt        DateTime?
+
+  partner   Partner @relation(fields: [partnerId], references: [id])
+  user      User    @relation("PartnerContactUser", fields: [userId], references: [id])
+  invitedBy User?   @relation("PartnerContactInvitedBy", fields: [invitedById], references: [id])
+
+  @@unique([partnerId, userId])
+  @@index([userId])
+  @@map("partner_contact")
 }
 
 // A grant or agreement. One grant can fund several projects, and one project can have several grants.
@@ -164,6 +211,17 @@ model DonorGrant {
   title            String
   agreementRef     String?
   agreementBlobKey String?
+  // Foreign contribution (FCRA) money is held and reported apart from domestic money.
+  fundOrigin       FundOrigin @default(DOMESTIC)
+  // A restriction on how the money may be used, such as "Sustainability Fund". Null = unrestricted.
+  restriction      String?
+  // When an intermediary (an industry body, a platform) pays on behalf of others: who they are.
+  onBehalfOf       String?
+  // Set when the funder pays per unit, such as Rs 2,500 per child.
+  unitCost         Decimal?   @db.Decimal(14, 2)
+  unitLabel        String?
+  // Expense categories this money may be spent on. Empty = any category.
+  allowedCategories String[] @default([])
   totalAmount      Decimal   @db.Decimal(14, 2)
   currency         String    @default("INR")
   startDate        DateTime  @db.Date
@@ -174,6 +232,8 @@ model DonorGrant {
   partner      Partner          @relation(fields: [partnerId], references: [id])
   funding      ProjectFunding[]
   fundReceipts FundReceipt[]
+  instalments  GrantInstalment[]
+  reportDues   ReportDue[]
 
   @@index([partnerId])
   @@map("donor_grant")
@@ -196,12 +256,18 @@ model ProjectFunding {
 
 // ---------------------------- PROGRAM TEMPLATES (P1) ------------------------
 model ProgramTemplate {
-  id          String  @id @default(cuid())
-  name        String  @unique
+  id          String    @id @default(cuid())
+  name        String    @unique
   description String?
+  // What one place of work is called in this kind of program: "School", "Village", "Lake", "Centre".
+  siteLabel   String    @default("Site")
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
 
-  kpis     KpiTemplate[]
-  projects Project[]
+  kpis       KpiTemplate[]
+  milestones MilestoneTemplate[]
+  projects   Project[]
 
   @@map("program_template")
 }
@@ -214,11 +280,55 @@ model KpiTemplate {
   type        KpiType
   aggregation KpiAggregation
   frequency   ReportingFrequency @default(MONTHLY)
+  sortOrder   Int                @default(0)
 
   template ProgramTemplate @relation(fields: [templateId], references: [id])
 
   @@unique([templateId, name])
   @@map("kpi_template")
+}
+
+/// A starting milestone for a kind of program. Copied into a project when it is created from the
+/// template; editing the template never changes a project that already exists.
+model MilestoneTemplate {
+  id           String  @id @default(cuid())
+  templateId   String
+  title        String
+  description  String?
+  // Days after the project's start date that this milestone falls due.
+  dueAfterDays Int
+  sortOrder    Int     @default(0)
+
+  template ProgramTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, title])
+  @@map("milestone_template")
+}
+
+/// What spending can be filed under. Names are kept in past expenses, so a category is archived,
+/// never renamed or deleted.
+model ExpenseCategory {
+  id         String    @id @default(cuid())
+  name       String    @unique
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@map("expense_category")
+}
+
+/// The kinds of report a funder can ask for. `key` is the stable code the API uses.
+model ReportKind {
+  id         String    @id @default(cuid())
+  key        String    @unique
+  label      String
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  dues ReportDue[]
+
+  @@map("report_kind")
 }
 
 // ---------------------------- PROJECTS --------------------------------------
@@ -232,6 +342,8 @@ model Project {
   programTemplateId String?
   startDate         DateTime      @db.Date
   endDate           DateTime      @db.Date
+  // Copied from the program template at creation, so later template edits do not rename it.
+  siteLabel         String        @default("Site")
   createdById       String
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
@@ -249,22 +361,27 @@ model Project {
   fundReceipts    FundReceipt[]
   expenses        ExpenseEntry[]
   reportSnapshots ReportSnapshot[]
-  notifications   Notification[]
+  legacyNotifications LegacyNotification[]
+  reportDues      ReportDue[]
 
   @@index([status])
   @@map("project")
 }
 
 // Who may see and act on a project. Checked on the server for every request.
+// siteId null = the whole project (ops, partnership, admin); set = that one site (field coordinator).
+// Partial unique indexes on (projectId, userId[, siteId]) are added in raw SQL in the migration.
 model ProjectMember {
   id        String      @id @default(cuid())
   projectId String
   userId    String
   role      ProjectRole
+  siteId    String?
   createdAt DateTime    @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
   user    User    @relation("ProjectMembership", fields: [userId], references: [id])
+  site    Site?   @relation(fields: [siteId], references: [id])
 
   @@unique([projectId, userId])
   @@index([userId])
@@ -273,15 +390,20 @@ model ProjectMember {
 
 // Optional: a school, centre or village. Leave sites empty if not needed.
 model Site {
-  id        String  @id @default(cuid())
-  projectId String
-  name      String
-  district  String?
-  state     String?
+  id         String    @id @default(cuid())
+  projectId  String
+  name       String
+  district   String?
+  state      String?
+  archivedAt DateTime?
 
-  project    Project              @relation(fields: [projectId], references: [id])
-  activities Activity[]
-  values     SubmissionKpiValue[]
+  project     Project              @relation(fields: [projectId], references: [id])
+  activities  Activity[]
+  values      SubmissionKpiValue[]
+  members     ProjectMember[]
+  submissions Submission[]
+  expenses    ExpenseEntry[]
+  comments    Comment[]
 
   @@unique([projectId, name])
   @@map("site")
@@ -317,6 +439,7 @@ model Activity {
   siteId           String?
   expectedEvidence String?
   sortOrder        Int       @default(0)
+  archivedAt       DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -416,9 +539,16 @@ model Submission {
   submittedAt   DateTime @default(now())
   notes         String?
   supersedesId  String?  @unique
+  // Set for a field coordinator's site-level update; null for a project-wide update.
+  siteId        String?
+  // Chosen by the sending app so that sending the same update twice stores it once.
+  clientId         String?
+  // When the coordinator's phone says it was written. submittedAt (server time) is the one that counts.
+  clientCapturedAt DateTime?
 
   project      Project     @relation(fields: [projectId], references: [id])
   submittedBy  User        @relation("SubmissionAuthor", fields: [submittedById], references: [id])
+  site         Site?       @relation(fields: [siteId], references: [id])
   supersedes   Submission? @relation("SubmissionCorrection", fields: [supersedesId], references: [id])
   supersededBy Submission? @relation("SubmissionCorrection")
 
@@ -426,9 +556,13 @@ model Submission {
   activityStates SubmissionActivityStatus[]
   evidence       Evidence[]
   reviews        Review[]
+  checks         SubmissionCheck[]
   comments       Comment[]
+  expenses       ExpenseEntry[]
 
+  @@unique([submittedById, clientId])
   @@index([projectId, periodStart])
+  @@index([siteId])
   @@map("submission")
 }
 
@@ -519,7 +653,11 @@ model Comment {
   resolvedAt   DateTime?
   resolvedById String?
   createdAt    DateTime  @default(now())
+  // Set when a field coordinator raises it: the site it is about, and the app's own id for replays.
+  siteId       String?
+  clientId     String?
 
+  site       Site?       @relation(fields: [siteId], references: [id])
   project    Project     @relation(fields: [projectId], references: [id])
   milestone  Milestone?  @relation(fields: [milestoneId], references: [id])
   activity   Activity?   @relation(fields: [activityId], references: [id])
@@ -527,6 +665,7 @@ model Comment {
   author     User        @relation("CommentAuthor", fields: [authorId], references: [id])
   resolvedBy User?       @relation("CommentResolver", fields: [resolvedById], references: [id])
 
+  @@unique([authorId, clientId])
   @@index([projectId, createdAt])
   @@index([isBlocker, resolvedAt])
   @@map("comment")
@@ -542,7 +681,7 @@ enum NotificationKind {
 }
 
 // In-app messages for coordination. Dedupe keys make scheduled reminders idempotent.
-model Notification {
+model LegacyNotification {
   id         String           @id @default(cuid())
   userId     String
   projectId  String?
@@ -558,7 +697,7 @@ model Notification {
   project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
-  @@map("notification")
+  @@map("legacy_notification")
 }
 
 // ---------------------------- BUDGET (P1, APPEND-ONLY) ----------------------
@@ -572,13 +711,17 @@ model FundReceipt {
   reference       String?
   documentBlobKey String?
   recordedById    String
+  // The scheduled instalment this money settles. Optional: a receipt may arrive unscheduled.
+  instalmentId    String?
   createdAt       DateTime @default(now())
 
   project    Project    @relation(fields: [projectId], references: [id])
   grant      DonorGrant @relation(fields: [grantId], references: [id])
   recordedBy User       @relation("FundReceiptRecorder", fields: [recordedById], references: [id])
+  instalment GrantInstalment? @relation(fields: [instalmentId], references: [id])
 
   @@index([projectId])
+  @@index([instalmentId])
   @@map("fund_receipt")
 }
 
@@ -593,15 +736,22 @@ model ExpenseEntry {
   documentBlobKey String?
   recordedById    String
   supersedesId    String?  @unique
+  // Set when the spending was reported inside a field update; it counts once that update is verified.
+  submissionId    String?
+  siteId          String?
   createdAt       DateTime @default(now())
 
   project      Project       @relation(fields: [projectId], references: [id])
   milestone    Milestone?    @relation(fields: [milestoneId], references: [id])
+  submission   Submission?   @relation(fields: [submissionId], references: [id])
+  site         Site?         @relation(fields: [siteId], references: [id])
   recordedBy   User          @relation("ExpenseRecorder", fields: [recordedById], references: [id])
   supersedes   ExpenseEntry? @relation("ExpenseCorrection", fields: [supersedesId], references: [id])
   supersededBy ExpenseEntry? @relation("ExpenseCorrection")
+  checks       ExpenseCheck[]
 
   @@index([projectId, spentOn])
+  @@index([submissionId])
   @@map("expense_entry")
 }
 
@@ -622,11 +772,28 @@ model ReportSnapshot {
   generatedById   String
   generatedAt     DateTime @default(now())
 
-  project     Project @relation(fields: [projectId], references: [id])
-  generatedBy User    @relation("ReportGenerator", fields: [generatedById], references: [id])
+  project     Project       @relation(fields: [projectId], references: [id])
+  generatedBy User          @relation("ReportGenerator", fields: [generatedById], references: [id])
+  issue       ReportIssue?
+  acknowledgements ReportAcknowledgement[]
+  messages         ReportMessage[]
 
   @@unique([projectId, periodStart, periodEnd, versionNo])
   @@map("report_snapshot")
+}
+
+// APPEND-ONLY. A snapshot is issued to the funder when a row exists here. The snapshot itself
+// is never updated, so issuing cannot be a column on report_snapshot.
+model ReportIssue {
+  id         String   @id @default(cuid())
+  snapshotId String   @unique
+  issuedById String
+  issuedAt   DateTime @default(now())
+
+  snapshot ReportSnapshot @relation(fields: [snapshotId], references: [id])
+  issuedBy User           @relation("ReportIssuedBy", fields: [issuedById], references: [id])
+
+  @@map("report_issue")
 }
 
 // ---------------------------- AUDIT -----------------------------------------
@@ -639,11 +806,249 @@ model AuditLog {
   action     String
   beforeJson Json?
   afterJson  Json?
+  ipAddress  String?
+  userAgent  String?
   createdAt  DateTime @default(now())
 
   actor User? @relation("AuditActor", fields: [actorId], references: [id])
 
   @@index([entityType, entityId])
+  @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("audit_log")
+}
+
+/// One expected payment from a funder under a grant. The plan is not money: what has arrived is
+/// the sum of fund receipts linked to it. A schedule row is never edited; a wrong one is cancelled
+/// and a new one added.
+model GrantInstalment {
+  id            String    @id @default(cuid())
+  grantId       String
+  label         String
+  dueOn         DateTime  @db.Date
+  amount        Decimal   @db.Decimal(14, 2)
+  createdById   String
+  createdAt     DateTime  @default(now())
+  cancelledAt   DateTime?
+  cancelReason  String?
+  cancelledById String?
+
+  grant       DonorGrant    @relation(fields: [grantId], references: [id])
+  createdBy   User          @relation("InstalmentCreator", fields: [createdById], references: [id])
+  cancelledBy User?         @relation("InstalmentCanceller", fields: [cancelledById], references: [id])
+  receipts    FundReceipt[]
+
+  @@index([grantId, dueOn])
+  @@map("grant_instalment")
+}
+
+enum ReportDueKind {
+  PROGRESS
+  UTILISATION
+  ANNUAL
+}
+
+/// A report the funder expects for a project and period, by a date. Whether it was met is read
+/// from the issued report snapshots, never stored. Never edited; cancelled and re-added instead.
+model ReportDue {
+  id            String        @id @default(cuid())
+  projectId     String
+  grantId       String?
+  // Deprecated: replaced by kindId. Kept nullable for one release (expand/contract), then dropped.
+  kind          ReportDueKind?
+  kindId        String
+  periodStart   DateTime      @db.Date
+  periodEnd     DateTime      @db.Date
+  dueOn         DateTime      @db.Date
+  createdById   String
+  createdAt     DateTime      @default(now())
+  cancelledAt   DateTime?
+  cancelReason  String?
+  cancelledById String?
+
+  project     Project     @relation(fields: [projectId], references: [id])
+  grant       DonorGrant? @relation(fields: [grantId], references: [id])
+  reportKind  ReportKind  @relation(fields: [kindId], references: [id])
+  createdBy   User        @relation("ReportDueCreator", fields: [createdById], references: [id])
+  cancelledBy User?       @relation("ReportDueCanceller", fields: [cancelledById], references: [id])
+
+  @@index([projectId, dueOn])
+  @@index([grantId])
+  @@index([kindId])
+  @@map("report_due")
+}
+
+enum PartnerKind {
+  CORPORATE
+  INTERMEDIARY // an industry body or platform that funds on behalf of others
+  INDIVIDUAL_POOL // a campaign or giving programme pooled from individuals
+  GOVERNMENT
+  FOUNDATION
+  OTHER
+}
+
+enum FundOrigin {
+  DOMESTIC
+  FCRA
+}
+
+enum CheckDecision {
+  PASSED
+  CHANGES_REQUESTED
+}
+
+enum ExpenseCheckDecision {
+  VERIFIED
+  QUERIED
+}
+
+/// The operations manager's first check of a field update, before the partnership manager's final
+/// review. It never counts towards approved data; only a review does. Append-only.
+model SubmissionCheck {
+  id           String        @id @default(cuid())
+  submissionId String
+  checkerId    String
+  decision     CheckDecision
+  comment      String?
+  checkedAt    DateTime      @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id])
+  checker    User       @relation("SubmissionChecker", fields: [checkerId], references: [id])
+
+  @@index([submissionId, checkedAt])
+  @@map("submission_check")
+}
+
+/// Finance's check of one expense against its bill. Append-only; the newest row is the state.
+model ExpenseCheck {
+  id        String               @id @default(cuid())
+  expenseId String
+  checkerId String
+  decision  ExpenseCheckDecision
+  note      String?
+  checkedAt DateTime             @default(now())
+
+  expense ExpenseEntry @relation(fields: [expenseId], references: [id])
+  checker User         @relation("ExpenseChecker", fields: [checkerId], references: [id])
+
+  @@index([expenseId, checkedAt])
+  @@map("expense_check")
+}
+
+/// A funder contact confirming they received and read an issued report. Append-only.
+model ReportAcknowledgement {
+  id         String   @id @default(cuid())
+  snapshotId String
+  userId     String
+  partnerId  String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  snapshot ReportSnapshot @relation(fields: [snapshotId], references: [id])
+  user     User           @relation(fields: [userId], references: [id])
+  partner  Partner        @relation(fields: [partnerId], references: [id])
+
+  @@unique([snapshotId, userId])
+  @@map("report_acknowledgement")
+}
+
+/// One message in the thread between one funder and Nirmaan about an issued report. Append-only;
+/// the thread is (snapshotId, partnerId), so one funder never sees another's.
+model ReportMessage {
+  id         String   @id @default(cuid())
+  snapshotId String
+  partnerId  String
+  authorId   String
+  fromFunder Boolean
+  body       String
+  createdAt  DateTime @default(now())
+
+  snapshot ReportSnapshot @relation(fields: [snapshotId], references: [id])
+  partner  Partner        @relation(fields: [partnerId], references: [id])
+  author   User           @relation(fields: [authorId], references: [id])
+
+  @@index([snapshotId, partnerId, createdAt])
+  @@map("report_message")
+}
+
+enum NotificationChannel {
+  PUSH
+  EMAIL
+}
+
+enum DeliveryStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// Something a person should know about. The in-app inbox is this table; push and email are
+/// extra ways of delivering the same row. Not a business record: only `readAt` ever changes.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      String
+  title     String
+  body      String
+  // A path inside the app (starts with "/"), never an outside address.
+  url       String
+  projectId String?
+  // The same event never notifies the same person twice.
+  dedupeKey String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  user       User                   @relation(fields: [userId], references: [id])
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notification")
+}
+
+/// How one notification went out on one extra channel. Failed rows are retried a few times.
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  notificationId String
+  channel        NotificationChannel
+  status         DeliveryStatus
+  error          String?
+  attempts       Int                 @default(1)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  notification Notification @relation(fields: [notificationId], references: [id])
+
+  @@unique([notificationId, channel])
+  @@map("notification_delivery")
+}
+
+/// A browser or installed app that agreed to receive push messages for one person.
+model PushSubscription {
+  id        String    @id @default(cuid())
+  userId    String
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+/// Whether a person wants push and email, on top of the in-app inbox which is always on.
+model NotificationPreference {
+  userId       String   @id
+  emailEnabled Boolean  @default(true)
+  pushEnabled  Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_preference")
 }

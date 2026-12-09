@@ -1,5 +1,8 @@
+import { pageOf, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
+import { createExpenseCheck, listExpenseQueue } from "./checks";
 import { correctReceipt, getProjectMoney, recordExpense, recordReceipt } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
@@ -19,4 +22,19 @@ moneyRouter.post("/receipts/:receiptId/correct", jsonBody, async (req, res) => {
 });
 moneyRouter.post("/expenses", jsonBody, async (req, res) => {
   res.status(201).json(await recordExpense(currentUser(res), projectId(req.params), req.body));
+});
+moneyRouter.post("/expenses/:expenseId/checks", jsonBody, async (req, res) => {
+  res
+    .status(201)
+    .json(await createExpenseCheck(currentUser(res), projectId(req.params), String(req.params.expenseId), req.body, auditMeta(req)));
+});
+
+/** Mounted at /api/expense-checks. Admin and partnership: spending that still needs checking against its bill. */
+export const financeRouter = Router();
+financeRouter.use(requireSession);
+
+financeRouter.get("/queue", async (req, res) => {
+  const page = parsePage(req.query);
+  const { items, page: info } = pageOf((await listExpenseQueue(currentUser(res))).queue, page);
+  res.json({ queue: items, page: info });
 });

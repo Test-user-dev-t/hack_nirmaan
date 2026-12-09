@@ -16,8 +16,12 @@ import { ApiError } from "@/http/errors";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import { assertSpendAllowed } from "./restrictions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
+import { activeExpenseCategoryNames, assertExpenseCategory } from "@/modules/catalog/service";
+import { assertInstalmentOpen } from "@/modules/partners/instalments";
+import { countableSubmissions } from "@/modules/progress/approved-data";
 import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
 import { decodeExpense, encodeExpense, reversalReference, reversedReceiptId } from "./encoding";
 
@@ -29,7 +33,7 @@ async function loadFunding(projectId: string) {
   const rows = await prisma.projectFunding.findMany({
     where: { projectId },
     orderBy: { createdAt: "asc" },
-    include: { grant: { select: { id: true, title: true, currency: true, partner: { select: { name: true } } } } },
+    include: { grant: { select: { id: true, title: true, currency: true, fundOrigin: true, partner: { select: { name: true } } } } },
   });
   return {
     currency: rows[0]?.grant.currency ?? "INR",
@@ -37,9 +41,23 @@ async function loadFunding(projectId: string) {
       grantId: row.grantId,
       title: row.grant.title,
       partnerName: row.grant.partner.name,
+      fundOrigin: row.grant.fundOrigin,
       allocated: row.amount,
     })),
   };
+}
+
+/**
+ * Spending reported inside a field update counts once that update is verified and not replaced by
+ * a correction (the correction carries its own lines). Staff-recorded spending counts as before.
+ */
+async function verifiedFieldExpenses(
+  projectId: string,
+  expenses: readonly { submissionId: string | null }[]
+): Promise<(row: { submissionId: string | null }) => boolean> {
+  if (!expenses.some((e) => e.submissionId)) return () => true;
+  const countable = new Set((await countableSubmissions(projectId)).map((row) => row.id));
+  return (row) => !row.submissionId || countable.has(row.submissionId);
 }
 
 /** Funds and spending for one project, as of a date (inclusive) or now. */
@@ -49,8 +67,9 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
     prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
     prisma.expenseEntry.findMany({ where: { projectId } }),
   ]);
+  const counted = await verifiedFieldExpenses(projectId, expenses);
   // A correction replaces its original wherever it is dated, so filter by date after resolving.
-  const current = currentExpenses(expenses).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
+  const current = currentExpenses(expenses.filter(counted)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
   const asInput = current.map((e) => ({ ...e, supersedesId: null, category: decodeExpense(e.description).category }));
   const inPeriod = new Set(
     current.filter((e) => periodStart && e.spentOn.getTime() >= periodStart.getTime()).map((e) => e.id)
@@ -70,7 +89,7 @@ export async function getProjectMoney(
 ): Promise<ProjectMoney> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
-  const [totals, funding, receipts, expenses, milestones] = await Promise.all([
+  const [totals, funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
     loadMoneyTotals(id),
     loadFunding(id),
     prisma.fundReceipt.findMany({
@@ -85,9 +104,15 @@ export async function getProjectMoney(
         milestone: { select: { title: true } },
         recordedBy: { select: { name: true } },
         supersededBy: { select: { id: true } },
+        checks: {
+          orderBy: [{ checkedAt: "desc" }, { id: "desc" }],
+          take: 1,
+          include: { checker: { select: { name: true } } },
+        },
       },
     }),
     prisma.milestone.findMany({ where: { projectId: id }, orderBy: { targetDate: "asc" }, select: { id: true, title: true } }),
+    activeExpenseCategoryNames(),
   ]);
 
   const reversedBy = new Map<string, string>();
@@ -102,6 +127,7 @@ export async function getProjectMoney(
     amount: row.amount.toFixed(2),
     receivedOn: toDateOnly(row.receivedOn),
     reference: row.reference,
+    instalmentId: row.instalmentId,
     recordedByName: row.recordedBy.name,
     createdAt: row.createdAt.toISOString(),
     reversesId: reversedReceiptId(row.reference),
@@ -118,6 +144,14 @@ export async function getProjectMoney(
     createdAt: row.createdAt.toISOString(),
     supersedesId: row.supersedesId,
     supersededById: row.supersededBy?.id ?? null,
+    check: row.checks[0]
+      ? {
+          decision: row.checks[0].decision,
+          note: row.checks[0].note,
+          checkedByName: row.checks[0].checker.name,
+          checkedAt: row.checks[0].checkedAt.toISOString(),
+        }
+      : null,
   }));
 
   return {
@@ -128,6 +162,7 @@ export async function getProjectMoney(
     grants: totals.grants,
     receipts: receiptRows,
     expenses: expenseRows,
+    expenseCategories,
     grantOptions: funding.funding.map((f) => ({ id: f.grantId, label: `${f.partnerName}: ${f.title}` })),
     milestoneOptions: milestones.map((m) => ({ id: m.id, label: m.title })),
   };
@@ -149,6 +184,7 @@ export async function recordReceipt(
   const data = receiptSchema.parse(input);
   notInFuture(data.receivedOn, "receivedOn");
   await assertGrantFundsProject(id, data.grantId);
+  if (data.instalmentId) await assertInstalmentOpen(prisma, data.instalmentId, data.grantId);
   return prisma.$transaction(async (tx) => {
     const row = await tx.fundReceipt.create({ data: { ...data, projectId: id, recordedById: actor.id } });
     await writeAudit(tx, { actorId: actor.id, entityType: "fund_receipt", entityId: row.id, action: "create", after: { projectId: id, ...data } });
@@ -170,10 +206,11 @@ export async function correctReceipt(
   const id = idSchema.parse(projectId);
   const originalId = idSchema.parse(receiptId);
   const data = receiptCorrectionSchema.parse(input);
-  const replacement = data.cancel === true ? null : { grantId: data.grantId, amount: data.amount, receivedOn: data.receivedOn, reference: data.reference };
+  const replacement = data.cancel === true ? null : { grantId: data.grantId, amount: data.amount, receivedOn: data.receivedOn, reference: data.reference, instalmentId: data.instalmentId };
   if (replacement) {
     notInFuture(replacement.receivedOn, "receivedOn");
     await assertGrantFundsProject(id, replacement.grantId);
+    if (replacement.instalmentId) await assertInstalmentOpen(prisma, replacement.instalmentId, replacement.grantId);
   }
 
   return prisma.$transaction(async (tx) => {
@@ -193,6 +230,8 @@ export async function correctReceipt(
         amount: original.amount.negated(),
         receivedOn: original.receivedOn,
         reference,
+        // The reversal settles the same instalment as the original, so the two net to nothing.
+        instalmentId: original.instalmentId,
         recordedById: actor.id,
       },
     });
@@ -220,6 +259,8 @@ export async function recordExpense(
   const actor = await assertProjectAccess(user, projectId, EXPENSE_ROLES);
   const id = idSchema.parse(projectId);
   const data = expenseSchema.parse(input);
+  await assertExpenseCategory(data.category);
+  await assertSpendAllowed(prisma, id, data.category);
   notInFuture(data.spentOn, "spentOn");
   if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
     throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");

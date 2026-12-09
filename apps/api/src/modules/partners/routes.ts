@@ -1,7 +1,12 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { auditMeta } from "@/lib/audit";
+import { addInstalment, cancelInstalment, listGrantInstalments } from "./instalments";
+import { getFunderPortfolio } from "./portfolio";
 import {
   createGrant,
+  countPartners,
   createPartner,
   getGrant,
   getPartner,
@@ -15,11 +20,18 @@ import {
 export const partnersRouter = Router();
 partnersRouter.use(requireSession);
 
-partnersRouter.get("/", async (_req, res) => {
-  res.json({ partners: await listPartners(currentUser(res)) });
+partnersRouter.get("/", async (req, res) => {
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [partners, total] = await Promise.all([listPartners(user, page), countPartners(user, page.q)]);
+  res.json({ partners, page: pageInfo(page, total, partners.length) });
 });
 partnersRouter.post("/", jsonBody, async (req, res) => {
   res.status(201).json(await createPartner(currentUser(res), req.body));
+});
+// Declared before "/:partnerId" so "portfolio" is not read as a partner id.
+partnersRouter.get("/portfolio", async (_req, res) => {
+  res.json(await getFunderPortfolio(currentUser(res)));
 });
 partnersRouter.get("/:partnerId", async (req, res) => {
   res.json({ partner: await getPartner(currentUser(res), String(req.params.partnerId)) });
@@ -43,4 +55,15 @@ grantsRouter.put("/:grantId", jsonBody, async (req, res) => {
 });
 grantsRouter.put("/:grantId/funding/:projectId", jsonBody, async (req, res) => {
   res.json(await setFunding(currentUser(res), String(req.params.grantId), String(req.params.projectId), req.body));
+});
+grantsRouter.get("/:grantId/instalments", async (req, res) => {
+  res.json(await listGrantInstalments(currentUser(res), String(req.params.grantId)));
+});
+grantsRouter.post("/:grantId/instalments", jsonBody, async (req, res) => {
+  res.status(201).json(await addInstalment(currentUser(res), String(req.params.grantId), req.body, auditMeta(req)));
+});
+grantsRouter.post("/:grantId/instalments/:instalmentId/cancel", jsonBody, async (req, res) => {
+  res.json(
+    await cancelInstalment(currentUser(res), String(req.params.grantId), String(req.params.instalmentId), req.body, auditMeta(req))
+  );
 });

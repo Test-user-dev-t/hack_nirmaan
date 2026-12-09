@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/pagination";
 import type { Prisma } from "@prisma/client";
 import {
   ROLES,
@@ -9,6 +10,7 @@ import {
   type CommentsResponse,
 } from "@nirman/shared";
 import { writeAudit } from "@/lib/audit";
+import { blockerResolved } from "@/modules/notifications/events";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
@@ -16,6 +18,7 @@ import { notifyUsers, projectMemberIds } from "@/modules/notifications/service";
 
 const commentInclude = {
   author: { select: { name: true } },
+  site: { select: { name: true } },
   resolvedBy: { select: { name: true } },
   milestone: { select: { id: true, title: true } },
   activity: { select: { id: true, title: true } },
@@ -47,6 +50,7 @@ function toDto(row: CommentRow): CommentDto {
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     resolvedByName: row.resolvedBy?.name ?? null,
     target: targetOf(row),
+    siteName: row.site?.name ?? null,
   };
 }
 
@@ -57,8 +61,9 @@ function toDto(row: CommentRow): CommentDto {
 export async function listComments(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  submissionId?: string
-): Promise<CommentsResponse> {
+  submissionId?: string,
+  page?: PageRequest
+): Promise<CommentsResponse & { total: number }> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
 
@@ -76,7 +81,7 @@ export async function listComments(
     const milestones = await prisma.milestone.findMany({
       where: { projectId: id },
       orderBy: [{ targetDate: "asc" }, { sortOrder: "asc" }],
-      select: { id: true, title: true, activities: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true } } },
+      select: { id: true, title: true, activities: { where: { archivedAt: null }, orderBy: { sortOrder: "asc" }, select: { id: true, title: true } } },
     });
     targets = milestones.flatMap((milestone) => [
       { kind: "milestone" as const, id: milestone.id, label: `Milestone: ${milestone.title}` },
@@ -97,7 +102,8 @@ export async function listComments(
   const comments = rows.map(toDto);
   const openBlocker = (c: CommentDto) => (c.isBlocker && !c.resolvedAt ? 0 : 1);
   comments.sort((a, b) => openBlocker(a) - openBlocker(b));
-  return { comments, targets };
+  // Open blockers come first on page one, so the page is cut after sorting.
+  return { comments: page ? comments.slice(page.offset, page.offset + page.limit) : comments, targets, total: comments.length };
 }
 
 /** Any project member may comment. The target must belong to the same project. */
@@ -172,5 +178,10 @@ export async function resolveComment(
       after: { resolvedAt: resolvedAt.toISOString(), resolvedById: actor.id },
     });
     return { resolvedAt: resolvedAt.toISOString() };
+  }).then(async (saved) => {
+    // A blocker a field agent raised: tell them it was sorted.
+    const raised = await prisma.comment.findUnique({ where: { id: commentKey }, select: { isBlocker: true, author: { select: { id: true, role: true } } } });
+    if (raised?.isBlocker && raised.author.role === "field") void blockerResolved(id, commentKey, raised.author.id);
+    return saved;
   });
 }

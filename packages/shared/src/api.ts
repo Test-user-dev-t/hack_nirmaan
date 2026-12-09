@@ -6,8 +6,9 @@ import type {
   SubmissionState,
   KpiAggregation,
   KpiType,
+  FundOrigin,
+  PartnerKind,
   MilestoneStatus,
-  NotificationKind,
   ProjectRole,
   ProjectStatus,
   ReportingFrequency,
@@ -108,6 +109,10 @@ export interface ProjectDetail {
   status: ProjectStatus;
   startDate: string;
   endDate: string;
+  /** What one place of work is called in this project: "School", "Village", "Lake". */
+  siteLabel: string;
+  /** The program template the project was started from, if any. */
+  programName: string | null;
   partners: string[];
   funding: {
     grantId: string;
@@ -125,6 +130,8 @@ export interface ProjectDetail {
 export interface CreateProjectOptions {
   grants: { id: string; label: string }[];
   users: { id: string; name: string; email: string; role: Role }[];
+  /** Program templates a new project can start from. */
+  programs: { id: string; name: string; siteLabel: string }[];
 }
 
 export interface SubmissionListItem {
@@ -173,6 +180,8 @@ export interface CommentDto {
   resolvedAt: string | null;
   resolvedByName: string | null;
   target: CommentTarget;
+  /** The site a field coordinator raised it about, if any. */
+  siteName: string | null;
 }
 
 export interface CommentsResponse {
@@ -183,7 +192,7 @@ export interface CommentsResponse {
 
 export interface NotificationDto {
   id: string;
-  kind: NotificationKind;
+  kind: string;
   title: string;
   body: string;
   href: string;
@@ -289,12 +298,15 @@ export interface ReportListItem {
   versionNo: number;
   generatedByName: string;
   generatedAt: string;
+  /** Set once the snapshot has been issued to the funder. */
+  issue?: { issuedAt: string; issuedByName: string } | null;
 }
 
 export interface ReportDetail extends ReportListItem, ReportPreview {}
 
 export interface PartnerListItem {
   id: string;
+  kind: PartnerKind;
   name: string;
   contactName: string | null;
   contactEmail: string | null;
@@ -308,6 +320,15 @@ export interface GrantSummary {
   partnerName: string;
   title: string;
   agreementRef: string | null;
+  fundOrigin: FundOrigin;
+  restriction: string | null;
+  onBehalfOf: string | null;
+  unitCost: string | null;
+  unitLabel: string | null;
+  /** Expense categories this money may be spent on; empty means any. */
+  allowedCategories: string[];
+  /** How many units the grant pays for (total divided by cost per unit), when it has a unit cost. */
+  unitsFunded: string | null;
   currency: string;
   totalAmount: string;
   allocated: string;

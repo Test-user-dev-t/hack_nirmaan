@@ -1,9 +1,10 @@
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router, type RequestHandler } from "express";
 import { SUBMITTER_ROLES } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { assertHasRole } from "@/lib/permissions";
-import { getSubmission, getSubmissionFormContext, listSubmissions } from "./queries";
+import { getSubmission, getSubmissionFormContext, listSubmissions, countSubmissions } from "./queries";
 import { createSubmission } from "./service";
 
 /** Mounted at /api/projects/:id/submissions. Order: session, project access, role, input. */
@@ -21,7 +22,10 @@ const requireSubmitter: RequestHandler = (_req, res, next) => {
 
 submissionsRouter.get("/", async (req, res) => {
   const id = projectId(req.params);
-  res.json({ submissions: await listSubmissions(currentUser(res), id) });
+  const page = parsePage(req.query);
+  const user = currentUser(res);
+  const [submissions, total] = await Promise.all([listSubmissions(user, id, page), countSubmissions(user, id)]);
+  res.json({ submissions, page: pageInfo(page, total, submissions.length) });
 });
 
 submissionsRouter.get("/form", requireSubmitter, async (req, res) => {

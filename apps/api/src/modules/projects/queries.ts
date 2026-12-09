@@ -1,9 +1,11 @@
 import { toDateOnly, MANAGER_ROLES, ROLES } from "@nirman/shared";
 import type { CreateProjectOptions, ProjectDetail, ProjectListItem } from "@nirman/shared";
-import type { CommitmentVersion } from "@prisma/client";
+import type { CommitmentVersion, Prisma } from "@prisma/client";
+import { plainSearch, type PageRequest } from "@/lib/pagination";
 import {
   assertHasRole,
   assertProjectAccess,
+  staffProjectFilter,
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -30,14 +32,29 @@ function toCommitment(row: CommitmentVersion & { changedBy: { name: string } }) 
 }
 
 /** Admins see every project; everyone else only projects they are a member of. */
+function projectListWhere(user: AuthenticatedUser, q: string | undefined): Prisma.ProjectWhereInput {
+  return {
+    ...staffProjectFilter(user),
+    ...(q ? { OR: [{ name: { contains: plainSearch(q), mode: "insensitive" } }, { code: { contains: plainSearch(q), mode: "insensitive" } }] } : {}),
+  };
+}
+
+/** How many projects the caller can see (matching the search text, if any). */
+export async function countProjects(user: AuthenticatedUser | null | undefined, q?: string): Promise<number> {
+  assertHasRole(user, ROLES);
+  return prisma.project.count({ where: projectListWhere(user, q) });
+}
+
 export async function listProjects(
   user: AuthenticatedUser | null | undefined,
-  currentDate: Date = today()
+  currentDate: Date = today(),
+  page?: PageRequest
 ): Promise<ProjectListItem[]> {
   assertHasRole(user, ROLES);
   const projects = await prisma.project.findMany({
-    where: user.role === "admin" ? {} : { members: { some: { userId: user.id } } },
+    where: projectListWhere(user, page?.q),
     orderBy: { code: "asc" },
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: {
       id: true,
       code: true,
@@ -77,6 +94,7 @@ export async function getProjectDetail(
   const project = await prisma.project.findUnique({
     where: { id: id.data },
     include: {
+      programTemplate: { select: { name: true } },
       funding: {
         orderBy: { createdAt: "asc" },
         include: { grant: { include: { partner: true } } },
@@ -122,6 +140,8 @@ export async function getProjectDetail(
     status: project.status,
     startDate: toDateOnly(project.startDate),
     endDate: toDateOnly(project.endDate),
+    siteLabel: project.siteLabel,
+    programName: project.programTemplate?.name ?? null,
     partners: uniqueNames(project.funding),
     funding: project.funding.map((row) => ({
       grantId: row.grantId,
@@ -179,17 +199,24 @@ export async function getCreateProjectOptions(
   user: AuthenticatedUser | null | undefined
 ): Promise<CreateProjectOptions> {
   assertHasRole(user, MANAGER_ROLES);
-  const [grants, users] = await Promise.all([
+  const [grants, users, programs] = await Promise.all([
     prisma.donorGrant.findMany({
       orderBy: [{ partner: { name: "asc" } }, { title: "asc" }],
       select: { id: true, title: true, partner: { select: { name: true } } },
     }),
     prisma.user.findMany({
+      where: { role: { in: [...ROLES] } },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),
+    prisma.programTemplate.findMany({
+      where: { archivedAt: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, siteLabel: true },
+    }),
   ]);
   return {
+    programs,
     grants: grants.map((grant) => ({
       id: grant.id,
       label: `${grant.partner.name}: ${grant.title}`,

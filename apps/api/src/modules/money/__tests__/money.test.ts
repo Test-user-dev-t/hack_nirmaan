@@ -59,8 +59,8 @@ describe("funds and expenses (real Postgres)", () => {
     const money = await getProjectMoney(ops, P);
     expect(money).toMatchObject({ currency: "INR", received: "250000.30", spent: "1300.00", balance: "248700.30" });
     expect(money.grants).toEqual([
-      { grantId: "mn-g1", title: "FY26", partnerName: "Sahyog", allocated: "600000.00", received: "250000.10", notYetReceived: "349999.90" },
-      { grantId: "mn-g2", title: "FY27", partnerName: "Sahyog", allocated: "300000.00", received: "0.20", notYetReceived: "299999.80" },
+      { grantId: "mn-g1", title: "FY26", partnerName: "Sahyog", fundOrigin: "DOMESTIC", allocated: "600000.00", received: "250000.10", notYetReceived: "349999.90" },
+      { grantId: "mn-g2", title: "FY27", partnerName: "Sahyog", fundOrigin: "DOMESTIC", allocated: "300000.00", received: "0.20", notYetReceived: "299999.80" },
     ]);
     expect(money.expenses.map((e) => e.category).sort()).toEqual(["Training", "Travel"]);
   });

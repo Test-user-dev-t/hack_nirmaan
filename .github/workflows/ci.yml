@@ -1,9 +1,7 @@
 name: CI
 
 on:
-  # TEMP: pull_request paused during rapid hackathon slices to conserve private-repo Actions minutes.
-  # Re-enable `pull_request:` before code freeze / issue #5 (see PROGRESS.md & docs/DECISIONS.md).
-  # pull_request:
+  pull_request:
   push:
     branches:
       - main
@@ -42,12 +40,14 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3000
 
     steps:
+      - name: Configure Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Checkout repository
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          BRANCH="${{ github.head_ref || github.ref_name }}"
-          git clone --depth=1 --branch "$BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" .
+        uses: actions/checkout@v4
+        with:
+          # Use the stable PR head ref instead of an object ID, which checkout may treat as a branch.
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

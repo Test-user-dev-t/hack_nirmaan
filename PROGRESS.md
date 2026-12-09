@@ -21,6 +21,10 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 - Reports slice (`feat/11-reports`): Reports tab with period preview and generate, frozen `report_snapshot` (JSON + PDF in Blob, version per project and period), PDF (React PDF) and Excel (ExcelJS) downloads from the same tables, report page and history; approved data and consented photos only; audit rows.
 - Partners and grants slice (`feat/12-partners-grants`): partner list, partner page (grants, funded projects, edit), grant page (allocations, link project, edit); allocation cap enforced with a row lock, also on project creation; audit rows; `/api/partners`, `/api/grants`.
 
+- Partnership manager (`feat/20-partnership-manager`, schema + API only, no UI, no test files): `grant_instalment` and `report_due` tables and `fund_receipt.instalmentId` (expand-only migration `20261209100000`); `GET/POST /api/grants/:id/instalments` and `.../:instalmentId/cancel`; `GET/POST /api/projects/:id/reports/dues` and `.../dues/:dueId/cancel`; `GET /api/partners/portfolio` (per funder: committed, received, outstanding, overdue, next instalment, next report). Receipts accept an optional `instalmentId`. Smoke-checked against real Postgres with curl. Next: web screens, then a calendar of due dates.
+
+- Dynamic programs (`feat/21-dynamic-programs`, schema + API only): program templates with KPIs, milestones and a site label (`/api/programs`), start a project from one (`programTemplateId` + `kpiTargets` on `POST /api/projects`; `siteLabel` and `programName` on the project), configurable expense categories and report kinds (`/api/catalog`), expense and field forms read categories from the database, report dues use report kinds. Migration `20261209120000` (expand-only; backfills `report_due.kindId`). `npm run db:seed:templates` adds three starter templates. Next: web screens for templates and lists.
+
 - Funds slice (`feat/13-money`): project Funds tab with received / spent / balance, per-grant allocated / received / not yet received, append-only receipts (reversal corrections) and expenses (supersede corrections, 0 cancels), Decimal-only totals, money tables in reports (PDF, Excel, screen), audit rows.
 
 - Reminders slice (`feat/14-reminders`): `npm run worker` / `worker:once`, Compose `worker` service, daily digests of overdue milestones and stale projects stored in `audit_log` and logged; email sending left unimplemented.
@@ -36,22 +40,24 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 - Verification for the CSR workflow: `npm run typecheck`, `npm run lint`, and `npm run build` pass. The production build no longer needs network access for Google Fonts. Local development stack is running at `http://localhost:3000`.
 - PWA and interaction polish: added the installable manifest, 192/512 app icons, install prompt controls, a safe offline fallback and connection notice; no private pages or API data are cached. Added per-link pending indicators, notification loading feedback, and spinner states for sign-in, sign-out, and blocker resolution. Existing entrance/menu/toast motion respects reduced-motion preferences.
 - Official Nirmaan branding: replaced the temporary ImpactHub mark with the Nirmaan.org wordmark and favicon; primary controls, charts, login, report, PWA chrome, and neutral surfaces now use the public site's blue/cyan/yellow and white/gray palette.
+- Field coordinator and funder roles, API and schema only (`feat/18-roles`): expand-only migration `20261209070115_field_and_donor_roles` (`FIELD` project role, `siteId` on member/submission/expense, `submissionId` on expense, `partner_contact`, append-only `report_issue`, partial unique indexes, FIELD-needs-site check); `field` and `donor` user roles; global route boundary (donors read-only, outside roles only reach their own surface); `/api/field/*` (today, site-scoped updates, own history, corrections), `/api/donor/*` (overview, project, issued reports, redacted downloads), `POST /api/reports/:snapshotId/issue`, admin `/api/people`; demo seed with two coordinators, two funder contacts and one issued + one unissued report. Checked by hand against the live API.
+- CSR audit & governance controls, schema and API only (`feat/19-csr-governance`): expand-only migration `20261209073000_csr_audit_and_governance` (`user.disabledAt`/`disabledReason`/`disabledById`, `audit_log.ipAddress`/`userAgent` + actor index, immutable `audit_log_append_only` trigger, DB-level `review_maker_checker` trigger forbidding self-reviews); session + sign-in blocking for disabled accounts (`databaseHooks.session.create.before`, `resolveSession`); runtime maker-checker guard in `createReview` and `listReviewQueue`; expanded admin `/api/people` (create staff, role changes with last-admin/self guards, soft disable/enable with immediate session revocation, donor contact revoke); project team governance (`GET/POST/DELETE /api/projects/:id/members`); admin read-only audit feed (`GET /api/audit`); updated `seed.ts` (reset disabled state on core demo logins) and `seed-roles.ts` (added `compliance@nirman.org`, disabled `former.ops@nirman.org`, and initial governance audit entries). Applied migrations, ran `db:seed` + `db:seed:demo` idempotently, and verified live Postgres endpoints/triggers. Tests and web UI updates deferred per user request.
+- UI refresh: refined shared page headers, cards, tables, forms, stats and empty states across the screens; added persistent collapsible navigation, dark appearance, larger-text controls and a data-backed dashboard journey. Zero approved outcome values are not presented as impact. Code review only; tests, lint and screenshots were skipped at the user's request.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
 | Slices 1–8 of `docs/BUILD_PLAN.md` | AI (Claude) | `feat/8-submissions` and stacked branches | One PR per slice, each based on the previous one; merge in order |
 
 ## Temporary overrides (pick up before freeze / issue #5)
-- **PR CI paused:** `.github/workflows/ci.yml` temporarily runs only on `push` to `main` and manual `workflow_dispatch` (`pull_request` commented out) to conserve private-repo GitHub Actions minutes. Any agent finishing pre-freeze / starting issue #5 must uncomment `pull_request:` in `.github/workflows/ci.yml` (and verify local `npm run lint && npm run typecheck && npm test` before every PR while paused).
+- CI now runs on pull requests. It installs dependencies, prepares Prisma and the CI database, runs lint, typecheck and tests, builds the apps and API/migrator/web images, and lists image tags in the Actions summary.
 
 ## Next
-1. Re-enable `pull_request:` in `.github/workflows/ci.yml` before code freeze / issue #5
-2. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
-3. Review draft schema against Nirman's real spreadsheet and donor report
-4. Remaining slices in `docs/BUILD_PLAN.md`
-5. Accessibility audit with axe (agy, Task H)
-6. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
-7. Continue matching the Stitch references on secondary screens and use a real Nirmaan spreadsheet to validate the import mapping against live data
+1. Deploy to Azure Container Apps (issue #5): two apps, API internal only, `TRUST_PROXY=true` behind the ingress
+2. Review draft schema against Nirman's real spreadsheet and donor report
+3. Remaining slices in `docs/BUILD_PLAN.md`
+4. Accessibility audit with axe (agy, Task H)
+5. Gaps in project setup: add partner/grant, activities, edit project status and members, mark a milestone complete, Playwright tests
+6. Continue matching the Stitch references on secondary screens and validate import mapping with a real Nirmaan spreadsheet.
 
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
@@ -67,3 +73,59 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 ## Open questions
 See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
+
+## Next (governance)
+- Web UI screens for admin staff/user governance, project team member assignments, and `/audit` viewer.
+- Integration tests for maker-checker self-review prevention, disabled-user session blocking, `audit_log` immutability trigger, `/api/people`, `/api/projects/:id/members`, and `/api/audit` (skipped in this slice per user request).
+- Apply `20261209073000_csr_audit_and_governance` migration against local/target Postgres with `prisma migrate deploy` when DB is running.
+
+## Next (roles)
+- Web screens: `/field` (Today, report form) and `/portal` (overview, project, reports), "Issue to funder" on the report page, admin people form. Not started (user asked for API and schema only).
+- Tests for the roles slice (a draft exists outside the repo; not added at the user's request).
+- Blocker: none. Decide whether to drop `project_member_projectId_userId_key` later (contract step) so a coordinator can cover two sites.
+
+
+## Done (roles, programmes, finance: API and schema only)
+- New roles `program_lead`, `finance`; programme leads, `GET /api/programs/:id/rollup`, `PUT /api/programs/:id/leads`.
+- Ops: sites, activities, first check (`/api/submissions/:id/checks`, `/api/checks/queue`), `/api/ops/overview`, field-coordinator assignment.
+- Finance: `/api/projects/:id/money/expenses/:expenseId/checks`, `/api/finance/expense-queue`.
+- Funding source fields on grants and funder kind; portfolio split by origin.
+- Migration `20261209140000_roles_programs_finance`; demo users program@ and finance@nirman.org.
+- OpenAPI: `docs/openapi/openapi.{json,yaml}`, `npm run docs:openapi`.
+- No UI. The web app only got two role-name entries so it still typechecks.
+- Known: `apps/api/src/modules/projects/__tests__/routes.test.ts` has 11 failing tests that also fail on `main` before this change (sign-in cookie not accepted in tests); not caused by this slice. No new tests added (not asked).
+## Next
+- UI for sites/activities, first check, finance queue, programme rollup; utilisation-certificate export; verify real funder report formats.
+
+## Done (five roles only)
+- Removed `program_lead` and `finance`; their duties folded into admin, partnership and ops (see DECISIONS). OpenAPI regenerated. Unused `program_lead` table remains until a contract migration.
+
+## Done (donor acknowledge and questions: API and schema only)
+- `POST /api/donor/reports/:id/acknowledge`, `GET /api/donor/reports/:id/thread`, `POST /api/donor/reports/:id/messages`; staff `GET /api/reports/:id/threads`, `POST /api/reports/:id/replies` (admin, partnership). Migration `20261209160000_donor_feedback`. Donor report list now carries `acknowledgedAt` and `messageCount`.
+## Next
+- Funder email notifications (report issued, instalment overdue) on the existing reminders worker; UI for the portal thread.
+
+## Done (field: idempotent sends and blockers, API and schema only)
+- `clientId` and `capturedAt` on `POST /api/field/submissions` and `/correct` (replay returns 200 with `duplicate: true`); `POST/GET /api/field/blockers`; `siteName` on staff comments. Migration `20261209170000_field_idempotent_blockers`.
+## Next
+- Event entries (camps, drives, volunteer hours), gender and disability breakdown, funnel stages, photo time and location, several sites per coordinator; UI for offline drafts.
+
+## Done (hardening: API, schema and tests)
+- Target change guard, first-check escalation and reminders, ops overview `checksOverdue`, grant `allowedCategories` enforced on spending, role CHECK constraint, `program_lead` table dropped, roll-up scoped to membership, daily caps, new tests in `modules/hardening`.
+- Not done: several sites per field coordinator (needs the one-site unique index dropped and every field read to take a site), on-behalf-of visibility for intermediary funders' members (needs a decision on modelling them), a read-only leadership role (you asked for five roles).
+
+## Done (scoping sweep)
+- Funder portfolio and photo reads scoped by project membership; VIEWER rows grant nothing; storage routes check role. Every route except the public health probe was checked for a user check.
+- Open (by design, not bugs): admin sits in every operational role list; there is no read-only leadership role and no separate finance role (five roles only).
+
+## Done (notifications: API, schema and tests; no UI)
+- `/api/notifications` (inbox with paging and `since` for catching up offline, unread count, mark read, preferences, push public key, subscribe and unsubscribe). Events: field update received, ready for review, changes asked for, verified, blocker raised/sorted, expense queried, report issued, funder question/reply, daily digest. Worker delivers by push and email. Migration `20261209190000_notifications`. `.env.example` has the new settings.
+## Next
+- Generate VAPID keys and pick an SMTP provider; PWA service worker and inbox screens (UI, later); more events (instalment overdue, report due soon).
+
+## Done (quieter notification delivery)
+- Email only for important kinds and only when push did not reach the person; only fresh messages (last hour) are sent; unconfigured channels are marked skipped, so no backlog on first setup. No schema change, no UI.
+
+## Done (pagination)
+- Paged: projects, funders, a project's updates, sites, reports, comments, first-check queue, review queue, spending queue, field agent's own updates, photos, funder reports. Shared `pageQuerySchema`, `apps/api/src/lib/pagination.ts`, OpenAPI documents `limit`/`cursor`/`q`. 11 new tests. No schema change, no UI.
+- Note for the UI: lists now return at most 50 rows by default; screens must follow `page.nextCursor`.

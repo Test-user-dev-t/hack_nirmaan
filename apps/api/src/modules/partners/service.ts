@@ -13,6 +13,7 @@ import {
   type PartnerListItem,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
+import { plainSearch, type PageRequest } from "@/lib/pagination";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
@@ -51,6 +52,13 @@ function toGrantSummary(row: GrantRow): GrantSummary {
     partnerName: row.partner.name,
     title: row.title,
     agreementRef: row.agreementRef,
+    fundOrigin: row.fundOrigin,
+    restriction: row.restriction,
+    onBehalfOf: row.onBehalfOf,
+    unitCost: row.unitCost?.toFixed(2) ?? null,
+    unitLabel: row.unitLabel,
+    allowedCategories: row.allowedCategories,
+    unitsFunded: row.unitCost && !row.unitCost.isZero() ? row.totalAmount.div(row.unitCost).floor().toString() : null,
     currency: row.currency,
     totalAmount: row.totalAmount.toFixed(2),
     allocated: allocated.toFixed(2),
@@ -67,14 +75,25 @@ function manager(user: AuthenticatedUser | null | undefined): AuthenticatedUser 
 
 const notFound = (what: string) => new ApiError(404, "not_found", `${what} not found.`);
 
-export async function listPartners(user: AuthenticatedUser | null | undefined): Promise<PartnerListItem[]> {
+const partnerListWhere = (q: string | undefined): Prisma.PartnerWhereInput =>
+  q ? { OR: [{ name: { contains: plainSearch(q), mode: "insensitive" } }, { contactName: { contains: plainSearch(q), mode: "insensitive" } }] } : {};
+
+export async function countPartners(user: AuthenticatedUser | null | undefined, q?: string): Promise<number> {
+  manager(user);
+  return prisma.partner.count({ where: partnerListWhere(q) });
+}
+
+export async function listPartners(user: AuthenticatedUser | null | undefined, page?: PageRequest): Promise<PartnerListItem[]> {
   manager(user);
   const rows = await prisma.partner.findMany({
-    orderBy: { name: "asc" },
+    where: partnerListWhere(page?.q),
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    ...(page ? { skip: page.offset, take: page.limit } : {}),
     include: { grants: { select: { funding: { select: { projectId: true } } } } },
   });
   return rows.map((row) => ({
     id: row.id,
+    kind: row.kind,
     name: row.name,
     contactName: row.contactName,
     contactEmail: row.contactEmail,
@@ -99,6 +118,7 @@ export async function getPartner(
   const visible = [...projects.values()].map((project) => fundedProject(actor, project));
   return {
     id: row.id,
+    kind: row.kind,
     name: row.name,
     contactName: row.contactName,
     contactEmail: row.contactEmail,
@@ -128,7 +148,7 @@ export async function updatePartner(
   const id = idSchema.parse(partnerId);
   const data = partnerSchema.parse(input);
   return prisma.$transaction(async (tx) => {
-    const before = await tx.partner.findUnique({ where: { id }, select: { name: true, contactName: true, contactEmail: true } });
+    const before = await tx.partner.findUnique({ where: { id }, select: { kind: true, name: true, contactName: true, contactEmail: true } });
     if (!before) throw notFound("Partner");
     await tx.partner.update({ where: { id }, data });
     await writeAudit(tx, { actorId: actor.id, entityType: "partner", entityId: id, action: "change", before, after: data });
@@ -157,7 +177,7 @@ export async function getGrant(user: AuthenticatedUser | null | undefined, grant
   const row = await prisma.donorGrant.findUnique({ where: { id: idSchema.parse(grantId) }, include: grantInclude });
   if (!row) throw notFound("Grant");
   const projects = await prisma.project.findMany({
-    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id } } },
+    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id, role: { not: "VIEWER" } } } },
     orderBy: { code: "asc" },
     select: { id: true, code: true, name: true },
   });
@@ -187,10 +207,20 @@ export async function updateGrant(
         "totalAmount"
       );
     }
+    // Money already received keeps the origin it was booked under (FCRA money is reported apart).
+    if (data.fundOrigin !== before.fundOrigin && (await tx.fundReceipt.count({ where: { grantId: id } }))) {
+      throw new ProjectInputError("Money has been received under this grant, so where it comes from cannot change.", "fundOrigin");
+    }
     await tx.donorGrant.update({ where: { id }, data });
     const previous = {
       title: before.title,
       agreementRef: before.agreementRef,
+      fundOrigin: before.fundOrigin,
+      restriction: before.restriction,
+      onBehalfOf: before.onBehalfOf,
+      unitCost: before.unitCost?.toFixed(2) ?? null,
+      unitLabel: before.unitLabel,
+      allowedCategories: before.allowedCategories,
       totalAmount: before.totalAmount.toFixed(2),
       currency: before.currency,
       startDate: before.startDate,

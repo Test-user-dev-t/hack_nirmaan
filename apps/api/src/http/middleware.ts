@@ -1,18 +1,39 @@
-import express, { type RequestHandler, type Response } from "express";
-import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
+import express, { type Request, type RequestHandler, type Response } from "express";
+import { assertProjectAccess, routeRefusal, type AuthenticatedUser } from "@/lib/permissions";
 import { ROLES } from "@nirman/shared";
 import { resolveSession } from "@/modules/auth/session";
 import { ApiError } from "./errors";
 
-/** Step 1 on every protected route: reject requests without a valid session. */
-export const requireSession: RequestHandler = async (req, res, next) => {
+/** Look up the signed-in user once per request and keep it on res.locals. */
+async function loadCaller(req: Request, res: Response): Promise<void> {
+  if (res.locals.callerLoaded) return;
   const { session, setCookies } = await resolveSession(req.headers);
   if (setCookies.length > 0) res.append("Set-Cookie", setCookies);
-  if (!session) {
+  res.locals.callerLoaded = true;
+  if (session) {
+    res.locals.user = session.user;
+    res.locals.sessionId = session.sessionId;
+  }
+}
+
+/** Step 1 on every protected route: reject requests without a valid session. */
+export const requireSession: RequestHandler = async (req, res, next) => {
+  await loadCaller(req, res);
+  if (!res.locals.user) {
     throw new ApiError(401, "unauthenticated", "Authentication required.");
   }
-  res.locals.user = session.user;
-  res.locals.sessionId = session.sessionId;
+  next();
+};
+
+/**
+ * Before routing: field coordinators and donors reach only their own surface, and a donor can never
+ * send a write. Anonymous requests pass through to the routes, which answer 401 themselves.
+ */
+export const roleBoundary: RequestHandler = async (req, res, next) => {
+  await loadCaller(req, res);
+  const user = res.locals.user as AuthenticatedUser | undefined;
+  const refusal = user ? routeRefusal(user.role, req.method, req.originalUrl.split("?")[0] ?? "") : null;
+  if (refusal) throw new ApiError(403, "forbidden", refusal);
   next();
 };
 
