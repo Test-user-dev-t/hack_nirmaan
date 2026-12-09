@@ -128,7 +128,7 @@ export async function askAboutReport(
     throw new ApiError(429, "rate_limited", "You have sent a lot of messages today. Please try again tomorrow.");
   }
   const saved = await postMessage(caller.id, snapshot, partnerId, true, data.body, meta);
-  void funderQuestion(snapshot.projectId, saved.id, funderName);
+  await funderQuestion(snapshot.projectId, saved.id, funderName);
   return saved;
 }
 
@@ -200,6 +200,6 @@ export async function replyToFunder(
   });
   if (!funds) throw new AuthorizationError("That funder does not fund this project.", 403);
   const saved = await postMessage(actor.id, snapshot, data.partnerId, false, data.body, meta);
-  void funderReply(snapshot.projectId, saved.id, data.partnerId);
+  await funderReply(snapshot.projectId, saved.id, data.partnerId);
   return saved;
 }

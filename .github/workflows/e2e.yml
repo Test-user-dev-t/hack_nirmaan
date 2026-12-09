@@ -57,6 +57,7 @@ jobs:
         # This command runs on the GitHub runner, outside Compose, so use the published host port.
         env:
           AZURE_STORAGE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://localhost:10000/devstoreaccount1;
+          AZURE_STORAGE_BOOTSTRAP_LOCAL: "true"
         run: |
           npm run db:generate
           npm run db:seed

@@ -86,8 +86,8 @@ export async function createSubmissionCheck(
       ...meta,
     });
     return { id: check.id };
-  }).then((saved) => {
-    void firstCheckDone({
+  }).then(async (saved) => {
+    await firstCheckDone({
       projectId: submission.projectId,
       submissionId: submission.id,
       submittedById: submission.submittedById,
