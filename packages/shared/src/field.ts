@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseDateOnly, toDateOnly } from "./dates";
-import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./money";
+import type { ExpenseCategory } from "./money";
 import type { ActivityState, KpiAggregation, SubmissionState } from "./enums";
 import { dateField, idSchema } from "./projects";
 import { confirmUploadSchema } from "./storage";
@@ -105,7 +105,7 @@ const fieldValueSchema = z.object({
 
 const fieldExpenseSchema = z.object({
   amount: money,
-  category: z.enum(EXPENSE_CATEGORIES, "Choose what the money was for."),
+  category: z.string("Choose what the money was for.").trim().min(1, "Choose what the money was for.").max(60),
   note: text(300),
 });
 

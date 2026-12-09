@@ -51,7 +51,11 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
   const [receiptSums, instalmentReceived, dueRows, spent] = await Promise.all([
     prisma.fundReceipt.groupBy({ by: ["grantId"], where: { grantId: { in: grantIds } }, _sum: { amount: true } }),
     receivedByInstalment(instalmentIds),
-    prisma.reportDue.findMany({ where: { projectId: { in: projectIds }, cancelledAt: null }, orderBy: { dueOn: "asc" } }),
+    prisma.reportDue.findMany({
+      where: { projectId: { in: projectIds }, cancelledAt: null },
+      orderBy: { dueOn: "asc" },
+      include: { reportKind: { select: { key: true, label: true } } },
+    }),
     Promise.all(projectIds.map(async (id) => [id, (await loadMoneyTotals(id)).spent] as const)),
   ]);
   const receivedByGrant = new Map(receiptSums.map((row) => [row.grantId, row._sum.amount ?? ZERO]));
@@ -120,6 +124,7 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
           projectId: nextDue.projectId,
           projectLabel: projects.get(nextDue.projectId)?.label ?? "Project",
           kind: nextDue.kind,
+          kindLabel: nextDue.kindLabel,
           dueOn: nextDue.dueOn,
           status: nextDue.status,
         }

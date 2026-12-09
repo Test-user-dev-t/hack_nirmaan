@@ -16,3 +16,5 @@ export * from "./field";
 export * from "./donor";
 export * from "./governance";
 export * from "./partnership";
+export * from "./programs";
+export * from "./catalog";

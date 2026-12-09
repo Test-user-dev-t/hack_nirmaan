@@ -10,7 +10,8 @@ export const EXPENSE_CATEGORIES = [
   "Administration",
   "Other",
 ] as const;
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+/** The categories a new organisation starts with. The live list is in the database (see catalog). */
+export type ExpenseCategory = string;
 
 const amount = (label: string) => decimalField(label, 12, 2);
 
@@ -31,7 +32,7 @@ export const receiptCorrectionSchema = z.union([
 
 export const expenseSchema = z
   .object({
-    category: z.enum(EXPENSE_CATEGORIES, "Choose a category."),
+    category: z.string("Choose a category.").trim().min(1, "Choose a category.").max(60),
     description: requiredText("Description", 450),
     amount: amount("Amount"),
     spentOn: dateField("Date spent"),
@@ -94,6 +95,8 @@ export interface MoneyTotals {
 export interface ProjectMoney extends MoneyTotals {
   receipts: ReceiptRow[];
   expenses: ExpenseRow[];
+  /** Categories open for new spending, in the organisation's order. */
+  expenseCategories: string[];
   grantOptions: { id: string; label: string }[];
   milestoneOptions: { id: string; label: string }[];
 }

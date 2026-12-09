@@ -76,6 +76,7 @@ export async function getProjectDetail(
   const project = await prisma.project.findUnique({
     where: { id: id.data },
     include: {
+      programTemplate: { select: { name: true } },
       funding: {
         orderBy: { createdAt: "asc" },
         include: { grant: { include: { partner: true } } },
@@ -107,6 +108,8 @@ export async function getProjectDetail(
     status: project.status,
     startDate: toDateOnly(project.startDate),
     endDate: toDateOnly(project.endDate),
+    siteLabel: project.siteLabel,
+    programName: project.programTemplate?.name ?? null,
     partners: uniqueNames(project.funding),
     funding: project.funding.map((row) => ({
       grantId: row.grantId,
@@ -151,7 +154,7 @@ export async function getCreateProjectOptions(
   user: AuthenticatedUser | null | undefined
 ): Promise<CreateProjectOptions> {
   assertHasRole(user, MANAGER_ROLES);
-  const [grants, users] = await Promise.all([
+  const [grants, users, programs] = await Promise.all([
     prisma.donorGrant.findMany({
       orderBy: [{ partner: { name: "asc" } }, { title: "asc" }],
       select: { id: true, title: true, partner: { select: { name: true } } },
@@ -161,8 +164,14 @@ export async function getCreateProjectOptions(
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),
+    prisma.programTemplate.findMany({
+      where: { archivedAt: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, siteLabel: true },
+    }),
   ]);
   return {
+    programs,
     grants: grants.map((grant) => ({
       id: grant.id,
       label: `${grant.partner.name}: ${grant.title}`,
