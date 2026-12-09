@@ -29,7 +29,10 @@ export type AuditEntityType =
   | "submission_check"
   | "expense_check"
   | "report_acknowledgement"
-  | "report_message";
+  | "report_message"
+  | "task"
+  | "change_request"
+  | "account_request";
 
 export type AuditAction =
   | "create"

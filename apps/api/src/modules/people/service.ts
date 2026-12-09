@@ -129,6 +129,19 @@ export async function getPeopleOptions(
   };
 }
 
+/** A field account can only be provisioned at an active site of its project. */
+export async function assertActiveProjectSite(
+  db: Prisma.TransactionClient,
+  projectId: string,
+  siteId: string
+): Promise<void> {
+  const site = await db.site.findFirst({
+    where: { id: siteId, projectId, archivedAt: null },
+    select: { id: true },
+  });
+  if (!site) throw new ProjectInputError("That site is not part of the chosen project or is archived.", "siteId");
+}
+
 /**
  * Create a staff account, a field coordinator with their site, or a funder contact with their partner.
  * Admin only. No email is sent; the admin passes the password on.
@@ -136,84 +149,80 @@ export async function getPeopleOptions(
 export async function createPerson(
   user: AuthenticatedUser | null | undefined,
   input: unknown,
-  meta: AuditRequestMeta = {}
+  meta: AuditRequestMeta = {},
+  transaction?: Prisma.TransactionClient
 ): Promise<{ id: string }> {
   assertHasRole(user, ADMIN_ROLES);
   const data = createPersonSchema.parse(input);
-  if (data.role === "field") {
-    const site = await prisma.site.findFirst({
-      where: { id: data.siteId, projectId: data.projectId, archivedAt: null },
-      select: { id: true },
-    });
-    if (!site) throw new ProjectInputError("That site is not part of the chosen project.", "siteId");
-  } else if (
-    data.role === "donor" &&
-    !(await prisma.partner.findUnique({ where: { id: data.partnerId }, select: { id: true } }))
-  ) {
-    throw new ProjectInputError("That funder no longer exists.", "partnerId");
-  }
 
   const id = randomUUID();
   const password = await hashPassword(data.password);
-  try {
-    await prisma.$transaction(async (tx) => {
-      await tx.user.create({
-        data: { id, name: data.name, email: data.email, emailVerified: true, role: data.role },
-      });
-      await tx.account.create({
-        data: { id: randomUUID(), accountId: id, providerId: "credential", userId: id, password },
-      });
-      if (data.role === "field") {
-        const member = await tx.projectMember.create({
-          data: { projectId: data.projectId, userId: id, role: "FIELD", siteId: data.siteId },
-        });
-        await writeAudit(tx, {
-          actorId: user.id,
-          entityType: "project_member",
-          entityId: member.id,
-          action: "create",
-          after: {
-            userId: id,
-            email: data.email,
-            role: "FIELD",
-            projectId: data.projectId,
-            siteId: data.siteId,
-          },
-          ...meta,
-        });
-      } else if (data.role === "donor") {
-        const contact = await tx.partnerContact.create({
-          data: {
-            partnerId: data.partnerId,
-            userId: id,
-            canSeeFinancials: data.canSeeFinancials,
-            invitedById: user.id,
-          },
-        });
-        await writeAudit(tx, {
-          actorId: user.id,
-          entityType: "partner_contact",
-          entityId: contact.id,
-          action: "create",
-          after: {
-            userId: id,
-            email: data.email,
-            partnerId: data.partnerId,
-            canSeeFinancials: data.canSeeFinancials,
-          },
-          ...meta,
-        });
-      } else {
-        await writeAudit(tx, {
-          actorId: user.id,
-          entityType: "user",
-          entityId: id,
-          action: "create",
-          after: { email: data.email, name: data.name, role: data.role },
-          ...meta,
-        });
-      }
+  const create = async (tx: Prisma.TransactionClient) => {
+    if (data.role === "field") {
+      await assertActiveProjectSite(tx, data.projectId, data.siteId);
+    } else if (data.role === "donor" && !(await tx.partner.findUnique({ where: { id: data.partnerId }, select: { id: true } }))) {
+      throw new ProjectInputError("That funder no longer exists.", "partnerId");
+    }
+    await tx.user.create({
+      data: { id, name: data.name, email: data.email, emailVerified: true, role: data.role },
     });
+    await tx.account.create({
+      data: { id: randomUUID(), accountId: id, providerId: "credential", userId: id, password },
+    });
+    if (data.role === "field") {
+      const member = await tx.projectMember.create({
+        data: { projectId: data.projectId, userId: id, role: "FIELD", siteId: data.siteId },
+      });
+      await writeAudit(tx, {
+        actorId: user.id,
+        entityType: "project_member",
+        entityId: member.id,
+        action: "create",
+        after: {
+          userId: id,
+          email: data.email,
+          role: "FIELD",
+          projectId: data.projectId,
+          siteId: data.siteId,
+        },
+        ...meta,
+      });
+    } else if (data.role === "donor") {
+      const contact = await tx.partnerContact.create({
+        data: {
+          partnerId: data.partnerId,
+          userId: id,
+          canSeeFinancials: data.canSeeFinancials,
+          invitedById: user.id,
+        },
+      });
+      await writeAudit(tx, {
+        actorId: user.id,
+        entityType: "partner_contact",
+        entityId: contact.id,
+        action: "create",
+        after: {
+          userId: id,
+          email: data.email,
+          partnerId: data.partnerId,
+          canSeeFinancials: data.canSeeFinancials,
+        },
+        ...meta,
+      });
+    }
+    await writeAudit(tx, {
+      actorId: user.id,
+      entityType: "user",
+      entityId: id,
+      action: "create",
+      after: { email: data.email, name: data.name, role: data.role },
+      ...meta,
+    });
+  };
+
+  try {
+    if (transaction) await create(transaction);
+    else await prisma.$transaction(create);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new ProjectInputError("Someone with this email already has an account.", "email");
