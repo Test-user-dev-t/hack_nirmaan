@@ -57,6 +57,27 @@ two always-on apps are most of it. Save money while idle: `az postgres flexible-
   `sandbox.env` and run `./04-deploy.sh` to hide it.
 - Registry access uses the registry admin login. Fine for a sandbox; use managed identity for production.
 
+## A new sandbox (for example a fresh training lab tomorrow)
+A lab sandbox is thrown away when it expires, so the next one starts empty. The whole routine:
+```bash
+az login                                   # sign in to the NEW sandbox
+cd deploy/azure
+./00-new-sandbox.sh                        # reads the new account, writes sandbox.env, clears old generated names and passwords
+# read the new account's rules (the script prints the commands): regions, a fixed environment name, jobs, builds
+./deploy-all.sh                            # resources, build, database and demo data, API, worker, mail catcher, access file
+```
+Then open `deploy/azure/.state/ACCESS.md` for the addresses and passwords. Allow 25 to 30 minutes, mostly waiting on Azure.
+- `00-new-sandbox.sh` changes nothing in Azure. It picks the subscription and the one resource group (or the one you
+  name), finds a region where PostgreSQL can be created, makes a new demo password, and keeps your lab settings
+  (`BUILD_MODE`, `MIGRATE_MODE`, `CAE_NAME`, `MAIL_CATCHER`, email and push settings) from the previous `sandbox.env`.
+  It asks before replacing the old file (`--yes` skips the question).
+- Starting on a new machine has no old `sandbox.env`, so those settings default to `auto`: the scripts try the normal
+  path and fall back. The one thing `auto` cannot guess is a **fixed environment name**; if the lab requires one
+  (the last one required `container-app-env`), set `CAE_NAME` in `sandbox.env` before `deploy-all.sh`.
+- The old deployment disappears with the old sandbox, so there is nothing to clean up. If the old one is still alive,
+  run `./90-destroy.sh` first, while its `sandbox.env` and `.state/` are still there.
+- `./06-access.sh` rewrites `.state/ACCESS.md` at any time.
+
 ## Reading emails in Azure (mail catcher)
 Set `MAIL_CATCHER="true"` in `sandbox.env` and run `./04-deploy.sh`. It adds a third app, `<prefix>-mail`, running
 Mailpit (a fake mail server): the worker sends to it inside the environment (`smtp://<prefix>-mail:21025`, not
