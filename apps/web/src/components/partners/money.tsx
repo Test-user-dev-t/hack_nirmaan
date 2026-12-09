@@ -1,9 +1,13 @@
 import { formatAmount } from "@nirman/shared";
 
+export function moneyLabel(currency: string, value: string): string {
+  return currency === "INR" ? `₹${formatAmount(value)}` : `${currency} ${formatAmount(value)}`;
+}
+
 export function Money({ currency, value }: { currency: string; value: string }) {
   return (
     <span className="tabular-nums">
-      {currency} {formatAmount(value)}
+      {moneyLabel(currency, value)}
     </span>
   );
 }
@@ -11,9 +15,9 @@ export function Money({ currency, value }: { currency: string; value: string }) 
 /** Format a remaining/left amount, turning negative over-allocations into "over by ...". */
 export function formatRemainingAmount(currency: string, value: string): string {
   if (Number(value) < 0) {
-    return `over by ${currency} ${formatAmount(value.replace("-", ""))}`;
+    return `over by ${moneyLabel(currency, value.slice(1))}`;
   }
-  return `${currency} ${formatAmount(value)}`;
+  return moneyLabel(currency, value);
 }
 
 /** Remaining/left cell value, highlighted in red when over-allocated. */
@@ -42,7 +46,7 @@ export function formatCurrencyTotals(rows: { currency: string; amount: string }[
   const entries = sumCentsByCurrency(rows);
   if (entries.length === 0) return empty;
   return entries
-    .map(([currency, cents]) => `${currency} ${formatAmount((cents / 100).toFixed(2))}`)
+    .map(([currency, cents]) => moneyLabel(currency, (cents / 100).toFixed(2)))
     .join(" + ");
 }
 

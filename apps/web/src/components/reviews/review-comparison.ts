@@ -19,7 +19,7 @@ export interface ComparedValue {
 export function pickBaseline(current: SubmissionDetail, all: SubmissionListItem[]): SubmissionListItem | null {
   const candidates = all
     .filter((s) => s.id !== current.id && s.state === "approved" && !s.supersededById && s.periodStart < current.periodStart)
-    .sort((a, b) => b.periodEnd.localeCompare(a.periodEnd));
+    .sort((a, b) => b.periodEnd.localeCompare(a.periodEnd) || b.submittedAt.localeCompare(a.submittedAt));
   return candidates[0] ?? null;
 }
 
@@ -33,7 +33,7 @@ export function compareValues(current: SubmissionDetail, baseline: SubmissionDet
     if (previous === null) {
       return { ...v, previous, difference: null, change: "new" };
     }
-    const difference = Number(v.value) - Number(previous);
+    const difference = Number((Number(v.value) - Number(previous)).toFixed(4));
     const change: Change = difference > 0 ? "up" : difference < 0 ? "down" : "same";
     return { ...v, previous, difference, change };
   });

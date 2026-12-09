@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import type { ReportPreview } from "@nirman/shared";
 import { LabelledField } from "@/components/submissions/labelled-field";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +22,7 @@ interface Period {
 }
 
 /** Choose a period, preview the report, then generate a frozen version of it. */
-export function ReportGenerator({ projectId, defaultPeriod }: { projectId: string; defaultPeriod: Period }) {
+export function ReportGenerator({ projectId, projectName, partners, defaultPeriod }: { projectId: string; projectName: string; partners: string[]; defaultPeriod: Period }) {
   const router = useRouter();
   const [period, setPeriod] = useState<Period>(defaultPeriod);
   const [preview, setPreview] = useState<{ period: Period; report: ReportPreview } | null>(null);
@@ -44,6 +46,7 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
   }
 
   async function showPreview(): Promise<void> {
+    if (busy) return;
     setBusy("preview");
     setErrors({});
     setMessage("");
@@ -60,11 +63,12 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
   }
 
   async function generate(): Promise<void> {
+    if (busy || !previewIsCurrent) return;
     setBusy("generate");
     setMessage("");
     try {
       const { id } = await apiPost<{ id: string }>(base, period);
-      toast.success("Report generated", "A frozen copy is saved with its PDF and Excel files.");
+      toast.success("Report generated", "A frozen version is available to download or issue.");
       router.push(`/projects/${projectId}/reports/${id}`);
       router.refresh();
     } catch (error) {
@@ -74,65 +78,69 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
   }
 
   return (
-    <div className="space-y-6">
-      <form
-        className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void showPreview();
-        }}
-      >
-        {(["periodStart", "periodEnd"] as const).map((name) => (
-          <LabelledField
-            key={name}
-            id={`report-${name}`}
-            label={name === "periodStart" ? "Period start" : "Period end"}
-            error={errors[name]}
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(15rem,1fr)_minmax(0,2.6fr)]">
+      <Card className="border-stone-200 print:hidden">
+        <CardHeader>
+          <CardTitle>Report configuration</CardTitle>
+          <CardDescription>Choose a reporting period and preview the approved data.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <dl className="space-y-2 rounded-lg bg-stone-50 p-3 text-sm">
+            <div><dt className="text-xs text-slate-600">Project</dt><dd className="font-medium">{projectName}</dd></div>
+            <div><dt className="text-xs text-slate-600">Funding partners</dt><dd>{partners.join(", ") || "No linked funders"}</dd></div>
+          </dl>
+          <form
+            className="space-y-3"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void showPreview();
+            }}
           >
-            {(props) => (
-              <Input {...props} type="date" required value={period[name]} onChange={(event) => setPeriod({ ...period, [name]: event.target.value })} />
-            )}
-          </LabelledField>
-        ))}
-        <Button type="submit" variant="outline" disabled={busy !== ""} loading={busy === "preview"}>
-          {busy === "preview" ? "Loading..." : "Preview"}
-        </Button>
-      </form>
-      <div ref={statusRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">
-        {message ? (
-          <Alert variant="error" role="alert">
-            {message}
-          </Alert>
-        ) : null}
+            {(["periodStart", "periodEnd"] as const).map((name) => (
+              <LabelledField key={name} id={`report-${name}`} label={name === "periodStart" ? "Period start" : "Period end"} error={errors[name]}>
+                {(props) => (
+                  <Input
+                    {...props}
+                    type="date"
+                    required
+                    disabled={busy !== ""}
+                    value={period[name]}
+                    onChange={(event) => setPeriod({ ...period, [name]: event.target.value })}
+                  />
+                )}
+              </LabelledField>
+            ))}
+            <Button type="submit" variant="outline" disabled={busy !== ""} loading={busy === "preview"}>
+              {busy === "preview" ? "Loading preview…" : "Preview"}
+            </Button>
+          </form>
+          {message ? (
+            <div ref={statusRef} tabIndex={-1} className="focus:outline-none">
+              <Alert variant="error" role="alert">{message}</Alert>
+            </div>
+          ) : null}
+          {previewIsCurrent ? (
+            <>
+              <Alert variant="info">Pending updates and photos without recorded consent are excluded.</Alert>
+              <p className="text-sm text-slate-600">Generating saves a frozen version for review before issuance.</p>
+              <Button type="button" className="bg-emerald-900 hover:bg-emerald-800" disabled={busy !== ""} loading={busy === "generate"} onClick={generate}>
+                Generate report
+              </Button>
+            </>
+          ) : null}
+        </CardContent>
+      </Card>
+      <div ref={previewRef} tabIndex={-1} className="min-w-0 space-y-3 focus:outline-none">
+        {previewIsCurrent && preview ? (
+          <>
+            <Badge variant="info"><Eye aria-hidden="true" /> Draft preview</Badge>
+            <ReportView data={preview.report.data} photos={preview.report.photos} />
+          </>
+        ) : (
+          <EmptyState icon={Eye} title="Report preview" description="Choose a period to see the report here." />
+        )}
       </div>
-      {preview ? (
-        <div ref={previewRef} tabIndex={-1} aria-live="polite" className="space-y-4 focus:outline-none">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 print:hidden">
-            <Badge variant="info">
-              <Eye aria-hidden="true" />
-              Preview, not saved
-            </Badge>
-          </div>
-          <ReportView data={preview.report.data} photos={preview.report.photos} />
-          <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-slate-50/80 px-5 py-4 print:hidden">
-            {previewIsCurrent ? (
-              <div className="flex flex-wrap items-center gap-4">
-                <Button type="button" onClick={generate} disabled={busy !== ""} loading={busy === "generate"}>
-                  {busy === "generate" ? "Generating..." : "Generate report"}
-                </Button>
-                <p className="text-sm text-slate-600">
-                  This saves a fixed copy with a PDF version and cannot be changed afterwards.
-                </p>
-              </div>
-            ) : (
-              <Alert variant="warning" role="status">
-                The period changed. Preview again before generating.
-              </Alert>
-            )}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
