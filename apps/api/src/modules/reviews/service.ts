@@ -74,8 +74,8 @@ export async function createReview(
       after: { submissionId: submission.id, projectId: submission.projectId, ...data },
     });
     return { id: review.id };
-  }).then((saved) => {
-    void reviewDone({
+  }).then(async (saved) => {
+    await reviewDone({
       projectId: submission.projectId,
       submissionId: submission.id,
       submittedById: submission.submittedById,

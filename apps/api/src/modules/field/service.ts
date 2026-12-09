@@ -186,7 +186,7 @@ async function saveFieldUpdate(
       });
       return { id: submission.id, duplicate: false };
     }).then(async (saved) => {
-      void fieldUpdateReceived(scope.projectId, saved.id, siteName);
+      await fieldUpdateReceived(scope.projectId, saved.id, siteName);
       return saved;
     });
   } catch (error) {
@@ -277,7 +277,7 @@ export async function raiseFieldBlocker(
       });
       return { id: row.id, duplicate: false };
     }).then(async (saved) => {
-      void blockerRaised(scope.projectId, saved.id, await siteNameOf(scope.siteId));
+      await blockerRaised(scope.projectId, saved.id, await siteNameOf(scope.siteId));
       return saved;
     });
   } catch (error) {

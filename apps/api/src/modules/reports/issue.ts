@@ -62,7 +62,7 @@ export async function issueReport(
       });
       return issue;
     });
-    void reportIssued(snapshot.projectId, snapshot.id);
+    await reportIssued(snapshot.projectId, snapshot.id);
     return { created: true, issuedAt: row.issuedAt.toISOString(), versionNo: snapshot.versionNo };
   } catch (error) {
     // Two people pressed "Issue" at the same moment: the first one won, which is the same outcome.

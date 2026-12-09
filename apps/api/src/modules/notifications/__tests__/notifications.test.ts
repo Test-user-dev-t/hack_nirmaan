@@ -40,7 +40,7 @@ const PUSH = "https://fcm.googleapis.com/fcm/send/abc123";
 const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
 
 const inbox = async (user: AuthenticatedUser) => (await listNotifications(user, {})).notifications;
-const settle = () => new Promise((r) => setTimeout(r, 150)); // events are sent after the action returns
+const settle = async () => {}; // events are saved before the action returns
 
 async function truncateAll() {
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE "partner", "user" RESTART IDENTITY CASCADE`);

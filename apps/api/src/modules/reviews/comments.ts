@@ -169,7 +169,7 @@ export async function resolveComment(
   }).then(async (saved) => {
     // A blocker a field agent raised: tell them it was sorted.
     const raised = await prisma.comment.findUnique({ where: { id: commentKey }, select: { isBlocker: true, author: { select: { id: true, role: true } } } });
-    if (raised?.isBlocker && raised.author.role === "field") void blockerResolved(id, commentKey, raised.author.id);
+    if (raised?.isBlocker && raised.author.role === "field") await blockerResolved(id, commentKey, raised.author.id);
     return saved;
   });
 }
