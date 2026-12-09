@@ -1,9 +1,7 @@
 name: CI
 
 on:
-  # TEMP: pull_request paused during rapid hackathon slices to conserve private-repo Actions minutes.
-  # Re-enable `pull_request:` before code freeze / issue #5 (see PROGRESS.md & docs/DECISIONS.md).
-  # pull_request:
+  pull_request:
   push:
     branches:
       - main
@@ -43,11 +41,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          BRANCH="${{ github.head_ref || github.ref_name }}"
-          git clone --depth=1 --branch "$BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" .
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
