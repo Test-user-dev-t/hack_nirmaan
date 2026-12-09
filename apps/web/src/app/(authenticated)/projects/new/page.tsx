@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { Landmark } from "lucide-react";
 import { MANAGER_ROLES, hasRole, type CreateProjectOptions } from "@nirman/shared";
 import { CreateProjectForm } from "@/components/projects/create-project-form";
+import styles from "@/components/projects/workspace.module.css";
+import { handleAccessError } from "@/lib/access";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,16 +16,16 @@ export default async function NewProjectPage() {
   if (!hasRole(user, MANAGER_ROLES)) {
     redirect("/forbidden");
   }
-  const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");
+  const options = await apiGet<CreateProjectOptions>("/api/projects/options").catch(handleAccessError);
 
   return (
-    <>
+    <div className={`${styles.workspace} space-y-6`}>
       <PageHeader
-        crumbs={[{ label: "Projects", href: "/projects" }, { label: "New project" }]}
-        title="New project"
-        description="Set up the project basics, dates, grant funding, and team members."
+        crumbs={[{ label: "Projects", href: "/projects" }, { label: "Create project" }]}
+        title="Create project & digital handover"
+        description="Establish donor commitments, milestones, and impact indicators before handing over to field operations."
       />
-      {grants.length === 0 ? (
+      {options.grants.length === 0 ? (
         <EmptyState
           icon={Landmark}
           title="No partner grant yet"
@@ -36,12 +38,11 @@ export default async function NewProjectPage() {
         />
       ) : (
         <CreateProjectForm
-          grants={grants}
-          users={users}
+          {...options}
           currentUserId={user.id}
           creatorAlwaysMember={user.role !== "admin"}
         />
       )}
-    </>
+    </div>
   );
 }

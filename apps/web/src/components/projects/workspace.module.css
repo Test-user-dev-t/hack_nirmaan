@@ -1,0 +1,35 @@
+.workspace {
+  --color-indigo-50: #e6f4ee;
+  --color-indigo-100: #d0e9df;
+  --color-indigo-200: #a4c8b9;
+  --color-indigo-400: #65a58e;
+  --color-indigo-500: #377560;
+  --color-indigo-600: #1b4d3e;
+  --color-indigo-700: #003629;
+  --color-indigo-900: #002c22;
+  --color-slate-50: #f4f3ee;
+  --color-slate-100: #ecebe4;
+  --color-slate-200: #d5d3c9;
+  --color-slate-400: #6e7671;
+  --color-slate-500: #4a524d;
+  --color-slate-600: #414a44;
+  --color-slate-700: #333c36;
+  --color-slate-800: #26312b;
+  --color-slate-900: #1a1d1b;
+  --shadow-card: 0 0 #0000;
+  background: #faf9f6;
+  border-radius: 12px;
+  outline: 8px solid #faf9f6;
+}
+
+.workspace :is(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: #126967;
+}
+
+@media (width < 640px) {
+  .workspace :is(th, td) {
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

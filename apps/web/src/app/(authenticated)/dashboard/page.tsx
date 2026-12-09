@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, ClipboardCheck, FolderKanban, Plus, Upload } from "lucide-react";
 import {
   MANAGER_ROLES,
   REVIEWER_ROLES,
+  ROLES,
   SUBMITTER_ROLES,
   formatDate,
   hasRole,
@@ -19,6 +21,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
+import { PartnershipOverview } from "@/components/dashboard/partnership-overview";
+import { loadPortfolio } from "@/components/projects/portfolio-data";
+import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
@@ -35,12 +40,18 @@ function greeting(): string {
 /** Dashboard for every signed-in user. Admin sees all projects; others see their own. */
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
+  if (!hasRole(user, ROLES)) redirect("/forbidden");
   const isReviewer = hasRole(user, REVIEWER_ROLES);
   const canSubmit = hasRole(user, SUBMITTER_ROLES);
   const [summary, queue] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([]),
-  ]);
+  ]).catch(handleAccessError);
+  if (user.role === "partnership") {
+    const { rows, dues } = await loadPortfolio(summary, { includeFinances: true }).catch(handleAccessError);
+    return <PartnershipOverview today={summary.today} rows={rows} dues={dues} queue={queue} />;
+  }
+
   const progress = summary.projects.map((project) => ({ project, kpis: project.kpis }));
   const firstName = user.name.split(" ")[0] ?? user.name;
 
