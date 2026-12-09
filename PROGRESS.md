@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-06 (by: AI)
+Last updated: 2026-12-09 (by: AI)
 
 ## Status snapshot
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
@@ -31,6 +31,7 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 - Wave 2 UI (`feat/ui-foundation`): toasts and loading buttons, motion, role-based "Your work", Ctrl+K command palette, review queue split view with comparison against the last approved update, guided 5-step progress form (agy #33), axe WCAG 2.1 AA suite (agy #34) passing, Nirmaan brand (blue, logo mark), impact counters on the dashboard, verification trail on each update, printable CSR partner report (`/partners/[id]/report`), Nirmaan-style demo data with a second CSR partner.
 - Signed-in navigation: moved protected pages into a shared `(authenticated)` route group so `AppShell` and the sidebar persist across page navigation; loading fallbacks now render only page content (no duplicate sidebar); retained route-specific widths and added regression tests.
+- Field coordinator and funder roles, API and schema only (`feat/18-roles`): expand-only migration `20261209070115_field_and_donor_roles` (`FIELD` project role, `siteId` on member/submission/expense, `submissionId` on expense, `partner_contact`, append-only `report_issue`, partial unique indexes, FIELD-needs-site check); `field` and `donor` user roles; global route boundary (donors read-only, outside roles only reach their own surface); `/api/field/*` (today, site-scoped updates, own history, corrections), `/api/donor/*` (overview, project, issued reports, redacted downloads), `POST /api/reports/:snapshotId/issue`, admin `/api/people`; demo seed with two coordinators, two funder contacts and one issued + one unissued report. Checked by hand against the live API.
 
 | Slice | Owner (human / AI) | Branch | Notes |
 | --- | --- | --- | --- |
@@ -61,3 +62,9 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 
 ## Open questions
 See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
+
+## Next (roles)
+- Web screens: `/field` (Today, report form) and `/portal` (overview, project, reports), "Issue to funder" on the report page, admin people form. Not started (user asked for API and schema only).
+- Tests for the roles slice (a draft exists outside the repo; not added at the user's request).
+- Blocker: none. Decide whether to drop `project_member_projectId_userId_key` later (contract step) so a coordinator can cover two sites.
+

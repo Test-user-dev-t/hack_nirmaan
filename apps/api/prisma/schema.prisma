@@ -34,6 +34,10 @@ model User {
   reportsGenerated     ReportSnapshot[]            @relation("ReportGenerator")
   auditEntries         AuditLog[]                  @relation("AuditActor")
 
+  partnerContacts        PartnerContact[] @relation("PartnerContactUser")
+  partnerContactsInvited PartnerContact[] @relation("PartnerContactInvitedBy")
+  reportsIssued          ReportIssue[]    @relation("ReportIssuedBy")
+
   @@map("user")
 }
 
@@ -110,6 +114,7 @@ enum ProjectRole {
   PARTNERSHIP_MANAGER
   OPS_MANAGER
   VIEWER
+  FIELD // one site of one project: ProjectMember.siteId is always set
 }
 
 enum KpiType {
@@ -151,9 +156,30 @@ model Partner {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  grants DonorGrant[]
+  grants   DonorGrant[]
+  contacts PartnerContact[]
 
   @@map("partner")
+}
+
+// A donor login: a contact at a CSR partner. Never a project member; their projects are derived
+// PartnerContact (not revoked) -> Partner -> DonorGrant -> ProjectFunding -> Project.
+model PartnerContact {
+  id               String    @id @default(cuid())
+  partnerId        String
+  userId           String
+  canSeeFinancials Boolean   @default(false)
+  invitedById      String?
+  createdAt        DateTime  @default(now())
+  revokedAt        DateTime?
+
+  partner   Partner @relation(fields: [partnerId], references: [id])
+  user      User    @relation("PartnerContactUser", fields: [userId], references: [id])
+  invitedBy User?   @relation("PartnerContactInvitedBy", fields: [invitedById], references: [id])
+
+  @@unique([partnerId, userId])
+  @@index([userId])
+  @@map("partner_contact")
 }
 
 // A grant or agreement. One grant can fund several projects, and one project can have several grants.
@@ -254,15 +280,19 @@ model Project {
 }
 
 // Who may see and act on a project. Checked on the server for every request.
+// siteId null = the whole project (ops, partnership, admin); set = that one site (field coordinator).
+// Partial unique indexes on (projectId, userId[, siteId]) are added in raw SQL in the migration.
 model ProjectMember {
   id        String      @id @default(cuid())
   projectId String
   userId    String
   role      ProjectRole
+  siteId    String?
   createdAt DateTime    @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
   user    User    @relation("ProjectMembership", fields: [userId], references: [id])
+  site    Site?   @relation(fields: [siteId], references: [id])
 
   @@unique([projectId, userId])
   @@index([userId])
@@ -277,9 +307,12 @@ model Site {
   district  String?
   state     String?
 
-  project    Project              @relation(fields: [projectId], references: [id])
-  activities Activity[]
-  values     SubmissionKpiValue[]
+  project     Project              @relation(fields: [projectId], references: [id])
+  activities  Activity[]
+  values      SubmissionKpiValue[]
+  members     ProjectMember[]
+  submissions Submission[]
+  expenses    ExpenseEntry[]
 
   @@unique([projectId, name])
   @@map("site")
@@ -414,9 +447,12 @@ model Submission {
   submittedAt   DateTime @default(now())
   notes         String?
   supersedesId  String?  @unique
+  // Set for a field coordinator's site-level update; null for a project-wide update.
+  siteId        String?
 
   project      Project     @relation(fields: [projectId], references: [id])
   submittedBy  User        @relation("SubmissionAuthor", fields: [submittedById], references: [id])
+  site         Site?       @relation(fields: [siteId], references: [id])
   supersedes   Submission? @relation("SubmissionCorrection", fields: [supersedesId], references: [id])
   supersededBy Submission? @relation("SubmissionCorrection")
 
@@ -425,8 +461,10 @@ model Submission {
   evidence       Evidence[]
   reviews        Review[]
   comments       Comment[]
+  expenses       ExpenseEntry[]
 
   @@index([projectId, periodStart])
+  @@index([siteId])
   @@map("submission")
 }
 
@@ -562,15 +600,21 @@ model ExpenseEntry {
   documentBlobKey String?
   recordedById    String
   supersedesId    String?  @unique
+  // Set when the spending was reported inside a field update; it counts once that update is verified.
+  submissionId    String?
+  siteId          String?
   createdAt       DateTime @default(now())
 
   project      Project       @relation(fields: [projectId], references: [id])
   milestone    Milestone?    @relation(fields: [milestoneId], references: [id])
+  submission   Submission?   @relation(fields: [submissionId], references: [id])
+  site         Site?         @relation(fields: [siteId], references: [id])
   recordedBy   User          @relation("ExpenseRecorder", fields: [recordedById], references: [id])
   supersedes   ExpenseEntry? @relation("ExpenseCorrection", fields: [supersedesId], references: [id])
   supersededBy ExpenseEntry? @relation("ExpenseCorrection")
 
   @@index([projectId, spentOn])
+  @@index([submissionId])
   @@map("expense_entry")
 }
 
@@ -591,11 +635,26 @@ model ReportSnapshot {
   generatedById   String
   generatedAt     DateTime @default(now())
 
-  project     Project @relation(fields: [projectId], references: [id])
-  generatedBy User    @relation("ReportGenerator", fields: [generatedById], references: [id])
+  project     Project       @relation(fields: [projectId], references: [id])
+  generatedBy User          @relation("ReportGenerator", fields: [generatedById], references: [id])
+  issue       ReportIssue?
 
   @@unique([projectId, periodStart, periodEnd, versionNo])
   @@map("report_snapshot")
+}
+
+// APPEND-ONLY. A snapshot is issued to the funder when a row exists here. The snapshot itself
+// is never updated, so issuing cannot be a column on report_snapshot.
+model ReportIssue {
+  id         String   @id @default(cuid())
+  snapshotId String   @unique
+  issuedById String
+  issuedAt   DateTime @default(now())
+
+  snapshot ReportSnapshot @relation(fields: [snapshotId], references: [id])
+  issuedBy User           @relation("ReportIssuedBy", fields: [issuedById], references: [id])
+
+  @@map("report_issue")
 }
 
 // ---------------------------- AUDIT -----------------------------------------

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { reportFormatSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { getIssueAudience, issueReport } from "./issue";
 import { downloadReport, generateReport, getReport, listReports, previewReport } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
@@ -32,4 +33,17 @@ reportsRouter.get("/:reportId/download", async (req, res) => {
   res.setHeader("Content-Disposition", `attachment; filename="${file.fileName.replace(/[^\w.-]/g, "_")}"`);
   res.setHeader("Cache-Control", "private, no-store");
   res.send(file.body);
+});
+
+/** Mounted at /api/reports. Issuing a snapshot to the funder; partnership and admin only. */
+export const reportIssueRouter = Router();
+reportIssueRouter.use(requireSession);
+
+reportIssueRouter.get("/:snapshotId/issue", async (req, res) => {
+  res.json(await getIssueAudience(currentUser(res), String(req.params.snapshotId)));
+});
+
+reportIssueRouter.post("/:snapshotId/issue", jsonBody, async (req, res) => {
+  const result = await issueReport(currentUser(res), String(req.params.snapshotId));
+  res.status(result.created ? 201 : 200).json(result);
 });

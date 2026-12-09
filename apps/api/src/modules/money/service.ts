@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
+import { countableSubmissions } from "@/modules/progress/approved-data";
 import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
 import { decodeExpense, encodeExpense, reversalReference, reversedReceiptId } from "./encoding";
 
@@ -42,6 +43,19 @@ async function loadFunding(projectId: string) {
   };
 }
 
+/**
+ * Spending reported inside a field update counts once that update is verified and not replaced by
+ * a correction (the correction carries its own lines). Staff-recorded spending counts as before.
+ */
+async function verifiedFieldExpenses(
+  projectId: string,
+  expenses: readonly { submissionId: string | null }[]
+): Promise<(row: { submissionId: string | null }) => boolean> {
+  if (!expenses.some((e) => e.submissionId)) return () => true;
+  const countable = new Set((await countableSubmissions(projectId)).map((row) => row.id));
+  return (row) => !row.submissionId || countable.has(row.submissionId);
+}
+
 /** Funds and spending for one project, as of a date (inclusive) or now. */
 export async function loadMoneyTotals(projectId: string, until?: Date, periodStart?: Date) {
   const [{ currency, funding }, receipts, expenses] = await Promise.all([
@@ -49,8 +63,9 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
     prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
     prisma.expenseEntry.findMany({ where: { projectId } }),
   ]);
+  const counted = await verifiedFieldExpenses(projectId, expenses);
   // A correction replaces its original wherever it is dated, so filter by date after resolving.
-  const current = currentExpenses(expenses).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
+  const current = currentExpenses(expenses.filter(counted)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
   const asInput = current.map((e) => ({ ...e, supersedesId: null, category: decodeExpense(e.description).category }));
   const inPeriod = new Set(
     current.filter((e) => periodStart && e.spentOn.getTime() >= periodStart.getTime()).map((e) => e.id)

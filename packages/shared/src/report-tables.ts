@@ -72,17 +72,37 @@ function moneyTables(data: ReportData): ReportTable[] {
   ];
 }
 
-export function reportTables(data: ReportData): ReportTable[] {
-  return [
-    {
+/** `hideMoney` is for funder contacts who may not see money figures: no amounts anywhere. */
+export interface ReportTableOptions {
+  hideMoney?: boolean;
+}
+
+function fundingTable(data: ReportData, hideMoney: boolean): ReportTable {
+  if (hideMoney) {
+    return {
       key: "funding",
-      title: "Grant and funding",
-      columns: ["Partner", "Grant", "Currency", "Grant amount", "Allocated to this project"],
-      widths: [3, 3, 1.4, 2, 2.2],
-      rows: data.funding.map((row) => [row.partner, row.grant, row.currency, amount(row.grantTotal), amount(row.allocated)]),
+      title: "Grant",
+      columns: ["Partner", "Grant"],
+      widths: [4, 5],
+      rows: data.funding.map((row) => [row.partner, row.grant]),
       empty: "No grant is linked to this project.",
-    },
-    ...moneyTables(data),
+    };
+  }
+  return {
+    key: "funding",
+    title: "Grant and funding",
+    columns: ["Partner", "Grant", "Currency", "Grant amount", "Allocated to this project"],
+    widths: [3, 3, 1.4, 2, 2.2],
+    rows: data.funding.map((row) => [row.partner, row.grant, row.currency, amount(row.grantTotal), amount(row.allocated)]),
+    empty: "No grant is linked to this project.",
+  };
+}
+
+export function reportTables(data: ReportData, options: ReportTableOptions = {}): ReportTable[] {
+  const hideMoney = options.hideMoney ?? false;
+  return [
+    fundingTable(data, hideMoney),
+    ...(hideMoney ? [] : moneyTables(data)),
     {
       key: "milestones",
       title: `Milestones (status on ${formatDate(data.period.end)})`,

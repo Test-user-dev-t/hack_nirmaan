@@ -3,7 +3,7 @@
 export const PROJECT_STATUSES = ["DRAFT", "ACTIVE", "ON_HOLD", "COMPLETED"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export const PROJECT_ROLES = ["PARTNERSHIP_MANAGER", "OPS_MANAGER", "VIEWER"] as const;
+export const PROJECT_ROLES = ["PARTNERSHIP_MANAGER", "OPS_MANAGER", "VIEWER", "FIELD"] as const;
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
 
 export const KPI_TYPES = ["ACTIVITY", "OUTPUT", "OUTCOME"] as const;

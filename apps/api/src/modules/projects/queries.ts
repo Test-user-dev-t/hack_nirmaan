@@ -157,6 +157,7 @@ export async function getCreateProjectOptions(
       select: { id: true, title: true, partner: { select: { name: true } } },
     }),
     prisma.user.findMany({
+      where: { role: { in: [...ROLES] } },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),

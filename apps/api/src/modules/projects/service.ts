@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { ProjectInputError } from "./errors";
 import {
   MANAGER_ROLES,
+  ROLES,
   addKpiSchema,
   addMilestoneSchema,
   changeTargetSchema,
@@ -73,7 +74,8 @@ export async function createProject(
   const [grant, members] = await Promise.all([
     prisma.donorGrant.findUnique({ where: { id: data.grantId } }),
     prisma.user.findMany({
-      where: { id: { in: [...memberIds] } },
+      // Field coordinators and funder contacts are never added here: they have their own scoped access.
+      where: { id: { in: [...memberIds] }, role: { in: [...ROLES] } },
       select: { id: true, role: true },
     }),
   ]);
@@ -81,7 +83,7 @@ export async function createProject(
     throw new ProjectInputError("That partner grant no longer exists.", "grantId");
   }
   if (members.length !== memberIds.size) {
-    throw new ProjectInputError("One of the chosen members no longer exists.", "memberIds");
+    throw new ProjectInputError("One of the chosen members no longer exists or is not Nirmaan staff.", "memberIds");
   }
 
   return onDuplicate(

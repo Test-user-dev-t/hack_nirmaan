@@ -1,6 +1,6 @@
 import { createElement as h, type ReactElement } from "react";
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { cellText, formatDate, reportTables, type ReportData, type ReportMeta, type ReportTable } from "@nirman/shared";
+import { cellText, formatDate, reportTables, type ReportData, type ReportMeta, type ReportTable, type ReportTableOptions } from "@nirman/shared";
 
 /** Photo bytes for the PDF, by evidence id. React PDF can draw JPEG and PNG only. */
 export type ReportImages = Map<string, { data: Buffer; format: "png" | "jpg" }>;
@@ -62,7 +62,7 @@ function photos(data: ReportData, images: ReportImages): ReactElement {
   );
 }
 
-export function reportDocument(data: ReportData, meta: ReportMeta, images: ReportImages): ReactElement {
+export function reportDocument(data: ReportData, meta: ReportMeta, images: ReportImages, options: ReportTableOptions = {}): ReactElement {
   const version = meta.versionNo === null ? "Preview" : `Version ${meta.versionNo}`;
   return h(
     Document,
@@ -76,11 +76,11 @@ export function reportDocument(data: ReportData, meta: ReportMeta, images: Repor
       h(
         Text,
         { style: styles.muted },
-        `${version}. Generated ${formatDate(meta.generatedAt)} by ${meta.generatedByName}. ` +
+        `${version}. Generated ${formatDate(meta.generatedAt)}${meta.generatedByName ? ` by ${meta.generatedByName}` : ""}. ` +
           `Based on ${data.approvedSubmissions} approved update(s) in the period. Figures are totals; no personal data is included.`
       ),
       data.project.description ? h(Text, { style: [styles.section, styles.muted] }, data.project.description) : null,
-      ...reportTables(data).map(table),
+      ...reportTables(data, options).map(table),
       photos(data, images),
       h(
         View,
@@ -92,6 +92,6 @@ export function reportDocument(data: ReportData, meta: ReportMeta, images: Repor
   );
 }
 
-export function renderReportPdf(data: ReportData, meta: ReportMeta, images: ReportImages): Promise<Buffer> {
-  return renderToBuffer(reportDocument(data, meta, images) as Parameters<typeof renderToBuffer>[0]);
+export function renderReportPdf(data: ReportData, meta: ReportMeta, images: ReportImages, options: ReportTableOptions = {}): Promise<Buffer> {
+  return renderToBuffer(reportDocument(data, meta, images, options) as Parameters<typeof renderToBuffer>[0]);
 }

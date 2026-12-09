@@ -21,6 +21,7 @@ export const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = {
   PARTNERSHIP_MANAGER: "Partnership manager",
   OPS_MANAGER: "Operations manager",
   VIEWER: "Viewer",
+  FIELD: "Field coordinator",
 };
 
 export const KPI_TYPE_LABELS: Record<KpiType, string> = {
