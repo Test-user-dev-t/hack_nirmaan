@@ -95,6 +95,24 @@ export function similarity(a: string, b: string): number {
   return Math.max(spelling, overlap * 0.95, acronym(words(a), kb), acronym(words(b), ka), contains);
 }
 
+/**
+ * Two names for the same place: the same words in the same order, where a word of six or more
+ * letters may carry one typing slip ("KGBV Ghanpur" and "KGBV Ghanapur"). Short words, acronyms and
+ * numbers must match exactly, so "TTWRS" and "TSWRS", "Ghanapur TM" and "Ghanapur EM", or
+ * "Charminar 1" and "Charminar 2" stay apart, as do "Asifabad" and "Adilabad" (two letters apart).
+ */
+export function samePlace(a: string, b: string): boolean {
+  const wa = words(a);
+  const wb = words(b);
+  if (wa.length !== wb.length || wa.length === 0) return false;
+  return wa.every((word, i) => {
+    const other = wb[i]!;
+    if (word === other) return true;
+    if (word.length < 6 || other.length < 6 || /\d/.test(word + other)) return false;
+    return levenshtein(word, other) <= 1;
+  });
+}
+
 // ---------------------------------------------------------------- places
 
 const STATES = [
@@ -131,7 +149,8 @@ export function canonicalState(text: string): string | null {
 
 // ---------------------------------------------------------------- people
 
-const TITLES = new Set(["dr", "mr", "mrs", "ms", "sri", "shri", "smt"]);
+/** Titles and honorifics, which are not part of a name ("Ramarao Garu" is Ramarao). */
+const TITLES = new Set(["dr", "mr", "mrs", "ms", "sri", "shri", "smt", "garu", "ji", "sir", "madam"]);
 
 /** One cell can name several people: "Shashi / Sasidhar", "Nikhil & Saba". Phone numbers are dropped. */
 export function splitPeople(text: string): string[] {
@@ -139,6 +158,13 @@ export function splitPeople(text: string): string[] {
     .split(/\s*(?:\/|&|,|\+|\band\b)\s*/i)
     .map((part) => clean(part).replace(/[.\s]+$/, ""))
     .filter((part) => !isBlank(part) && !/\d/.test(part) && part.length <= 40 && /[a-z]/i.test(part));
+}
+
+/** How to show a person's name: initials spaced out, every word capitalised, honorifics dropped. */
+export function personDisplay(name: string): string {
+  const parts = clean(name.replace(/\./g, " ")).split(" ");
+  const kept = parts.filter((part, i) => i === 0 || !TITLES.has(part.toLowerCase()) || /^dr$/i.test(part));
+  return kept.map((part) => (part.length <= 2 ? part.toUpperCase() : titleWord(part))).join(" ");
 }
 
 /** Letters only, without titles such as "Dr.": "Dr. Rajesh" and "Rajesh" share a key. */
@@ -344,15 +370,17 @@ export function lineItemState(primary: string, secondary: string, rag: string): 
  * One month's cell for a line item. Status words set the state; anything else is a note about the
  * work that month ("Collecting quotations", "Meeting with villagers"). Placeholders are skipped.
  */
-export function monthCell(text: string): { state: LineItemState; note: string | null } | null {
+export function monthCell(text: string): { state: LineItemState; note: string | null; explicit: boolean } | null {
   const value = clean(text);
   if (isBlank(value)) return null;
   const lower = value.toLowerCase();
-  if (/^(line item )?(completed?|done|yes,? done|yes)$/.test(lower)) return { state: "COMPLETED", note: null };
-  if (/^(not started|yet to start|pending)$/.test(lower)) return { state: "NOT_STARTED", note: null };
-  if (/^(in progress|ongoing|on going|in-progress)$/.test(lower)) return { state: "IN_PROGRESS", note: null };
-  if (/^\d[\d,.]*$/.test(lower)) return { state: "IN_PROGRESS", note: `Figure recorded in the tracker for this month: ${value}` };
-  return { state: /completed|done/.test(lower) ? "COMPLETED" : "IN_PROGRESS", note: value.slice(0, 1000) };
+  if (/^(line item )?(completed?|done|yes,? done|yes)$/.test(lower)) return { state: "COMPLETED", note: null, explicit: true };
+  if (/^(not started|yet to start|pending)$/.test(lower)) return { state: "NOT_STARTED", note: null, explicit: true };
+  if (/^(in progress|ongoing|on going|in-progress)$/.test(lower)) return { state: "IN_PROGRESS", note: null, explicit: true };
+  if (/^\d[\d,.]*$/.test(lower)) {
+    return { state: "IN_PROGRESS", note: `Figure recorded in the tracker for this month: ${value}`, explicit: false };
+  }
+  return { state: /completed|done/.test(lower) ? "COMPLETED" : "IN_PROGRESS", note: value.slice(0, 1000), explicit: false };
 }
 
 /** Strip an index such as "11. " or "2) " from a line item; keep quantities such as "4- Mini health camps". */

@@ -131,3 +131,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
 ## Next
 - First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.
+
+## Done (Excel tracker seed, no API or schema change)
+- `npm run db:seed:excel` (after `db:migrate` and `db:seed`) loads Nirmaan's sample tracker (`apps/api/prisma/data/nirmaan-tracker-sample.xlsx`) through `apps/api/prisma/seed-excel/`: 160 projects in 7 programmes, 91 partners, 592 sites, 136 people, 1,043 milestones, 2,502 activities, 190 KPIs, 521 approved monthly updates, 306 notes (10 blockers), 416 report dues. Runs once per database (audit-log marker), in one transaction, never in production. `EXCEL_SEED_DRY_RUN=1` shows what it would do.
+- On the local database the dashboard reads 135 on track, 10 stale, 9 overdue, 9 behind plan.
+- Left out (no table yet): Events, Volunteering, Team tracker. Money is not in the tracker (grants are ₹0).
+## Next
+- UI rebuild against this data. If wanted: run the Excel seed on the Azure sandbox (tools image), and an import screen for real trackers.
