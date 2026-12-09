@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import type { PageRequest } from "@/lib/pagination";
 import {
   REVIEWER_ROLES,
-  ROLES,
+  PARTNERSHIP_VIEW_ROLES,
   idSchema,
   reviewSchema,
   toDateOnly,
@@ -31,7 +31,7 @@ export async function createReview(
   submissionId: string,
   input: unknown
 ): Promise<{ id: string }> {
-  assertHasRole(user, ROLES);
+  assertHasRole(user, REVIEWER_ROLES);
   const submission = await prisma.submission.findUnique({
     where: { id: idSchema.parse(submissionId) },
     select: {
@@ -48,8 +48,7 @@ export async function createReview(
   });
   if (!submission) throw new ApiError(404, "not_found", "Submission not found.");
 
-  const actor = await assertProjectAccess(user, submission.projectId, ROLES);
-  assertHasRole(actor, REVIEWER_ROLES);
+  const actor = await assertProjectAccess(user, submission.projectId, REVIEWER_ROLES);
   if (submission.submittedById === actor.id) {
     throw new AuthorizationError("Maker-checker control: you cannot review your own submission.");
   }
@@ -113,7 +112,7 @@ function reviewQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput 
 }
 
 export async function countReviewQueue(user: AuthenticatedUser | null | undefined): Promise<number> {
-  assertHasRole(user, REVIEWER_ROLES);
+  assertHasRole(user, PARTNERSHIP_VIEW_ROLES);
   return prisma.submission.count({ where: reviewQueueWhere(user) });
 }
 
@@ -122,7 +121,7 @@ export async function listReviewQueue(
   user: AuthenticatedUser | null | undefined,
   page?: PageRequest
 ): Promise<ReviewQueueItem[]> {
-  assertHasRole(user, REVIEWER_ROLES);
+  assertHasRole(user, PARTNERSHIP_VIEW_ROLES);
   const rows = await prisma.submission.findMany({
     where: reviewQueueWhere(user),
     orderBy: [{ submittedAt: "asc" }, { id: "asc" }],

@@ -139,7 +139,7 @@ export function CreateProjectForm({ grants, users, programs, currentUserId, crea
   }, [step, fieldError, problem]);
 
   const ops = users.filter((user) => user.role === "ops");
-  const partnership = users.filter((user) => user.role === "admin" || user.role === "partnership");
+  const partnership = users.filter((user) => user.role === "partnership");
   const templateLoading = Boolean(draft.templateId && !template && !templateError);
   const fields = fieldError ? { [fieldError.field]: fieldError.message } : {};
   const projectSaved = Boolean(progress.projectId);

@@ -19,7 +19,7 @@ import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
-/* Where and how the work happens. Operations, partnership and admin set up sites and activities;
+/* Where and how the work happens. Operations and partnership set up sites and activities;
    everyone on the project reads them. A site or activity is archived, never deleted, because
    updates and spending already point at it. */
 

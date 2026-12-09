@@ -123,7 +123,8 @@ describe("progress submissions (real Postgres)", () => {
     expect(await prisma.auditLog.findMany({ where: { entityType: "submission" } })).toMatchObject([
       { entityId: id, action: "submit", actorId: ops.id },
     ]);
-    await expect(createSubmission(admin, PROJECT, base)).resolves.toBeDefined();
+    await expect(createSubmission(admin, PROJECT, base)).rejects.toThrow(AuthorizationError);
+    await expect(getSubmission(admin, PROJECT, id)).resolves.toEqual(detail);
   });
 
   it("rejects a non-member, a logged-out caller and a partnership-only user", async () => {

@@ -141,10 +141,8 @@ export async function createSubmission(
       const reviewers = await tx.user.findMany({
         where: {
           id: { not: actor.id },
-          OR: [
-            { role: "admin" },
-            { role: "partnership", projectMemberships: { some: { projectId: id } } },
-          ],
+          role: "partnership",
+          projectMemberships: { some: { projectId: id, role: "PARTNERSHIP_MANAGER" } },
         },
         select: { id: true },
       });

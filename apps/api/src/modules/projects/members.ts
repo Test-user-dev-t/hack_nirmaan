@@ -16,8 +16,8 @@ import { ProjectInputError } from "./errors";
 
 /** Which account roles may hold each project-wide role. Field is checked separately. */
 const PROJECT_ROLE_ACCOUNTS: Record<string, readonly string[]> = {
-  PARTNERSHIP_MANAGER: ["admin", "partnership"],
-  OPS_MANAGER: ["admin", "ops"],
+  PARTNERSHIP_MANAGER: ["partnership"],
+  OPS_MANAGER: ["ops"],
   VIEWER: ["admin", "partnership", "ops"],
 };
 
@@ -30,7 +30,7 @@ export async function assertNotLastPartnershipManager(
   userId: string
 ): Promise<void> {
   const held = await tx.projectMember.findMany({
-    where: { userId, role: "PARTNERSHIP_MANAGER" },
+    where: { userId, role: "PARTNERSHIP_MANAGER", user: { role: "partnership", disabledAt: null } },
     select: { projectId: true, project: { select: { code: true, name: true } } },
   });
   for (const { projectId, project } of held) {
@@ -39,7 +39,7 @@ export async function assertNotLastPartnershipManager(
         projectId,
         role: "PARTNERSHIP_MANAGER",
         userId: { not: userId },
-        user: { disabledAt: null },
+        user: { role: "partnership", disabledAt: null },
       },
     });
     if (others === 0) {
@@ -185,7 +185,7 @@ export async function addProjectMember(
 
 /**
  * Remove a member from a project. Guards against leaving a project without a
- * Partnership Manager or a non-admin locking themselves out.
+ * Partnership Manager or a user locking themselves out.
  */
 export async function removeProjectMember(
   user: AuthenticatedUser | null | undefined,
@@ -209,7 +209,7 @@ export async function removeProjectMember(
     if (actor.role === "ops" && member.role !== "FIELD") {
       throw new AuthorizationError("Operations managers can only remove field coordinators.");
     }
-    if (member.userId === actor.id && actor.role !== "admin") {
+    if (member.userId === actor.id) {
       throw new ProjectInputError("You cannot remove yourself from a project.");
     }
     if (member.role === "PARTNERSHIP_MANAGER") {
@@ -218,6 +218,7 @@ export async function removeProjectMember(
           projectId: id,
           role: "PARTNERSHIP_MANAGER",
           id: { not: targetMemberId },
+          user: { role: "partnership", disabledAt: null },
         },
       });
       if (remainingManagers === 0) {

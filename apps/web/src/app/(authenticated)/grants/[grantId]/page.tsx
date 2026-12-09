@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Plus, Wallet } from "lucide-react";
-import { FUND_ORIGIN_LABELS, formatDate, type GrantDetail, type GrantInstalments } from "@nirman/shared";
+import { MANAGER_ROLES, hasRole, FUND_ORIGIN_LABELS, formatDate, type GrantDetail, type GrantInstalments } from "@nirman/shared";
 import { InstalmentSchedule } from "@/components/money/instalment-schedule";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
@@ -13,11 +13,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
-import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { getOr404, requirePartnershipViewSession } from "@/lib/manager-page";
 import { cn } from "@/lib/utils";
 
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
-  await requireManagerSession();
+  const { user } = await requirePartnershipViewSession();
+  const canManage = hasRole(user, MANAGER_ROLES);
   const { grantId } = await params;
   const base = `/api/grants/${encodeURIComponent(grantId)}`;
   const [{ grant }, schedule] = await Promise.all([
@@ -27,6 +28,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
   const remainingAmount = Number(grant.remaining);
   const isOverAllocated = remainingAmount < 0;
   const hasRemaining = remainingAmount > 0;
+  const canAllocate = canManage && grant.linkableProjects.length > 0;
 
   return (
     <>
@@ -65,7 +67,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           </span>
         }
         actions={
-          grant.linkableProjects.length > 0 ? (
+          canAllocate ? (
             <a href="#link-project" className={buttonVariants()}>
               <Plus aria-hidden="true" />
               Allocate to project
@@ -96,12 +98,12 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         />
       </section>
 
-      <InstalmentSchedule schedule={schedule} />
+      <InstalmentSchedule schedule={schedule} canManage={canManage} />
 
       <Card className="overflow-hidden">
         <CardHeader
           actions={
-            grant.linkableProjects.length > 0 ? (
+            canAllocate ? (
               <a href="#link-project" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <Plus aria-hidden="true" />
                 Allocate
@@ -117,9 +119,9 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
             <EmptyState
               icon={FolderKanban}
               title="No project is linked yet"
-              description="Allocate part or all of this grant to a project below."
+              description={canAllocate ? "Allocate part or all of this grant to a project below." : undefined}
               action={
-                grant.linkableProjects.length > 0 ? (
+                canAllocate ? (
                   <a href="#link-project" className={buttonVariants({ variant: "outline" })}>
                     <Plus aria-hidden="true" />
                     Allocate to project
@@ -164,7 +166,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         )}
       </Card>
 
-      {grant.linkableProjects.length === 0 ? (
+      {canManage && (grant.linkableProjects.length === 0 ? (
         <Card>
           <CardHeader>
             <CardTitle>Link a project or change its amount</CardTitle>
@@ -185,13 +187,15 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           title="Link a project or change its amount"
           description="Select a project and enter its total sanctioned allocation from this grant."
         />
-      )}
+      ))}
 
-      <GrantForm
-        grant={grant}
-        title="Grant details"
-        description="Update the grant title, agreement reference, sanctioned amount, or dates."
-      />
+      {canManage ? (
+        <GrantForm
+          grant={grant}
+          title="Grant details"
+          description="Update the grant title, agreement reference, sanctioned amount, or dates."
+        />
+      ) : null}
     </>
   );
 }

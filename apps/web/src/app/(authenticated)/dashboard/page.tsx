@@ -109,7 +109,7 @@ export default async function DashboardPage() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="You are not a member of any project yet. Ask an admin to add you to one."
+          description="You are not a member of any project yet. Ask a project manager to add you to one."
         />
       ) : (
         <>

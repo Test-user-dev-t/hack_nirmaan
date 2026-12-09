@@ -18,7 +18,7 @@ import { PrintButton } from "@/components/ui/print-button";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
-import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { getOr404, requirePartnershipViewSession } from "@/lib/manager-page";
 
 export const metadata = { title: "Partner report" };
 
@@ -41,7 +41,7 @@ async function loadProject(projectId: string, label: string, health: ProjectHeal
  * project they fund the money, status and approved progress. Uses approved data only.
  */
 export default async function PartnerReportPage({ params }: { params: Promise<{ partnerId: string }> }) {
-  await requireManagerSession();
+  await requirePartnershipViewSession();
   const { partnerId } = await params;
   const [{ partner }, summary] = await Promise.all([
     getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`),

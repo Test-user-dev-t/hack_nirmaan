@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
   REPORT_ROLES,
+  PARTNERSHIP_VIEW_ROLES,
   REPORT_TEMPLATE_VERSION,
   ROLES,
   idSchema,
@@ -52,7 +53,7 @@ export async function previewReport(
   projectId: string,
   input: unknown
 ): Promise<ReportPreview> {
-  await assertProjectAccess(user, projectId, REPORT_ROLES);
+  await assertProjectAccess(user, projectId, PARTNERSHIP_VIEW_ROLES);
   const data = await resolveReportData(idSchema.parse(projectId), reportPeriodSchema.parse(input));
   return { data, photos: await withReadUrls(data) };
 }

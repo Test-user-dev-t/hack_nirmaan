@@ -1,8 +1,9 @@
+import { OPERATIONAL_STAFF_ROLES, REVIEWER_ROLES } from "@nirman/shared";
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
-import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
+import { currentUser, jsonBody, requireProjectAccess, requireRoles, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
-import { countCheckQueue, createSubmissionCheck, listCheckQueue } from "./checks";
+import { CHECK_ROLES, countCheckQueue, createSubmissionCheck, listCheckQueue } from "./checks";
 import { createComment, listComments, resolveComment } from "./comments";
 import { countReviewQueue, createReview, listReviewQueue } from "./service";
 
@@ -11,11 +12,11 @@ const projectId = (params: object) => String((params as { id?: string }).id);
 /** /api/submissions/:id/reviews. Project access and role are checked once the project is known. */
 export const reviewsRouter = Router();
 
-reviewsRouter.post("/submissions/:id/reviews", requireSession, jsonBody, async (req, res) => {
+reviewsRouter.post("/submissions/:id/reviews", requireSession, requireRoles(REVIEWER_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await createReview(currentUser(res), String(req.params.id), req.body));
 });
 
-reviewsRouter.post("/submissions/:id/checks", requireSession, jsonBody, async (req, res) => {
+reviewsRouter.post("/submissions/:id/checks", requireSession, requireRoles(CHECK_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await createSubmissionCheck(currentUser(res), String(req.params.id), req.body, auditMeta(req)));
 });
 
@@ -44,7 +45,7 @@ commentsRouter.get("/", async (req, res) => {
   res.json({ ...list, page: pageInfo(page, total, list.comments.length) });
 });
 
-commentsRouter.post("/", jsonBody, async (req, res) => {
+commentsRouter.post("/", requireRoles(OPERATIONAL_STAFF_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await createComment(currentUser(res), projectId(req.params), req.body));
 });
 

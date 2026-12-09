@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import type { PageRequest } from "@/lib/pagination";
 import {
   CHECKER_ROLES,
+  ORG_WIDE_ROLES,
   CHECK_ESCALATION_DAYS,
   ESCALATED_CHECKER_ROLES,
   idSchema,
@@ -27,7 +28,8 @@ import { ProjectInputError } from "@/modules/projects/errors";
    make an update count as approved. Updates entered by staff go straight to review. */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CHECK_ROLES = [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES];
+export const CHECK_ROLES = [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES];
+const CHECK_VIEW_ROLES = [...ORG_WIDE_ROLES, ...CHECK_ROLES];
 const waitingDaysSince = (sentAt: Date) => Math.floor((Date.now() - sentAt.getTime()) / DAY_MS);
 
 /**
@@ -99,7 +101,7 @@ export async function createSubmissionCheck(
 
 function checkQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
   // The partnership manager sees only the updates that have waited past the escalation time.
-  const escalatedOnly = !CHECKER_ROLES.includes(user.role);
+  const escalatedOnly = !CHECKER_ROLES.includes(user.role) && !ORG_WIDE_ROLES.includes(user.role);
   return {
       ...(escalatedOnly ? { submittedAt: { lte: new Date(Date.now() - CHECK_ESCALATION_DAYS * DAY_MS) } } : {}),
       submittedBy: { role: "field" },
@@ -111,7 +113,7 @@ function checkQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
 }
 
 export async function countCheckQueue(user: AuthenticatedUser | null | undefined): Promise<number> {
-  assertHasRole(user, CHECK_ROLES);
+  assertHasRole(user, CHECK_VIEW_ROLES);
   return prisma.submission.count({ where: checkQueueWhere(user) });
 }
 
@@ -120,7 +122,7 @@ export async function listCheckQueue(
   user: AuthenticatedUser | null | undefined,
   page?: PageRequest
 ): Promise<CheckQueueItem[]> {
-  assertHasRole(user, CHECK_ROLES);
+  assertHasRole(user, CHECK_VIEW_ROLES);
   const rows = await prisma.submission.findMany({
     where: checkQueueWhere(user),
     orderBy: [{ submittedAt: "asc" }, { id: "asc" }],

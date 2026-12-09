@@ -207,6 +207,7 @@ export function MilestonesSection({
         <DiscussionSection
           projectId={project.id}
           data={targeted}
+          canComment={canPlan}
           actions={selectedId ? <Button type="button" variant="outline" size="sm" onClick={() => setSelectedId("")}>Show all discussions</Button> : null}
         />
       </div>

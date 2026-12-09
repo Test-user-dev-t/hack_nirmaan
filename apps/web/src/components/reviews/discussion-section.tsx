@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CommentsPanel } from "./comments-panel";
 
 /** Comments and blockers on the project's milestones and activities. */
-export function DiscussionSection({ projectId, data, actions }: { projectId: string; data: CommentsResponse; actions?: ReactNode }) {
+export function DiscussionSection({ projectId, data, canComment, actions }: { projectId: string; data: CommentsResponse; canComment: boolean; actions?: ReactNode }) {
   const openBlockers = data.comments.filter((c) => c.isBlocker && !c.resolvedAt).length;
 
   return (
@@ -28,10 +28,10 @@ export function DiscussionSection({ projectId, data, actions }: { projectId: str
         </>}
       >
         <CardTitle>Comments and blockers</CardTitle>
-        <CardDescription>Discuss progress or raise blockers on milestones and activities.</CardDescription>
+        {canComment ? <CardDescription>Discuss progress or raise blockers on milestones and activities.</CardDescription> : null}
       </CardHeader>
       <CardContent>
-        <CommentsPanel projectId={projectId} data={data} />
+        <CommentsPanel projectId={projectId} data={data} canComment={canComment} />
       </CardContent>
     </Card>
   );

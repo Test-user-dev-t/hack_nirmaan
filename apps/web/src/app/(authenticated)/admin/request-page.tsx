@@ -20,7 +20,7 @@ const pages = {
   },
   requests: {
     title: "Change requests",
-    description: "Decide on requests for funding, time extensions and resources.",
+    description: "View requests for funding, time extensions and resources.",
   },
 };
 
@@ -57,7 +57,7 @@ export async function RequestPage({
           </Link>
         ))}
       </nav>
-      {items ? <RequestQueue key={status} initialItems={items} status={status} /> : (
+      {items ? <RequestQueue key={status} initialItems={items} status={status} canDecide={kind === "account-requests"} /> : (
         <Alert title="Request service unavailable" role="alert" variant="error">
           <p>Try again when the request service is available.</p>
           <a className={buttonVariants({ variant: "link" })} href={`/admin/${kind}?status=${status}`}>Try again</a>

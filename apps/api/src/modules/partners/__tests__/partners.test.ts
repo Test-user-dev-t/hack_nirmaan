@@ -77,7 +77,7 @@ describe("partners, grants and funding (real Postgres)", () => {
     await expect(setFunding(partnership, grantId, "pg-a", { amount: "60000.01" })).rejects.toThrow(ProjectInputError);
     await expect(updateGrant(partnership, grantId, { ...grantInput, totalAmount: "99999.99" })).rejects.toThrow(ProjectInputError);
     await expect(
-      createProject(admin, {
+      createProject(partnership, {
         code: "PG-NEW", name: "New", grantId, fundingAmount: "1.00", startDate: "2026-04-01", endDate: "2027-03-31", memberIds: [],
       })
     ).rejects.toThrow(ProjectInputError);
@@ -96,7 +96,7 @@ describe("partners, grants and funding (real Postgres)", () => {
 
   it("edits partners and grants and audits every change", async () => {
     await updatePartner(partnership, partnerId, { name: "Sahyog Foundation", contactName: "Asha" });
-    await updateGrant(admin, grantId, { ...grantInput, title: "FY26 revised", endDate: "2027-03-31" });
+    await updateGrant(partnership, grantId, { ...grantInput, title: "FY26 revised", endDate: "2027-03-31" });
     await setFunding(partnership, grantId, "pg-a", { amount: "5" });
     await setFunding(partnership, grantId, "pg-a", { amount: "6" });
     expect(await getPartner(admin, partnerId)).toMatchObject({ name: "Sahyog Foundation", contactName: "Asha", contactEmail: null });

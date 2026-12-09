@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
-import { REVIEWER_ROLES, hasRole, type ProjectListItem } from "@nirman/shared";
+import { PARTNERSHIP_VIEW_ROLES, hasRole, type ProjectListItem } from "@nirman/shared";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { requireServerSession } from "@/lib/session";
 
 export default async function ReviewHistoryPage() {
   const { user } = await requireServerSession();
-  if (!hasRole(user, REVIEWER_ROLES)) redirect("/forbidden");
+  if (!hasRole(user, PARTNERSHIP_VIEW_ROLES)) redirect("/forbidden");
   const { projects } = await apiGet<{ projects: ProjectListItem[] }>("/api/projects").catch(handleAccessError);
   return (
     <>

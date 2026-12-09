@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import { REPORT_ROLES, formatDate, hasRole, type ReportDetail } from "@nirman/shared";
+import { ORG_WIDE_ROLES, REPORT_ROLES, formatDate, hasRole, type ReportDetail } from "@nirman/shared";
 import { DownloadLinks } from "@/components/reports/download-links";
 import { IssueReport } from "@/components/reports/issue-report";
 import { ReportView } from "@/components/reports/report-view";
@@ -45,7 +45,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         />
       </div>
 
-      {hasRole(user, REPORT_ROLES) ? (
+      {hasRole(user, REPORT_ROLES) || (report.issue && hasRole(user, ORG_WIDE_ROLES)) ? (
         <div className="mx-auto mb-4 w-full max-w-4xl print:hidden"><IssueReport reportId={report.id} issue={report.issue ?? null} /></div>
       ) : null}
       <ReportView data={report.data} photos={report.photos} />

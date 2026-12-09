@@ -116,7 +116,9 @@ describe("role rules (real Postgres)", () => {
       // The same person cannot also give the final review, and it is not in their review queue.
       await expect(createReview(pm, "rr-old", { decision: "APPROVED" })).rejects.toBeInstanceOf(AuthorizationError);
       expect((await listReviewQueue(pm)).length).toBe(0);
-      await createReview(admin, "rr-old", { decision: "APPROVED" });
+      await expect(createReview(admin, "rr-old", { decision: "APPROVED" })).rejects.toBeInstanceOf(AuthorizationError);
+      await prisma.projectMember.create({ data: { projectId: P, userId: otherPm.id, role: "PARTNERSHIP_MANAGER" } });
+      await createReview(otherPm, "rr-old", { decision: "APPROVED" });
     });
 
     it("refuses finance-style outsiders and checking your own work", async () => {
@@ -134,14 +136,19 @@ describe("role rules (real Postgres)", () => {
       await expect(createExpenseCheck(otherPm, P, id, { decision: "VERIFIED" })).rejects.toBeInstanceOf(AuthorizationError);
       await createExpenseCheck(pm, P, id, { decision: "VERIFIED" });
       await expect(createExpenseCheck(pm, P, id, { decision: "VERIFIED" })).rejects.toThrow();
-      const own = await recordExpense(admin, P, { category: "Training", description: "Own", amount: "5", spentOn: "2026-04-10" });
-      await expect(createExpenseCheck(admin, P, own.id, { decision: "VERIFIED" })).rejects.toBeInstanceOf(AuthorizationError);
+      await expect(createExpenseCheck(admin, P, id, { decision: "VERIFIED" })).rejects.toBeInstanceOf(AuthorizationError);
+      // An ops user who later changes roles still cannot verify spending they recorded.
+      const own = await recordExpense(ops, P, { category: "Training", description: "Own", amount: "5", spentOn: "2026-04-10" });
+      await prisma.user.update({ where: { id: ops.id }, data: { role: "partnership" } });
+      await expect(createExpenseCheck({ ...ops, role: "partnership" }, P, own.id, { decision: "VERIFIED" }))
+        .rejects.toThrow("you cannot check spending you recorded yourself");
     });
 
     it("refuses spending a restricted grant does not allow", async () => {
-      await recordExpense(admin, "rr-other", { category: "Training", description: "ok", amount: "1", spentOn: "2026-04-10" });
+      await prisma.projectMember.create({ data: { projectId: "rr-other", userId: ops.id, role: "OPS_MANAGER" } });
+      await recordExpense(ops, "rr-other", { category: "Training", description: "ok", amount: "1", spentOn: "2026-04-10" });
       await expect(
-        recordExpense(admin, "rr-other", { category: "Travel", description: "no", amount: "1", spentOn: "2026-04-10" })
+        recordExpense(ops, "rr-other", { category: "Travel", description: "no", amount: "1", spentOn: "2026-04-10" })
       ).rejects.toThrow(/cannot be spent/);
       // A project with an unrestricted grant can spend on anything.
       await recordExpense(ops, P, { category: "Travel", description: "fine", amount: "1", spentOn: "2026-04-10" });
@@ -149,7 +156,7 @@ describe("role rules (real Postgres)", () => {
   });
 
   describe("targets", () => {
-    it("lets partnership change a target until verified progress exists, then only admin", async () => {
+    it("locks a target when verified progress counts towards it", async () => {
       const target = { targetValue: "500", deadline: "2026-12-31", reason: "Plan" };
       await changeKpiTarget(pm, P, "rr-kpi", target);
       await prisma.submission.create({
@@ -160,11 +167,11 @@ describe("role rules (real Postgres)", () => {
           periodEnd: new Date("2026-04-30"),
           submittedById: ops.id,
           kpiValues: { create: { kpiId: "rr-kpi", value: "50" } },
-          reviews: { create: { reviewerId: admin.id, decision: "APPROVED" } },
+          reviews: { create: { reviewerId: pm.id, decision: "APPROVED" } },
         },
       });
       await expect(changeKpiTarget(pm, P, "rr-kpi", { ...target, targetValue: "400" })).rejects.toBeInstanceOf(AuthorizationError);
-      await changeKpiTarget(admin, P, "rr-kpi", { ...target, targetValue: "400" });
+      await expect(changeKpiTarget(admin, P, "rr-kpi", target)).rejects.toBeInstanceOf(AuthorizationError);
     });
   });
 

@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import {
+  ORG_WIDE_ROLES,
   createTaskSchema,
   idSchema,
   roleSchema,
@@ -61,14 +62,15 @@ export async function listTasks(
   user: AuthenticatedUser,
   input: { projectId?: unknown }
 ): Promise<{ items: TaskDto[] }> {
-  await assertProjectInputAccess(user, input.projectId, TASK_PARTICIPANT_ROLES);
+  await assertProjectInputAccess(user, input.projectId, [...ORG_WIDE_ROLES, ...TASK_PARTICIPANT_ROLES]);
   const project = user.role === "field" ? await fieldTaskProjects(user.id) : staffProjectFilter(user);
   const { scope, projectId, status } = taskQuerySchema.parse(input);
+  const participant = scope === "assigned" ? { assigneeId: user.id } : { createdById: user.id };
   const rows = await prisma.task.findMany({
     where: {
       project,
       ...(projectId ? { projectId } : {}),
-      ...(scope === "assigned" ? { assigneeId: user.id } : { createdById: user.id }),
+      ...(ORG_WIDE_ROLES.includes(user.role) ? {} : participant),
     },
     orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }, { id: "asc" }],
     include: taskDetails,

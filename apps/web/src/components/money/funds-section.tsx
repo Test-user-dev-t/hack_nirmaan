@@ -16,11 +16,11 @@ import { CorrectEntry, ExpenseForm, ReceiptForm } from "./money-forms";
 
 export async function FundsSection({
   projectId,
-  canReceive,
+  canReceive, canViewPartnership,
   canSpend,
 }: {
   projectId: string;
-  canReceive: boolean;
+  canReceive: boolean; canViewPartnership: boolean;
   canSpend: boolean;
 }) {
   const money = await apiGet<ProjectMoney>(`/api/projects/${encodeURIComponent(projectId)}/money`).catch(handleAccessError);
@@ -67,7 +67,7 @@ export async function FundsSection({
           <h2 className="text-xl font-semibold">Financial progress</h2>
           <p className="text-sm text-slate-600">Track funds received from CSR partners and spending reported for the project.</p>
         </div>
-        {canReceive ? <Link href={`/grants/expenses?projectId=${encodeURIComponent(projectId)}`} className={buttonVariants({ variant: "outline" })}>Expense checks</Link> : null}
+        {canViewPartnership ? <Link href={`/grants/expenses?projectId=${encodeURIComponent(projectId)}`} className={buttonVariants({ variant: "outline" })}>Expense checks</Link> : null}
       </div>
       <section aria-label="Financial totals" className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard label="Sanctioned budget" value={formatCurrencyTotals(money.grants.map(({ allocated }) => ({ currency: c, amount: allocated })), "—")} icon={Landmark} tone="slate" />
@@ -100,7 +100,7 @@ export async function FundsSection({
               <TBody>
                 {money.grants.map((grant) => (
                   <TR key={grant.grantId}>
-                    <TD className="font-medium text-slate-900">{grant.partnerName} · {canReceive ? (
+                    <TD className="font-medium text-slate-900">{grant.partnerName} · {canViewPartnership ? (
                       <Link href={`/grants/${grant.grantId}#instalments`} className="text-indigo-900 underline">{grant.title}</Link>
                     ) : grant.title}</TD>
                     <TD className={numeric}><Money currency={c} value={grant.allocated} /></TD>

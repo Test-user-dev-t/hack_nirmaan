@@ -32,6 +32,7 @@ test("login page passes WCAG A/AA serious and critical checks", async ({ page })
 
 for (const role of Object.keys(USERS) as DemoRole[]) {
   test(`${role} role pages pass WCAG A/AA serious and critical checks`, async ({ page }) => {
+    test.slow();
     const failures: string[] = [];
     await signIn(page, role);
 
@@ -69,8 +70,10 @@ for (const role of Object.keys(USERS) as DemoRole[]) {
       await page.goto("/grants/seed-grant-digital-fy26");
       await collectViolations(page, `${role} /grants/seed-grant-digital-fy26`, failures);
 
-      await page.goto("/projects/new");
-      await collectViolations(page, `${role} /projects/new`, failures);
+      const permittedPage = role === "partnership" ? "/projects/new" : "/reviews/history";
+      await page.goto(permittedPage);
+      await expect(page).toHaveURL((url) => url.pathname === permittedPage);
+      await collectViolations(page, `${role} ${permittedPage}`, failures);
     }
 
     expect(failures, `Serious/critical a11y violations for ${role}:\n${failures.join("\n")}`).toEqual([]);

@@ -1,6 +1,7 @@
+import { MANAGER_ROLES } from "@nirman/shared";
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
-import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { currentUser, jsonBody, requireRoles, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { addInstalment, cancelInstalment, listGrantInstalments } from "./instalments";
 import { getFunderPortfolio } from "./portfolio";
@@ -26,7 +27,7 @@ partnersRouter.get("/", async (req, res) => {
   const [partners, total] = await Promise.all([listPartners(user, page), countPartners(user, page.q)]);
   res.json({ partners, page: pageInfo(page, total, partners.length) });
 });
-partnersRouter.post("/", jsonBody, async (req, res) => {
+partnersRouter.post("/", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await createPartner(currentUser(res), req.body));
 });
 // Declared before "/:partnerId" so "portfolio" is not read as a partner id.
@@ -36,10 +37,10 @@ partnersRouter.get("/portfolio", async (_req, res) => {
 partnersRouter.get("/:partnerId", async (req, res) => {
   res.json({ partner: await getPartner(currentUser(res), String(req.params.partnerId)) });
 });
-partnersRouter.put("/:partnerId", jsonBody, async (req, res) => {
+partnersRouter.put("/:partnerId", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.json(await updatePartner(currentUser(res), String(req.params.partnerId), req.body));
 });
-partnersRouter.post("/:partnerId/grants", jsonBody, async (req, res) => {
+partnersRouter.post("/:partnerId/grants", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await createGrant(currentUser(res), String(req.params.partnerId), req.body));
 });
 
@@ -50,19 +51,19 @@ grantsRouter.use(requireSession);
 grantsRouter.get("/:grantId", async (req, res) => {
   res.json({ grant: await getGrant(currentUser(res), String(req.params.grantId)) });
 });
-grantsRouter.put("/:grantId", jsonBody, async (req, res) => {
+grantsRouter.put("/:grantId", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.json(await updateGrant(currentUser(res), String(req.params.grantId), req.body));
 });
-grantsRouter.put("/:grantId/funding/:projectId", jsonBody, async (req, res) => {
+grantsRouter.put("/:grantId/funding/:projectId", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.json(await setFunding(currentUser(res), String(req.params.grantId), String(req.params.projectId), req.body));
 });
 grantsRouter.get("/:grantId/instalments", async (req, res) => {
   res.json(await listGrantInstalments(currentUser(res), String(req.params.grantId)));
 });
-grantsRouter.post("/:grantId/instalments", jsonBody, async (req, res) => {
+grantsRouter.post("/:grantId/instalments", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.status(201).json(await addInstalment(currentUser(res), String(req.params.grantId), req.body, auditMeta(req)));
 });
-grantsRouter.post("/:grantId/instalments/:instalmentId/cancel", jsonBody, async (req, res) => {
+grantsRouter.post("/:grantId/instalments/:instalmentId/cancel", requireRoles(MANAGER_ROLES), jsonBody, async (req, res) => {
   res.json(
     await cancelInstalment(currentUser(res), String(req.params.grantId), String(req.params.instalmentId), req.body, auditMeta(req))
   );

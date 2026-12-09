@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
-import { MANAGER_ROLES, hasRole } from "@nirman/shared";
+import { PARTNERSHIP_VIEW_ROLES, hasRole } from "@nirman/shared";
 import { ApiRequestError } from "./api-error";
 import { apiGet } from "./api-server";
 import { requireServerSession } from "./session";
 
 /** Partner and grant pages are for admin and partnership staff. */
-export async function requireManagerSession() {
+export async function requirePartnershipViewSession() {
   const session = await requireServerSession();
-  if (!hasRole(session.user, MANAGER_ROLES)) redirect("/forbidden");
+  if (!hasRole(session.user, PARTNERSHIP_VIEW_ROLES)) redirect("/forbidden");
   return session;
 }
 
