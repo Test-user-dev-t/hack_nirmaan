@@ -12,6 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any",
     background_color: "#f5f8fc",
     theme_color: "#003c7a",
+    lang: "en-IN",
+    shortcuts: [
+      { name: "Dashboard", url: "/dashboard" },
+      { name: "Projects", url: "/projects" },
+      { name: "Review queue", url: "/reviews" },
+    ],
     categories: ["business", "productivity"],
     icons: [
       { src: "/icons/nirmaan-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

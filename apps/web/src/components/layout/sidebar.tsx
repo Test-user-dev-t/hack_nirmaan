@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { NirmaanLogo } from "@/components/brand/logo";
 import { CommandPalette, openCommandPalette } from "./command-palette";
-import { NotificationBell } from "./notification-bell";
+import { NotificationBell } from "@/components/shell/notifications";
+import { ThemeSwitch } from "@/components/theme/theme-toggle";
 import { LinkPendingIndicator } from "./link-pending-indicator";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { NAV_ICONS, ROLE_NAMES } from "./nav-items";
@@ -79,6 +80,7 @@ function UserBlock({ user }: { user: AuthenticatedUser }) {
           </span>
         </div>
       </div>
+      <ThemeSwitch size="sm" className="my-2" />
       <InstallAppButton />
       <button
         type="button"

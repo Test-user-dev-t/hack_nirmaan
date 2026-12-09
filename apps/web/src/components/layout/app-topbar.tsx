@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { activeNavItem, navigationForRole } from "@/lib/navigation";
 import { ROLE_NAMES } from "./nav-items";
 import { openCommandPalette } from "./command-palette";
-import { NotificationBell } from "./notification-bell";
+import { NotificationBell } from "@/components/shell/notifications";
 
 const PAGE_TITLES: Array<[string, string]> = [
   ["/dashboard", "Dashboard"],
