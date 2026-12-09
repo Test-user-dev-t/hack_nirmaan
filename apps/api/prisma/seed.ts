@@ -32,18 +32,6 @@ const DEMO_USERS: readonly SeedUser[] = [
     role: "ops",
     password: "NirmanDemo123!",
   },
-  {
-    email: "program@nirman.org",
-    name: "Programme Lead",
-    role: "program_lead",
-    password: "NirmanDemo123!",
-  },
-  {
-    email: "finance@nirman.org",
-    name: "Finance Officer",
-    role: "finance",
-    password: "NirmanDemo123!",
-  },
 ];
 
 async function upsertDemoUser(demo: SeedUser): Promise<string> {

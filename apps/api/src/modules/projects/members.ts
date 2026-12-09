@@ -18,7 +18,7 @@ import { ProjectInputError } from "./errors";
 const PROJECT_ROLE_ACCOUNTS: Record<string, readonly string[]> = {
   PARTNERSHIP_MANAGER: ["admin", "partnership"],
   OPS_MANAGER: ["admin", "ops"],
-  VIEWER: ["admin", "partnership", "ops", "program_lead", "finance"],
+  VIEWER: ["admin", "partnership", "ops"],
 };
 
 /**

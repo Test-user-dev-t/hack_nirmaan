@@ -6,7 +6,6 @@ import {
   createProgramTemplate,
   getProgramTemplate,
   listProgramTemplates,
-  setProgramLeads,
   setProgramTemplateArchived,
   updateProgramTemplate,
 } from "./service";
@@ -36,7 +35,4 @@ programsRouter.post("/:templateId/restore", async (req, res) => {
 });
 programsRouter.get("/:templateId/rollup", async (req, res) => {
   res.json(await getProgramRollup(currentUser(res), String(req.params.templateId)));
-});
-programsRouter.put("/:templateId/leads", jsonBody, async (req, res) => {
-  res.json(await setProgramLeads(currentUser(res), String(req.params.templateId), req.body, auditMeta(req)));
 });

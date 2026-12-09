@@ -48,7 +48,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   app.use("/api/field", fieldRouter);
   app.use("/api/donor", donorRouter);
   app.use("/api/reports", reportIssueRouter);
-  app.use("/api/finance", financeRouter);
+  app.use("/api/expense-checks", financeRouter);
   app.use("/api/ops", opsRouter);
   app.use("/api/people", peopleRouter);
   app.use("/api/audit", auditRouter);

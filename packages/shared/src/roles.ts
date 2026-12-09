@@ -3,10 +3,8 @@ import { z } from "zod";
 /**
  * Nirmaan staff. These are the only roles that pass a `ROLES` check, so every existing internal
  * route stays closed to the two outside roles below.
- * - program_lead: leads one or more programmes and reads every project in them
- * - finance: records receipts and checks spending against bills, across all projects
  */
-export const ROLES = ["admin", "partnership", "ops", "program_lead", "finance"] as const;
+export const ROLES = ["admin", "partnership", "ops"] as const;
 export type StaffRole = (typeof ROLES)[number];
 
 /**
@@ -28,8 +26,6 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
   partnership: "Partnership manager",
   ops: "Operations manager",
-  program_lead: "Programme lead",
-  finance: "Finance officer",
   field: "Field coordinator",
   donor: "Funder contact",
 };
@@ -69,8 +65,6 @@ export const createPersonSchema = z.discriminatedUnion("role", [
   z.object({ role: z.literal("admin"), ...personIdentityFields }),
   z.object({ role: z.literal("partnership"), ...personIdentityFields }),
   z.object({ role: z.literal("ops"), ...personIdentityFields }),
-  z.object({ role: z.literal("program_lead"), ...personIdentityFields }),
-  z.object({ role: z.literal("finance"), ...personIdentityFields }),
   z.object({
     role: z.literal("field"),
     ...personIdentityFields,

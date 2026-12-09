@@ -20,7 +20,7 @@ interface Op {
 }
 
 const S = shared as unknown as Record<string, z.ZodType>;
-const STAFF = "admin, partnership, ops, program_lead, finance (project access applies)";
+const STAFF = "admin, partnership, ops (project access applies)";
 const MGR = "admin, partnership";
 const ops: Op[] = [
   { m: "get", p: "/api/health", tag: "System", summary: "Health probe (public)", who: "public" },
@@ -29,14 +29,14 @@ const ops: Op[] = [
   { m: "get", p: "/api/me", tag: "Auth", summary: "The signed-in user", who: "any signed-in user" },
 
   { m: "get", p: "/api/people", tag: "People", summary: "Staff, field coordinators and funder contacts", who: "admin" },
-  { m: "post", p: "/api/people", tag: "People", summary: "Create a staff, field or funder account (roles incl. program_lead, finance)", who: "admin", body: S.createPersonSchema },
+  { m: "post", p: "/api/people", tag: "People", summary: "Create a staff, field or funder account ", who: "admin", body: S.createPersonSchema },
   { m: "patch", p: "/api/people/{userId}/role", tag: "People", summary: "Change a staff role", who: "admin", body: S.updateUserRoleSchema },
   { m: "post", p: "/api/people/{userId}/disable", tag: "People", summary: "Disable an account", who: "admin", body: S.disableUserSchema },
   { m: "post", p: "/api/people/{userId}/enable", tag: "People", summary: "Enable an account", who: "admin" },
   { m: "post", p: "/api/people/contacts/{contactId}/revoke", tag: "People", summary: "Revoke a funder contact", who: "admin" },
   { m: "get", p: "/api/audit", tag: "Audit", summary: "Audit log", who: "admin, compliance partnership", },
 
-  { m: "get", p: "/api/projects", tag: "Projects", summary: "Projects the caller can see (admin and finance: all; programme lead: their programmes; others: memberships)", who: STAFF },
+  { m: "get", p: "/api/projects", tag: "Projects", summary: "Projects the caller can see (admin: all; others: their memberships)", who: STAFF },
   { m: "get", p: "/api/projects/options", tag: "Projects", summary: "Choices for the create-project form", who: MGR },
   { m: "post", p: "/api/projects", tag: "Projects", summary: "Create a project, optionally from a programme template", who: MGR, body: S.createProjectSchema },
   { m: "get", p: "/api/projects/{id}", tag: "Projects", summary: "Project detail", who: STAFF },
@@ -76,12 +76,12 @@ const ops: Op[] = [
   { m: "post", p: "/api/projects/{id}/comments", tag: "Review", summary: "Add a comment or blocker", who: "admin, partnership, ops", body: S.commentSchema },
   { m: "post", p: "/api/projects/{id}/comments/{commentId}/resolve", tag: "Review", summary: "Resolve a blocker", who: "admin, partnership, ops" },
 
-  { m: "get", p: "/api/projects/{id}/money", tag: "Money", summary: "Funds, spending (with finance check state) and balances", who: STAFF },
-  { m: "post", p: "/api/projects/{id}/money/receipts", tag: "Money", summary: "Record money received", who: "admin, partnership, finance", body: S.receiptSchema },
-  { m: "post", p: "/api/projects/{id}/money/receipts/{receiptId}/correct", tag: "Money", summary: "Correct a receipt (reversal row)", who: "admin, partnership, finance", body: S.receiptCorrectionSchema },
+  { m: "get", p: "/api/projects/{id}/money", tag: "Money", summary: "Funds, spending (with check state) and balances", who: STAFF },
+  { m: "post", p: "/api/projects/{id}/money/receipts", tag: "Money", summary: "Record money received", who: MGR, body: S.receiptSchema },
+  { m: "post", p: "/api/projects/{id}/money/receipts/{receiptId}/correct", tag: "Money", summary: "Correct a receipt (reversal row)", who: MGR, body: S.receiptCorrectionSchema },
   { m: "post", p: "/api/projects/{id}/money/expenses", tag: "Money", summary: "Record spending", who: "admin, partnership, ops", body: S.expenseSchema },
-  { m: "post", p: "/api/projects/{id}/money/expenses/{expenseId}/checks", tag: "Money", summary: "Finance verifies or queries spending. Not the recorder's own spending", who: "admin, finance", body: S.expenseCheckSchema },
-  { m: "get", p: "/api/finance/expense-queue", tag: "Money", summary: "Spending not yet verified", who: "admin, finance" },
+  { m: "post", p: "/api/projects/{id}/money/expenses/{expenseId}/checks", tag: "Money", summary: "Verify or query spending. Admin or partnership; never the recorder's own spending", who: "admin, partnership", body: S.expenseCheckSchema },
+  { m: "get", p: "/api/expense-checks/queue", tag: "Money", summary: "Spending not yet verified", who: "admin, partnership" },
 
   { m: "get", p: "/api/partners", tag: "Funders", summary: "Funders (corporate, foundation, individual, government, intermediary)", who: MGR },
   { m: "post", p: "/api/partners", tag: "Funders", summary: "Add a funder", who: MGR, body: S.partnerSchema },
@@ -96,14 +96,13 @@ const ops: Op[] = [
   { m: "post", p: "/api/grants/{grantId}/instalments", tag: "Funders", summary: "Plan instalments", who: MGR, body: S.instalmentSchema },
   { m: "post", p: "/api/grants/{grantId}/instalments/{instalmentId}/cancel", tag: "Funders", summary: "Cancel an instalment plan row", who: MGR, body: S.cancelPlanSchema },
 
-  { m: "get", p: "/api/programs", tag: "Programmes", summary: "Programme templates", who: "admin, partnership, program_lead (own)" },
+  { m: "get", p: "/api/programs", tag: "Programmes", summary: "Programme templates", who: MGR },
   { m: "post", p: "/api/programs", tag: "Programmes", summary: "Create a programme template", who: MGR, body: S.programTemplateSchema },
-  { m: "get", p: "/api/programs/{templateId}", tag: "Programmes", summary: "One programme with its leads", who: "admin, partnership, program_lead (own)" },
-  { m: "put", p: "/api/programs/{templateId}", tag: "Programmes", summary: "Edit a programme (projects already made are unaffected)", who: "admin, partnership, program_lead (own)", body: S.programTemplateSchema },
+  { m: "get", p: "/api/programs/{templateId}", tag: "Programmes", summary: "One programme with its leads", who: MGR },
+  { m: "put", p: "/api/programs/{templateId}", tag: "Programmes", summary: "Edit a programme (projects already made are unaffected)", who: MGR, body: S.programTemplateSchema },
   { m: "post", p: "/api/programs/{templateId}/archive", tag: "Programmes", summary: "Archive", who: MGR },
   { m: "post", p: "/api/programs/{templateId}/restore", tag: "Programmes", summary: "Restore", who: MGR },
-  { m: "put", p: "/api/programs/{templateId}/leads", tag: "Programmes", summary: "Set who leads the programme", who: "admin", body: S.programLeadsSchema },
-  { m: "get", p: "/api/programs/{templateId}/rollup", tag: "Programmes", summary: "One programme across its projects: KPIs (approved only), funders by origin, money, states", who: "admin, partnership, program_lead (own)" },
+  { m: "get", p: "/api/programs/{templateId}/rollup", tag: "Programmes", summary: "One programme across its projects: KPIs (approved only), funders by origin, money, states", who: MGR },
   { m: "get", p: "/api/catalog/expense-categories", tag: "Catalog", summary: "Expense categories", who: STAFF },
   { m: "post", p: "/api/catalog/expense-categories", tag: "Catalog", summary: "Add an expense category", who: "admin", body: S.expenseCategorySchema },
   { m: "post", p: "/api/catalog/expense-categories/{id}/archive", tag: "Catalog", summary: "Archive", who: "admin" },
@@ -186,7 +185,7 @@ const doc = {
     title: "Nirmaan CSR tracker API",
     version: "0.2.0",
     description:
-      "Roles: admin, partnership, ops, program_lead, finance (staff); field coordinators; funder contacts. " +
+      "Roles: admin, partnership manager, ops manager (staff); field agents; funder contacts. " +
       "Only approved data reaches reports. KPI submissions, spending and review/check decisions are append-only: a correction is a new row.",
   },
   servers: [{ url: "http://localhost:4000" }],

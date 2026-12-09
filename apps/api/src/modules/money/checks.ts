@@ -19,7 +19,7 @@ import { ProjectInputError } from "@/modules/projects/errors";
 import { currentExpenses } from "./balances";
 import { decodeExpense } from "./encoding";
 
-/* Finance checks recorded spending against its bill. A check is a new row; the newest one is the
+/* A partnership manager or admin checks recorded spending against its bill. A check is a new row; the newest one is the
    state. A queried expense is put right by a correction (a new expense), which is checked afresh. */
 
 export async function createExpenseCheck(
@@ -62,7 +62,7 @@ export async function createExpenseCheck(
   });
 }
 
-/** Spending that finance has not verified yet, oldest first, across the projects they can see. */
+/** Spending that has not been verified yet, oldest first, across the projects they can see. */
 export async function listExpenseQueue(
   user: AuthenticatedUser | null | undefined
 ): Promise<{ queue: ExpenseQueueItem[] }> {

@@ -3,7 +3,7 @@
   "info": {
     "title": "Nirmaan CSR tracker API",
     "version": "0.2.0",
-    "description": "Roles: admin, partnership, ops, program_lead, finance (staff); field coordinators; funder contacts. Only approved data reaches reports. KPI submissions, spending and review/check decisions are append-only: a correction is a new row."
+    "description": "Roles: admin, partnership manager, ops manager (staff); field agents; funder contacts. Only approved data reaches reports. KPI submissions, spending and review/check decisions are append-only: a correction is a new row."
   },
   "servers": [
     {
@@ -313,7 +313,7 @@
         "tags": [
           "People"
         ],
-        "summary": "Create a staff, field or funder account (roles incl. program_lead, finance)",
+        "summary": "Create a staff, field or funder account ",
         "description": "Who: admin. Order of checks: session, then role and project access, then input validation.",
         "requestBody": {
           "required": true,
@@ -388,66 +388,6 @@
                       "role": {
                         "type": "string",
                         "const": "ops"
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
-                      },
-                      "email": {
-                        "type": "string",
-                        "format": "email",
-                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                      },
-                      "password": {
-                        "type": "string",
-                        "minLength": 8,
-                        "maxLength": 128
-                      }
-                    },
-                    "required": [
-                      "role",
-                      "name",
-                      "email",
-                      "password"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "role": {
-                        "type": "string",
-                        "const": "program_lead"
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
-                      },
-                      "email": {
-                        "type": "string",
-                        "format": "email",
-                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                      },
-                      "password": {
-                        "type": "string",
-                        "minLength": 8,
-                        "maxLength": 128
-                      }
-                    },
-                    "required": [
-                      "role",
-                      "name",
-                      "email",
-                      "password"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "role": {
-                        "type": "string",
-                        "const": "finance"
                       },
                       "name": {
                         "type": "string",
@@ -647,9 +587,7 @@
                     "enum": [
                       "admin",
                       "partnership",
-                      "ops",
-                      "program_lead",
-                      "finance"
+                      "ops"
                     ]
                   }
                 },
@@ -1034,8 +972,8 @@
         "tags": [
           "Projects"
         ],
-        "summary": "Projects the caller can see (admin and finance: all; programme lead: their programmes; others: memberships)",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "summary": "Projects the caller can see (admin: all; others: their memberships)",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -1091,7 +1029,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -1340,7 +1278,7 @@
           "Projects"
         ],
         "summary": "Project detail",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -1406,7 +1344,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/projects/{id}/milestones": {
@@ -1778,7 +1716,7 @@
           "Projects"
         ],
         "summary": "Project members",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -1844,7 +1782,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -2052,7 +1990,7 @@
           "Sites and activities"
         ],
         "summary": "Sites of a project",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -2118,7 +2056,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -2489,7 +2427,7 @@
           "Sites and activities"
         ],
         "summary": "Activities of a project",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -2555,7 +2493,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/projects/{id}/milestones/{milestoneId}/activities": {
@@ -2984,7 +2922,7 @@
           "Progress"
         ],
         "summary": "Progress updates of a project",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -3050,7 +2988,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -3218,7 +3156,7 @@
           "Progress"
         ],
         "summary": "One update",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -3292,7 +3230,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/field/today": {
@@ -4014,7 +3952,7 @@
           "Review"
         ],
         "summary": "Comments and blockers",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -4080,7 +4018,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -4305,8 +4243,8 @@
         "tags": [
           "Money"
         ],
-        "summary": "Funds, spending (with finance check state) and balances",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "summary": "Funds, spending (with check state) and balances",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -4372,7 +4310,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/projects/{id}/money/receipts": {
@@ -4381,7 +4319,7 @@
           "Money"
         ],
         "summary": "Record money received",
-        "description": "Who: admin, partnership, finance. Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -4503,7 +4441,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, finance"
+        "x-roles": "admin, partnership"
       }
     },
     "/api/projects/{id}/money/receipts/{receiptId}/correct": {
@@ -4512,7 +4450,7 @@
           "Money"
         ],
         "summary": "Correct a receipt (reversal row)",
-        "description": "Who: admin, partnership, finance. Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -4662,7 +4600,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, finance"
+        "x-roles": "admin, partnership"
       }
     },
     "/api/projects/{id}/money/expenses": {
@@ -4823,8 +4761,8 @@
         "tags": [
           "Money"
         ],
-        "summary": "Finance verifies or queries spending. Not the recorder's own spending",
-        "description": "Who: admin, finance. Order of checks: session, then role and project access, then input validation.",
+        "summary": "Verify or query spending. Admin or partnership; never the recorder's own spending",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -4932,16 +4870,16 @@
             }
           }
         },
-        "x-roles": "admin, finance"
+        "x-roles": "admin, partnership"
       }
     },
-    "/api/finance/expense-queue": {
+    "/api/expense-checks/queue": {
       "get": {
         "tags": [
           "Money"
         ],
         "summary": "Spending not yet verified",
-        "description": "Who: admin, finance. Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -4997,7 +4935,7 @@
             }
           }
         },
-        "x-roles": "admin, finance"
+        "x-roles": "admin, partnership"
       }
     },
     "/api/partners": {
@@ -6227,7 +6165,7 @@
           "Programmes"
         ],
         "summary": "Programme templates",
-        "description": "Who: admin, partnership, program_lead (own). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -6283,7 +6221,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, program_lead (own)"
+        "x-roles": "admin, partnership"
       },
       "post": {
         "tags": [
@@ -6462,7 +6400,7 @@
           "Programmes"
         ],
         "summary": "One programme with its leads",
-        "description": "Who: admin, partnership, program_lead (own). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "templateId",
@@ -6528,14 +6466,14 @@
             }
           }
         },
-        "x-roles": "admin, partnership, program_lead (own)"
+        "x-roles": "admin, partnership"
       },
       "put": {
         "tags": [
           "Programmes"
         ],
         "summary": "Edit a programme (projects already made are unaffected)",
-        "description": "Who: admin, partnership, program_lead (own). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "templateId",
@@ -6708,7 +6646,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, program_lead (own)"
+        "x-roles": "admin, partnership"
       }
     },
     "/api/programs/{templateId}/archive": {
@@ -6861,113 +6799,13 @@
         "x-roles": "admin, partnership"
       }
     },
-    "/api/programs/{templateId}/leads": {
-      "put": {
-        "tags": [
-          "Programmes"
-        ],
-        "summary": "Set who leads the programme",
-        "description": "Who: admin. Order of checks: session, then role and project access, then input validation.",
-        "parameters": [
-          {
-            "name": "templateId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "userIds": {
-                    "maxItems": 20,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
-                    }
-                  }
-                },
-                "required": [
-                  "userIds"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or project access refused",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "x-roles": "admin"
-      }
-    },
     "/api/programs/{templateId}/rollup": {
       "get": {
         "tags": [
           "Programmes"
         ],
         "summary": "One programme across its projects: KPIs (approved only), funders by origin, money, states",
-        "description": "Who: admin, partnership, program_lead (own). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership. Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "templateId",
@@ -7033,7 +6871,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, program_lead (own)"
+        "x-roles": "admin, partnership"
       }
     },
     "/api/catalog/expense-categories": {
@@ -7042,7 +6880,7 @@
           "Catalog"
         ],
         "summary": "Expense categories",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -7098,7 +6936,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -7341,7 +7179,7 @@
           "Catalog"
         ],
         "summary": "Report kinds",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -7397,7 +7235,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -7705,7 +7543,7 @@
           "Dashboard"
         ],
         "summary": "Dashboard summary",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -7761,7 +7599,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/dashboard/projects/{id}/kpis": {
@@ -7770,7 +7608,7 @@
           "Dashboard"
         ],
         "summary": "KPI progress of a project",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -7836,7 +7674,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/projects/{id}/reports": {
@@ -7845,7 +7683,7 @@
           "Reports"
         ],
         "summary": "Finalised reports",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -7911,7 +7749,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -8020,7 +7858,7 @@
           "Reports"
         ],
         "summary": "Reports due",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -8086,7 +7924,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       },
       "post": {
         "tags": [
@@ -8310,7 +8148,7 @@
           "Reports"
         ],
         "summary": "Preview from approved data",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -8376,7 +8214,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/projects/{id}/reports/{reportId}": {
@@ -8385,7 +8223,7 @@
           "Reports"
         ],
         "summary": "One report",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -8459,7 +8297,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/projects/{id}/reports/{reportId}/download": {
@@ -8468,7 +8306,7 @@
           "Reports"
         ],
         "summary": "Download PDF or Excel",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "parameters": [
           {
             "name": "id",
@@ -8542,7 +8380,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/reports/{snapshotId}/issue": {
@@ -8699,7 +8537,7 @@
           "Storage"
         ],
         "summary": "Photos with consent state",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -8755,7 +8593,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/storage/upload-url": {
@@ -8941,7 +8779,7 @@
           "Storage"
         ],
         "summary": "Short-lived read URL (blobs are private)",
-        "description": "Who: admin, partnership, ops, program_lead, finance (project access applies). Order of checks: session, then role and project access, then input validation.",
+        "description": "Who: admin, partnership, ops (project access applies). Order of checks: session, then role and project access, then input validation.",
         "responses": {
           "200": {
             "description": "OK"
@@ -8997,7 +8835,7 @@
             }
           }
         },
-        "x-roles": "admin, partnership, ops, program_lead, finance (project access applies)"
+        "x-roles": "admin, partnership, ops (project access applies)"
       }
     },
     "/api/donor/overview": {

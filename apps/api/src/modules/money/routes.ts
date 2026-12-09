@@ -28,10 +28,10 @@ moneyRouter.post("/expenses/:expenseId/checks", jsonBody, async (req, res) => {
     .json(await createExpenseCheck(currentUser(res), projectId(req.params), String(req.params.expenseId), req.body, auditMeta(req)));
 });
 
-/** Mounted at /api/finance. Finance and admin: spending that still needs checking against its bill. */
+/** Mounted at /api/expense-checks. Admin and partnership: spending that still needs checking against its bill. */
 export const financeRouter = Router();
 financeRouter.use(requireSession);
 
-financeRouter.get("/expense-queue", async (_req, res) => {
+financeRouter.get("/queue", async (_req, res) => {
   res.json(await listExpenseQueue(currentUser(res)));
 });

@@ -23,13 +23,13 @@ export const REVIEWER_ROLES: readonly Role[] = ["admin", "partnership"];
 export const REPORT_ROLES: readonly Role[] = ["admin", "partnership"];
 
 /** Roles that record funds received from donors. Finance books them; partnership may too. */
-export const RECEIPT_ROLES: readonly Role[] = ["admin", "partnership", "finance"];
+export const RECEIPT_ROLES: readonly Role[] = ["admin", "partnership"];
 
 /** Roles that check a field update before it reaches the final review. */
 export const CHECKER_ROLES: readonly Role[] = ["admin", "ops"];
 
 /** Roles that check recorded spending against its bill. */
-export const EXPENSE_CHECK_ROLES: readonly Role[] = ["admin", "finance"];
+export const EXPENSE_CHECK_ROLES: readonly Role[] = ["admin", "partnership"];
 
 /**
  * Roles that set up where and how the work happens: sites, activities and who works at them.
@@ -38,10 +38,10 @@ export const EXPENSE_CHECK_ROLES: readonly Role[] = ["admin", "finance"];
 export const FIELD_SETUP_ROLES: readonly Role[] = ["admin", "partnership", "ops"];
 
 /** Roles that may read a programme's roll-up. A programme lead only for programmes they lead. */
-export const PROGRAM_VIEW_ROLES: readonly Role[] = ["admin", "partnership", "program_lead"];
+export const PROGRAM_VIEW_ROLES: readonly Role[] = ["admin", "partnership"];
 
 /** Roles that read across every project without being a member of each. */
-export const ORG_WIDE_ROLES: readonly Role[] = ["admin", "finance"];
+export const ORG_WIDE_ROLES: readonly Role[] = ["admin"];
 
 /** Roles that record project spending. */
 export const EXPENSE_ROLES: readonly Role[] = ["admin", "ops"];
