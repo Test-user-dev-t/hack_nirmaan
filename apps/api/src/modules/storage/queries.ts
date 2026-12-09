@@ -2,6 +2,7 @@ import type { UploadedPhoto } from "@prisma/client";
 import type { PhotoRecord } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import type { AuthenticatedUser } from "@/lib/permissions";
+import { photoVisibility } from "./service";
 
 export function toPhotoRecord(row: UploadedPhoto): PhotoRecord {
   return {
@@ -19,13 +20,8 @@ export function toPhotoRecord(row: UploadedPhoto): PhotoRecord {
 export async function listPhotosForUser(
   user: AuthenticatedUser
 ): Promise<PhotoRecord[]> {
-  const where =
-    user.role === "admin" || user.role === "partnership"
-      ? {}
-      : { uploadedById: user.id };
-
   const rows = await prisma.uploadedPhoto.findMany({
-    where,
+    where: await photoVisibility(user),
     orderBy: { createdAt: "desc" },
     take: 25,
   });

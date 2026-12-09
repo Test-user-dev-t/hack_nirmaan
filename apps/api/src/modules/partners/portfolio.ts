@@ -10,7 +10,7 @@ import {
   type FunderPortfolioRow,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
-import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
+import { assertHasRole, staffProjectFilter, type AuthenticatedUser } from "@/lib/permissions";
 import { loadMoneyTotals } from "@/modules/money/service";
 import { toReportDueRows } from "@/modules/reports/dues";
 import { today } from "@/modules/projects/today";
@@ -47,9 +47,17 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
     },
   });
 
+  // Funder-level money is shared across the partnership team; project-level detail (names, spend,
+  // report dues) only for projects the viewer belongs to. Admin sees all.
+  const allProjectIds = [...new Set(partners.flatMap((p) => p.grants.flatMap((g) => g.funding.map((f) => f.projectId))))];
+  const visible = new Set(
+    user.role === "admin"
+      ? allProjectIds
+      : (await prisma.project.findMany({ where: { id: { in: allProjectIds }, ...staffProjectFilter(user) }, select: { id: true } })).map((p) => p.id)
+  );
   const grantIds = partners.flatMap((p) => p.grants.map((g) => g.id));
   const instalmentIds = partners.flatMap((p) => p.grants.flatMap((g) => g.instalments.map((i) => i.id)));
-  const projectIds = [...new Set(partners.flatMap((p) => p.grants.flatMap((g) => g.funding.map((f) => f.projectId))))];
+  const projectIds = [...visible];
 
   const [receiptSums, instalmentReceived, dueRows, spent] = await Promise.all([
     prisma.fundReceipt.groupBy({ by: ["grantId"], where: { grantId: { in: grantIds } }, _sum: { amount: true } }),
@@ -87,7 +95,9 @@ export async function getFunderPortfolio(user: AuthenticatedUser | null | undefi
       b.committed = b.committed.add(grant.totalAmount);
       b.allocated = grant.funding.reduce((sum, f) => sum.add(f.amount), b.allocated);
       b.received = b.received.add(receivedByGrant.get(grant.id) ?? ZERO);
-      for (const f of grant.funding) projects.set(f.projectId, { label: `${f.project.code} · ${f.project.name}` });
+      for (const f of grant.funding) {
+        if (visible.has(f.projectId)) projects.set(f.projectId, { label: `${f.project.code} · ${f.project.name}` });
+      }
 
       const live = grant.instalments.filter((i) => !i.cancelledAt);
       if (!live.length) grantsWithoutSchedule += 1;

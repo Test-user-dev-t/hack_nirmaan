@@ -47,7 +47,7 @@ export const EXPENSE_CHECK_ROLES: readonly Role[] = ["admin", "partnership"];
  */
 export const FIELD_SETUP_ROLES: readonly Role[] = ["admin", "partnership", "ops"];
 
-/** Roles that may read a programme's roll-up. A programme lead only for programmes they lead. */
+/** Roles that may read a programme's roll-up (non-admins only for projects they belong to). */
 export const PROGRAM_VIEW_ROLES: readonly Role[] = ["admin", "partnership"];
 
 /** Roles that read across every project without being a member of each. */

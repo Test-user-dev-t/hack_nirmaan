@@ -166,7 +166,7 @@ export async function getGrant(user: AuthenticatedUser | null | undefined, grant
   const row = await prisma.donorGrant.findUnique({ where: { id: idSchema.parse(grantId) }, include: grantInclude });
   if (!row) throw notFound("Grant");
   const projects = await prisma.project.findMany({
-    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id } } },
+    where: actor.role === "admin" ? {} : { members: { some: { userId: actor.id, role: { not: "VIEWER" } } } },
     orderBy: { code: "asc" },
     select: { id: true, code: true, name: true },
   });
