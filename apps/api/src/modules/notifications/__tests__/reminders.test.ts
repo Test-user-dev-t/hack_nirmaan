@@ -74,6 +74,27 @@ describe("reminders job (real Postgres)", () => {
     expect(formatDigest(digests[2]!)).toContain("No progress update for 14 days");
   });
 
+  it("leaves out field agents, funders, disabled accounts and view-only members", async () => {
+    await prisma.user.createMany({
+      data: [
+        { id: "rm-field", name: "Field", email: "rm-field@nirman.org", role: "field", emailVerified: true },
+        { id: "rm-donor", name: "Donor", email: "rm-donor@example.org", role: "donor", emailVerified: true },
+        { id: "rm-off", name: "Off", email: "rm-off@nirman.org", role: "ops", emailVerified: true, disabledAt: new Date() },
+        { id: "rm-view", name: "View", email: "rm-view@nirman.org", role: "ops", emailVerified: true },
+      ],
+    });
+    await prisma.site.create({ data: { id: "rm-site", projectId: "rm-overdue", name: "Site" } });
+    await prisma.projectMember.createMany({
+      data: [
+        { projectId: "rm-overdue", userId: "rm-field", role: "FIELD", siteId: "rm-site" },
+        { projectId: "rm-overdue", userId: "rm-off", role: "OPS_MANAGER" },
+        { projectId: "rm-overdue", userId: "rm-view", role: "VIEWER" },
+      ],
+    });
+    const ids = (await buildDigests(today, await findProjectAlerts(today))).map((d) => d.userId);
+    expect(ids).toEqual(["rm-admin", "rm-ops", "rm-part"]);
+  });
+
   it("does nothing the second time on the same day, and runs again the next day", async () => {
     const first = await runReminders(today, quiet);
     const second = await runReminders(today, quiet);

@@ -42,7 +42,7 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
 }
 
 /** Comments and blockers, with a form to add one. Every project member may comment and resolve. */
-export function CommentsPanel({ projectId, data }: { projectId: string; data: CommentsResponse }) {
+export function CommentsPanel({ projectId, data, canComment }: { projectId: string; data: CommentsResponse; canComment: boolean }) {
   const single = data.targets.length === 1 ? data.targets[0] : null;
   return (
     <div className="space-y-5">
@@ -50,11 +50,11 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
         <EmptyState
           icon={MessageSquare}
           title="No comments yet"
-          description={
+          description={canComment ? (
             data.targets.length === 0
               ? "Add a milestone first, then you can comment on it."
               : "Start a discussion or flag a blocker below."
-          }
+          ) : undefined}
         />
       ) : (
         <ul className="space-y-3">
@@ -83,15 +83,15 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                 <p className="text-xs text-slate-500">
                   Resolved by {comment.resolvedByName}, {formatDate(comment.resolvedAt)}
                 </p>
-              ) : (
+              ) : canComment ? (
                 <ResolveButton projectId={projectId} commentId={comment.id} />
-              )}
+              ) : null}
             </li>
           ))}
         </ul>
       )}
 
-      {data.targets.length === 0 ? (
+      {canComment && (data.targets.length === 0 ? (
         data.comments.length > 0 ? (
           <p className="text-sm text-slate-600">Add a milestone first, then you can comment on it.</p>
         ) : null
@@ -128,7 +128,7 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
             )}
           </ActionForm>
         </div>
-      )}
+      ))}
     </div>
   );
 }

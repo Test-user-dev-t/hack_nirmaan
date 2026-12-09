@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ACTIVITY_STATE_LABELS,
+  OPERATIONAL_STAFF_ROLES,
   REVIEWER_ROLES,
   SUBMITTER_ROLES,
   formatDate,
@@ -179,7 +180,7 @@ export default async function SubmissionPage({
         </Section>
 
         <Section title="Comments">
-          <CommentsPanel projectId={id} data={comments} />
+          <CommentsPanel projectId={id} data={comments} canComment={hasRole(user, OPERATIONAL_STAFF_ROLES)} />
         </Section>
         </div>
         </div>

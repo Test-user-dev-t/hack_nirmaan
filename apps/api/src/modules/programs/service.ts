@@ -14,8 +14,7 @@ import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
 /* Program templates describe a kind of work. A project copies one when it is created, so changing
-   or archiving a template never alters a project that already exists. Staff read them; admin and
-   partnership manage them. */
+   or archiving a template never alters a project that already exists. Staff read them; partnership manages them. */
 
 const detailInclude = {
   kpis: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }] },

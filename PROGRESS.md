@@ -6,6 +6,7 @@ Last updated: 2026-12-09 (by: AI)
 Phase: Stitch and the five-role workflows are integrated on `claude/final`.
 
 ## Done
+- Lane R4A narrows admins to organisation-wide oversight and account administration. Partnership and Operations own operational writes, and admin screens retain read-only project, partner, finance, and review data. The legacy change-request decision route remains for R2. All requested checks passed, including 168 API tests against PostgreSQL. The API route suite covers successful operational writes, admin denials, and admin reads without project membership. All 33 Playwright cases passed across the initial run and targeted reruns after the accessibility and navigation timeouts were updated.
 - Blueprint v0.3 agreed (`docs/BLUEPRINT.md`)
 - Repo created
 - Issue #1 (`feat/1-skeleton`): Next.js App Router + TypeScript + Tailwind + shadcn/ui + Prisma + Postgres + Better Auth email/password login (`admin`, `partnership`, `ops`), `disableSignUp: true`, `TRUST_PROXY` (`advanced.trustedProxyHeaders`), production seed guard, `isProjectMember` placeholder, `/api/health` probe, seeded demo users, protected `/dashboard` route, role badge in header, unit tests
@@ -64,6 +65,7 @@ Phase: Stitch and the five-role workflows are integrated on `claude/final`.
 6. Continue matching the Stitch references on secondary screens and validate import mapping with a real Nirmaan spreadsheet.
 
 ## Blockers / waiting on
+- The GitHub integration returns 403 for the R4A branch push and PR creation. The merge and lane commits are available in a verified local Git bundle.
 - Lane M1 PR publication is blocked by GitHub denying the push to `claude/final` with HTTP 403.
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
 - Main added API pagination. Some portfolio, dashboard and review views still make one API call per row and should be measured against production-sized data.
@@ -121,7 +123,7 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Done (scoping sweep)
 - Funder portfolio and photo reads scoped by project membership; VIEWER rows grant nothing; storage routes check role. Every route except the public health probe was checked for a user check.
-- Open (by design, not bugs): admin sits in every operational role list; there is no read-only leadership role and no separate finance role (five roles only).
+- R4A superseded the prior admin operational permissions. The app still has five roles.
 
 ## Done (notifications: API, schema and tests; no UI)
 - `/api/notifications` (inbox with paging and `since` for catching up offline, unread count, mark read, preferences, push public key, subscribe and unsubscribe). Events: field update received, ready for review, changes asked for, verified, blocker raised/sorted, expense queried, report issued, funder question/reply, daily digest. Worker delivers by push and email. Migration `20261209190000_notifications`. `.env.example` has the new settings.
@@ -134,3 +136,12 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 ## Done (pagination)
 - Paged: projects, funders, a project's updates, sites, reports, comments, first-check queue, review queue, spending queue, field agent's own updates, photos, funder reports. Shared `pageQuerySchema`, `apps/api/src/lib/pagination.ts`, OpenAPI documents `limit`/`cursor`/`q`. 11 new tests. No schema change, no UI.
 - Note for the UI: lists now return at most 50 rows by default; screens must follow `page.nextCursor`.
+
+## Done (email templates)
+- HTML + text emails with a Nirmaan header, per-kind button and label, a list-style daily digest. Logo and brand colours can be dropped into `email-template.ts` later (neutral teal text header for now).
+
+## Done (Azure sandbox scripts and live API docs)
+- `deploy/azure/` scripts and `docs/DEPLOY-AZURE.md`; `tools` Docker target with migrate and seed tasks; `SEED_PASSWORD` for demo accounts; Swagger UI at `/api/docs/` when `ENABLE_API_DOCS=true`.
+## Next
+- R2 owns the change-request approval handoff. R0 owns demo seed cleanup for historical operational rows attributed to admin.
+- First real run against a subscription (fix whatever it finds); then the web app, a custom domain and GitHub Actions deployment.

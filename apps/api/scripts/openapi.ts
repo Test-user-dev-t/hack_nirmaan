@@ -240,7 +240,8 @@ const doc = {
       "Roles: admin, partnership manager, ops manager (staff); field agents; funder contacts. " +
       "Only approved data reaches reports. KPI submissions, spending and review/check decisions are append-only: a correction is a new row.",
   },
-  servers: [{ url: "http://localhost:4000" }],
+  // Relative, so "Try it out" calls the address the page was opened from.
+  servers: [{ url: "/" }],
   security: [{ cookieAuth: [] }],
   components: {
     securitySchemes: { cookieAuth: { type: "apiKey", in: "cookie", name: "better-auth.session_token" } },

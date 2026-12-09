@@ -5,7 +5,7 @@ const { people, accountDecisions, accountRequests, tasks, requests, calendar, fi
 
 const ACCESS_CASES = {
   admin: {
-    pages: [],
+    pages: ["/projects/new"],
     api: ["/api/field/today", "/api/donor/overview"],
     rolePages: [field, portal, donorReports],
   },

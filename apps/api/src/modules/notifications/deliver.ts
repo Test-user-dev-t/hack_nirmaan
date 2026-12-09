@@ -1,8 +1,9 @@
 import nodemailer from "nodemailer";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import type { NotificationChannel } from "@prisma/client";
 import { EMAIL_KINDS, IN_APP_NOTIFICATION_KINDS, type NotificationKind } from "@nirman/shared";
 import { prisma } from "@/lib/db";
+import { renderEmail } from "./email-template";
 import { appUrl, emailConfig, pushConfig } from "./config";
 
 const MAX_ATTEMPTS = 3;
@@ -28,6 +29,7 @@ async function loadPending(limit: number) {
       deliveries: true,
       user: {
         select: {
+          name: true,
           email: true,
           disabledAt: true,
           notificationPreference: true,
@@ -65,7 +67,7 @@ async function sendPush(row: Pending, config: NonNullable<ReturnType<typeof push
   }
   webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
   // Money and names stay out of the push itself: only the title, a short line and where to go.
-  const payload = JSON.stringify({ title: row.title, body: row.body, url: row.url, id: row.id });
+  const payload = JSON.stringify({ title: row.title, body: row.body.split("\n")[0], url: row.url, id: row.id });
   let delivered = 0;
   let lastError = "";
   for (const sub of row.user.pushSubscriptions) {
@@ -96,10 +98,9 @@ async function sendEmail(row: Pending, config: NonNullable<ReturnType<typeof ema
     await skip(row, "EMAIL", "turned off by the person");
     return "skipped";
   }
-  const base = appUrl();
-  const text = `${row.body}\n\n${base ? `${base}${row.url}` : "Open the app to see more."}\n\nYou can turn email off in your notification settings.`;
+  const mail = renderEmail({ kind: row.kind, title: row.title, body: row.body, url: row.url, recipientName: row.user.name, appBase: appUrl() });
   try {
-    await nodemailer.createTransport(config.smtpUrl).sendMail({ from: config.from, to: row.user.email, subject: row.title, text });
+    await nodemailer.createTransport(config.smtpUrl).sendMail({ from: config.from, to: row.user.email, ...mail });
     await record(row.id, "EMAIL", "SENT");
     return "sent";
   } catch (error) {

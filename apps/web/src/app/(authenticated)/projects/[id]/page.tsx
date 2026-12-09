@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BarChart3, Building2, CalendarRange, FileClock, FilePenLine, FileText, Flag, Image, LayoutGrid, MapPin, Target, Users, Wallet } from "lucide-react";
 import {
-  EXPENSE_ROLES, FIELD_SETUP_ROLES, MANAGER_ROLES, PROJECT_STATUS_LABELS, RECEIPT_ROLES, REPORT_ROLES, ROLES, SUBMITTER_ROLES,
+  EXPENSE_ROLES, FIELD_SETUP_ROLES, MANAGER_ROLES, PARTNERSHIP_VIEW_ROLES, PROJECT_STATUS_LABELS, RECEIPT_ROLES, REPORT_ROLES, ROLES, SUBMITTER_ROLES,
   formatDate, hasRole,
   type ActivityRow, type AuthenticatedUser, type CommentsResponse, type KpiProgress, type ProjectDetail,
   type ProjectMoney, type ReportDueRow, type ReportListItem, type SiteRow, type SubmissionListItem,
@@ -100,7 +100,7 @@ async function Section({ tab, project, user, corrects }: {
       );
     }
     case "funds":
-      return <FundsSection projectId={projectId} canReceive={hasRole(user, RECEIPT_ROLES)} canSpend={hasRole(user, EXPENSE_ROLES)} />;
+      return <FundsSection projectId={projectId} canViewPartnership={hasRole(user, PARTNERSHIP_VIEW_ROLES)} canReceive={hasRole(user, RECEIPT_ROLES)} canSpend={hasRole(user, EXPENSE_ROLES)} />;
     case "reports": {
       const { dues } = await data.dues().catch(handleAccessError);
       return (

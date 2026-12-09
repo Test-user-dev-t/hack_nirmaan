@@ -15,7 +15,7 @@ const NAV_ITEMS = {
     { href: "/admin/audit", label: "Audit", icon: "audit" },
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
     { href: "/projects", label: "Projects", icon: "projects" },
-    { href: "/reviews", label: "Review queue", icon: "reviews" },
+    { href: "/reviews/history", label: "Review history", icon: "reviews" },
     { href: "/partners", label: "Partners", icon: "partners" },
   ],
   partnership: [

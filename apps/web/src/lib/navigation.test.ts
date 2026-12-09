@@ -6,7 +6,7 @@ const expected: Record<Role, string[]> = {
   admin: [
     "Accounts /admin/accounts", "Account requests /admin/account-requests",
     "Change requests /admin/requests", "Audit /admin/audit",
-    "Dashboard /dashboard", "Projects /projects", "Review queue /reviews", "Partners /partners",
+    "Dashboard /dashboard", "Projects /projects", "Review history /reviews/history", "Partners /partners",
   ],
   partnership: [
     "Overview /dashboard", "Projects /projects", "Review queue /reviews", "Requests /requests",

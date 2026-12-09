@@ -14,24 +14,28 @@ interface SeedUser {
   password: string;
 }
 
+// Local default. On any server people can reach (the Azure sandbox), set SEED_PASSWORD so the demo
+// accounts do not use a password that is public in this repository.
+const DEMO_PASSWORD = process.env.SEED_PASSWORD?.trim() || "NirmanDemo123!";
+
 const DEMO_USERS: readonly SeedUser[] = [
   {
     email: "admin@nirman.org",
     name: "Admin Coordinator",
     role: "admin",
-    password: "NirmanDemo123!",
+    password: DEMO_PASSWORD,
   },
   {
     email: "partnership@nirman.org",
     name: "Partnership Lead",
     role: "partnership",
-    password: "NirmanDemo123!",
+    password: DEMO_PASSWORD,
   },
   {
     email: "ops@nirman.org",
     name: "Field Operations",
     role: "ops",
-    password: "NirmanDemo123!",
+    password: DEMO_PASSWORD,
   },
   {
     email: "field.hadapsar@nirman.org",

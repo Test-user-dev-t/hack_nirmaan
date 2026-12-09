@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
+  PARTNERSHIP_VIEW_ROLES,
   REPORT_ROLES,
   acknowledgeReportSchema,
   idSchema,
@@ -128,7 +129,7 @@ export async function askAboutReport(
     throw new ApiError(429, "rate_limited", "You have sent a lot of messages today. Please try again tomorrow.");
   }
   const saved = await postMessage(caller.id, snapshot, partnerId, true, data.body, meta);
-  void funderQuestion(snapshot.projectId, saved.id, funderName);
+  await funderQuestion(snapshot.projectId, saved.id, funderName);
   return saved;
 }
 
@@ -157,14 +158,14 @@ async function postMessage(
 }
 
 /** The issued snapshot, after checking the staff member has access to its project. */
-async function staffSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string) {
-  assertHasRole(user, REPORT_ROLES);
+async function staffSnapshot(user: AuthenticatedUser | null | undefined, snapshotId: string, roles = REPORT_ROLES) {
+  assertHasRole(user, roles);
   const snapshot = await prisma.reportSnapshot.findUnique({
     where: { id: idSchema.parse(snapshotId) },
     select: { id: true, projectId: true, issue: { select: { id: true } } },
   });
   if (!snapshot) throw new AuthorizationError("You do not have access to this report.", 403);
-  const actor = await assertProjectAccess(user, snapshot.projectId, REPORT_ROLES);
+  const actor = await assertProjectAccess(user, snapshot.projectId, roles);
   return { actor, snapshot };
 }
 
@@ -173,7 +174,7 @@ export async function getStaffThreads(
   user: AuthenticatedUser | null | undefined,
   snapshotId: string
 ): Promise<{ threads: (ReportThread & { partnerId: string })[] }> {
-  const { snapshot } = await staffSnapshot(user, snapshotId);
+  const { snapshot } = await staffSnapshot(user, snapshotId, PARTNERSHIP_VIEW_ROLES);
   const partners = await prisma.partner.findMany({
     where: { grants: { some: { funding: { some: { projectId: snapshot.projectId } } } } },
     orderBy: { name: "asc" },
@@ -200,6 +201,6 @@ export async function replyToFunder(
   });
   if (!funds) throw new AuthorizationError("That funder does not fund this project.", 403);
   const saved = await postMessage(actor.id, snapshot, data.partnerId, false, data.body, meta);
-  void funderReply(snapshot.projectId, saved.id, data.partnerId);
+  await funderReply(snapshot.projectId, saved.id, data.partnerId);
   return saved;
 }

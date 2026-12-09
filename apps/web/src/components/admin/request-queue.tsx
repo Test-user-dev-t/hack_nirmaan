@@ -17,7 +17,7 @@ const requestStatusStyle = {
   REJECTED: { variant: "danger", Icon: XCircle },
 } as const;
 
-export function RequestQueue({ initialItems, status }: { initialItems: AdminRequest[]; status: RequestStatus }) {
+export function RequestQueue({ initialItems, status, canDecide }: { initialItems: AdminRequest[]; status: RequestStatus; canDecide: boolean }) {
   const [saved, setSaved] = useState<Record<string, AdminRequest>>({});
   const [selected, setSelected] = useState<AdminRequest | null>(null);
   const decided = useRef(false);
@@ -38,7 +38,7 @@ export function RequestQueue({ initialItems, status }: { initialItems: AdminRequ
         return (
           <Card key={item.id} id={`request-${item.id}`} className="border-slate-200 shadow-none">
             <CardHeader
-              actions={item.status === "PENDING" && (
+              actions={canDecide && item.status === "PENDING" && (
                 <Button variant="outline" aria-label={`Review request for ${requestTitle(item)}`} onClick={() => setSelected(item)}>
                   Review request
                 </Button>

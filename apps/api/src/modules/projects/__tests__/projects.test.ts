@@ -152,17 +152,17 @@ describe("projects (real Postgres)", () => {
   });
 
   it("rejects duplicate codes and bad dates", async () => {
-    await createProject(admin, projectInput);
-    await expect(createProject(admin, projectInput)).rejects.toThrow("already exists");
+    await createProject(partnership, projectInput);
+    await expect(createProject(partnership, projectInput)).rejects.toThrow("already exists");
     await expect(
-      createProject(admin, { ...projectInput, code: "PR-009", endDate: "2025-01-01" })
+      createProject(partnership, { ...projectInput, code: "PR-009", endDate: "2025-01-01" })
     ).rejects.toThrow(z.ZodError);
   });
 
   it("writes an audit row for every create and change", async () => {
     const { projectId, kpiId } = await setup();
     await addMilestone(partnership, projectId, { title: "Launch", targetDate: "2026-06-01" });
-    await changeKpiTarget(admin, projectId, kpiId, change);
+    await changeKpiTarget(partnership, projectId, kpiId, change);
 
     const rows = await prisma.auditLog.findMany();
     expect(rows.map((row) => `${row.entityType}:${row.action}`).sort()).toEqual([
@@ -172,7 +172,7 @@ describe("projects (real Postgres)", () => {
       "project:create",
     ]);
     expect(rows.find((row) => row.action === "change_target")).toMatchObject({
-      actorId: admin.id,
+      actorId: partnership.id,
       beforeJson: { version: 1, targetValue: "500" },
       afterJson: { version: 2, targetValue: "650" },
     });

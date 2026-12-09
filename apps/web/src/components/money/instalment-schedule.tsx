@@ -33,7 +33,7 @@ export function InstalmentBadge({ status }: { status: InstalmentStatus }) {
   return <Badge variant={variant}><Icon aria-hidden="true" />{text}</Badge>;
 }
 
-export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments }) {
+export function InstalmentSchedule({ schedule, canManage }: { schedule: GrantInstalments; canManage: boolean }) {
   const path = `/api/grants/${encodeURIComponent(schedule.grantId)}/instalments`;
   return (
     <Card id="instalments" className="scroll-mt-4 border-slate-200">
@@ -66,7 +66,7 @@ export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments })
           </TBody>
         </Table>
       ) : <CardContent><p className="text-sm text-slate-600">No instalments scheduled.</p></CardContent>}
-      <CardContent className="space-y-3 border-t border-slate-200 pt-4">
+      {canManage && <CardContent className="space-y-3 border-t border-slate-200 pt-4">
         <details className="rounded-lg border border-slate-200 p-3">
           <summary className="cursor-pointer text-sm font-semibold text-indigo-900">Schedule an instalment</summary>
           <div className="pt-4">
@@ -101,7 +101,7 @@ export function InstalmentSchedule({ schedule }: { schedule: GrantInstalments })
             </div>
           </details>
         ))}
-      </CardContent>
+      </CardContent>}
     </Card>
   );
 }

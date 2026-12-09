@@ -23,3 +23,7 @@ test-results/
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+
+# Azure sandbox deployment: settings and generated secrets stay local
+deploy/azure/sandbox.env
+deploy/azure/.state/

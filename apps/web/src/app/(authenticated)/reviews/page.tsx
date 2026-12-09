@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ClipboardCheck } from "lucide-react";
 import {
+  PARTNERSHIP_VIEW_ROLES,
   REVIEWER_ROLES,
   formatDate,
   hasRole,
@@ -41,7 +42,7 @@ function toEntry(item: ReviewQueueItem, today: string, partners: string[]): Queu
   };
 }
 
-async function SelectedReview({ item, nextHref, queueLength }: { item: ReviewQueueItem; nextHref: string; queueLength: number }) {
+async function SelectedReview({ item, nextHref, queueLength, canReview }: { item: ReviewQueueItem; nextHref: string; queueLength: number; canReview: boolean }) {
   const { projectId, submissionId } = item;
   const [{ submission, baseline, compared }, comments] = await Promise.all([
     loadSubmission(projectId, submissionId).then(async (submission) => ({
@@ -54,7 +55,7 @@ async function SelectedReview({ item, nextHref, queueLength }: { item: ReviewQue
   return (
     <>
       <ReviewDetail projectId={projectId} projectName={item.projectName} projectCode={item.projectCode} submission={submission} baseline={baseline} compared={compared}>
-        {submission.reviews.length === 0 && !submission.supersededById ? (
+        {canReview && (submission.reviews.length === 0 && !submission.supersededById ? (
           <div className="space-y-4">
             <QueueDecision key={submissionId} submissionId={submissionId} nextHref={nextHref} remainingAfter={queueLength - 1} />
             <details className="rounded-lg border border-slate-200 p-3">
@@ -62,11 +63,11 @@ async function SelectedReview({ item, nextHref, queueLength }: { item: ReviewQue
               <div className="pt-4"><ClarificationForm projectId={projectId} submissionId={submissionId} /></div>
             </details>
           </div>
-        ) : <Alert variant="info">This update has already been reviewed or corrected. Open the full update to see its history.</Alert>}
+        ) : <Alert variant="info">This update has already been reviewed or corrected. Open the full update to see its history.</Alert>)}
       </ReviewDetail>
       <Card className="mt-4">
         <CardHeader><CardTitle>Submission discussion</CardTitle></CardHeader>
-        <CardContent><CommentsPanel projectId={projectId} data={comments} /></CardContent>
+        <CardContent><CommentsPanel projectId={projectId} data={comments} canComment={canReview} /></CardContent>
       </Card>
     </>
   );
@@ -88,7 +89,7 @@ export default function ReviewQueuePage(props: ReviewQueueProps) {
 
 async function ReviewQueue({ searchParams }: ReviewQueueProps) {
   const { user } = await requireServerSession();
-  if (!hasRole(user, REVIEWER_ROLES)) redirect("/forbidden");
+  if (!hasRole(user, PARTNERSHIP_VIEW_ROLES)) redirect("/forbidden");
   const query = await searchParams;
   const requestedId = typeof query.id === "string" ? query.id : undefined;
   const [{ queue }, { projects }] = await Promise.all([
@@ -152,7 +153,7 @@ async function ReviewQueue({ searchParams }: ReviewQueueProps) {
             Back to the queue
           </Link>
           <Suspense key={selected.submissionId} fallback={<Alert role="status">Loading submission…</Alert>}>
-            <SelectedReview item={selected} nextHref={nextHref} queueLength={queue.length} />
+            <SelectedReview item={selected} nextHref={nextHref} queueLength={queue.length} canReview={hasRole(user, REVIEWER_ROLES)} />
           </Suspense>
         </section>
       </div>

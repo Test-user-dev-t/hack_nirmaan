@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { MANAGER_ROLES, ROLES, calendarQuerySchema, toDateOnly, type CalendarItem } from "@nirman/shared";
+import { PARTNERSHIP_VIEW_ROLES, ROLES, calendarQuerySchema, toDateOnly, type CalendarItem } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { assertHasRole, hasRole, staffProjectFilter, type AuthenticatedUser } from "@/lib/permissions";
 import { instalmentStatus, receivedByInstalment } from "@/modules/partners/instalments";
@@ -142,7 +142,7 @@ export async function listCalendar(user: AuthenticatedUser, input: unknown): Pro
 
   const groups = await Promise.all([
     reports(project, range, asOf),
-    hasRole(user, MANAGER_ROLES) ? instalments(project, range, asOf) : [],
+    hasRole(user, PARTNERSHIP_VIEW_ROLES) ? instalments(project, range, asOf) : [],
     milestonesAndActivities(project, range, asOf),
     tasks(user, project, range),
   ]);

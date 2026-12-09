@@ -2,13 +2,14 @@ import { pageInfo, parsePage } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import {
+  OPERATIONAL_STAFF_ROLES,
   ROLES,
   confirmUploadSchema,
   readUrlQuerySchema,
   uploadUrlRequestSchema,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
-import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { currentUser, jsonBody, requireRoles, requireSession } from "@/http/middleware";
 import { prisma } from "@/lib/db";
 import { assertHasRole } from "@/lib/permissions";
 import { createReadSasUrl, createUploadSasUrl } from "./blob";
@@ -28,7 +29,7 @@ storageRouter.get("/photos", requireSession, async (_req, res) => {
 });
 
 /** Issue a short-lived write-only SAS URL for an authenticated user. */
-storageRouter.post("/upload-url", requireSession, jsonBody, async (req, res) => {
+storageRouter.post("/upload-url", requireSession, requireRoles(OPERATIONAL_STAFF_ROLES), jsonBody, async (req, res) => {
   const data = uploadUrlRequestSchema.parse(req.body);
   const blobName = `uploads/${currentUser(res).id}/${randomUUID()}-${sanitizeFileName(data.fileName)}`;
   const sas = await createUploadSasUrl(blobName, data.contentType);
@@ -39,9 +40,8 @@ storageRouter.post("/upload-url", requireSession, jsonBody, async (req, res) => 
  * Verify the uploaded blob in storage (existence, size <= 10 MB, MIME & magic bytes)
  * and persist metadata in Postgres; delete the blob and reject if validation fails.
  */
-storageRouter.post("/confirm", requireSession, jsonBody, async (req, res) => {
+storageRouter.post("/confirm", requireSession, requireRoles(OPERATIONAL_STAFF_ROLES), jsonBody, async (req, res) => {
   const user = currentUser(res);
-  assertHasRole(user, ROLES);
   const data = confirmUploadSchema.parse(req.body);
   const actual = await verifyUploadedPhoto(user, data);
 

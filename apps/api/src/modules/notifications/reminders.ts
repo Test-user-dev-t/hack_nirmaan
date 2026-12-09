@@ -78,12 +78,21 @@ export async function findProjectAlerts(today: Date): Promise<ProjectAlert[]> {
   return alerts;
 }
 
-/** One digest per user: their own projects' alerts; admins get every project's. */
+/** One digest per staff user: their own projects' alerts; admins get every project's. */
 export async function buildDigests(today: Date, alerts: readonly ProjectAlert[]): Promise<Digest[]> {
   if (alerts.length === 0) return [];
+  // Staff only: field agents and funders have their own messages, disabled accounts get nothing,
+  // and a view-only membership does not make a project "theirs".
   const users = await prisma.user.findMany({
+    where: { role: { in: ["admin", "partnership", "ops"] }, disabledAt: null },
     orderBy: { email: "asc" },
-    select: { id: true, name: true, email: true, role: true, projectMemberships: { select: { projectId: true } } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      projectMemberships: { where: { role: { not: "VIEWER" } }, select: { projectId: true } },
+    },
   });
   return users
     .map((user) => {
@@ -97,6 +106,27 @@ export async function buildDigests(today: Date, alerts: readonly ProjectAlert[])
       };
     })
     .filter((digest) => digest.alerts.length > 0);
+}
+
+const DIGEST_PROJECTS_SHOWN = 5;
+
+/**
+ * The inbox message for a digest: a first line that stands alone (it is what push shows), then one
+ * "- " line per project. Kept under the 500 characters a message can hold.
+ */
+export function digestMessage(digest: Digest): string {
+  const n = digest.alerts.length;
+  const lines = [n === 1 ? "1 project needs attention today." : `${n} projects need attention today.`];
+  for (const alert of digest.alerts.slice(0, DIGEST_PROJECTS_SHOWN)) {
+    const items = [
+      ...alert.overdueMilestones.map((m) => `milestone "${m.title}" is overdue`),
+      ...(alert.staleDays !== null ? [`no update for ${alert.staleDays} days`] : []),
+      ...(alert.checksWaiting > 0 ? [`${alert.checksWaiting} update${alert.checksWaiting === 1 ? "" : "s"} waiting for a check`] : []),
+    ];
+    lines.push(`- ${alert.code} ${alert.name}: ${items.join(", ")}`);
+  }
+  if (n > DIGEST_PROJECTS_SHOWN) lines.push(`- and ${n - DIGEST_PROJECTS_SHOWN} more`);
+  return lines.join("\n").slice(0, 500);
 }
 
 export function formatDigest(digest: Digest): string {
@@ -115,12 +145,11 @@ export function formatDigest(digest: Digest): string {
  * are set up, via the delivery worker). Repeats for the same day are ignored.
  */
 export async function sendDigest(digest: Digest): Promise<boolean> {
-  const codes = digest.alerts.map((a) => a.code).join(", ");
   await notify(prisma, {
     userIds: [digest.userId],
     kind: "daily_digest",
     title: "Today's reminders",
-    body: `${digest.alerts.length} project(s) need attention: ${codes}.`,
+    body: digestMessage(digest),
     url: "/dashboard",
     dedupeKey: `digest:${digest.date}`,
   });

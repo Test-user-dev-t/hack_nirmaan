@@ -72,13 +72,13 @@ describe("reviews and comments (real Postgres)", () => {
     await prisma.$disconnect();
   });
 
-  it("lets partnership and admin review, not ops or outsiders, and audits it", async () => {
+  it("lets partnership review and audits the decision", async () => {
     await expect(createReview(ops, "rv-sub", { decision: "APPROVED" })).rejects.toThrow(AuthorizationError);
     await expect(createReview(outsider, "rv-sub", { decision: "APPROVED" })).rejects.toThrow(AuthorizationError);
     await expect(createReview(null, "rv-sub", { decision: "APPROVED" })).rejects.toThrow(AuthorizationError);
     await expect(createReview(partnership, "rv-sub", { decision: "APPROVED" })).resolves.toBeDefined();
-    await expect(createReview(admin, "rv-sub", { decision: "APPROVED" })).resolves.toBeDefined();
-    expect(await prisma.auditLog.count({ where: { entityType: "review", action: "review" } })).toBe(2);
+    await expect(createReview(admin, "rv-sub", { decision: "APPROVED" })).rejects.toThrow(AuthorizationError);
+    expect(await prisma.auditLog.count({ where: { entityType: "review", action: "review" } })).toBe(1);
   });
 
   it("uses the newest review as the current state", async () => {

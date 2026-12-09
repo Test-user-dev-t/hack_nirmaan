@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
-import { formatDate, type ExpenseQueueItem, type ProjectDetail } from "@nirman/shared";
+import { EXPENSE_CHECK_ROLES, hasRole, formatDate, type ExpenseQueueItem, type ProjectDetail } from "@nirman/shared";
 import { ExpenseCheckForm } from "@/components/money/expense-check-form";
 import { Money } from "@/components/partners/money";
 import { Badge } from "@/components/ui/badge";
@@ -10,10 +10,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
-import { requireManagerSession } from "@/lib/manager-page";
+import { requirePartnershipViewSession } from "@/lib/manager-page";
 
 export default async function ExpenseQueuePage({ searchParams }: { searchParams: Promise<{ projectId?: string | string[] }> }) {
-  await requireManagerSession();
+  const { user } = await requirePartnershipViewSession();
+  const canCheck = hasRole(user, EXPENSE_CHECK_ROLES);
   const query = await searchParams;
   const projectId = typeof query.projectId === "string" ? query.projectId : undefined;
   const [{ queue }, projectResponse] = await Promise.all([
@@ -26,7 +27,7 @@ export default async function ExpenseQueuePage({ searchParams }: { searchParams:
     <>
       <PageHeader
         title="Expense checks"
-        description={projectResponse ? projectResponse.project.name : "Check reported spending. A different person must verify each entry."}
+        description={projectResponse ? projectResponse.project.name : "Reported spending that is awaiting verification."}
         actions={projectId ? (
           <Link href={`/projects/${projectId}?tab=funds`} className={buttonVariants({ variant: "outline" })}>Financial progress</Link>
         ) : undefined}
@@ -46,7 +47,7 @@ export default async function ExpenseQueuePage({ searchParams }: { searchParams:
                   <Badge variant={item.state === "queried" ? "warning" : "secondary"}>{item.state === "queried" ? "Queried" : "Unchecked"}</Badge>
                   <Badge variant="secondary">{item.hasBill ? "Bill on file" : "No bill recorded"}</Badge>
                 </div>
-                <ExpenseCheckForm projectId={item.projectId} expenseId={item.expenseId} />
+                {canCheck ? <ExpenseCheckForm projectId={item.projectId} expenseId={item.expenseId} /> : null}
               </CardContent>
             </Card>
           ))}
