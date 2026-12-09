@@ -1,5 +1,5 @@
+import type { Prisma } from "@prisma/client";
 import {
-  MANAGER_ROLES,
   REPORT_DUE_SOON_DAYS,
   ROLES,
   cancelPlanSchema,
@@ -14,6 +14,7 @@ import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
+import { lockReportProject } from "./project-lock";
 import { today } from "@/modules/projects/today";
 
 const DAY_MS = 86_400_000;
@@ -30,23 +31,35 @@ interface DueInput {
   cancelReason: string | null;
 }
 
-/** An issued report that covers the whole period meets the obligation. Read at request time. */
-export async function toReportDueRows(dues: readonly DueInput[], asOf: Date = today()): Promise<ReportDueRow[]> {
+/** Sending or issuing a report that covers the whole period meets the obligation. */
+export async function toReportDueRows(
+  dues: readonly DueInput[],
+  asOf: Date = today(),
+  db: Pick<Prisma.TransactionClient, "reportSnapshot"> = prisma
+): Promise<ReportDueRow[]> {
   const projectIds = [...new Set(dues.map((due) => due.projectId))];
-  const issued = projectIds.length
-    ? await prisma.reportIssue.findMany({
-        where: { snapshot: { projectId: { in: projectIds } } },
-        orderBy: { issuedAt: "asc" },
-        select: { issuedAt: true, snapshot: { select: { id: true, projectId: true, periodStart: true, periodEnd: true } } },
+  const reports = projectIds.length
+    ? await db.reportSnapshot.findMany({
+        where: {
+          projectId: { in: projectIds },
+          OR: [{ sentToDonorAt: { not: null } }, { issue: { isNot: null } }],
+        },
+        select: { id: true, projectId: true, periodStart: true, periodEnd: true, sentToDonorAt: true, issue: { select: { issuedAt: true } } },
       })
     : [];
+  const covers = reports.flatMap(({ sentToDonorAt, issue, ...row }) => {
+    const sent = sentToDonorAt?.getTime() ?? Infinity;
+    const issued = issue?.issuedAt.getTime() ?? Infinity;
+    const at = Math.min(sent, issued);
+    return Number.isFinite(at) ? [{ ...row, at }] : [];
+  }).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
 
   return dues.map((due) => {
-    const cover = issued.find(
+    const cover = covers.find(
       (row) =>
-        row.snapshot.projectId === due.projectId &&
-        row.snapshot.periodStart.getTime() <= due.periodStart.getTime() &&
-        row.snapshot.periodEnd.getTime() >= due.periodEnd.getTime()
+        row.projectId === due.projectId &&
+        row.periodStart <= due.periodStart &&
+        row.periodEnd >= due.periodEnd
     );
     const days = Math.round((due.dueOn.getTime() - asOf.getTime()) / DAY_MS);
     let status: ReportDueStatus;
@@ -65,7 +78,7 @@ export async function toReportDueRows(dues: readonly DueInput[], asOf: Date = to
       dueOn: toDateOnly(due.dueOn),
       status,
       daysUntilDue: status === "met" || status === "cancelled" ? null : days,
-      metBy: cover ? { snapshotId: cover.snapshot.id, issuedAt: cover.issuedAt.toISOString() } : null,
+      metBy: cover ? { snapshotId: cover.id, issuedAt: new Date(cover.at).toISOString() } : null,
       cancelledAt: due.cancelledAt?.toISOString() ?? null,
       cancelReason: due.cancelReason,
     };
@@ -93,9 +106,9 @@ export async function addReportDue(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string }> {
-  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, projectId, ["partnership"]);
   const id = idSchema.parse(projectId);
-  const data = reportDueSchema.parse(input);
+  const data = reportDueSchema.strict().parse(input);
   if (data.grantId && !(await prisma.projectFunding.count({ where: { projectId: id, grantId: data.grantId } }))) {
     throw new ProjectInputError("This grant does not fund this project.", "grantId");
   }
@@ -103,6 +116,7 @@ export async function addReportDue(
   if (!kind) throw new ProjectInputError("Choose one of the available report kinds.", "kind");
   const { kind: kindKey, ...dates } = data;
   return prisma.$transaction(async (tx) => {
+    await lockReportProject(tx, id);
     const row = await tx.reportDue.create({ data: { ...dates, kindId: kind.id, projectId: id, createdById: actor.id } });
     await writeAudit(tx, {
       actorId: actor.id,
@@ -131,12 +145,13 @@ export async function cancelReportDue(
   input: unknown,
   meta: AuditRequestMeta = {}
 ): Promise<{ id: string; cancelledAt: string }> {
-  const actor = await assertProjectAccess(user, projectId, MANAGER_ROLES);
+  const actor = await assertProjectAccess(user, projectId, ["partnership"]);
   const pid = idSchema.parse(projectId);
   const id = idSchema.parse(dueId);
-  const data = cancelPlanSchema.parse(input);
+  const data = cancelPlanSchema.strict().parse(input);
 
   return prisma.$transaction(async (tx) => {
+    await lockReportProject(tx, pid);
     const row = await tx.reportDue.findFirst({ where: { id, projectId: pid } });
     if (!row) throw new ApiError(404, "not_found", "Report due date not found.");
     if (row.cancelledAt) throw new ApiError(409, "conflict", "This report due date is already cancelled.");

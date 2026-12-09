@@ -6,6 +6,7 @@
 import cron from "node-cron";
 import { prisma } from "@/lib/db";
 import { deliverPending } from "@/modules/notifications/deliver";
+import { runReportReminders } from "@/modules/notifications/report-reminders";
 import { runReminders } from "@/modules/notifications/reminders";
 import { today } from "@/modules/projects/today";
 
@@ -13,9 +14,11 @@ const schedule = process.env.REMINDER_CRON || "0 7 * * *";
 const timezone = process.env.APP_TIME_ZONE || "Asia/Kolkata";
 
 async function runOnce(): Promise<void> {
-  const result = await runReminders(today());
+  const date = today();
+  const result = await runReminders(date);
+  const reportReminders = await runReportReminders(date);
   console.log(
-    `Reminders for ${result.date}: ${result.written} digest(s) written, ${result.alreadyDone} already done, ${result.alerts} project(s) need attention.`
+    `Reminders for ${result.date}: ${result.written} digest(s) written, ${result.alreadyDone} already done, ${result.alerts} project(s) need attention, ${reportReminders} report reminder(s) written.`
   );
   await deliver();
 }

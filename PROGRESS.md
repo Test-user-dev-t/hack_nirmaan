@@ -154,3 +154,16 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 - Passed `npm ci`, Prisma generation and deploy, workspace typecheck, lint, all 200 tests against PostgreSQL 16, E2E TypeScript compilation, and the production build. Two `db:seed` runs produced 7 opportunities, 5 change requests, 3 interactions and acknowledgements, 1 open escalation and 2 teams.
 - GitHub rejected the push to `claude/req2-r0` with HTTP 403 because the runner's GitHub app has no access to the repository. The R0 commit is packaged in a Git bundle based on `claude/req2-base`. The PR is pending repository access.
+
+## Done (req2 R4 backend)
+
+- Added admin team CRUD at `/api/teams` and staff assignment at `PUT /api/people/:userId/team`. Migration `20261209201000_r4_team_deactivation` adds the deactivation date for teams with users.
+- Added project and grant report cadence, generated dues, immutable draft → submitted → finalised → sent snapshots, and worker notifications 7 and 2 days before due and once overdue. A project's due list counts both external sends and portal issues that cover the due period.
+- Added CSV/XLSX line-item preview and import at `/api/projects/:id/import/line-items`. Owners and milestones must belong to the project. Saving creates activities and one progress submission for review.
+- Passed install, Prisma generation, workspace typecheck, lint, and API production build. Applied all migrations to an empty PostgreSQL instance using PGlite. Smoke checks covered team assignment and deactivation, CSV/XLSX preview and import, outsider denial, the complete report workflow with PDF/Excel downloads through Azurite, and deduplicated reminders. Full tests were skipped for speed mode. GitHub refused the branch push and the REST fallback with HTTP 403. The PR is pending repository write access.
+
+## Next (req2 R4 handoff)
+
+- **R0/integration** Map `Team.deactivatedAt` in the Prisma schema using the existing R4 migration so the module can use generated Prisma fields.
+- **R4A/R6** Integrate the permission-list changes and update legacy report test expectations for the Ops-to-Partnerships flow.
+- **R5** Connect teams, cadence, report stages and tracker preview/import to the web screens and calendar. The tracker columns follow the meeting summary pending a representative Nirmaan workbook.

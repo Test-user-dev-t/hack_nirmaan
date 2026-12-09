@@ -1,4 +1,5 @@
 import express, { type Request, type RequestHandler, type Response } from "express";
+import { z } from "zod";
 import { assertProjectAccess, routeRefusal, type AuthenticatedUser } from "@/lib/permissions";
 import { ROLES } from "@nirman/shared";
 import { resolveSession } from "@/modules/auth/session";
@@ -69,3 +70,14 @@ export const jsonBody: RequestHandler = (req, res, next) => {
   }
   parseJson(req, res, next);
 };
+
+/** Read an optional empty JSON body on an action that takes no input. */
+export const optionalJsonBody: RequestHandler = (req, res, next) => {
+  if (!req.headers["transfer-encoding"] && Number(req.headers["content-length"] ?? 0) === 0) {
+    next();
+    return;
+  }
+  jsonBody(req, res, next);
+};
+
+export const emptyInput = z.strictObject({});

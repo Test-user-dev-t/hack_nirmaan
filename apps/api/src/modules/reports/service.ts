@@ -2,7 +2,6 @@ import type { PageRequest } from "@/lib/pagination";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
-  REPORT_ROLES,
   REPORT_TEMPLATE_VERSION,
   ROLES,
   idSchema,
@@ -13,16 +12,19 @@ import {
   type ReportFormat,
   type ReportListItem,
   type ReportMeta,
+  type ReportStatus,
+  type ReportWorkflowDto,
   type ReportPhoto,
   type ReportPreview,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
-import { writeAudit } from "@/lib/audit";
+import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { createReadSasUrl, deleteBlob, downloadBlob, uploadBlob } from "@/modules/storage/blob";
 import { buildReportWorkbook } from "./excel";
 import { renderReportPdf, type ReportImages } from "./pdf";
+import { lockReportProject } from "./project-lock";
 import { resolveReportData } from "./resolve";
 
 const PDF_IMAGE_FORMATS: Record<string, "png" | "jpg"> = { "image/png": "png", "image/jpeg": "jpg" };
@@ -52,67 +54,101 @@ export async function previewReport(
   projectId: string,
   input: unknown
 ): Promise<ReportPreview> {
-  await assertProjectAccess(user, projectId, REPORT_ROLES);
-  const data = await resolveReportData(idSchema.parse(projectId), reportPeriodSchema.parse(input));
+  await assertProjectAccess(user, projectId, ROLES);
+  const data = await resolveReportData(idSchema.parse(projectId), reportPeriodSchema.strict().parse(input));
   return { data, photos: await withReadUrls(data) };
 }
 
-/**
- * Freeze a report: resolve approved data, draw the PDF, store it in Blob and write an
- * immutable snapshot with the next version number for this project and period.
- */
+/** Resolve approved data and freeze the draft and its PDF before handing it to Partnerships. */
 export async function generateReport(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  input: unknown
-): Promise<{ id: string; versionNo: number }> {
-  const actor = await assertProjectAccess(user, projectId, REPORT_ROLES);
+  input: unknown,
+  audit: AuditRequestMeta = {}
+): Promise<ReportWorkflowDto> {
+  const actor = await assertProjectAccess(user, projectId, ["ops"]);
   const id = idSchema.parse(projectId);
-  const period = reportPeriodSchema.parse(input);
-  const data = await resolveReportData(id, period);
+  const period = reportPeriodSchema.strict().parse(input);
   const where = { projectId: id, ...period };
-  const generatedAt = new Date();
-  const images = await loadImages(data);
-
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const last = await prisma.reportSnapshot.aggregate({ where, _max: { versionNo: true } });
-    const versionNo = (last._max.versionNo ?? 0) + 1;
-    const meta: ReportMeta = { versionNo, generatedAt: generatedAt.toISOString(), generatedByName: actor.name };
-    const pdfBlobKey = `reports/${id}/${randomUUID()}.pdf`;
-    await uploadBlob(pdfBlobKey, await renderReportPdf(data, meta, images), "application/pdf");
-    try {
-      return await prisma.$transaction(async (tx) => {
-        const snapshot = await tx.reportSnapshot.create({
-          data: {
-            ...where,
-            versionNo,
-            dataJson: data as unknown as Prisma.InputJsonValue,
-            templateVersion: REPORT_TEMPLATE_VERSION,
-            pdfBlobKey,
-            generatedById: actor.id,
-            generatedAt,
-          },
-        });
-        await writeAudit(tx, {
-          actorId: actor.id,
-          entityType: "report_snapshot",
-          entityId: snapshot.id,
-          action: "generate",
-          after: { projectId: id, periodStart: data.period.start, periodEnd: data.period.end, versionNo, pdfBlobKey },
-        });
-        return { id: snapshot.id, versionNo };
-      });
-    } catch (error) {
-      await deleteBlob(pdfBlobKey);
-      // Someone generated the same period at the same moment: take the next number.
-      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
-    }
+  const latest = () => ({
+    where,
+    orderBy: { versionNo: "desc" as const },
+    select: { versionNo: true, status: true, draftedById: true },
+  });
+  const previous = await prisma.reportSnapshot.findFirst(latest());
+  if (previous?.status === "FINALISED" && previous.draftedById) {
+    throw new ApiError(409, "conflict", "Mark this period’s finalised report as sent before starting another.");
   }
-  throw new ApiError(409, "conflict", "Another report was generated at the same time. Try again.");
+  const versionNo = (previous?.versionNo ?? 0) + 1;
+  const data = await resolveReportData(id, period);
+  const generatedAt = new Date();
+  const meta: ReportMeta = { versionNo, generatedAt: generatedAt.toISOString(), generatedByName: actor.name };
+  const pdfBlobKey = `reports/${id}/${randomUUID()}.pdf`;
+  const pdf = await renderReportPdf(data, meta, await loadImages(data));
+  await uploadBlob(pdfBlobKey, pdf, "application/pdf");
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await lockReportProject(tx, id);
+      const current = await tx.reportSnapshot.findFirst(latest());
+      if (current?.versionNo !== previous?.versionNo) {
+        throw new ApiError(409, "conflict", "This period's report changed. Refresh and try again.");
+      }
+      const snapshot = await tx.reportSnapshot.create({
+        data: {
+          ...where,
+          versionNo,
+          dataJson: data as unknown as Prisma.InputJsonValue,
+          templateVersion: REPORT_TEMPLATE_VERSION,
+          pdfBlobKey,
+          generatedById: actor.id,
+          generatedAt,
+          status: "DRAFT",
+          draftedById: actor.id,
+        },
+      });
+      await writeAudit(tx, {
+        actorId: actor.id,
+        entityType: "report_snapshot",
+        entityId: snapshot.id,
+        action: "generate",
+        after: { ...toReportWorkflow(snapshot), pdfBlobKey },
+        ...audit,
+      });
+      return toReportWorkflow(snapshot);
+    });
+  } catch (error) {
+    await deleteBlob(pdfBlobKey);
+    throw error;
+  }
+}
+
+export function toReportWorkflow(row: Omit<ReportWorkflowDto, "periodStart" | "periodEnd" | "generatedAt" | "sentToDonorAt"> & {
+  periodStart: Date;
+  periodEnd: Date;
+  generatedAt: Date;
+  sentToDonorAt: Date | null;
+}): ReportWorkflowDto {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    periodStart: toDateOnly(row.periodStart),
+    periodEnd: toDateOnly(row.periodEnd),
+    versionNo: row.versionNo,
+    status: row.status,
+    draftedById: row.draftedById,
+    generatedAt: row.generatedAt.toISOString(),
+    generatedById: row.generatedById,
+    sentToDonorAt: row.sentToDonorAt?.toISOString() ?? null,
+  };
 }
 
 const listSelect = {
   id: true,
+  projectId: true,
+  status: true,
+  draftedById: true,
+  generatedById: true,
+  sentToDonorAt: true,
   periodStart: true,
   periodEnd: true,
   versionNo: true,
@@ -121,32 +157,46 @@ const listSelect = {
   issue: { select: { issuedAt: true, issuedBy: { select: { name: true } } } },
 } satisfies Prisma.ReportSnapshotSelect;
 
-function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSelect }>): ReportListItem {
+function toListItem(row: Prisma.ReportSnapshotGetPayload<{ select: typeof listSelect }>): ReportListItem & ReportWorkflowDto {
   return {
-    id: row.id,
-    periodStart: toDateOnly(row.periodStart),
-    periodEnd: toDateOnly(row.periodEnd),
-    versionNo: row.versionNo,
+    ...toReportWorkflow(row),
     generatedByName: row.generatedBy.name,
     generatedAt: row.generatedAt.toISOString(),
     issue: row.issue ? { issuedAt: row.issue.issuedAt.toISOString(), issuedByName: row.issue.issuedBy.name } : null,
   };
 }
 
+/** Status-filtered lists are work queues, so an older stage disappears after a transition. */
+async function reportScope(projectId: string, status?: ReportStatus): Promise<Prisma.ReportSnapshotWhereInput> {
+  const id = idSchema.parse(projectId);
+  if (!status) return { projectId: id };
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM (
+      SELECT DISTINCT ON ("periodStart", "periodEnd") id, status
+      FROM "report_snapshot"
+      WHERE "projectId" = ${id}
+      ORDER BY "periodStart", "periodEnd", "versionNo" DESC
+    ) AS latest
+    WHERE status = ${status}::"ReportStatus"
+  `;
+  return { projectId: id, id: { in: rows.map((row) => row.id) } };
+}
+
 /** Every generated report of a project, newest first. All members may read them. */
-export async function countReports(user: AuthenticatedUser | null | undefined, projectId: string): Promise<number> {
+export async function countReports(user: AuthenticatedUser | null | undefined, projectId: string, status?: ReportStatus): Promise<number> {
   await assertProjectAccess(user, projectId, ROLES);
-  return prisma.reportSnapshot.count({ where: { projectId: idSchema.parse(projectId) } });
+  return prisma.reportSnapshot.count({ where: await reportScope(projectId, status) });
 }
 
 export async function listReports(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
-  page?: PageRequest
-): Promise<ReportListItem[]> {
+  page?: PageRequest,
+  status?: ReportStatus
+): Promise<(ReportListItem & ReportWorkflowDto)[]> {
   await assertProjectAccess(user, projectId, ROLES);
   const rows = await prisma.reportSnapshot.findMany({
-    where: { projectId: idSchema.parse(projectId) },
+    where: await reportScope(projectId, status),
     orderBy: [{ generatedAt: "desc" }, { versionNo: "desc" }, { id: "desc" }],
     ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: listSelect,
@@ -168,7 +218,7 @@ export async function getReport(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
   reportId: string
-): Promise<ReportDetail> {
+): Promise<ReportDetail & ReportWorkflowDto> {
   const { item, data } = await loadSnapshot(user, projectId, reportId);
   return { ...item, data, photos: await withReadUrls(data) };
 }
@@ -185,7 +235,13 @@ export async function downloadReport(
   if (format === "pdf") {
     return { fileName: `${name}.pdf`, contentType: "application/pdf", body: await downloadBlob(pdfBlobKey) };
   }
-  const meta: ReportMeta = { versionNo: item.versionNo, generatedAt: item.generatedAt, generatedByName: item.generatedByName };
+  // Every transition preserves the original PDF and its document revision.
+  const source = await prisma.reportSnapshot.findFirstOrThrow({
+    where: { projectId: item.projectId, pdfBlobKey },
+    orderBy: { versionNo: "asc" },
+    select: { versionNo: true },
+  });
+  const meta: ReportMeta = { versionNo: source.versionNo, generatedAt: item.generatedAt, generatedByName: item.generatedByName };
   return {
     fileName: `${name}.xlsx`,
     contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -5,6 +5,7 @@ import {
   ADMIN_ROLES,
   MANAGER_ROLES,
   ROLES,
+  assignUserTeamSchema,
   createPersonSchema,
   disableUserSchema,
   idSchema,
@@ -19,6 +20,7 @@ import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
+import { lockTeam } from "@/modules/teams/service";
 import { assertNotLastPartnershipManager } from "@/modules/projects/members";
 
 /** Ensure at least one active admin remains before removing or demoting an admin account. */
@@ -38,7 +40,7 @@ async function assertAnotherActiveAdminExists(
 /** Sites and funders to choose from, plus staff accounts and external users. */
 export async function getPeopleOptions(
   user: AuthenticatedUser | null | undefined
-): Promise<PeopleOptions> {
+): Promise<PeopleOptions & { staff: (StaffMemberSummary & { teamId: string | null; jobTitle: string | null })[] }> {
   assertHasRole(user, ADMIN_ROLES);
   const [sites, partners, field, contacts, staffRows] = await Promise.all([
     prisma.site.findMany({
@@ -76,13 +78,15 @@ export async function getPeopleOptions(
         role: true,
         disabledAt: true,
         disabledReason: true,
+        teamId: true,
+        jobTitle: true,
         createdAt: true,
         _count: { select: { projectMemberships: true } },
       },
     }),
   ]);
 
-  const staff: StaffMemberSummary[] = [];
+  const staff: (StaffMemberSummary & { teamId: string | null; jobTitle: string | null })[] = [];
   for (const row of staffRows) {
     const parsed = parseRole(row.role);
     if (!parsed || !isStaffRole(parsed)) continue;
@@ -91,6 +95,8 @@ export async function getPeopleOptions(
       name: row.name,
       email: row.email,
       role: parsed,
+      teamId: row.teamId,
+      jobTitle: row.jobTitle,
       disabledAt: row.disabledAt?.toISOString() ?? null,
       disabledReason: row.disabledReason ?? null,
       projectCount: row._count.projectMemberships,
@@ -223,6 +229,49 @@ export async function createPerson(
   return { id };
 }
 
+/** Serialize role and team writes for this person. */
+async function lockStaffTeam(tx: Prisma.TransactionClient, id: string) {
+  await tx.$executeRaw`SELECT id FROM "user" WHERE id = ${id} FOR UPDATE`;
+  const row = await tx.user.findUnique({
+    where: { id },
+    select: { role: true, email: true, disabledAt: true, teamId: true, jobTitle: true },
+  });
+  if (!row) throw new ApiError(404, "not_found", "User not found.");
+  return row;
+}
+
+export async function assignUserTeam(
+  actor: AuthenticatedUser,
+  userId: unknown,
+  input: unknown,
+  meta: AuditRequestMeta
+) {
+  assertHasRole(actor, ADMIN_ROLES);
+  const id = idSchema.parse(userId);
+  const data = assignUserTeamSchema.parse(input);
+  return prisma.$transaction(async (tx) => {
+    const user = await lockStaffTeam(tx, id);
+    const role = parseRole(user.role);
+    if (!role || !isStaffRole(role)) throw new ApiError(400, "invalid_input", "Choose a staff account.");
+    if (data.teamId && data.teamId !== user.teamId) {
+      const team = await lockTeam(tx, data.teamId);
+      if (team.deactivatedAt || team.role !== role) {
+        throw new ProjectInputError("Choose an active team for this person's role.", "teamId");
+      }
+    }
+    const before = { teamId: user.teamId, jobTitle: user.jobTitle };
+    const after = {
+      teamId: data.teamId === undefined ? before.teamId : data.teamId,
+      jobTitle: data.jobTitle === undefined ? before.jobTitle : data.jobTitle,
+    };
+    if (after.teamId !== before.teamId || after.jobTitle !== before.jobTitle) {
+      await tx.user.update({ where: { id }, data: after });
+      await writeAudit(tx, { actorId: actor.id, entityType: "user", entityId: id, action: "assign", before, after, ...meta });
+    }
+    return { id, ...after };
+  });
+}
+
 /** Change a staff member's org role. Prevents self-demotion and removing the last active admin. */
 export async function updateStaffRole(
   user: AuthenticatedUser | null | undefined,
@@ -238,11 +287,7 @@ export async function updateStaffRole(
   }
 
   return prisma.$transaction(async (tx) => {
-    const target = await tx.user.findUnique({
-      where: { id: targetId },
-      select: { id: true, email: true, role: true, disabledAt: true },
-    });
-    if (!target) throw new ApiError(404, "not_found", "User not found.");
+    const target = await lockStaffTeam(tx, targetId);
 
     const currentRole = parseRole(target.role);
     if (!currentRole || !isStaffRole(currentRole)) {
@@ -264,14 +309,14 @@ export async function updateStaffRole(
     // Ops cannot manage projects, so moving a project's only manager there would strand it.
     if (!MANAGER_ROLES.includes(data.role)) await assertNotLastPartnershipManager(tx, targetId);
 
-    await tx.user.update({ where: { id: targetId }, data: { role: data.role } });
+    await tx.user.update({ where: { id: targetId }, data: { role: data.role, teamId: null } });
     await writeAudit(tx, {
       actorId: user.id,
       entityType: "user",
       entityId: targetId,
       action: "role_change",
-      before: { role: currentRole, email: target.email },
-      after: { role: data.role, email: target.email },
+      before: { role: currentRole, email: target.email, teamId: target.teamId },
+      after: { role: data.role, email: target.email, teamId: null },
       ...meta,
     });
     return { id: targetId, role: data.role };

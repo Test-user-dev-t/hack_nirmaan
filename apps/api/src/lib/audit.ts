@@ -3,11 +3,13 @@ import type { Request } from "express";
 
 export type AuditEntityType =
   | "project"
+  | "team"
   | "milestone"
   | "kpi"
   | "commitment_version"
   | "submission"
   | "review"
+  | "remind"
   | "comment"
   | "report_snapshot"
   | "partner"
@@ -38,6 +40,7 @@ export type AuditAction =
   | "submit"
   | "correct"
   | "review"
+  | "remind"
   | "resolve"
   | "generate"
   | "change"
@@ -72,7 +75,7 @@ export function auditMeta(req: Pick<Request, "ip" | "get"> | undefined): AuditRe
 export async function writeAudit(
   tx: Prisma.TransactionClient,
   entry: {
-    actorId: string;
+    actorId: string | null;
     entityType: AuditEntityType;
     entityId: string;
     action: AuditAction;
