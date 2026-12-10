@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
+  AlertTriangle,
   ArrowRight,
   ClipboardCheck,
   CornerDownLeft,
@@ -31,6 +32,7 @@ const MAX_PER_GROUP = 6;
 const PAGE_ICONS: Record<NavIconKey, LucideIcon> = {
   dashboard: LayoutDashboard,
   ops: Inbox,
+  escalations: AlertTriangle,
   reviews: ClipboardCheck,
   projects: FolderKanban,
   partners: Handshake,
@@ -45,6 +47,7 @@ const PAGE_ICONS: Record<NavIconKey, LucideIcon> = {
 /** "G then D" style shortcuts, checked against the role's pages. */
 const GO_KEYS: Record<string, string> = {
   d: "/dashboard",
+  e: "/escalations",
   o: "/ops",
   p: "/projects",
   r: "/reviews",

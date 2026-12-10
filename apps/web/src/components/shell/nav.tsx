@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
   Bell,
   ChevronRight,
   ClipboardCheck,
@@ -35,6 +36,7 @@ import { UserMenu } from "./user-menu";
 const ICONS: Record<NavIconKey, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
   ops: Inbox,
+  escalations: AlertTriangle,
   reviews: ClipboardCheck,
   projects: FolderKanban,
   partners: Handshake,

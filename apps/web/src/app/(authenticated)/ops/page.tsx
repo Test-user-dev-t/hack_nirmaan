@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   EXPENSE_CHECK_ROLES,
   hasRole,
@@ -9,6 +10,7 @@ import { OpsWorkspace } from "@/components/ops/ops-workspace";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
+import { isOversightAdmin } from "@/lib/ui-permissions";
 
 export const metadata = { title: "Action centre" };
 
@@ -28,6 +30,7 @@ async function loadOpsData(canCheckExpenses: boolean) {
 
 export default async function OpsPage() {
   const { user } = await requireServerSession();
+  if (isOversightAdmin(user)) redirect("/escalations");
   const canCheckExpenses = hasRole(user, EXPENSE_CHECK_ROLES);
   const [overview, checks, expenses] = await loadOpsData(canCheckExpenses);
   return (

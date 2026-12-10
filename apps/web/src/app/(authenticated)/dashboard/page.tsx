@@ -90,6 +90,10 @@ export default async function DashboardPage() {
           ) : null}
           {isGovernanceAdmin ? (
             <>
+              <Link href="/escalations" className={buttonVariants({ variant: "outline" })}>
+                <AlertTriangle aria-hidden="true" />
+                Escalations
+              </Link>
               <Link href="/people" className={buttonVariants({ variant: "outline" })}>
                 <Users aria-hidden="true" />
                 People & roles

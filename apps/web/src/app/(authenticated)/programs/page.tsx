@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { ProgramTemplateSummary } from "@nirman/shared";
 import { ProgramsWorkspace } from "@/components/programs/programs-workspace";
 import { handleAccessError } from "@/lib/access";
@@ -17,6 +18,7 @@ async function loadPrograms() {
 
 export default async function ProgramsPage() {
   const { user } = await requireServerSession();
+  if (!canManageInUi(user)) redirect("/forbidden");
   const res = await loadPrograms();
-  return <ProgramsWorkspace initialPrograms={res.templates} canManage={canManageInUi(user)} />;
+  return <ProgramsWorkspace initialPrograms={res.templates} canManage />;
 }
