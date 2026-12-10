@@ -182,3 +182,12 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
 - Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
 - No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.
+
+## Done (lane V1)
+
+- Grouped staff navigation by workflow, added role-scoped waiting badges and a phone bottom bar, and kept account identity visible with the sidebar collapsed.
+- Put actionable work first on the three staff dashboards, followed by portfolio health and role-specific figures. First checks and expense bills open from the dashboard. Overdue reports and unstaffed sites link to the project's Reports and Team tabs.
+- Polished sign-in and documented patterns for headers, mobile lists, focus and loading, empty and error states. Added API scope tests and keyboard and axe coverage for each staff role at its main entry point.
+- Next: review against `claude/ui-impacthub-final`. The Reports and Team tabs could accept an obligation ID or site ID from dashboard links so the destination can focus the exact record.
+- Verified with dependency install, Prisma generation, type checking, lint, 202 API tests in migrated Postgres, 20 web tests, 12 shared tests, 33 Chromium journeys against the separate seeded Postgres and Azurite stack, and the web build. A sample bill opened through a read-only Azurite link.
+- PR publishing is blocked. GitHub returned HTTP 403 when pushing the lane branch.

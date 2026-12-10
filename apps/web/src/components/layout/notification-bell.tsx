@@ -1,18 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Bell, Check, CheckCheck, Mail, Settings2 } from "lucide-react";
 import type { NotificationItem, NotificationList, NotificationPreferences } from "@nirman/shared";
 import { apiGet, apiPost, apiPut } from "@/lib/api-client";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@nirman/shared";
 
 /** Live in-app notification inbox & delivery preference drawer powered by /api/notifications. */
 export function NotificationBell() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -20,6 +23,7 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
 
@@ -31,10 +35,13 @@ export function NotificationBell() {
 
   useEffect(() => {
     refreshUnread();
-  }, [refreshUnread]);
+    window.addEventListener("focus", refreshUnread);
+    return () => window.removeEventListener("focus", refreshUnread);
+  }, [pathname, refreshUnread]);
 
   const loadInbox = useCallback(async (onlyUnread: boolean, cursor?: string) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const qs = new URLSearchParams();
       if (onlyUnread) qs.set("unreadOnly", "true");
@@ -43,6 +50,8 @@ export function NotificationBell() {
       setUnread(data.unreadCount);
       setNextBefore(data.nextBefore);
       setItems((prev) => (cursor ? [...prev, ...data.notifications] : data.notifications));
+    } catch {
+      setLoadError("Could not load notifications.");
     } finally {
       setLoading(false);
     }
@@ -88,7 +97,7 @@ export function NotificationBell() {
       <DrawerTrigger asChild>
         <button
           type="button"
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+          className="relative inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">Notifications</span>
@@ -180,8 +189,13 @@ export function NotificationBell() {
             </div>
           ) : null}
 
-          {loading && items.length === 0 ? (
-            <div className="space-y-3">
+          {loadError ? (
+            <Alert variant="error" role="alert" title={loadError}>
+              <Button size="sm" variant="outline" onClick={() => void loadInbox(unreadOnly)}>Try again</Button>
+            </Alert>
+          ) : loading && items.length === 0 ? (
+            <div className="space-y-3" role="status">
+              <span className="sr-only">Loading notifications</span>
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
@@ -218,7 +232,7 @@ export function NotificationBell() {
                         {!item.readAt ? <Badge variant="default">New</Badge> : null}
                       </div>
                       <p className="text-xs leading-relaxed text-slate-600">{item.body}</p>
-                      <p className="text-[11px] text-slate-400">{formatDate(item.createdAt)}</p>
+                      <p className="text-xs text-slate-500">{formatDate(item.createdAt)}</p>
                     </Link>
                     {!item.readAt ? (
                       <button

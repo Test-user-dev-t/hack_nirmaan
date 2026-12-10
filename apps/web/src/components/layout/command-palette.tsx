@@ -237,7 +237,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
       <div className="motion-fade fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]" onClick={close} aria-hidden="true" />
       <div className="motion-fade relative w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center gap-3 border-b border-slate-100 px-4">
-          <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
+          <Search className="h-4 w-4 text-slate-500" aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
@@ -253,9 +253,9 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={clamped >= 0 && items[clamped] ? items[clamped].id : undefined}
-            className="h-12 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            className="h-12 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
           />
-          <kbd className="rounded border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-400">Esc</kbd>
+          <kbd className="rounded border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">Esc</kbd>
         </div>
         <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
           {isStaff && projects === null ? (
@@ -272,7 +272,7 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
               return (
                 <li key={command.id} role="presentation">
                   {showHeading ? (
-                    <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{command.group}</p>
+                    <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{command.group}</p>
                   ) : null}
                   <button
                     id={command.id}
@@ -286,9 +286,9 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
                       selected ? "bg-indigo-50 text-indigo-900" : "text-slate-700 hover:bg-slate-50"
                     )}
                   >
-                    <Icon className={cn("h-4 w-4 shrink-0", selected ? "text-indigo-600" : "text-slate-400")} aria-hidden="true" />
+                    <Icon className={cn("h-4 w-4 shrink-0", selected ? "text-indigo-600" : "text-slate-500")} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate font-medium">{command.label}</span>
-                    {command.hint ? <span className="text-xs tabular-nums text-slate-400">{command.hint}</span> : null}
+                    {command.hint ? <span className="text-xs tabular-nums text-slate-500">{command.hint}</span> : null}
                     <ArrowRight className={cn("h-3.5 w-3.5 text-indigo-500 transition-opacity", selected ? "opacity-100" : "opacity-0")} aria-hidden="true" />
                   </button>
                 </li>

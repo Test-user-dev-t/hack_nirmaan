@@ -25,12 +25,14 @@ export function PortfolioHealth({ summary }: { summary: DashboardSummary }) {
         <div>
           <h2 id="portfolio-heading" className="text-base font-semibold text-slate-900">Portfolio health</h2>
           <p className="text-sm text-slate-500">
-            {total === 0 ? "No active projects visible yet." : `${counts.on_track} of ${total} ${total === 1 ? "project is" : "projects are"} on track.`}
+            {total === 0 ? "No projects to show yet." : `${counts.on_track} of ${total} ${total === 1 ? "project is" : "projects are"} on track.`}
           </p>
         </div>
-        <p className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
-          {onTrackShare}%<span className="ml-1.5 text-sm font-normal text-slate-500">on track</span>
-        </p>
+        {total > 0 ? (
+          <p className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+            {onTrackShare}%<span className="ml-1.5 text-sm font-normal text-slate-500">on track</span>
+          </p>
+        ) : null}
       </div>
 
       {total > 0 ? (
@@ -41,14 +43,14 @@ export function PortfolioHealth({ summary }: { summary: DashboardSummary }) {
         </div>
       ) : null}
 
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {ORDER.map((s) => {
           const Icon = STYLE[s].icon;
           const content = (
             <>
               <Icon className={cn("h-4 w-4 shrink-0", STYLE[s].dot)} aria-hidden="true" />
               <span className="font-semibold tabular-nums text-slate-900">{counts[s]}</span>
-              <span className="truncate text-slate-600">{PROJECT_HEALTH_LABELS[s]}</span>
+              <span className="text-slate-600">{PROJECT_HEALTH_LABELS[s]}</span>
             </>
           );
           return (
@@ -66,12 +68,12 @@ export function PortfolioHealth({ summary }: { summary: DashboardSummary }) {
         <li className="flex items-center gap-2 px-2 py-1.5 text-sm">
           <CalendarClock className="h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
           <span className="font-semibold tabular-nums text-slate-900">{summary.counts.milestonesDueNext30Days}</span>
-          <span className="truncate text-slate-600">Due in 30 days</span>
+          <span className="text-slate-600">Milestones due in 30 days</span>
         </li>
         <li className="flex items-center gap-2 px-2 py-1.5 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
           <span className="font-semibold tabular-nums text-slate-900">{summary.counts.overdueMilestones}</span>
-          <span className="truncate text-slate-600">Milestones late</span>
+          <span className="text-slate-600">Overdue milestones</span>
         </li>
       </ul>
     </section>

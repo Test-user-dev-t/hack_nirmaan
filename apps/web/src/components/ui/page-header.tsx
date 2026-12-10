@@ -13,12 +13,14 @@ export function PageHeader({
   description,
   crumbs,
   actions,
+  primaryAction,
   meta,
 }: {
   title: ReactNode;
   description?: ReactNode;
   crumbs?: Crumb[];
   actions?: ReactNode;
+  primaryAction?: ReactNode;
   /** Badges or facts shown beside the title. */
   meta?: ReactNode;
 }) {
@@ -31,7 +33,7 @@ export function PageHeader({
               <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
                 {index > 0 ? <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" /> : null}
                 {crumb.href ? (
-                  <Link href={crumb.href} className="hover:text-slate-900">
+                  <Link href={crumb.href} className="rounded hover:text-slate-900 hover:underline">
                     {crumb.label}
                   </Link>
                 ) : (
@@ -44,15 +46,20 @@ export function PageHeader({
           </ol>
         </nav>
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+            <h1 className="break-words text-2xl font-semibold sm:text-3xl tracking-tight text-slate-900">{title}</h1>
             {meta}
           </div>
           {description ? <div className="max-w-3xl text-sm text-slate-500">{description}</div> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {primaryAction || actions ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {primaryAction}
+            {actions}
+          </div>
+        ) : null}
       </div>
     </header>
   );

@@ -1,57 +1,44 @@
 import { redirect } from "next/navigation";
-import { BadgeCheck, FileBarChart, ShieldCheck } from "lucide-react";
+import { ClipboardCheck, FileCheck2, MapPin } from "lucide-react";
 import { homePathFor } from "@nirman/shared";
 import { NirmaanLogo } from "@/components/brand/logo";
 import { LoginForm } from "@/components/login-form";
+import { Card } from "@/components/ui/card";
 import { getServerSession } from "@/lib/session";
 
-const POINTS = [
-  { icon: BadgeCheck, title: "Verified progress", text: "Field updates are checked on the ground and approved before they count." },
-  { icon: FileBarChart, title: "Audit-ready donor reports", text: "PDF and Excel reports locked to approved numbers and consented evidence." },
-  { icon: ShieldCheck, title: "Full accountability", text: "Append-only records, separation of duties, and traceable commitments." },
+const WORKFLOWS = [
+  { icon: MapPin, label: "Record progress at schools and centres" },
+  { icon: ClipboardCheck, label: "Check updates and spending" },
+  { icon: FileCheck2, label: "Share verified results with funders" },
 ];
 
-/** Public sign-in route; redirects signed-in users to their role's landing page. */
 export default async function LoginPage() {
   const session = await getServerSession();
   if (session) redirect(homePathFor(session.user.role));
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden border-r border-slate-800 bg-[#0f1f42] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div>
-          <NirmaanLogo size="lg" />
-        </div>
-        <div className="max-w-md space-y-8">
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-              From commitments to measurable impact
-            </p>
-            <h2 className="text-3xl font-semibold leading-tight tracking-tight">
-              One source of truth from the school or skilling centre to the CSR partner.
-            </h2>
-            <p className="text-sm leading-relaxed text-blue-100/85">
-              Commitments, milestones, site evidence, verification, fund utilisation, and donor reporting for Nirmaan programmes.
-            </p>
-          </div>
-          <ul className="space-y-5 border-t border-white/10 pt-6">
-            {POINTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10" aria-hidden="true">
-                  <Icon className="h-5 w-5 text-amber-300" />
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="hidden flex-col justify-between gap-16 bg-indigo-950 px-12 py-10 text-white lg:flex xl:px-16">
+        <NirmaanLogo size="lg" />
+        <div className="space-y-6">
+          <p className="max-w-sm text-4xl font-semibold leading-tight tracking-tight">Keep projects and funder commitments on track</p>
+          <ul className="space-y-4 border-t border-white/20 pt-6">
+            {WORKFLOWS.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-center gap-3 text-sm text-blue-100">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10">
+                  <Icon className="size-4 text-blue-200" aria-hidden="true" />
                 </span>
-                <span>
-                  <span className="block font-medium">{title}</span>
-                  <span className="block text-sm text-blue-100/80">{text}</span>
-                </span>
+                {label}
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-xs text-blue-200/75">Nirmaan Organization · Schedule VII CSR Operations & Accountability</p>
-      </section>
-      <main className="flex items-center justify-center bg-white px-4 py-12 sm:px-8">
-        <LoginForm />
+        <p className="text-sm text-blue-200">Nirmaan Organization</p>
+      </div>
+      <main className="flex items-center justify-center px-4 py-8 sm:px-8">
+        <Card className="w-full max-w-md px-5 py-7 sm:px-8 sm:py-9">
+          <LoginForm />
+        </Card>
       </main>
     </div>
   );

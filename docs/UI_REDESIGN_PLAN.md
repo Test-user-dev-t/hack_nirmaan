@@ -70,3 +70,11 @@
 - Update `PROGRESS.md` & `docs/DECISIONS.md` (if new frontend decisions are made).
 - Run `npm run typecheck`, `npm run lint`, `npm test -w @nirman/web`, and `npm run build -w apps/web`.
 - Open a PR on `feat/ui-impacthub` into `main`.
+
+## Patterns
+
+- Use one `PageHeader` with a plain title, linked parent breadcrumbs where relevant, and a current crumb. Put the single main page action in `primaryAction` and related actions in `actions`. On phones actions follow the heading.
+- Start with the records that need a decision and link to the relevant record or open its drawer. Use `CardHeader`, `CardTitle` and `CardContent` for sections. Use 16 px between related items and 24 px between sections.
+- Use named skeletons and an announced loading message while data is pending. An `EmptyState` explains what happened and offers a next step when one exists. For errors, use `Alert` with a retry or a recovery link. Route refused access to `/forbidden`.
+- Use `Table` with a caption and scoped headers for comparison on wider screens. Pass a semantic list of the same records as `mobileCards` to give each record a readable title, status and action below 768 px. Use text with status colours, visible focus rings, and labelled inputs. Check keyboard access and axe A/AA at 390 px.
+- Keep phone shortcuts and grouped desktop links on the same role-filtered navigation model. Use server totals for waiting badges and keep the current location exposed with `aria-current`.

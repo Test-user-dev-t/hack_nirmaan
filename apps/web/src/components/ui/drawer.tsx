@@ -14,12 +14,14 @@ export const DrawerClose = DialogPrimitive.Close;
  */
 export function DrawerContent({
   className,
+  bodyClassName,
   children,
   title,
   description,
   footer,
 }: {
   className?: string;
+  bodyClassName?: string;
   children: React.ReactNode;
   title: string;
   description?: string;
@@ -31,6 +33,7 @@ export function DrawerContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="motion-fade fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[1px]" />
       <DialogPrimitive.Content
+        {...(!description ? { "aria-describedby": undefined } : {})}
         onOpenAutoFocus={() => {
           const active = document.activeElement;
           opener.current = active instanceof HTMLElement ? active : null;
@@ -62,7 +65,7 @@ export function DrawerContent({
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogPrimitive.Close>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 py-5", bodyClassName)}>{children}</div>
         {footer ? (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-6 py-3">
             {footer}

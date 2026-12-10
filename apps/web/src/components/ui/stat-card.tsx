@@ -45,7 +45,7 @@ export function StatCard({
       </p>
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
       {href ? (
-        <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-700">
+        <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[var(--action-text)]">
           View <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
       ) : null}

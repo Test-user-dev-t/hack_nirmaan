@@ -1,160 +1,66 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ClipboardCheck, FolderKanban, Plus, Receipt, ShieldAlert, Upload } from "lucide-react";
-import {
-  CHECKER_ROLES,
-  ESCALATED_CHECKER_ROLES,
-  EXPENSE_CHECK_ROLES,
-  MANAGER_ROLES,
-  REVIEWER_ROLES,
-  SUBMITTER_ROLES,
-  formatDate,
-  hasRole,
-  homePathFor,
-  isStaffRole,
-  type CheckQueueItem,
-  type DashboardSummary,
-  type ExpenseQueueItem,
-  type ReviewQueueItem,
-} from "@nirman/shared";
+import { ArrowRight, FolderKanban, Plus, Upload } from "lucide-react";
+import { MANAGER_ROLES, SUBMITTER_ROLES, formatDate, hasRole, homePathFor, isStaffRole, type DashboardSummary } from "@nirman/shared";
 import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { YourWork } from "@/components/dashboard/your-work";
 import { PortfolioHealth } from "@/components/dashboard/portfolio-health";
 import { ProgrammeHealth } from "@/components/dashboard/programme-health";
 import { ImpactStrip } from "@/components/dashboard/impact-strip";
+import { RoleFigures } from "@/components/dashboard/role-figures";
+import type { DashboardWork } from "@/components/dashboard/work-data";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
+import { ApiRequestError } from "@/lib/api-error";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
-function greeting(): string {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: process.env.APP_TIME_ZONE || "Asia/Kolkata" }).format(new Date())
-  );
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
-
-/** Command Center for Nirmaan staff. External roles are forwarded cleanly to /field or /portal. */
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
   if (!isStaffRole(user.role)) redirect(homePathFor(user.role));
 
-  const isReviewer = hasRole(user, REVIEWER_ROLES);
-  const canSubmit = hasRole(user, SUBMITTER_ROLES);
-  const isManager = hasRole(user, MANAGER_ROLES);
-  const canCheckField = hasRole(user, [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES]);
-  const canCheckExpense = hasRole(user, EXPENSE_CHECK_ROLES);
-
-  const [summary, queue, checkQueue, expenseQueue] = await Promise.all([
+  const [summary, work] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
-    isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue?limit=50").then((r) => r.queue).catch(() => []) : Promise.resolve([]),
-    canCheckField ? apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").then((r) => r.queue).catch(() => []) : Promise.resolve([]),
-    canCheckExpense ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue?limit=50").then((r) => r.queue).catch(() => []) : Promise.resolve([]),
-  ]);
+    apiGet<DashboardWork>("/api/dashboard/work").catch((error: unknown) => {
+      if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) throw error;
+      return null;
+    }),
+  ]).catch((error: unknown) => {
+    if (error instanceof ApiRequestError && error.status === 403) redirect("/forbidden");
+    if (error instanceof ApiRequestError && error.status === 401) redirect("/login");
+    throw error;
+  });
 
+  const canSubmit = hasRole(user, SUBMITTER_ROLES);
+  const canCreate = hasRole(user, MANAGER_ROLES);
   const progress = summary.projects.map((project) => ({ project, kpis: project.kpis }));
-  const firstName = user.name.split(" ")[0] ?? user.name;
-  const escalatedChecks = checkQueue.filter((c) => c.escalated).length;
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        description={
-          <>
-            {greeting()}, {firstName}. Data as of {formatDate(summary.today)} — KPI progress reflects verified &amp; approved updates only.
-          </>
-        }
-        actions={
-          <>
-            {isReviewer ? (
-              <Link href="/reviews" className={buttonVariants({ variant: "outline" })}>
-                <ClipboardCheck aria-hidden="true" />
-                Review queue
-                <span className="rounded-full bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 tabular-nums">
-                  {queue.length}
-                  <span className="sr-only"> waiting</span>
-                </span>
-              </Link>
-            ) : null}
-            {isManager ? (
-              <Link href="/projects/new" className={buttonVariants()}>
-                <Plus aria-hidden="true" />
-                New project
-              </Link>
-            ) : (
-              <Link href="/ops" className={buttonVariants()}>
-                Open operations
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            )}
-          </>
-        }
+        description={`Project figures as of ${formatDate(summary.today)}.`}
+        primaryAction={(
+          <Link href={canCreate ? "/projects/new" : "/ops"} className={buttonVariants()}>
+            {canCreate ? <><Plus aria-hidden="true" /> New project</> : <>Open operations <ArrowRight aria-hidden="true" /></>}
+          </Link>
+        )}
       />
 
-      <YourWork
-        summary={summary}
-        queue={queue}
-        checkQueue={checkQueue}
-        expenseQueue={expenseQueue}
-        isReviewer={isReviewer}
-        canSubmit={canSubmit}
-        isManager={isManager}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Active projects"
-          value={summary.counts.projects}
-          icon={FolderKanban}
-          tone="indigo"
-          href="/projects"
-        />
-        {isReviewer ? (
-          <StatCard
-            label="Pending final reviews"
-            value={queue.length}
-            icon={ClipboardCheck}
-            tone={queue.length > 0 ? "amber" : "emerald"}
-            href="/reviews"
-          />
-        ) : null}
-        {canCheckField ? (
-          <StatCard
-            label={escalatedChecks > 0 ? "Escalated field checks" : "Field first checks"}
-            value={checkQueue.length}
-            icon={ShieldAlert}
-            tone={escalatedChecks > 0 ? "red" : checkQueue.length > 0 ? "amber" : "emerald"}
-            hint={escalatedChecks > 0 ? `${escalatedChecks} waited 3+ days` : undefined}
-            href="/ops"
-          />
-        ) : null}
-        {canCheckExpense ? (
-          <StatCard
-            label="Expense bill checks"
-            value={expenseQueue.length}
-            icon={Receipt}
-            tone={expenseQueue.length > 0 ? "amber" : "emerald"}
-            href="/reviews?view=expenses"
-          />
-        ) : null}
-      </div>
-
+      <YourWork work={work} />
       <PortfolioHealth summary={summary} />
-      <ProgrammeHealth groups={summary.programmeHealth} />
+      {user.role !== "ops" ? <ProgrammeHealth groups={summary.programmeHealth} /> : null}
+      <RoleFigures role={user.role} work={work} summary={summary} />
 
       {summary.projects.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="You are not a member of any project yet. Ask a System Admin or Partnership Manager to assign you."
+          description={user.role === "admin" ? "Create a project to start tracking work." : "Ask a System Admin or Partnership Manager to add you to a project."}
         />
       ) : (
         <>
@@ -170,7 +76,25 @@ export default async function DashboardPage() {
                 <CardTitle>Projects</CardTitle>
                 <CardDescription>Computed from milestone dates, targets, and the latest update.</CardDescription>
               </CardHeader>
-              <Table caption="Projects and their status">
+              <Table caption="Projects and their status" mobileCards={
+                <ul className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+                  {summary.projects.map((project) => (
+                    <li key={project.id} className="space-y-2 rounded-lg border border-slate-200 p-3">
+                      <div className="flex flex-wrap items-start gap-2">
+                        <Link href={`/projects/${project.id}`} className="min-w-0 flex-1 break-words font-medium text-indigo-700 underline-offset-4 hover:underline">{project.name}</Link>
+                        <HealthChip status={project.status} />
+                      </div>
+                      <p className="break-words text-xs text-slate-600">{project.code} · {project.programme?.name ?? "No programme"}</p>
+                      <p className="break-words text-xs text-slate-600">Last update {project.latestSubmissionAt ? formatDate(project.latestSubmissionAt) : "not yet sent"}</p>
+                      {canSubmit ? (
+                        <Link href={`/projects/${project.id}?tab=progress#submit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                          <Upload aria-hidden="true" /> Submit progress
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              }>
                 <THead>
                   <tr>
                     <TH>Project</TH>
@@ -184,7 +108,7 @@ export default async function DashboardPage() {
                   {summary.projects.map((project) => (
                     <TR key={project.id}>
                       <TD>
-                        <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <Link href={`/projects/${project.id}`} className="break-words font-medium text-slate-900 hover:text-indigo-700">
                           {project.name}
                         </Link>
                         <span className="block font-mono text-xs text-slate-500">{project.code}</span>
@@ -223,13 +147,13 @@ export default async function DashboardPage() {
               </CardHeader>
               <CardContent>
                 {summary.needsAttention.length === 0 ? (
-                  <p className="text-sm text-slate-500">Every project is on track.</p>
+                  <p className="text-sm text-slate-600">Every project is on track.</p>
                 ) : (
                   <ul className="space-y-3">
                     {summary.needsAttention.map((project) => (
                       <li key={project.id} className="rounded-lg border border-slate-200 p-3 text-sm">
-                        <div className="flex items-start justify-between gap-2">
-                          <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <Link href={`/projects/${project.id}`} className="break-words font-medium text-slate-900 hover:text-indigo-700">
                             <span className="block font-mono text-xs font-normal text-slate-500">{project.code}</span>
                             {project.name}
                           </Link>

@@ -27,6 +27,8 @@
   --border: #e4e2da;
   --foreground: #141c24;
   --muted-foreground: #526075;
+  --focus-ring: #1d4ed8;
+  --action-text: #1e40af;
   color-scheme: light;
 }
 
@@ -37,6 +39,8 @@
   --border: #253244;
   --foreground: #f1f5f9;
   --muted-foreground: #94a3b8;
+  --focus-ring: #93c5fd;
+  --action-text: #93c5fd;
   color-scheme: dark;
 }
 
@@ -77,10 +81,34 @@ body {
   color: #94a3b8;
 }
 
+[data-theme="dark"] :is(.workspace-shell, [role="dialog"]) :is(a, button).text-indigo-700:not(.bg-indigo-50) {
+  color: var(--action-text);
+}
+
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #1d4ed8;
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+}
+
+.workspace-bottom-bar {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
+@media (width < 64rem) {
+  html:has(.workspace-shell) {
+    scroll-padding-block: 4rem calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  .workspace-shell #main {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media print {
+  .workspace-shell #main {
+    padding-bottom: 0;
   }
 }
 

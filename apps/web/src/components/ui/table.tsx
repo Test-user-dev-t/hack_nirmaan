@@ -6,26 +6,32 @@ export function Table({
   className,
   caption,
   density = "comfortable",
+  mobileCards,
   ...props
 }: React.TableHTMLAttributes<HTMLTableElement> & {
   caption?: string;
   density?: "compact" | "comfortable";
+  /** Semantic list of the same records shown below the md breakpoint. */
+  mobileCards?: React.ReactNode;
 }) {
   return (
-    <div className="-mx-px overflow-x-auto">
-      <table
-        data-density={density}
-        className={cn(
-          "w-full border-collapse text-left text-sm",
-          density === "compact" && "[&_td]:py-2 [&_th]:py-2",
-          className
-        )}
-        {...props}
-      >
-        {caption ? <caption className="sr-only">{caption}</caption> : null}
-        {props.children}
-      </table>
-    </div>
+    <>
+      {mobileCards ? <div className="md:hidden print:hidden">{mobileCards}</div> : null}
+      <div className={cn("-mx-px overflow-x-auto", mobileCards && "hidden md:block print:block")}>
+        <table
+          data-density={density}
+          className={cn(
+            "w-full border-collapse text-left text-sm",
+            density === "compact" && "[&_td]:py-2 [&_th]:py-2",
+            className
+          )}
+          {...props}
+        >
+          {caption ? <caption className="sr-only">{caption}</caption> : null}
+          {props.children}
+        </table>
+      </div>
+    </>
   );
 }
 

@@ -112,21 +112,23 @@ export async function loadPortfolioProjects(where: Prisma.ProjectWhereInput, tod
 
 type PortfolioProject = Awaited<ReturnType<typeof loadPortfolioProjects>>[number];
 
-/** Match countableSubmissions for the portfolio, where submissions are already loaded in bulk. */
-function portfolioProgress(project: PortfolioProject): ApprovedProgress {
-  const approved = project.submissions.filter((row) => submissionState(row.reviews) === "approved");
-  const corrects = new Map(project.submissions.map((row) => [row.id, row.supersedesId]));
+type ReviewedSubmission = Pick<PortfolioProject["submissions"][number], "id" | "supersedesId" | "reviews">;
+
+/** Match countableSubmissions for projects whose submissions are already loaded in bulk. */
+export function approvedPortfolioSubmissions<T extends ReviewedSubmission>(submissions: readonly T[]): T[] {
+  const approved = submissions.filter((row) => submissionState(row.reviews) === "approved");
+  const corrects = new Map(submissions.map((row) => [row.id, row.supersedesId]));
   const replaced = new Set<string>();
   for (const row of approved) {
     for (let id = row.supersedesId; id && !replaced.has(id); id = corrects.get(id) ?? null) {
       replaced.add(id);
     }
   }
-  return summarizeApproved(approved.filter((row) => !replaced.has(row.id)), project.kpis);
+  return approved.filter((row) => !replaced.has(row.id));
 }
 
 export function portfolioProjectHealth(project: PortfolioProject, today: Date) {
-  const progress = portfolioProgress(project);
+  const progress = summarizeApproved(approvedPortfolioSubmissions(project.submissions), project.kpis);
   const milestones = project.milestones.map((m) => ({
     title: m.title,
     targetDate: m.targetDate,
