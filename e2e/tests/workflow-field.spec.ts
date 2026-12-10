@@ -19,7 +19,8 @@ test("field drafts retain photos offline and send exactly once after reopening o
   const notes = `Offline field update ${Date.now()}`;
   await signIn(page, "field");
   await expect(page.getByRole("heading", { name: "Due this week" })).toBeVisible();
-  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  // Earlier specs may have sent or returned this site's latest update, so accept any status label.
+  await expect(page.getByText(/^(Approved|Waiting for review|Changes asked for)$/).first()).toBeVisible();
   await auditPage(page, "field Today at 360 px");
 
   await page.getByRole("button", { name: "Send update", exact: true }).click();
@@ -70,7 +71,7 @@ test("field drafts retain photos offline and send exactly once after reopening o
   expect((await reopened.request.post("/api/field/submissions", { data: payload })).status()).toBe(200);
   await expect(reopened.getByRole("heading", { name: "My updates" })).toBeVisible();
   await expect(reopened.getByText(notes, { exact: true })).toHaveCount(1);
-  await expect(reopened.getByText("Waiting for review")).toBeVisible();
+  await expect(reopened.getByText("Waiting for review").first()).toBeVisible();
   await auditPage(reopened, "field sent history at 360 px");
   expect(await reopened.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
