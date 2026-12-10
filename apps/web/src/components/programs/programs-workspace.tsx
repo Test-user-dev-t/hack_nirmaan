@@ -25,24 +25,30 @@ import {
   REPORTING_FREQUENCIES,
   formatAmount,
   type ProgramRollup,
+  type ProgramRollupKpi,
+  type KpiType,
   type ProgramTemplateDetail,
   type ProgramTemplateSummary,
 } from "@nirman/shared";
 import { apiGet, apiPost, apiPut } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { KpiBulletBar } from "@/components/ui/kpi-bullet-bar";
 import { Label } from "@/components/ui/label";
 import { MoneyComparisonBar } from "@/components/ui/money-bar";
 import { NativeSelect } from "@/components/ui/native-select";
 import { StatCard } from "@/components/ui/stat-card";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+
+type ProgrammeRollup = Omit<ProgramRollup, "kpis"> & { kpis: (ProgramRollupKpi & { type: KpiType })[] };
+
+const typeHeading: Record<KpiType, string> = { ACTIVITY: "Activities", OUTPUT: "Outputs", OUTCOME: "Outcomes" };
 
 interface DraftKpi {
   name: string;
@@ -68,7 +74,9 @@ export function ProgramsWorkspace({
   const router = useRouter();
   const [templates, setTemplates] = useState<ProgramTemplateSummary[]>(initialTemplates);
   const [selectedId, setSelectedId] = useState<string>(initialTemplates.find((t) => !t.archivedAt)?.id ?? initialTemplates[0]?.id ?? "");
-  const [rollup, setRollup] = useState<ProgramRollup | null>(null);
+  const [rollup, setRollup] = useState<ProgrammeRollup | null>(null);
+  const [rollupError, setRollupError] = useState<string | null>(null);
+  const [rollupRevision, setRollupRevision] = useState(0);
   const [loadingRollup, setLoadingRollup] = useState(false);
 
   const [editorOpen, setEditorOpen] = useState(false);
@@ -92,12 +100,16 @@ export function ProgramsWorkspace({
     }
     let active = true;
     setLoadingRollup(true);
-    apiGet<ProgramRollup>(`/api/programs/${selectedId}/rollup`)
+    setRollupError(null);
+    apiGet<ProgrammeRollup>(`/api/programs/${selectedId}/rollup`)
       .then((res) => {
         if (active) setRollup(res);
       })
-      .catch(() => {
-        if (active) setRollup(null);
+      .catch((error: unknown) => {
+        if (active) {
+          setRollup(null);
+          setRollupError(error instanceof ApiRequestError ? error.message : "Could not load the roll-up.");
+        }
       })
       .finally(() => {
         if (active) setLoadingRollup(false);
@@ -105,11 +117,12 @@ export function ProgramsWorkspace({
     return () => {
       active = false;
     };
-  }, [selectedId]);
+  }, [selectedId, rollupRevision]);
 
   async function refreshList(): Promise<void> {
     const res = await apiGet<{ templates: ProgramTemplateSummary[] }>("/api/programs?includeArchived=true");
     setTemplates(res.templates);
+    setRollupRevision((revision) => revision + 1);
     router.refresh();
   }
 
@@ -161,6 +174,14 @@ export function ProgramsWorkspace({
   async function saveTemplate(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     setFormError(null);
+    if (kpis.some((kpi) => Boolean(kpi.name.trim()) !== Boolean(kpi.unit.trim()))) {
+      setFormError("Enter both a name and a unit for each KPI you add.");
+      return;
+    }
+    if (milestones.some((milestone) => milestone.description.trim() && !milestone.title.trim())) {
+      setFormError("Enter a title for each milestone you describe.");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -234,6 +255,7 @@ export function ProgramsWorkspace({
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedId(t.id)}
+                  aria-pressed={active}
                   className={
                     active
                       ? "w-full rounded-xl border-2 border-indigo-600 bg-white p-4 text-left shadow-xs"
@@ -259,8 +281,13 @@ export function ProgramsWorkspace({
           <section aria-label="Programme roll-up analytics" className="min-w-0 space-y-6">
             {loadingRollup ? (
               <Card>
-                <CardContent className="p-6 text-sm text-slate-500">Computing cross-project impact roll-up...</CardContent>
+                <CardContent className="p-6 text-sm text-slate-600"><p role="status">Loading programme figures…</p></CardContent>
               </Card>
+            ) : rollupError ? (
+              <Alert variant="error" role="alert" title="Could not load programme figures">
+                <p>{rollupError}</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => setRollupRevision((revision) => revision + 1)}>Try again</Button>
+              </Alert>
             ) : rollup ? (
               <>
                 <Card>
@@ -309,6 +336,38 @@ export function ProgramsWorkspace({
                   </CardContent>
                 </Card>
 
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Cross-project KPI roll-up</CardTitle>
+                    <CardDescription>Approved figures against current project targets, grouped by KPI type.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    {rollup.kpis.length === 0 ? (
+                      <p className="text-sm text-slate-600">No projects you can access track KPIs for this programme yet.</p>
+                    ) : KPI_TYPES.map((type) => {
+                      const rows = rollup.kpis.filter((kpi) => kpi.type === type);
+                      if (!rows.length) return null;
+                      return (
+                        <section key={type} aria-label={typeHeading[type]} className="space-y-2">
+                          <h3 className="text-sm font-semibold text-indigo-700">{typeHeading[type]}</h3>
+                          <ul className="grid gap-2 sm:grid-cols-2">
+                            {rows.map((kpi) => (
+                              <li key={JSON.stringify([kpi.name, kpi.unit, kpi.aggregation])} className="min-w-0 rounded-xl border border-slate-200 p-3">
+                                <p className="break-words font-semibold text-slate-900">{kpi.name}</p>
+                                <p className="text-xs text-slate-600">{kpi.unit} · {kpi.projectCount} {kpi.projectCount === 1 ? "project" : "projects"} · {KPI_AGGREGATION_LABELS[kpi.aggregation]}</p>
+                                <dl className="mt-3 grid grid-cols-2 gap-2">
+                                  <div><dt className="text-xs text-slate-600">Achieved</dt><dd className="break-words font-semibold tabular-nums text-slate-900">{formatAmount(kpi.achieved)}</dd></div>
+                                  <div><dt className="text-xs text-slate-600">Target</dt><dd className="break-words font-semibold tabular-nums text-slate-900">{formatAmount(kpi.target)}</dd></div>
+                                </dl>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+
                 {rollup.money.length > 0 ? (
                   <Card>
                     <CardHeader>
@@ -330,38 +389,6 @@ export function ProgramsWorkspace({
                     </CardContent>
                   </Card>
                 ) : null}
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Cross-project KPI roll-up</CardTitle>
-                    <CardDescription>Only identical indicator names and units are summed together; approved figures only.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {rollup.kpis.length === 0 ? (
-                      <p className="text-sm text-slate-500">No tracked KPIs across this programme&apos;s projects yet.</p>
-                    ) : (
-                      <KpiBulletBar
-                        kpis={rollup.kpis.map((k) => {
-                          const targetNum = Number(k.target);
-                          const achNum = Number(k.achieved);
-                          const pct = targetNum > 0 ? Math.min(100, Math.round((achNum / targetNum) * 100)) : null;
-                          return {
-                            kpiId: `${k.name}|${k.unit}`,
-                            name: `${k.name} (${k.projectCount} project${k.projectCount === 1 ? "" : "s"})`,
-                            unit: k.unit,
-                            type: "OUTPUT",
-                            aggregation: k.aggregation,
-                            achieved: k.achieved,
-                            target: targetNum > 0 ? k.target : null,
-                            deadline: null,
-                            planned: null,
-                            percentOfTarget: pct,
-                          };
-                        })}
-                      />
-                    )}
-                  </CardContent>
-                </Card>
 
                 <div className="grid gap-6 md:grid-cols-2">
                   <Card>
@@ -451,7 +478,7 @@ export function ProgramsWorkspace({
           </div>
 
           <div className="space-y-3 border-t border-slate-200 pt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                 <Target className="h-4 w-4 text-indigo-600" aria-hidden="true" /> Standard KPIs
               </h3>
@@ -464,105 +491,69 @@ export function ProgramsWorkspace({
                 <Plus aria-hidden="true" /> Add KPI
               </Button>
             </div>
-            {kpis.map((k, idx) => (
-              <div key={idx} className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
-                <Input
-                  placeholder="KPI name (e.g., Youth placed)"
-                  aria-label={`KPI ${idx + 1} name`}
-                  value={k.name}
-                  onChange={(e) => setKpis((prev) => prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))}
-                />
-                <Input
-                  placeholder="Unit (e.g., youth, schools)"
-                  aria-label={`KPI ${idx + 1} unit`}
-                  value={k.unit}
-                  onChange={(e) => setKpis((prev) => prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r)))}
-                />
-                <NativeSelect
-                  aria-label={`KPI ${idx + 1} type`}
-                  value={k.type}
-                  onChange={(e) => setKpis((prev) => prev.map((r, i) => (i === idx ? { ...r, type: e.target.value as DraftKpi["type"] } : r)))}
-                >
-                  {KPI_TYPES.map((val) => (
-                    <option key={val} value={val}>{KPI_TYPE_LABELS[val]}</option>
-                  ))}
-                </NativeSelect>
-                <div className="flex gap-2">
-                  <NativeSelect
-                    aria-label={`KPI ${idx + 1} aggregation`}
-                    value={k.aggregation}
-                    onChange={(e) => setKpis((prev) => prev.map((r, i) => (i === idx ? { ...r, aggregation: e.target.value as DraftKpi["aggregation"] } : r)))}
-                  >
-                    {KPI_AGGREGATIONS.map((val) => (
-                      <option key={val} value={val}>{KPI_AGGREGATION_LABELS[val]}</option>
-                    ))}
-                  </NativeSelect>
-                  <NativeSelect
-                    aria-label={`KPI ${idx + 1} frequency`}
-                    value={k.frequency}
-                    onChange={(e) => setKpis((prev) => prev.map((r, i) => (i === idx ? { ...r, frequency: e.target.value as DraftKpi["frequency"] } : r)))}
-                  >
-                    {REPORTING_FREQUENCIES.map((val) => (
-                      <option key={val} value={val}>{val === "MONTHLY" ? "Monthly" : "Quarterly"}</option>
-                    ))}
-                  </NativeSelect>
-                  {kpis.length > 1 ? (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Remove KPI ${idx + 1}`}
-                      onClick={() => setKpis((prev) => prev.filter((_, i) => i !== idx))}
-                    >
-                      <Trash2 className="h-4 w-4 text-slate-400" />
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
+            <p className="text-sm text-slate-600">Choose the type, unit and how to count each KPI. Projects set their own targets.</p>
+            {kpis.map((k, idx) => {
+              const id = `template-kpi-${idx}`;
+              function update(change: Partial<DraftKpi>) {
+                setKpis((rows) => rows.map((row, i) => i === idx ? { ...row, ...change } : row));
+              }
+              return (
+                <fieldset key={idx} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
+                  <legend className="max-w-full truncate px-1 text-sm font-semibold text-slate-800">{k.name || `KPI ${idx + 1}`}</legend>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-name`}>KPI name</Label>
+                    <Input id={`${id}-name`} value={k.name} onChange={(e) => update({ name: e.target.value })} /></div>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-unit`}>Unit</Label>
+                    <Input id={`${id}-unit`} value={k.unit} onChange={(e) => update({ unit: e.target.value })} /></div>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-type`}>KPI type</Label>
+                    <NativeSelect id={`${id}-type`} value={k.type} onChange={(e) => update({ type: e.target.value as DraftKpi["type"] })}>
+                      {KPI_TYPES.map((val) => <option key={val} value={val}>{KPI_TYPE_LABELS[val]}</option>)}
+                    </NativeSelect></div>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-count`}>How to count</Label>
+                    <NativeSelect id={`${id}-count`} value={k.aggregation} onChange={(e) => update({ aggregation: e.target.value as DraftKpi["aggregation"] })}>
+                      {KPI_AGGREGATIONS.map((val) => <option key={val} value={val}>{KPI_AGGREGATION_LABELS[val]}</option>)}
+                    </NativeSelect></div>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-frequency`}>Reporting frequency</Label>
+                    <NativeSelect id={`${id}-frequency`} value={k.frequency} onChange={(e) => update({ frequency: e.target.value as DraftKpi["frequency"] })}>
+                      {REPORTING_FREQUENCIES.map((val) => <option key={val} value={val}>{val === "MONTHLY" ? "Monthly" : "Quarterly"}</option>)}
+                    </NativeSelect></div>
+                  <Button type="button" size="sm" variant="ghost" className="self-end justify-self-start"
+                    onClick={() => setKpis((rows) => rows.filter((_, i) => i !== idx))}>
+                    <Trash2 aria-hidden="true" /> Remove KPI <span className="sr-only">{idx + 1}</span>
+                  </Button>
+                </fieldset>
+              );
+            })}
           </div>
 
           <div className="space-y-3 border-t border-slate-200 pt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-slate-900">Standard milestones</h3>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setMilestones((prev) => [...prev, { title: "", description: "", dueAfterDays: "60" }])}
-              >
+              <Button type="button" size="sm" variant="outline"
+                onClick={() => setMilestones((rows) => [...rows, { title: "", description: "", dueAfterDays: "60" }])}>
                 <Plus aria-hidden="true" /> Add milestone
               </Button>
             </div>
-            {milestones.map((m, idx) => (
-              <div key={idx} className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-[1fr_110px_auto]">
-                <Input
-                  placeholder="Milestone title"
-                  aria-label={`Milestone ${idx + 1} title`}
-                  value={m.title}
-                  onChange={(e) => setMilestones((prev) => prev.map((r, i) => (i === idx ? { ...r, title: e.target.value } : r)))}
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  max={3650}
-                  aria-label={`Milestone ${idx + 1} days after start`}
-                  value={m.dueAfterDays}
-                  onChange={(e) => setMilestones((prev) => prev.map((r, i) => (i === idx ? { ...r, dueAfterDays: e.target.value } : r)))}
-                />
-                {milestones.length > 1 ? (
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Remove milestone ${idx + 1}`}
-                    onClick={() => setMilestones((prev) => prev.filter((_, i) => i !== idx))}
-                  >
-                    <Trash2 className="h-4 w-4 text-slate-400" />
+            {milestones.map((m, idx) => {
+              const id = `template-milestone-${idx}`;
+              function update(change: Partial<DraftMilestone>) {
+                setMilestones((rows) => rows.map((row, i) => i === idx ? { ...row, ...change } : row));
+              }
+              return (
+                <fieldset key={idx} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
+                  <legend className="max-w-full truncate px-1 text-sm font-semibold text-slate-800">{m.title || `Milestone ${idx + 1}`}</legend>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-title`}>Title</Label>
+                    <Input id={`${id}-title`} value={m.title} onChange={(e) => update({ title: e.target.value })} /></div>
+                  <div className="min-w-0 space-y-1"><Label htmlFor={`${id}-due`}>Days after project start</Label>
+                    <Input id={`${id}-due`} type="number" min={0} max={3650} value={m.dueAfterDays} onChange={(e) => update({ dueAfterDays: e.target.value })} /></div>
+                  <div className="space-y-1 sm:col-span-2"><Label htmlFor={`${id}-description`}>Description</Label>
+                    <Textarea id={`${id}-description`} rows={2} value={m.description} onChange={(e) => update({ description: e.target.value })} /></div>
+                  <Button type="button" size="sm" variant="ghost" className="justify-self-start"
+                    onClick={() => setMilestones((rows) => rows.filter((_, i) => i !== idx))}>
+                    <Trash2 aria-hidden="true" /> Remove milestone <span className="sr-only">{idx + 1}</span>
                   </Button>
-                ) : null}
-              </div>
-            ))}
+                </fieldset>
+              );
+            })}
           </div>
 
           {formError ? <p role="alert" className="text-sm text-red-700">{formError}</p> : null}

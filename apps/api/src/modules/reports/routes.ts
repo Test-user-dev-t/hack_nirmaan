@@ -3,6 +3,7 @@ import { Router } from "express";
 import { reportFormatSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
+import { listReportWork } from "./worklist";
 import { addReportDue, cancelReportDue, listReportDues } from "./dues";
 import { getStaffThreads, replyToFunder } from "@/modules/donor/feedback";
 import { getIssueAudience, issueReport } from "./issue";
@@ -66,6 +67,10 @@ reportsRouter.get("/:reportId/download", async (req, res) => {
 /** Mounted at /api/reports. Issuing a snapshot to the funder; partnership and admin only. */
 export const reportIssueRouter = Router();
 reportIssueRouter.use(requireSession);
+
+reportIssueRouter.get("/dues", async (_req, res) => {
+  res.json(await listReportWork(currentUser(res)));
+});
 
 reportIssueRouter.get("/:snapshotId/issue", async (req, res) => {
   res.json(await getIssueAudience(currentUser(res), String(req.params.snapshotId)));

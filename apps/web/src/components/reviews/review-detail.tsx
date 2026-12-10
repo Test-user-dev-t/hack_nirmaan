@@ -6,9 +6,22 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { Change, ComparedValue } from "./review-comparison";
+type Change = "up" | "down" | "same" | "new";
 
-const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+export interface ComparedValue {
+  kpiId: string;
+  siteId: string | null;
+  kpiName: string;
+  siteName: string | null;
+  unit: string;
+  aggregation: "CUMULATIVE" | "INCREMENTAL";
+  value: string;
+  previous: string | null;
+  difference: number | null;
+  change: Change;
+}
+
+const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 });
 const show = (value: string) => NUMBER.format(Number(value));
 
 const CHANGE: Record<Change, { icon: LucideIcon; word: string; variant: "success" | "warning" | "secondary" | "info" }> = {
@@ -36,7 +49,6 @@ export function ReviewDetail({
   projectName,
   projectCode,
   submission,
-  baseline,
   compared,
   children,
 }: {
@@ -44,13 +56,12 @@ export function ReviewDetail({
   projectName: string;
   projectCode: string;
   submission: SubmissionDetail;
-  baseline: SubmissionDetail | null;
   compared: ComparedValue[];
   /** The decision form. */
   children: React.ReactNode;
 }) {
   const fullPage = `/projects/${projectId}/submissions/${submission.id}`;
-  const decreases = compared.filter((row) => row.change === "down").length;
+  const decreases = compared.filter((row) => row.change === "down" && row.aggregation === "CUMULATIVE").length;
 
   return (
     <div className="space-y-4">
@@ -82,17 +93,15 @@ export function ReviewDetail({
         <CardHeader>
           <CardTitle>Figures</CardTitle>
           <CardDescription>
-            {baseline
-              ? `Compared with the update approved for ${formatDate(baseline.periodStart)} to ${formatDate(baseline.periodEnd)}.`
-              : "There is no earlier approved update to compare with."}
-            {decreases > 0 ? ` ${decreases} ${decreases === 1 ? "figure is" : "figures are"} lower than before: check the explanation in the notes.` : ""}
+            Each figure is compared with the last approved value for the same KPI and site through this period.
+            {decreases > 0 ? ` ${decreases} ${decreases === 1 ? "cumulative figure is" : "cumulative figures are"} lower than before. Check the explanation in the notes.` : ""}
           </CardDescription>
         </CardHeader>
         {compared.length === 0 ? (
           <CardContent className="pt-0 text-sm text-slate-500">No KPI figures in this update.</CardContent>
         ) : (
           <CardContent className="pt-0">
-            <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 sm:grid">
+            <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 xl:grid">
               <span>KPI</span>
               <span className="text-right">Last approved</span>
               <span aria-hidden="true" />
@@ -102,27 +111,27 @@ export function ReviewDetail({
             <ul className="space-y-2" aria-label="KPI figures in this update compared with the last approved update">
               {compared.map((row) => (
                 <li
-                  key={`${row.kpiName}-${row.siteName ?? ""}`}
+                  key={`${row.kpiId}-${row.siteId ?? ""}`}
                   className={cn(
-                    "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem]",
+                    "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 xl:grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem]",
                     row.change === "down" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"
                   )}
                 >
-                  <span className="col-span-2 min-w-0 sm:col-span-1">
+                  <span className="col-span-2 min-w-0 xl:col-span-1">
                     <span className="block font-medium text-slate-900">{row.kpiName}</span>
                     <span className="block text-xs text-slate-500">{row.siteName ?? "All sites"}</span>
                   </span>
-                  <span className="rounded-lg bg-slate-50 px-3 py-2 text-left sm:text-right">
-                    <span className="block text-[11px] text-slate-500 sm:hidden">Last approved</span>
+                  <span className="rounded-lg bg-slate-50 px-3 py-2 text-left xl:text-right">
+                    <span className="block text-[11px] text-slate-500 xl:hidden">Last approved</span>
                     <span className="tabular-nums text-slate-600">{row.previous === null ? "None" : show(row.previous)}</span>
                   </span>
-                  <ArrowRight className="hidden h-4 w-4 text-slate-400 sm:block" aria-hidden="true" />
-                  <span className="rounded-lg bg-indigo-50 px-3 py-2 text-left sm:text-right">
-                    <span className="block text-[11px] text-indigo-700 sm:hidden">This update</span>
+                  <ArrowRight className="hidden h-4 w-4 text-slate-400 xl:block" aria-hidden="true" />
+                  <span className="rounded-lg bg-indigo-50 px-3 py-2 text-left xl:text-right">
+                    <span className="block text-[11px] text-indigo-700 xl:hidden">This update</span>
                     <span className="text-base font-semibold tabular-nums text-slate-900">{show(row.value)}</span>{" "}
                     <span className="text-xs text-slate-500">{row.unit}</span>
                   </span>
-                  <span className="col-span-2 sm:col-span-1">
+                  <span className="col-span-2 xl:col-span-1">
                     <ChangeBadge row={row} />
                   </span>
                 </li>
@@ -174,7 +183,7 @@ export function ReviewDetail({
               No photos with this update.
             </p>
           ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-3 xl:grid-cols-3">
               {submission.evidence.map((photo) => (
                 <li key={photo.id} className="overflow-hidden rounded-lg border border-slate-200">
                   <a href={photo.readUrl} target="_blank" rel="noreferrer" className="block">

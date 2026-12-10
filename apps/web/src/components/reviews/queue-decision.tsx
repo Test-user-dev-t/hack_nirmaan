@@ -29,6 +29,7 @@ export function QueueDecision({
   const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const firstChoiceRef = useRef<HTMLInputElement>(null);
+  const savingRef = useRef(false);
   const [choice, setChoice] = useState<"APPROVED" | "CHANGES_REQUESTED" | null>(null);
   const [missingChoice, setMissingChoice] = useState(false);
 
@@ -36,11 +37,12 @@ export function QueueDecision({
     if (state.ok) {
       toast.success(
         "Decision saved",
-        remainingAfter > 0 ? `Showing the next update. ${remainingAfter} still waiting.` : "That was the last update waiting."
+        remainingAfter > 0 ? `${remainingAfter} still waiting in this view.` : "That was the last update in this view."
       );
       router.push(nextHref);
       return;
     }
+    savingRef.current = false;
     const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
     if (invalid) invalid.focus();
     else if (state.message) errorRef.current?.focus();
@@ -48,6 +50,7 @@ export function QueueDecision({
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (savingRef.current || pending || state.ok) return;
     const data = new FormData(event.currentTarget);
     if (!data.get("decision")) {
       // Nothing is chosen for the reviewer: an approval must be a deliberate act.
@@ -55,13 +58,15 @@ export function QueueDecision({
       firstChoiceRef.current?.focus();
       return;
     }
+    savingRef.current = true;
     startTransition(() => formAction(data));
   }
 
   const busy = pending || state.ok;
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4" id="review-decision">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4" id="review-decision" aria-busy={busy}>
       <fieldset
+        disabled={busy}
         className="space-y-2"
         aria-describedby={missingChoice ? "queue-decision-missing" : undefined}
         onChange={(event) => {
@@ -77,7 +82,7 @@ export function QueueDecision({
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                Approve
+                Accept for donor report
               </span>
               <span className="mt-0.5 block text-slate-600">The numbers and evidence are correct.</span>
             </span>
@@ -87,7 +92,7 @@ export function QueueDecision({
             <span>
               <span className="flex items-center gap-1.5 font-medium text-slate-900">
                 <RotateCcw className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                Request changes
+                Ask for changes
               </span>
               <span className="mt-0.5 block text-slate-600">The field team must send a correction.</span>
             </span>
@@ -95,7 +100,7 @@ export function QueueDecision({
         </div>
         {missingChoice ? (
           <p id="queue-decision-missing" className="text-sm font-medium text-red-700">
-            Choose Approve or Request changes first.
+            Choose Accept for donor report or Ask for changes.
           </p>
         ) : null}
         {state.fieldErrors.decision ? <p className="text-sm text-red-700">{state.fieldErrors.decision}</p> : null}

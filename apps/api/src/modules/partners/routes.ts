@@ -4,6 +4,7 @@ import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
 import { renderUtilisationCertificate } from "@/modules/reports/utilisation-certificate";
 import { addInstalment, cancelInstalment, listGrantInstalments } from "./instalments";
+import { getFunderTimeline } from "./timeline";
 import { getFunderPortfolio } from "./portfolio";
 import { getUtilisationCertificate } from "./utilisation-certificate";
 import {
@@ -34,6 +35,9 @@ partnersRouter.post("/", jsonBody, async (req, res) => {
 // Declared before "/:partnerId" so "portfolio" is not read as a partner id.
 partnersRouter.get("/portfolio", async (_req, res) => {
   res.json(await getFunderPortfolio(currentUser(res)));
+});
+partnersRouter.get("/:partnerId/timeline", async (req, res) => {
+  res.json(await getFunderTimeline(currentUser(res), String(req.params.partnerId)));
 });
 partnersRouter.get("/:partnerId", async (req, res) => {
   res.json({ partner: await getPartner(currentUser(res), String(req.params.partnerId)) });

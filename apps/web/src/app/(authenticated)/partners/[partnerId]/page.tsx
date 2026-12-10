@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, FileText, FolderKanban, Landmark, Lock, Mail, User, Wallet } from "lucide-react";
 import { formatDate, type PartnerDetail } from "@nirman/shared";
+import { FunderTimeline, type FunderTimelineData } from "@/components/partners/funder-timeline";
 import { RemainingMoney, Money, formatCurrencyTotals, formatRemainingTotals } from "@/components/partners/money";
 import { GrantForm, PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,10 @@ import { cn } from "@/lib/utils";
 export default async function PartnerPage({ params }: { params: Promise<{ partnerId: string }> }) {
   await requireManagerSession();
   const { partnerId } = await params;
-  const { partner } = await getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`);
+  const base = `/api/partners/${encodeURIComponent(partnerId)}`;
+  const [{ partner }, timeline] = await Promise.all([
+    getOr404<{ partner: PartnerDetail }>(base), getOr404<FunderTimelineData>(`${base}/timeline`),
+  ]);
 
   const committed = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.totalAmount })));
   const allocated = formatCurrencyTotals(partner.grants.map((g) => ({ currency: g.currency, amount: g.allocated })));
@@ -79,6 +83,13 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         }
       />
 
+      <nav aria-label="Funder sections" className="flex flex-wrap gap-2">
+        <Link href="#funder-timeline" className={buttonVariants({ variant: "outline", size: "sm" })}>Timeline</Link>
+        <Link href="#funder-grants" className={buttonVariants({ variant: "outline", size: "sm" })}>Grants</Link>
+        <Link href="#funder-projects" className={buttonVariants({ variant: "outline", size: "sm" })}>Projects</Link>
+      </nav>
+      <FunderTimeline data={timeline} partnerId={partner.id} />
+
       <section aria-label="Grant totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard label="Total committed" value={committed} icon={Landmark} tone="indigo" hint={`${partner.grantCount} grant${partner.grantCount === 1 ? "" : "s"}`} />
         <StatCard label="Allocated to projects" value={allocated} icon={FolderKanban} tone="slate" hint={`${partner.projectCount} project${partner.projectCount === 1 ? "" : "s"}`} />
@@ -90,7 +101,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         />
       </section>
 
-      <Card className="overflow-hidden">
+      <Card id="funder-grants" className="scroll-mt-4 overflow-hidden">
         <CardHeader>
           <CardTitle>Grants</CardTitle>
           <CardDescription>Open a grant to allocate funds to projects or edit dates and amounts.</CardDescription>
@@ -115,6 +126,17 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
           </CardContent>
         ) : (
           <>
+            <CardContent className="sm:hidden">
+              <ul className="space-y-3">
+                {partner.grants.map((grant) => (
+                  <li key={grant.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
+                    <Link href={`/grants/${grant.id}`} className="font-semibold text-indigo-700 underline">{grant.title}</Link>
+                    <p className="text-sm text-slate-600"><Money currency={grant.currency} value={grant.totalAmount} /> committed · <RemainingMoney currency={grant.currency} value={grant.remaining} /> left</p>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+            <div className="hidden sm:block">
             <Table caption={`Grants from ${partner.name}`}>
               <THead>
                 <tr>
@@ -152,12 +174,13 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
                 ))}
               </TBody>
             </Table>
+            </div>
             <div className="h-2" />
           </>
         )}
       </Card>
 
-      <Card className="overflow-hidden">
+      <Card id="funder-projects" className="scroll-mt-4 overflow-hidden">
         <CardHeader>
           <CardTitle>Projects funded</CardTitle>
           <CardDescription>Projects linked to this partner&apos;s grants.</CardDescription>
@@ -171,45 +194,22 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
             />
           </CardContent>
         ) : (
-          <>
-            <Table caption={`Projects funded by ${partner.name}`}>
-              <THead>
-                <tr>
-                  <TH>Project</TH>
-                  <TH className="text-right">Access</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {partner.projects.map((project, index) => (
-                  <TR key={project.projectId ?? `hidden-${index}`}>
-                    <TD>
-                      {project.projectId ? (
-                        <Link href={`/projects/${project.projectId}`} className="font-medium text-slate-900 hover:text-indigo-700">
-                          {project.label}
-                        </Link>
-                      ) : (
-                        <span className="text-slate-500">{project.label}</span>
-                      )}
-                    </TD>
-                    <TD className="text-right">
-                      {project.projectId ? (
-                        <Badge variant="info">
-                          <FolderKanban aria-hidden="true" />
-                          Visible
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">
-                          <Lock aria-hidden="true" />
-                          Restricted
-                        </Badge>
-                      )}
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-            <div className="h-2" />
-          </>
+          <CardContent>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {partner.projects.map((project, index) => (
+                <li key={project.projectId ?? `hidden-${index}`} className="space-y-2 rounded-xl border border-slate-200 p-3">
+                  {project.projectId ? (
+                    <>
+                      <Link href={`/projects/${project.projectId}`} className="block font-medium text-slate-900 hover:text-indigo-700">{project.label}</Link>
+                      <Link href={`/projects/${project.projectId}?tab=reports`} className="text-sm text-indigo-700 underline">Project reports <span className="sr-only">for {project.label}</span></Link>
+                    </>
+                  ) : (
+                    <p className="flex items-center gap-2 text-sm text-slate-600"><Lock className="size-4 shrink-0" aria-hidden="true" />{project.label}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
         )}
       </Card>
     </>

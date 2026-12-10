@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, Plus, XCircle } from "lucide-react";
 import { formatDate, type ReportDueRow, type ReportDueStatus, type ReportKindRow } from "@nirman/shared";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
+import { Alert } from "@/components/ui/alert";
+import { reportGeneratorHref, snapshotHref } from "./due-report-list";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +21,7 @@ const DUE_BADGE: Record<ReportDueStatus, { label: string; variant: "default" | "
   upcoming: { label: "Upcoming", variant: "default" },
   due_soon: { label: "Due soon", variant: "warning" },
   overdue: { label: "Overdue", variant: "danger" },
-  met: { label: "Issued on time", variant: "success" },
+  met: { label: "Issued", variant: "success" },
   cancelled: { label: "Cancelled", variant: "secondary" },
 };
 
@@ -36,6 +39,7 @@ export function ReportDuesPanel({
   const [dues, setDues] = useState<ReportDueRow[]>([]);
   const [kinds, setKinds] = useState<ReportKindRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
   const [kind, setKind] = useState("");
@@ -50,6 +54,8 @@ export function ReportDuesPanel({
   const [cancelReason, setCancelReason] = useState("");
 
   const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const [dueRes, kindRes] = await Promise.all([
         apiGet<{ dues: ReportDueRow[] }>(`/api/projects/${projectId}/reports/dues`),
@@ -58,8 +64,8 @@ export function ReportDuesPanel({
       setDues(dueRes.dues);
       setKinds(kindRes.kinds);
       setKind((prev) => prev || kindRes.kinds[0]?.key || "");
-    } catch {
-      // keep silent if forbidden
+    } catch (err) {
+      setLoadError(err instanceof ApiRequestError ? err.message : "Could not load reporting deadlines.");
     } finally {
       setLoading(false);
     }
@@ -172,7 +178,11 @@ export function ReportDuesPanel({
         ) : null}
 
         {loading ? (
-          <p className="text-sm text-slate-500">Checking reporting obligations...</p>
+          <p role="status" className="text-sm text-slate-600">Loading report deadlines…</p>
+        ) : loadError ? (
+          <Alert variant="error" role="alert">
+            <p>{loadError}</p><Button type="button" variant="outline" size="sm" onClick={() => void load()}>Try again</Button>
+          </Alert>
         ) : dues.length === 0 ? (
           <p className="text-sm text-slate-500">No donor reporting deadlines scheduled yet.</p>
         ) : (
@@ -199,15 +209,21 @@ export function ReportDuesPanel({
                     ) : null}
                     {due.cancelReason ? <p className="text-xs text-slate-500">Cancelled: {due.cancelReason}</p> : null}
                   </div>
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  {due.metBy ? (
+                    <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={snapshotHref(projectId, due.metBy.snapshotId)}>Open issued report</Link>
+                  ) : canManage && !due.cancelledAt ? (
+                    <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={reportGeneratorHref(projectId, due.periodStart, due.periodEnd)}>Open generator</Link>
+                  ) : null}
                   {canManage && !due.cancelledAt && due.status !== "met" ? (
                     cancellingId === due.id ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Input
                           value={cancelReason}
                           onChange={(e) => setCancelReason(e.target.value)}
                           placeholder="Reason for cancelling..."
                           aria-label="Reason for cancelling report due date"
-                          className="w-56"
+                          className="w-full sm:w-56"
                         />
                         <Button type="button" size="sm" variant="destructive" loading={saving} onClick={() => void confirmCancel(due.id)}>
                           Confirm
@@ -222,6 +238,7 @@ export function ReportDuesPanel({
                       </Button>
                     )
                   ) : null}
+                  </div>
                 </li>
               );
             })}

@@ -182,3 +182,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
 - Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
 - No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.
+
+## Done (lane V2)
+
+- Added the funder timeline, grant instalment receipts, and a cross-project Reports due list. A deadline opens the existing wording editor for its period, and the timeline links issued reports and unanswered funder questions to their next action.
+- Final reviews filter by project, programme and age. Keyboard shortcuts choose one update and one decision at a time. Figures compare with the last approved value for each KPI and site.
+- Programme templates have labelled KPI and milestone sections. Roll-ups show achieved and target figures by KPI type.
+- Verified 32 Playwright tests against the seeded standalone web, Postgres and Azurite stack, including the 390 px workflow and axe checks. All 204 API tests passed against a separate migrated Postgres database. Dependency install, Prisma generation, type checking, lint, web unit tests and the web build also passed.
+- Next, publish the lane PR against `claude/ui-impacthub-final`. GitHub denied the branch push with HTTP 403. The Reports due page is linked from Partners and project Reports for the shell lane to pick up.
