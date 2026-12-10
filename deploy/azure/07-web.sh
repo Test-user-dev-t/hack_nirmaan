@@ -16,8 +16,8 @@ IMAGE="$REG/nirman-web:$TAG"
 
 command -v docker >/dev/null 2>&1 || die "Deploying the web app needs Docker on this machine."
 acr_pass | docker login "$REG" -u "$RUSER" --password-stdin >/dev/null
-say "Building web image $IMAGE with API proxy $(api_url)"
-docker build --platform linux/amd64 --build-arg "API_URL=$(api_url)" \
+say "Building web image $IMAGE with API proxy $(internal_api_url)"
+docker build --platform linux/amd64 --build-arg "API_URL=$(internal_api_url)" \
   -f apps/web/Dockerfile -t "$IMAGE" .
 docker push "$IMAGE"
 

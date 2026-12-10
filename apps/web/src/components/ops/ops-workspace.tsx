@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, RotateCcw, Users, Wallet } from "lucide-react";
 import {
   EXPENSE_CHECK_ROLES,
   hasRole,
@@ -11,8 +11,10 @@ import {
   type CheckQueueItem,
   type ExpenseQueueItem,
   type OpsOverview,
+  type ReviewQueueItem,
+  formatDate,
 } from "@nirman/shared";
-import { canCheckExpensesInUi, canCheckFieldInUi, isOversightAdmin } from "@/lib/ui-permissions";
+import { canCheckExpensesInUi, canCheckFieldInUi, canReviewInUi, isOversightAdmin } from "@/lib/ui-permissions";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -27,33 +29,47 @@ export function OpsWorkspace({
   initialOverview,
   initialChecks,
   initialExpenses,
+  initialReviews,
+  initialReviewTotal,
 }: {
   user: AuthenticatedUser;
   initialOverview: OpsOverview;
   initialChecks: CheckQueueItem[];
   initialExpenses: ExpenseQueueItem[];
+  initialReviews: ReviewQueueItem[];
+  initialReviewTotal: number;
 }) {
   const router = useRouter();
   const [overview, setOverview] = useState(initialOverview);
   const [checks, setChecks] = useState(initialChecks);
   const [expenses, setExpenses] = useState(initialExpenses);
+  const [reviews, setReviews] = useState(initialReviews);
+  const [reviewTotal, setReviewTotal] = useState(initialReviewTotal);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const canLoadExpenses = hasRole(user, EXPENSE_CHECK_ROLES);
   const canDecideExpenses = canCheckExpensesInUi(user);
+  const canReviewFinal = canReviewInUi(user);
   const readOnlyOversight = isOversightAdmin(user);
 
   async function refresh(): Promise<void> {
-    const [nextOv, nextChecks, nextExp] = await Promise.all([
+    const [nextOv, nextChecks, nextExp, nextReviews] = await Promise.all([
       apiGet<OpsOverview>("/api/ops/overview"),
       apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").then((r) => r.queue),
       canLoadExpenses
         ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue?limit=50").then((r) => r.queue)
         : Promise.resolve([] as ExpenseQueueItem[]),
+      canReviewFinal
+        ? apiGet<{ queue: ReviewQueueItem[]; page: { total: number } }>("/api/reviews/queue?limit=5")
+        : Promise.resolve(null),
     ]);
     setOverview(nextOv);
     setChecks(nextChecks);
     setExpenses(nextExp);
+    if (nextReviews) {
+      setReviews(nextReviews.queue);
+      setReviewTotal(nextReviews.page.total);
+    }
     router.refresh();
   }
 
@@ -99,12 +115,14 @@ export function OpsWorkspace({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="OPERATIONS & VERIFICATION"
+        eyebrow={canReviewFinal ? "PARTNERSHIP & OPERATIONS" : "OPERATIONS & VERIFICATION"}
         title="Action centre"
         description={
           readOnlyOversight
             ? "Escalation oversight: track overdue field checks, pending bill verifications, and missing site reports."
-            : "First checks on field updates, finance verification on spending, and sites missing reports."
+            : canReviewFinal
+              ? "Final reviews, escalated field checks, and project reporting follow-up."
+              : "First checks on field updates, finance verification on spending, and sites missing reports."
         }
         meta={readOnlyOversight ? <Badge variant="secondary">Oversight view · Read-only</Badge> : undefined}
         actions={
@@ -117,14 +135,72 @@ export function OpsWorkspace({
         }
       />
 
+      {canReviewFinal ? (
+        <Card>
+          <CardHeader
+            actions={
+              <Link href="/reviews" className="inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:underline">
+                Open review queue
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            }
+          >
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardCheck className="h-4 w-4 text-brand-ink" aria-hidden="true" />
+              Final reviews ({formatCount(reviewTotal)})
+            </CardTitle>
+            <CardDescription>Updates waiting for a Partnership decision, oldest first.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {reviews.length === 0 ? (
+              <div className="flex items-center gap-2 text-sm text-ink-3">
+                <CheckCircle2 className="h-4 w-4 text-ok-ink" aria-hidden="true" />
+                Nothing is waiting for final review.
+              </div>
+            ) : (
+              <ul className="divide-y divide-line">
+                {reviews.slice(0, 5).map((item) => (
+                  <li key={item.submissionId} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/reviews?id=${encodeURIComponent(item.submissionId)}`}
+                        className="font-medium text-ink hover:text-brand-ink hover:underline"
+                      >
+                        {item.projectCode} · {item.projectName}
+                      </Link>
+                      <p className="text-xs text-ink-3">
+                        {formatDate(item.periodStart)} to {formatDate(item.periodEnd)} · from {item.submittedByName}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {item.isCorrection ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-warn-ink">
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          Correction
+                        </span>
+                      ) : null}
+                      <Link href={`/reviews?id=${encodeURIComponent(item.submissionId)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                        Review
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ClipboardCheck className="h-4 w-4 text-brand-ink" aria-hidden="true" />
-            Field updates awaiting first check ({formatCount(checks.length)})
+            {canReviewFinal ? "Escalated field checks" : "Field updates awaiting first check"} ({formatCount(checks.length)})
           </CardTitle>
           <CardDescription>
-            Operations checks field updates before partnership final review. You cannot check your own update.
+            {canReviewFinal
+              ? "Field updates waiting past the Operations first-check window."
+              : "Operations checks field updates before Partnership final review. You cannot check your own update."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -261,6 +337,7 @@ export function OpsWorkspace({
                 <tr className="border-b border-line text-xs text-ink-3">
                   <th className="py-2 pr-4">Project</th>
                   <th className="py-2 pr-4">Sites not reported</th>
+                  <th className="py-2 pr-4">Awaiting first check</th>
                   <th className="py-2 pr-4">Changes requested</th>
                   <th className="py-2 pr-4">Open blockers</th>
                   <th className="py-2">Spent / Allocated</th>
@@ -276,6 +353,12 @@ export function OpsWorkspace({
                     </td>
                     <td className="py-3 pr-4 text-ink-2">
                       {p.sitesNotReported.length === 0 ? "All reported" : p.sitesNotReported.map((s) => s.name).join(", ")}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <span className="figures">{formatCount(p.awaitingFirstCheck)}</span>
+                      {p.checksOverdue > 0 ? (
+                        <Badge variant="warning" className="ml-2">{formatCount(p.checksOverdue)} escalated</Badge>
+                      ) : null}
                     </td>
                     <td className="figures py-3 pr-4">{formatCount(p.changesRequested)}</td>
                     <td className="figures py-3 pr-4">{formatCount(p.openBlockers)}</td>
