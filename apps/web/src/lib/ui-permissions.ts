@@ -3,6 +3,9 @@ import {
   ESCALATED_CHECKER_ROLES,
   EXPENSE_CHECK_ROLES,
   EXPENSE_ROLES,
+  MANAGER_ROLES,
+  RECEIPT_ROLES,
+  REPORT_ROLES,
   REVIEWER_ROLES,
   SUBMITTER_ROLES,
   hasRole,
@@ -11,11 +14,26 @@ import {
 
 /**
  * UI-level governance separation: Admin stays read-only oversight/escalation and
- * user/audit administration in the web app, without day-to-day review, check,
- * submission, or verification action buttons (API rules remain unchanged).
+ * user/audit administration in the web app, without day-to-day operational, review,
+ * check, submission, or grant-editing action buttons (API rules remain unchanged).
  */
 export function isOversightAdmin(user: Pick<AuthenticatedUser, "role">): boolean {
   return user.role === "admin";
+}
+
+/** Project, KPI target, milestone, partner, grant, and programme management. */
+export function canManageInUi(user: Pick<AuthenticatedUser, "role">): boolean {
+  return !isOversightAdmin(user) && hasRole(user, MANAGER_ROLES);
+}
+
+/** Generating donor reports. */
+export function canReportInUi(user: Pick<AuthenticatedUser, "role">): boolean {
+  return !isOversightAdmin(user) && hasRole(user, REPORT_ROLES);
+}
+
+/** Recording donor fund receipts. */
+export function canReceiveInUi(user: Pick<AuthenticatedUser, "role">): boolean {
+  return !isOversightAdmin(user) && hasRole(user, RECEIPT_ROLES);
 }
 
 /** Final KPI submission review (Approve / Request changes). */

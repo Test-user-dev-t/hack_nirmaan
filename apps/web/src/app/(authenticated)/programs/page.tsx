@@ -3,6 +3,7 @@ import { ProgramsWorkspace } from "@/components/programs/programs-workspace";
 import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
+import { canManageInUi } from "@/lib/ui-permissions";
 
 export const metadata = { title: "Programmes" };
 
@@ -15,7 +16,7 @@ async function loadPrograms() {
 }
 
 export default async function ProgramsPage() {
-  await requireServerSession();
+  const { user } = await requireServerSession();
   const res = await loadPrograms();
-  return <ProgramsWorkspace initialPrograms={res.templates} />;
+  return <ProgramsWorkspace initialPrograms={res.templates} canManage={canManageInUi(user)} />;
 }

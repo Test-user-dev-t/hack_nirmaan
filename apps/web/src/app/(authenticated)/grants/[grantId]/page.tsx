@@ -11,10 +11,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { cn } from "@/lib/utils";
 
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
-  await requireManagerSession();
+  const { user } = await requireManagerSession();
+  const canManage = canManageInUi(user);
   const { grantId } = await params;
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
   const remainingAmount = Number(grant.remaining);
@@ -57,7 +59,7 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
           </span>
         }
         actions={
-          grant.linkableProjects.length > 0 ? (
+          canManage && grant.linkableProjects.length > 0 ? (
             <a href="#link-project" className={buttonVariants()}>
               <Plus aria-hidden="true" />
               Allocate to project
@@ -154,34 +156,38 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         )}
       </Card>
 
-      {grant.linkableProjects.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Link a project or change its amount</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EmptyState
-              icon={FolderKanban}
-              title="No projects available to link"
-              description="You are not a member of any project."
+      {canManage ? (
+        <>
+          {grant.linkableProjects.length === 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Link a project or change its amount</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <EmptyState
+                  icon={FolderKanban}
+                  title="No projects available to link"
+                  description="You are not a member of any project."
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <FundingForm
+              grantId={grant.id}
+              projects={grant.linkableProjects}
+              cardId="link-project"
+              title="Link a project or change its amount"
+              description="Select a project and enter its total sanctioned allocation from this grant."
             />
-          </CardContent>
-        </Card>
-      ) : (
-        <FundingForm
-          grantId={grant.id}
-          projects={grant.linkableProjects}
-          cardId="link-project"
-          title="Link a project or change its amount"
-          description="Select a project and enter its total sanctioned allocation from this grant."
-        />
-      )}
+          )}
 
-      <GrantForm
-        grant={grant}
-        title="Grant details"
-        description="Update the grant title, agreement reference, sanctioned amount, or dates."
-      />
+          <GrantForm
+            grant={grant}
+            title="Grant details"
+            description="Update the grant title, agreement reference, sanctioned amount, or dates."
+          />
+        </>
+      ) : null}
     </>
   );
 }

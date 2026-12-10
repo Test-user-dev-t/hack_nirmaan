@@ -12,10 +12,12 @@ import { StatCard } from "@/components/ui/stat-card";
 import { TD, TH, TR, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { requireManagerSession } from "@/lib/manager-page";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { cn } from "@/lib/utils";
 
 export default async function PartnersPage() {
-  await requireManagerSession();
+  const { user } = await requireManagerSession();
+  const canManage = canManageInUi(user);
   const { partners } = await apiGet<{ partners: PartnerListItem[] }>("/api/partners");
   // Fetches per-partner details for grant totals while the partner count is small.
   const details = await Promise.all(
@@ -70,10 +72,12 @@ export default async function PartnersPage() {
         title="Partners"
         description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirmaan projects.`}
         actions={
-          <a href="#add-partner" className={buttonVariants()}>
-            <Plus aria-hidden="true" />
-            Add partner
-          </a>
+          canManage ? (
+            <a href="#add-partner" className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              Add partner
+            </a>
+          ) : undefined
         }
       />
 
@@ -90,12 +94,14 @@ export default async function PartnersPage() {
         <EmptyState
           icon={Handshake}
           title="No partners yet"
-          description="No partners yet. Add the first one below."
+          description={canManage ? "No partners yet. Add the first one below." : "No partners recorded yet."}
           action={
-            <a href="#add-partner" className={buttonVariants({ variant: "outline" })}>
-              <Plus aria-hidden="true" />
-              Add partner
-            </a>
+            canManage ? (
+              <a href="#add-partner" className={buttonVariants({ variant: "outline" })}>
+                <Plus aria-hidden="true" />
+                Add partner
+              </a>
+            ) : undefined
           }
         />
       ) : (
@@ -120,11 +126,13 @@ export default async function PartnersPage() {
         />
       )}
 
-      <PartnerForm
-        cardId="add-partner"
-        title="Add a partner"
-        description="Record the partner organisation and primary contact person."
-      />
+      {canManage ? (
+        <PartnerForm
+          cardId="add-partner"
+          title="Add a partner"
+          description="Record the partner organisation and primary contact person."
+        />
+      ) : null}
     </>
   );
 }

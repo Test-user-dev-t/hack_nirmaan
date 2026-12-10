@@ -1,18 +1,14 @@
 import Link from "next/link";
 import { BarChart3, Building2, CalendarRange, FileText, Flag, LayoutGrid, Target, Users, Wallet, type LucideIcon } from "lucide-react";
 import {
-  MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
-  RECEIPT_ROLES,
-  REPORT_ROLES,
   formatDate,
-  hasRole,
   projectTabSchema,
   type ProjectDetail,
   type ProjectTab,
 } from "@nirman/shared";
-import { canSpendInUi, canSubmitInUi } from "@/lib/ui-permissions";
+import { canManageInUi, canReceiveInUi, canReportInUi, canSpendInUi, canSubmitInUi } from "@/lib/ui-permissions";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
@@ -169,10 +165,10 @@ export default async function ProjectDetailPage({
         <Section
           tab={tab}
           project={project}
-          canManage={hasRole(user, MANAGER_ROLES)}
+          canManage={canManageInUi(user)}
           canSubmit={canSubmitInUi(user)}
-          canReport={hasRole(user, REPORT_ROLES)}
-          canReceive={hasRole(user, RECEIPT_ROLES)}
+          canReport={canReportInUi(user)}
+          canReceive={canReceiveInUi(user)}
           canSpend={canSpendInUi(user)}
           corrects={corrects}
         />

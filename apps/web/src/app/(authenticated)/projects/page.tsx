@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { FolderKanban, Plus } from "lucide-react";
 import {
-  MANAGER_ROLES,
-  hasRole,
   type DashboardSummary,
   type PageInfo,
   type ProjectListItem,
 } from "@nirman/shared";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { Portfolio, type PortfolioRow } from "@/components/portfolio/portfolio";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,7 +34,7 @@ export default async function ProjectsPage() {
   const { user } = await requireServerSession();
   const [summary, projects] = await Promise.all([apiGet<DashboardSummary>("/api/dashboard/summary"), allProjects()]);
   const health = new Map(summary.projects.map((row) => [row.id, row]));
-  const canCreate = hasRole(user, MANAGER_ROLES);
+  const canCreate = canManageInUi(user);
 
   const rows: PortfolioRow[] = projects.map((project) => {
     const row = health.get(project.id);

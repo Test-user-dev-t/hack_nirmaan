@@ -20,7 +20,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { MANAGER_ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import { type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { apiGet } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, type NavIconKey } from "./nav-items";
@@ -100,7 +101,7 @@ function buildCommands(user: AuthenticatedUser, projects: ProjectListItem[], par
     icon: PAGE_ICONS[item.icon],
     keywords: item.label,
   }));
-  const actions: Command[] = hasRole(user, MANAGER_ROLES)
+  const actions: Command[] = canManageInUi(user)
     ? [{ id: "new-project", group: "Actions", label: "Create a new project", href: "/projects/new", icon: Plus, keywords: "new add create project" }]
     : [];
   const projectItems: Command[] = projects.map((p) => ({

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Wallet } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Users, Wallet } from "lucide-react";
 import {
   EXPENSE_CHECK_ROLES,
   hasRole,
@@ -16,7 +16,7 @@ import { canCheckExpensesInUi, canCheckFieldInUi, isOversightAdmin } from "@/lib
 import { apiGet, apiPost } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -107,6 +107,14 @@ export function OpsWorkspace({
             : "First checks on field updates, finance verification on spending, and sites missing reports."
         }
         meta={readOnlyOversight ? <Badge variant="secondary">Oversight view · Read-only</Badge> : undefined}
+        actions={
+          readOnlyOversight ? (
+            <Link href="/people" className={buttonVariants({ variant: "outline" })}>
+              <Users aria-hidden="true" />
+              Manage people & roles
+            </Link>
+          ) : undefined
+        }
       />
 
       <Card>

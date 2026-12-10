@@ -15,7 +15,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 
-export function ProgramsWorkspace({ initialPrograms }: { initialPrograms: ProgramTemplateSummary[] }) {
+export function ProgramsWorkspace({
+  initialPrograms,
+  canManage,
+}: {
+  initialPrograms: ProgramTemplateSummary[];
+  canManage: boolean;
+}) {
   const router = useRouter();
   const [programs, setPrograms] = useState(initialPrograms);
   const [showCreate, setShowCreate] = useState(false);
@@ -86,14 +92,18 @@ export function ProgramsWorkspace({ initialPrograms }: { initialPrograms: Progra
         title="Programmes"
         description="Reusable templates of KPIs and milestones, plus cross-project roll-ups."
         actions={
-          <Button onClick={() => setShowCreate((v) => !v)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New programme
-          </Button>
+          canManage ? (
+            <Button onClick={() => setShowCreate((v) => !v)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New programme
+            </Button>
+          ) : (
+            <Badge variant="secondary">Oversight view · Read-only</Badge>
+          )
         }
       />
 
-      {showCreate ? (
+      {canManage && showCreate ? (
         <Card className="border-brand/40">
           <CardHeader>
             <CardTitle>Create programme template</CardTitle>
@@ -142,10 +152,12 @@ export function ProgramsWorkspace({ initialPrograms }: { initialPrograms: Progra
                   <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                   Roll-up
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => void toggleArchive(p)}>
-                  {p.archivedAt ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : <Archive className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {p.archivedAt ? "Restore" : "Archive"}
-                </Button>
+                {canManage ? (
+                  <Button size="sm" variant="outline" onClick={() => void toggleArchive(p)}>
+                    {p.archivedAt ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : <Archive className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {p.archivedAt ? "Restore" : "Archive"}
+                  </Button>
+                ) : null}
               </div>
             </CardContent>
           </Card>

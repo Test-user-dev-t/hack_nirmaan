@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanban, Plus } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanban, History, Plus, Users } from "lucide-react";
 import {
   FIELD_SETUP_ROLES,
-  MANAGER_ROLES,
   hasRole,
   type DashboardSummary,
   type OpsOverview,
   type ReviewQueueItem,
 } from "@nirman/shared";
-import { canReviewInUi } from "@/lib/ui-permissions";
+import { canManageInUi, canReviewInUi, isOversightAdmin } from "@/lib/ui-permissions";
 import { redirect } from "next/navigation";
 import { homePathFor } from "@/components/layout/nav-items";
 import {
@@ -50,7 +49,8 @@ export default async function DashboardPage() {
     redirect(homePathFor(user.role));
   }
   const isReviewer = canReviewInUi(user);
-  const isManager = hasRole(user, MANAGER_ROLES);
+  const isManager = canManageInUi(user);
+  const isGovernanceAdmin = isOversightAdmin(user);
   const [summary, queue, ops] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([] as ReviewQueueItem[]),
@@ -87,6 +87,18 @@ export default async function DashboardPage() {
               <Plus aria-hidden="true" />
               New project
             </Link>
+          ) : null}
+          {isGovernanceAdmin ? (
+            <>
+              <Link href="/people" className={buttonVariants({ variant: "outline" })}>
+                <Users aria-hidden="true" />
+                People & roles
+              </Link>
+              <Link href="/audit" className={buttonVariants({ variant: "outline" })}>
+                <History aria-hidden="true" />
+                Activity log
+              </Link>
+            </>
           ) : null}
         </>
       }
