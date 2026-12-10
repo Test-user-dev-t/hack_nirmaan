@@ -2,11 +2,13 @@ import Link from "next/link";
 import { AlertTriangle, CalendarRange, CheckCircle2, FileText, FolderKanban, Landmark, Lock, Wallet } from "lucide-react";
 import {
   FUND_ORIGIN_LABELS,
+  financialYearLabel,
+  financialYearStart,
   formatAmount,
   formatDate,
   type GrantDetail,
 } from "@nirman/shared";
-import { GrantInstalmentsPanel } from "@/components/partners/grant-instalments-panel";
+import { GrantInstalmentsPanel, UtilisationCertificatePanel } from "@/components/partners/grant-instalments-panel";
 import { Money, formatRemainingAmount } from "@/components/partners/money";
 import { FundingForm, GrantForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
@@ -20,12 +22,18 @@ import { getOr404, requireManagerSession } from "@/lib/manager-page";
 import { cn } from "@/lib/utils";
 
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
-  await requireManagerSession();
+  const { user } = await requireManagerSession();
   const { grantId } = await params;
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
   const remainingAmount = Number(grant.remaining);
   const isOverAllocated = remainingAmount < 0;
   const hasRemaining = remainingAmount > 0;
+  const canDownloadCertificate = user.role === "admin" ||
+    (grant.funding.length > 0 && grant.funding.every((project) => project.projectId !== null));
+  const currentYear = financialYearStart(new Date().toISOString());
+  const firstYear = Math.min(financialYearStart(grant.startDate), currentYear);
+  const lastYear = grant.endDate ? Math.max(financialYearStart(grant.endDate), currentYear) : currentYear;
+  const financialYears = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => financialYearLabel(lastYear - index));
 
   return (
     <>
@@ -156,6 +164,9 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
       ) : null}
 
       <GrantInstalmentsPanel grantId={grant.id} />
+      {canDownloadCertificate ? (
+        <UtilisationCertificatePanel grantId={grant.id} financialYears={financialYears} defaultYear={financialYearLabel(currentYear)} />
+      ) : null}
 
       <Card className="overflow-hidden">
         <CardHeader

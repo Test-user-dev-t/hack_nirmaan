@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
   footer: { position: "absolute", bottom: 20, left: 36, right: 36, fontSize: 8, color: "#64748b", flexDirection: "row", justifyContent: "space-between" },
 });
 
-function table(section: ReportTable): ReactElement {
+export function renderReportTable(section: ReportTable): ReactElement {
   const total = section.widths.reduce((sum, width) => sum + width, 0);
   const width = (index: number) => `${((section.widths[index] ?? 1) / total) * 100}%`;
   const header = h(
@@ -80,7 +80,7 @@ export function reportDocument(data: ReportData, meta: ReportMeta, images: Repor
           `Based on ${data.approvedSubmissions} approved update(s) in the period. Figures are totals; no personal data is included.`
       ),
       data.project.description ? h(Text, { style: [styles.section, styles.muted] }, data.project.description) : null,
-      ...reportTables(data, options).map(table),
+      ...reportTables(data, options).map(renderReportTable),
       photos(data, images),
       h(
         View,

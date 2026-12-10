@@ -2,8 +2,10 @@ import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { auditMeta } from "@/lib/audit";
+import { renderUtilisationCertificate } from "@/modules/reports/utilisation-certificate";
 import { addInstalment, cancelInstalment, listGrantInstalments } from "./instalments";
 import { getFunderPortfolio } from "./portfolio";
+import { getUtilisationCertificate } from "./utilisation-certificate";
 import {
   createGrant,
   countPartners,
@@ -49,6 +51,14 @@ grantsRouter.use(requireSession);
 
 grantsRouter.get("/:grantId", async (req, res) => {
   res.json({ grant: await getGrant(currentUser(res), String(req.params.grantId)) });
+});
+grantsRouter.get("/:grantId/utilisation-certificate", async (req, res) => {
+  const data = await getUtilisationCertificate(currentUser(res), req.params, req.query);
+  const file = await renderUtilisationCertificate(data);
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${file.fileName}"`);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.send(file.body);
 });
 grantsRouter.put("/:grantId", jsonBody, async (req, res) => {
   res.json(await updateGrant(currentUser(res), String(req.params.grantId), req.body));

@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { CHECK_REMINDER_DAYS, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { notify } from "./service";
+import { notifyDeadlines } from "./deadline-reminders";
 import { computeProjectHealth } from "@/modules/dashboard/health";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
 
@@ -168,6 +169,7 @@ export interface ReminderRun {
  */
 export async function runReminders(today: Date, log: (line: string) => void = console.log): Promise<ReminderRun> {
   const date = toDateOnly(today);
+  await notifyDeadlines(today);
   const digests = await buildDigests(today, await findProjectAlerts(today));
   let written = 0;
   let alreadyDone = 0;
