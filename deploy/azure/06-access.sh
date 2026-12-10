@@ -11,8 +11,9 @@ cat > "$OUT" <<EOM
 
 | What | Address |
 | --- | --- |
-| API | $(api_url) |
-| Swagger docs (click through every route) | $(api_url)/api/docs/ |
+$(app_exists "$WEB_APP" && echo "| Web app | $(web_url) |")
+| API | $([ "$API_INGRESS" = "internal" ] && echo "Internal to Container Apps environment" || echo "$(api_url)") |
+| Swagger docs (click through every route) | $([ "$API_INGRESS" = "internal" ] && echo "$(web_url)/api/docs/" || echo "$(api_url)/api/docs/") |
 $([ "${MAIL_CATCHER:-false}" = "true" ] && echo "| Mail inbox (fake mail server) | $(mail_url) |")
 
 ## Demo logins
@@ -53,6 +54,7 @@ cat >> "$OUT" <<EOM
 ./05-status.sh          # apps, health check, addresses
 ./05-status.sh --logs   # recent API and worker logs
 ./04-deploy.sh          # redeploy after changing sandbox.env
+./07-web.sh             # rebuild and redeploy the web app
 ./90-destroy.sh         # delete everything we created (asks first)
 \`\`\`
 

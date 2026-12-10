@@ -12,6 +12,7 @@ import { canManageInUi, canReceiveInUi, canReportInUi, canSpendInUi, canSubmitIn
 import { Badge } from "@/components/ui/badge";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
+import { AdminProjectSummary } from "@/components/projects/admin-project-summary";
 import { OverviewSection } from "@/components/projects/overview-section";
 import { ProjectGlance } from "@/components/projects/project-glance";
 import { TeamSection } from "@/components/projects/team-section";
@@ -46,6 +47,9 @@ const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
   reports: FileText,
   team: Users,
 };
+
+/** Admin oversees: targets, milestones and team fold into the overview, leaving the record tabs. */
+const ADMIN_TABS: readonly ProjectTab[] = ["overview", "progress", "funds", "reports"];
 
 function tabCount(tab: ProjectTab, project: ProjectDetail): number | null {
   if (tab === "milestones") return project.milestones.length;
@@ -85,7 +89,7 @@ function Section({ tab, project, readOnly, canManage, canSubmit, canReport, canR
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
     case "progress":
-      return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
+      return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} showDeliveryOverview={readOnly} />;
     case "funds":
       return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} />;
     case "reports":
@@ -93,6 +97,7 @@ function Section({ tab, project, readOnly, canManage, canSubmit, canReport, canR
     case "team":
       return <TeamSection project={project} />;
     default:
+      if (readOnly) return <AdminProjectSummary project={project} />;
       return (
         <div className="space-y-4">
           <ProjectGlance project={project} />
@@ -114,10 +119,12 @@ export default async function ProjectDetailPage({
   const { id } = await params;
   const project = await loadProject(id);
   const query = await searchParams;
-  const tab = projectTabSchema.parse(query.tab);
+  const requestedTab = projectTabSchema.parse(query.tab);
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
 
   const readOnly = isOversightAdmin(user);
+  const tabs = readOnly ? ADMIN_TABS : PROJECT_TABS;
+  const tab = tabs.includes(requestedTab) ? requestedTab : "overview";
 
   return (
     <>
@@ -140,8 +147,8 @@ export default async function ProjectDetailPage({
         />
 
         <nav aria-label="Project sections" className="sm:border-b sm:border-line">
-          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-surface-2 p-1.5 sm:flex sm:gap-6 sm:rounded-none sm:bg-transparent sm:p-0">
-            {PROJECT_TABS.map((item) => {
+          <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-surface-2 p-1.5 sm:flex sm:gap-6 sm:rounded-none sm:bg-transparent sm:p-0">
+            {tabs.map((item) => {
               const Icon = TAB_ICONS[item];
               const count = tabCount(item, project);
               const active = item === tab;

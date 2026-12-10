@@ -8,15 +8,22 @@ import {
   createPersonSchema,
   disableUserSchema,
   idSchema,
+  PEOPLE_KINDS,
+  PEOPLE_STATUSES,
   isStaffRole,
   parseRole,
   updateUserRoleSchema,
+  type PeopleDirectoryResponse,
+  type PeopleDirectoryRow,
+  type PeopleKind,
   type PeopleOptions,
+  type PeopleStatus,
   type StaffMemberSummary,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { assertNotLastPartnershipManager } from "@/modules/projects/members";
@@ -414,4 +421,125 @@ export async function revokePartnerContact(
     });
     return { id: targetContactId, revokedAt: now.toISOString() };
   });
+}
+
+function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+/**
+ * One page of staff, field coordinators or funder contacts, searched by name or email, so the People
+ * page stays quick however many accounts there are.
+ */
+export async function listPeopleDirectory(
+  user: AuthenticatedUser | null | undefined,
+  query: Record<string, unknown>
+): Promise<PeopleDirectoryResponse> {
+  assertHasRole(user, ADMIN_ROLES);
+  const kind: PeopleKind = pick(query.kind, PEOPLE_KINDS, "staff");
+  const status: PeopleStatus = pick(query.status, PEOPLE_STATUSES, "all");
+  const page = parsePage({ limit: query.limit, cursor: query.cursor, q: query.q });
+
+  const userWhere: Prisma.UserWhereInput = {
+    ...(page.q
+      ? { OR: [{ name: { contains: page.q, mode: "insensitive" } }, { email: { contains: page.q, mode: "insensitive" } }] }
+      : {}),
+    ...(status === "active" ? { disabledAt: null } : status === "disabled" ? { disabledAt: { not: null } } : {}),
+  };
+  const staffWhere: Prisma.UserWhereInput = { role: { in: [...ROLES] } };
+  const fieldWhere: Prisma.ProjectMemberWhereInput = { role: "FIELD" };
+  const donorWhere: Prisma.PartnerContactWhereInput = { revokedAt: null };
+
+  const [staffCount, fieldCount, donorCount] = await Promise.all([
+    prisma.user.count({ where: staffWhere }),
+    prisma.projectMember.count({ where: fieldWhere }),
+    prisma.partnerContact.count({ where: donorWhere }),
+  ]);
+  const counts = { staff: staffCount, field: fieldCount, donor: donorCount };
+  const slice = { skip: page.offset, take: page.limit };
+
+  let rows: PeopleDirectoryRow[];
+  let total: number;
+  if (kind === "staff") {
+    const where = { AND: [staffWhere, userWhere] };
+    const [found, count] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        ...slice,
+        select: { id: true, name: true, email: true, role: true, disabledAt: true, _count: { select: { projectMemberships: true } } },
+      }),
+      prisma.user.count({ where }),
+    ]);
+    total = count;
+    rows = found.flatMap((row) => {
+      const role = parseRole(row.role);
+      if (!role) return [];
+      return [{
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        role,
+        scope: null,
+        projectCount: row._count.projectMemberships,
+        contactId: null,
+        disabledAt: row.disabledAt?.toISOString() ?? null,
+      }];
+    });
+  } else if (kind === "field") {
+    const where: Prisma.ProjectMemberWhereInput = { ...fieldWhere, user: userWhere };
+    const [found, count] = await Promise.all([
+      prisma.projectMember.findMany({
+        where,
+        orderBy: [{ user: { name: "asc" } }, { id: "asc" }],
+        ...slice,
+        select: {
+          user: { select: { id: true, name: true, email: true, disabledAt: true } },
+          site: { select: { name: true } },
+          project: { select: { name: true } },
+        },
+      }),
+      prisma.projectMember.count({ where }),
+    ]);
+    total = count;
+    rows = found.map((m) => ({
+      id: m.user.id,
+      name: m.user.name,
+      email: m.user.email,
+      role: "field" as const,
+      scope: `${m.site?.name ?? "No site"}, ${m.project.name}`,
+      projectCount: null,
+      contactId: null,
+      disabledAt: m.user.disabledAt?.toISOString() ?? null,
+    }));
+  } else {
+    const where: Prisma.PartnerContactWhereInput = { ...donorWhere, user: userWhere };
+    const [found, count] = await Promise.all([
+      prisma.partnerContact.findMany({
+        where,
+        orderBy: [{ user: { name: "asc" } }, { id: "asc" }],
+        ...slice,
+        select: {
+          id: true,
+          canSeeFinancials: true,
+          user: { select: { id: true, name: true, email: true, disabledAt: true } },
+          partner: { select: { name: true } },
+        },
+      }),
+      prisma.partnerContact.count({ where }),
+    ]);
+    total = count;
+    rows = found.map((c) => ({
+      id: c.user.id,
+      name: c.user.name,
+      email: c.user.email,
+      role: "donor" as const,
+      scope: `${c.partner.name}${c.canSeeFinancials ? " (can see money)" : ""}`,
+      projectCount: null,
+      contactId: c.id,
+      disabledAt: c.user.disabledAt?.toISOString() ?? null,
+    }));
+  }
+
+  return { rows, page: pageInfo(page, total, rows.length), counts };
 }

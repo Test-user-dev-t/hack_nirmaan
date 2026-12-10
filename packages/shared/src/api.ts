@@ -217,6 +217,10 @@ export interface ProjectHealthRow {
   code: string;
   name: string;
   partners: string[];
+  /** The kind of program the project was made from, if any. */
+  program: string | null;
+  /** Partnership and operations managers answerable for the project. */
+  managers: string[];
   status: ProjectHealth;
   /** Plain-language reasons, most severe first. Empty when on track. */
   reasons: string[];

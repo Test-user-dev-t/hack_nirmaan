@@ -67,7 +67,7 @@ export function CommentsPanel({
       ) : (
         <ul className="space-y-3">
           {data.comments.map((comment) => (
-            <li key={comment.id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/40 p-3.5 text-sm">
+            <li key={comment.id} className="space-y-2 rounded-lg border border-line bg-surface-2/60 p-3.5 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {comment.isBlocker ? (
@@ -80,15 +80,15 @@ export function CommentsPanel({
                       {comment.resolvedAt ? "Blocker (resolved)" : "Blocker"}
                     </Badge>
                   ) : null}
-                  {!single ? <span className="font-medium text-slate-700">{comment.target.label}</span> : null}
+                  {!single ? <span className="font-medium text-ink-2">{comment.target.label}</span> : null}
                 </div>
-                <span className="text-xs text-slate-500 tabular-nums">
+                <span className="text-xs text-ink-3 tabular-nums">
                   {comment.authorName}, {formatDate(comment.createdAt)}
                 </span>
               </div>
-              <p className="whitespace-pre-wrap break-words text-slate-800">{comment.body}</p>
+              <p className="whitespace-pre-wrap break-words text-ink-2">{comment.body}</p>
               {comment.resolvedAt ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-3">
                   Resolved by {comment.resolvedByName}, {formatDate(comment.resolvedAt)}
                 </p>
               ) : !readOnly ? (
@@ -101,10 +101,10 @@ export function CommentsPanel({
 
       {readOnly ? null : data.targets.length === 0 ? (
         data.comments.length > 0 ? (
-          <p className="text-sm text-slate-600">Add a milestone first, then you can comment on it.</p>
+          <p className="text-sm text-ink-3">Add a milestone first, then you can comment on it.</p>
         ) : null
       ) : (
-        <div className="border-t border-slate-200 pt-4">
+        <div className="border-t border-line pt-4">
           <ActionForm action={commentAction.bind(null, projectId)} submitLabel="Add comment">
             {(state) => (
               <>
@@ -124,11 +124,11 @@ export function CommentsPanel({
                     )}
                   </Field>
                 )}
-                {single && state.fieldErrors.target ? <p className="text-sm text-red-700">{state.fieldErrors.target}</p> : null}
+                {single && state.fieldErrors.target ? <p className="text-sm text-bad-ink">{state.fieldErrors.target}</p> : null}
                 <Field idPrefix="comment" name="body" label="Comment" state={state}>
                   {(props) => <Textarea {...props} maxLength={2000} />}
                 </Field>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                <label className="flex items-center gap-2 text-sm text-ink-2">
                   <input type="checkbox" name="isBlocker" className="h-4 w-4 accent-indigo-600" />
                   This is a blocker (work cannot go ahead until it is resolved)
                 </label>

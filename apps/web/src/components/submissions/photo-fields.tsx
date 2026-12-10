@@ -51,8 +51,8 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-slate-900">Photo evidence (optional)</legend>
-      <div className="space-y-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4">
+      <legend className="text-sm font-medium text-ink">Photo evidence (optional)</legend>
+      <div className="space-y-1.5 rounded-xl border border-dashed border-line-strong bg-surface-2/60 p-4">
         <Label htmlFor="evidence-files">Add photos (JPEG, PNG or WebP, up to 10 MB each)</Label>
         <Input
           id="evidence-files"
@@ -63,7 +63,7 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "evidence-error" : "evidence-hint"}
         />
-        <p id="evidence-hint" className="text-xs text-slate-600">
+        <p id="evidence-hint" className="text-xs text-ink-3">
           Only tick consent if the people shown, or their guardians, agreed to donor reports using it.
         </p>
         {error ? (
@@ -78,18 +78,18 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
             const percent = progress[photo.key];
             const sending = percent !== undefined && percent < 100;
             return (
-              <li key={photo.key} className="motion-fade overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="relative aspect-[4/3] bg-slate-100">
+              <li key={photo.key} className="motion-fade overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+                <div className="relative aspect-[4/3] bg-surface-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previews.get(photo.key)} alt={`Preview of ${photo.file.name}`} className="h-full w-full object-cover" />
                   {photo.consent ? (
-                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[11px] font-medium text-white">
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-ok/90 px-2 py-0.5 text-[11px] font-medium text-white">
                       <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                       Report OK
                     </span>
                   ) : null}
                   {percent !== undefined ? (
-                    <div className="absolute inset-x-0 bottom-0 bg-slate-900/60 px-3 py-2 text-xs text-white">
+                    <div className="absolute inset-x-0 bottom-0 bg-overlay px-3 py-2 text-xs text-white">
                       <div className="flex items-center justify-between">
                         <span>{sending ? "Uploading" : "Uploaded"}</span>
                         <span className="flex items-center gap-1 tabular-nums">
@@ -97,25 +97,25 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
                         </span>
                       </div>
                       <div
-                        className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/25"
+                        className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface/25"
                         role="progressbar"
                         aria-label={`Upload of ${photo.file.name}`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={percent}
                       >
-                        <div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${percent}%` }} />
+                        <div className="h-full rounded-full bg-surface transition-[width] duration-200" style={{ width: `${percent}%` }} />
                       </div>
                     </div>
                   ) : null}
                 </div>
                 <div className="space-y-2 p-3">
-                  <p className="truncate text-sm font-medium text-slate-900" title={photo.file.name}>
+                  <p className="truncate text-sm font-medium text-ink" title={photo.file.name}>
                     {photo.file.name}
-                    <span className="ml-1 font-normal text-slate-500">({(photo.file.size / 1024 / 1024).toFixed(1)} MB)</span>
+                    <span className="ml-1 font-normal text-ink-3">({(photo.file.size / 1024 / 1024).toFixed(1)} MB)</span>
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700 sm:min-h-0">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-ink-2 sm:min-h-0">
                       <input
                         type="checkbox"
                         className="h-4 w-4 accent-indigo-600"

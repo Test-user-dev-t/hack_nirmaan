@@ -57,13 +57,13 @@ export function ReviewDetail({
       <Card>
         <CardHeader
           actions={
-            <Link href={fullPage} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+            <Link href={fullPage} className="inline-flex items-center gap-1 text-sm font-medium text-brand-ink hover:text-brand-ink">
               Full page <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           }
         >
-          <p className="text-xs font-medium text-slate-500">{projectCode}</p>
-          <h2 id="review-detail-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
+          <p className="text-xs font-medium text-ink-3">{projectCode}</p>
+          <h2 id="review-detail-heading" tabIndex={-1} className="text-lg font-semibold text-ink focus:outline-none">
             {projectName}
           </h2>
           <CardDescription>
@@ -89,10 +89,10 @@ export function ReviewDetail({
           </CardDescription>
         </CardHeader>
         {compared.length === 0 ? (
-          <CardContent className="pt-0 text-sm text-slate-500">No KPI figures in this update.</CardContent>
+          <CardContent className="pt-0 text-sm text-ink-3">No KPI figures in this update.</CardContent>
         ) : (
           <CardContent className="pt-0">
-            <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-slate-500 sm:grid">
+            <div className="mb-2 hidden grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem] items-center gap-3 px-3 text-xs font-medium uppercase tracking-wide text-ink-3 sm:grid">
               <span>KPI</span>
               <span className="text-right">Last approved</span>
               <span aria-hidden="true" />
@@ -105,22 +105,22 @@ export function ReviewDetail({
                   key={`${row.kpiName}-${row.siteName ?? ""}`}
                   className={cn(
                     "grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1rem_1fr_8rem]",
-                    row.change === "down" ? "border-amber-200 bg-amber-50/40" : "border-slate-200"
+                    row.change === "down" ? "border-warn/30 bg-warn-soft/40" : "border-line"
                   )}
                 >
                   <span className="col-span-2 min-w-0 sm:col-span-1">
-                    <span className="block font-medium text-slate-900">{row.kpiName}</span>
-                    <span className="block text-xs text-slate-500">{row.siteName ?? "All sites"}</span>
+                    <span className="block font-medium text-ink">{row.kpiName}</span>
+                    <span className="block text-xs text-ink-3">{row.siteName ?? "All sites"}</span>
                   </span>
-                  <span className="rounded-lg bg-slate-50 px-3 py-2 text-left sm:text-right">
-                    <span className="block text-[11px] text-slate-500 sm:hidden">Last approved</span>
-                    <span className="tabular-nums text-slate-600">{row.previous === null ? "None" : show(row.previous)}</span>
+                  <span className="rounded-lg bg-surface-2/60 px-3 py-2 text-left sm:text-right">
+                    <span className="block text-[11px] text-ink-3 sm:hidden">Last approved</span>
+                    <span className="tabular-nums text-ink-3">{row.previous === null ? "None" : show(row.previous)}</span>
                   </span>
-                  <ArrowRight className="hidden h-4 w-4 text-slate-400 sm:block" aria-hidden="true" />
-                  <span className="rounded-lg bg-indigo-50 px-3 py-2 text-left sm:text-right">
-                    <span className="block text-[11px] text-indigo-700 sm:hidden">This update</span>
-                    <span className="text-base font-semibold tabular-nums text-slate-900">{show(row.value)}</span>{" "}
-                    <span className="text-xs text-slate-500">{row.unit}</span>
+                  <ArrowRight className="hidden h-4 w-4 text-ink-3 sm:block" aria-hidden="true" />
+                  <span className="rounded-lg bg-brand-soft px-3 py-2 text-left sm:text-right">
+                    <span className="block text-[11px] text-brand-ink sm:hidden">This update</span>
+                    <span className="text-base font-semibold tabular-nums text-ink">{show(row.value)}</span>{" "}
+                    <span className="text-xs text-ink-3">{row.unit}</span>
                   </span>
                   <span className="col-span-2 sm:col-span-1">
                     <ChangeBadge row={row} />
@@ -139,12 +139,12 @@ export function ReviewDetail({
           </CardHeader>
           <CardContent className="space-y-4 pt-0 text-sm">
             {submission.activities.length > 0 ? (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {submission.activities.map((activity, index) => (
                   <li key={index} className="flex flex-wrap items-start justify-between gap-2 py-2">
                     <span>
-                      <span className="font-medium text-slate-900">{activity.title}</span>
-                      {activity.note ? <span className="block text-slate-600">{activity.note}</span> : null}
+                      <span className="font-medium text-ink">{activity.title}</span>
+                      {activity.note ? <span className="block text-ink-3">{activity.note}</span> : null}
                     </span>
                     <Badge variant={activity.state === "COMPLETED" ? "success" : activity.state === "BLOCKED" ? "danger" : "secondary"}>
                       {ACTIVITY_STATE_LABELS[activity.state]}
@@ -154,7 +154,7 @@ export function ReviewDetail({
               </ul>
             ) : null}
             {submission.notes ? (
-              <blockquote className="whitespace-pre-line rounded-lg border-l-4 border-indigo-200 bg-slate-50 px-4 py-3 text-slate-700">
+              <blockquote className="whitespace-pre-line rounded-lg border-l-4 border-brand/40 bg-surface-2/60 px-4 py-3 text-ink-2">
                 {submission.notes}
               </blockquote>
             ) : null}
@@ -169,14 +169,14 @@ export function ReviewDetail({
         </CardHeader>
         <CardContent className="pt-0">
           {submission.evidence.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-slate-500">
+            <p className="flex items-center gap-2 text-sm text-ink-3">
               <ImageIcon className="h-4 w-4" aria-hidden="true" />
               No photos with this update.
             </p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {submission.evidence.map((photo) => (
-                <li key={photo.id} className="overflow-hidden rounded-lg border border-slate-200">
+                <li key={photo.id} className="overflow-hidden rounded-lg border border-line">
                   <a href={photo.readUrl} target="_blank" rel="noreferrer" className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={photo.readUrl} alt={photo.fileName} className="h-28 w-full object-cover" />
@@ -193,7 +193,7 @@ export function ReviewDetail({
         </CardContent>
       </Card>
 
-      <Card className="border-indigo-200">
+      <Card className="border-brand/40">
         <CardHeader>
           <CardTitle>Your decision</CardTitle>
           <CardDescription>Decisions are kept permanently. A sent-back update is fixed with a correction.</CardDescription>

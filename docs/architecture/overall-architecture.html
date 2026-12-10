@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nirmaan backend architecture</title>
+<title>Nirmaan overall architecture</title>
 <meta name="claude:search" content="Solution architecture reference for the Nirmaan CSR tracker backend, drawn as a set of labelled diagrams: runtime topology on Azure, the request pipeline, module map, access model, two key sequences, notification delivery, data model and the build and release pipeline. Readers scroll through the diagrams with short explanations, role and lock tables, and a closing table of risks and next steps. Similar to a C4 model or an architecture decision document, styled like a survey map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -111,9 +111,9 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 <div class="wrap">
 <div class="hd">
 <div>
-<h1>Nirmaan backend architecture</h1>
+<h1>Nirmaan overall architecture</h1>
 <p class="lead">A modular Express monolith and one cron worker ship in the same image and share one PostgreSQL database and one private Blob container. Browsers move photos straight to Blob on short-lived signed links. Who may see what is checked twice: once at the route boundary and again in every service.</p>
-<p class="s" style="font-size:14px;color:var(--muted)">Drawn from the code in <code>apps/api</code>, <code>packages/shared</code>, <code>docker-compose.yml</code> and <code>deploy/azure</code>, as of 10 December 2026.</p>
+<p class="s" style="font-size:14px;color:var(--muted)">Drawn from the code in <code>apps/api</code>, <code>apps/web</code>, <code>packages/shared</code>, <code>docker-compose.yml</code> and <code>deploy/azure</code>, as of 10 December 2026.</p>
 </div>
 <div class="legend">
 <h3>At a glance</h3>
@@ -132,7 +132,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </div>
 <figure>
 <div class="dg"><svg id="d-runtime" viewBox="0 0 1200 650" role="img" aria-label="Runtime map: users reach a Next.js web app that proxies /api to the API container; the API and a single worker container use PostgreSQL and Blob Storage; field photos go directly between browser and Blob on 5-minute signed links; the worker sends email and web push."></svg></div>
-<figcaption>Runtime topology. The API and worker run as two Azure Container Apps from one image, with one replica each. The web app is not deployed to Azure yet, so the API's ingress is public for now; under Docker Compose the API has no host port and is reached only through the web app's <code>/api/*</code> rewrite. <span class="hint">Diagrams scroll sideways on narrow screens.</span></figcaption>
+<figcaption>Runtime topology. The API and worker run as two Azure Container Apps from one image, with one replica each. The web app deploys as a third Container App with <code>07-web.sh</code>, which switches the API's ingress to internal; until then the API's ingress is public; under Docker Compose the API has no host port and is reached only through the web app's <code>/api/*</code> rewrite. <span class="hint">Diagrams scroll sideways on narrow screens.</span></figcaption>
 </figure>
 <div class="dec">
 <div><b>Modular monolith</b><p>One Express app, 21 modules, each split into routes, service and queries. The six domains below are the seams to cut along if it ever needs splitting.</p></div>
@@ -146,10 +146,25 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </header>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#runtime">Runtime</a><a href="#request-path">Request path</a><a href="#modules">Modules</a><a href="#access">Access</a><a href="#field-flow">Field evidence</a><a href="#reports">Reports</a><a href="#notifications">Notifications</a><a href="#data">Data</a><a href="#release">Build and release</a><a href="#risks">Risks</a>
+<a href="#runtime">Runtime</a><a href="#web-app">Web app</a><a href="#request-path">Request path</a><a href="#modules">Modules</a><a href="#access">Access</a><a href="#field-flow">Field evidence</a><a href="#reports">Reports</a><a href="#notifications">Notifications</a><a href="#data">Data</a><a href="#release">Build and release</a><a href="#risks">Risks</a>
 </nav>
 
-<section class="band alt" id="request-path"><div class="wrap">
+<section class="band alt" id="web-app"><div class="wrap">
+<h2>The web app renders on the server, as the visitor, and shows each role only its own work</h2>
+<p><code>apps/web</code> is a Next.js App Router app. Pages are Server Components that read the API while rendering, passing the visitor's cookie along, so the browser gets finished HTML and never holds data it should not see. Forms and filters are client components that call the API on the same origin through the <code>/api/*</code> rewrite. Menus, pages and buttons follow the visitor's role; the API still checks every rule itself.</p>
+<figure>
+<div class="dg"><svg id="d-web" viewBox="0 0 1200 700" role="img" aria-label="Web app map: five roles reach a sign-in guard and app shell; Server Components read the API with the visitor's cookie; client components call /api/* through a rewrite and upload photos straight to Blob; UI permission gates hide actions a role must not take, with admin limited to oversight; components and a design system of named colours sit underneath; the shared package gives web and API the same roles, labels and types."></svg></div>
+<figcaption>Web app structure. Admin is an overseer: its menu is Dashboard, Escalations, Projects (read-only), People and Activity log, and its project page is one summary with four tabs instead of seven. The UI gates only hide controls; the API's role boundary and service checks decide.</figcaption>
+</figure>
+<div class="dec">
+<div><b>Server first</b><p>Server Components fetch with <code>cache: "no-store"</code> and the visitor's cookie, so every page shows current, permitted data without a client-side loading dance.</p></div>
+<div><b>One origin</b><p>The browser only talks to the web app. <code>next.config.ts</code> rewrites <code>/api/*</code> to the API, so there is no CORS and the session cookie stays first-party.</p></div>
+<div><b>Role-shaped screens</b><p>Each role lands on its own home (<code>homePathFor</code>) and sees only its menu. Pages for other roles redirect to <code>/forbidden</code>.</p></div>
+<div><b>Named colours</b><p><code>globals.css</code> names colours by job (canvas, surface, ink, line, brand, status) for light and dark. Colour marks problems; the rest stays neutral.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="request-path"><div class="wrap">
 <h2>Every request passes the same checkpoints, in a fixed order</h2>
 <p><code>createApp()</code> in <code>src/app.ts</code> wires the middleware so a request gets a correlation id before anything can fail, health and auth short-circuit early, and the JSON body is parsed only after the caller is known. Every refusal goes through one error handler and comes back in one shape, carrying the request id.</p>
 <figure>
@@ -158,7 +173,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </figure>
 </div></section>
 
-<section class="band" id="modules"><div class="wrap">
+<section class="band alt" id="modules"><div class="wrap">
 <h2>Twenty-one modules in six domains, on one shared foundation</h2>
 <p>Each module under <code>src/modules/&lt;domain&gt;/</code> has thin <code>routes.ts</code>, a <code>service.ts</code> that re-checks access, validates with Zod and owns transactions, and read-only <code>queries.ts</code>. Input schemas and role lists live in <code>@nirman/shared</code>, so the web app and API validate against the same rules.</p>
 <figure>
@@ -167,7 +182,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </figure>
 </div></section>
 
-<section class="band alt" id="access"><div class="wrap">
+<section class="band" id="access"><div class="wrap">
 <h2>Who may see what is decided twice: at the boundary and in the service</h2>
 <p><code>roleBoundary</code> runs once for every <code>/api</code> request and keeps field coordinators and funders on their own paths. A funder can never write, except to acknowledge a report, ask about it, or manage their own notifications. Then each service resolves the caller's reach to the specific project. All of these rules live in <code>lib/permissions.ts</code>, and no route builds its own access query.</p>
 <figure>
@@ -185,7 +200,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </tbody></table></div>
 </div></section>
 
-<section class="band" id="field-flow"><div class="wrap">
+<section class="band alt" id="field-flow"><div class="wrap">
 <h2>A field update counts only after two people have looked at it</h2>
 <p>The photo goes straight from the phone to Blob. The API then checks the blob itself, not the client's claim about it, before writing the submission. An operations manager does the first check and a partnership manager gives the final review. Each step is an append-only row, written together with its audit entry.</p>
 <figure>
@@ -194,7 +209,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </figure>
 </div></section>
 
-<section class="band alt" id="reports"><div class="wrap">
+<section class="band" id="reports"><div class="wrap">
 <h2>Reports are frozen: data as JSON, PDF in Blob, a new version each time</h2>
 <p>Generating a report resolves only approved data for the period, renders the PDF inside the request, stores it in Blob and writes an immutable snapshot with the next version number. Issuing it to the funder is a separate, once-only step. Excel is rebuilt on download from the frozen JSON, so both formats always describe the same numbers.</p>
 <figure>
@@ -203,7 +218,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </figure>
 </div></section>
 
-<section class="band" id="notifications"><div class="wrap">
+<section class="band alt" id="notifications"><div class="wrap">
 <h2>Notifications are written first and delivered later</h2>
 <p>A domain event runs only after its write has committed, and it never throws, so a notification problem cannot undo the work. Each event writes inbox rows in Postgres. The worker then sends push and email, which keeps the API free of SMTP and push-service latency.</p>
 <figure>
@@ -212,7 +227,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </figure>
 </div></section>
 
-<section class="band alt" id="data"><div class="wrap">
+<section class="band" id="data"><div class="wrap">
 <h2>Forty-four tables around the project, fifteen of them append-only</h2>
 <p>The project is the hub. Commitments, evidence, money and reports hang off it, and partnerships reach it through <code>project_funding</code>. Hatched tables refuse UPDATE and DELETE through <code>BEFORE UPDATE OR DELETE</code> triggers. Project health (overdue, stale, behind plan, on track) is never stored: it is computed at read time from approved submissions.</p>
 <figure>
@@ -232,7 +247,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </tbody></table></div>
 </div></section>
 
-<section class="band" id="release"><div class="wrap">
+<section class="band alt" id="release"><div class="wrap">
 <h2>One image ships the API, the worker and the jobs</h2>
 <p>CI checks every pull request against a real Postgres 16 and builds all three Docker targets. The deploy scripts use only the Azure CLI: images are built in the registry, migrations run as a Container Apps job, and the API and worker are updated from the same image with different commands.</p>
 <figure>
@@ -241,7 +256,7 @@ svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
 </figure>
 </div></section>
 
-<section class="band alt" id="risks"><div class="wrap">
+<section class="band" id="risks"><div class="wrap">
 <h2>What to change before this grows</h2>
 <p>The design is sound for one replica of each process. Most of the items below only matter once traffic, data or the team grows. They are listed in the order they would bite.</p>
 <div class="tbl"><table class="stack">
@@ -295,7 +310,7 @@ put('d-runtime',()=>[
   N({x:24,y:354,w:192,h:60,t:'Funder contact',s:'read-only portal'}),
   N({x:24,y:468,w:192,h:56,t:'SMTP relay',s:'Mailpit in dev and sandbox'}),
   N({x:24,y:566,w:192,h:56,t:'Web Push services',s:'browser vendors, VAPID'}),
-  N({x:300,y:118,w:150,h:296,c:'dash',t:'Web app',s:'Next.js',l:['rewrites /api/*','to the API, so','no CORS needed','','not in Azure yet:','API ingress is','public for now']}),
+  N({x:300,y:118,w:150,h:296,c:'dash',t:'Web app',s:'Next.js',l:['rewrites /api/*','to the API, so','no CORS needed','','in Azure via','07-web.sh; the API','then goes internal']}),
   N({x:540,y:118,w:240,h:272,c:'hot',t:'API container',s:'Express 5, Node 22, port 4000',l:['Better Auth cookie sessions','route boundary + RBAC','21 domain modules','Zod schemas from @nirman/shared','PDF and Excel rendering','signs Blob SAS links','15 s graceful drain']}),
   N({x:540,y:440,w:240,h:182,t:'Worker container',s:'same image, exactly 1 replica',l:['07:00 daily reminders (IST)','every minute: push and email','3 attempts, 1 hour lookback']}),
   N({x:880,y:118,w:290,h:84,t:'Blob Storage',s:'one private container',l:['uploads/{user}/…   reports/{project}/…']}),
@@ -312,6 +327,46 @@ put('d-runtime',()=>[
   L([[540,496],[216,496]],'b','email',378,488),
   L([[540,594],[216,594]],'b','web push',378,586)
 ].join(''));
+
+/* Web app map */
+put('d-web',()=>{
+  const roles=[
+    {y:76,h:95,t:'Administrator',s:'home /dashboard',l:['Escalations, Projects (read-only)','People, Activity log']},
+    {y:191,h:95,t:'Partnership manager',s:'home /dashboard',l:['Action centre, Review queue','Projects, Funding, Programmes']},
+    {y:306,h:77,t:'Operations manager',s:'home /dashboard',l:['Action centre, Projects']},
+    {y:403,h:77,t:'Field coordinator',s:'home /field',l:['My site: updates, photos, blockers']},
+    {y:500,h:77,t:'Funder contact',s:'home /portal',l:['reports, acknowledge, questions']}
+  ];
+  let o=Z(0,30,250,660,'z-sea','Browser, by role')+Z(270,30,610,660,'z-plot','Next.js web app · apps/web')+Z(900,30,300,660,'z-clay','Backend');
+  for(const r of roles){o+=N({x:16,y:r.y,w:218,h:r.h,t:r.t,s:r.s,l:r.l});o+=`<path d="M234,${r.y+r.h/2}H262" class="e r"/>`;}
+  o+=`<path d="M262,${76+95/2}V${500+77/2}" class="e r"/>`;
+  o+=T(16,612,'Menus and pages follow the role;','l')+T(16,630,'other pages redirect to /forbidden.','l');
+  o+=L([[262,132],[290,132]],'r');
+  /* structure column */
+  o+=N({x:290,y:76,w:270,h:113,t:'Sign-in guard',s:'app/(authenticated)/layout.tsx',l:['requireServerSession, else /login','role pages redirect to /forbidden','home by role: homePathFor()']});
+  o+=N({x:290,y:209,w:270,h:131,t:'App shell',s:'components/shell, layout',l:['sidebar filtered by role (NAV_ITEMS)','top bar, status strip, phone tab bar','command palette (Ctrl K), inbox','theme: light, dark or system']});
+  o+=N({x:290,y:360,w:270,h:131,c:'dash',t:'UI permission gates',s:'lib/ui-permissions.ts',l:['admin: oversight only, no decisions','canReviewInUi, canManageInUi,','canReportInUi, canSpendInUi …','hide buttons; the API still decides']});
+  o+=N({x:290,y:511,w:270,h:131,t:'Components',s:'components/*',l:['ui/: Button, Card, Badge, Table,','StatCard, PageHeader, Pagination','one folder per screen domain','charts: Meter, SegmentedBar, Recharts']});
+  /* data column */
+  o+=N({x:580,y:76,w:280,h:131,c:'hot',t:'Server Components',s:'about 22 pages in app/',l:['read data while rendering','lib/api-server apiGet with the','visitor cookie, cache: no-store','admin project page: one summary']});
+  o+=N({x:580,y:227,w:280,h:95,c:'dash',t:'/api/* rewrite',s:'next.config.ts',l:['browser talks to one origin only','no CORS, first-party cookie']});
+  o+=N({x:580,y:342,w:280,h:131,t:'Client components',s:'forms, filters, palette, drawers',l:['lib/*-actions and api-client','same-origin fetch to /api/*','router.refresh() after a write','photos: lib/upload-photo.ts']});
+  o+=N({x:580,y:511,w:280,h:131,t:'Design system',s:'app/globals.css, Tailwind 4',l:['named colours: canvas, surface, ink,','line, brand (teal), status','light and dark, WCAG AA contrast','colour marks problems only']});
+  /* backend */
+  o+=N({x:920,y:76,w:260,h:250,c:'hot',t:'API container',s:'Express 5, port 4000',l:['Better Auth cookie session','role boundary, then checks','again in every service','','the real permission rules:','UI gates only mirror them']});
+  o+=N({x:920,y:360,w:260,h:77,t:'Blob Storage',s:'private container',l:['photos on 5-minute signed links']});
+  o+=N({x:920,y:511,w:260,h:113,t:'@nirman/shared',s:'one package, both sides',l:['roles, labels, Zod schemas','API response types','imported by web and API']});
+  /* flows */
+  o+=L([[425,189],[425,209]],'');
+  o+=L([[425,340],[425,360]],'');
+  o+=L([[560,132],[580,132]],'r');
+  o+=L([[560,420],[580,420]],'','');
+  o+=L([[860,140],[920,140]],'r','cookie',890,132);
+  o+=L([[720,342],[720,322]],'r');
+  o+=L([[860,275],[920,275]],'r','/api/*',890,267);
+  o+=L([[860,400],[920,400]],'rd','PUT',890,392);
+  return o;
+});
 
 /* Request pipeline */
 put('d-pipe',()=>{

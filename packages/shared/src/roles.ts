@@ -122,3 +122,30 @@ export interface PeopleOptions {
   }[];
   staff: StaffMemberSummary[];
 }
+
+/** The three lists on the People page. */
+export const PEOPLE_KINDS = ["staff", "field", "donor"] as const;
+export type PeopleKind = (typeof PEOPLE_KINDS)[number];
+export const PEOPLE_STATUSES = ["all", "active", "disabled"] as const;
+export type PeopleStatus = (typeof PEOPLE_STATUSES)[number];
+
+/** One row of a People list, a page at a time. */
+export interface PeopleDirectoryRow {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  /** Site and project for a field coordinator, funder for a contact; null for staff. */
+  scope: string | null;
+  /** Projects a staff member is on; null for field and funder accounts. */
+  projectCount: number | null;
+  contactId: string | null;
+  disabledAt: string | null;
+}
+
+export interface PeopleDirectoryResponse {
+  rows: PeopleDirectoryRow[];
+  page: import("./pagination").PageInfo;
+  /** Accounts in each list, before search and status filters. */
+  counts: Record<PeopleKind, number>;
+}

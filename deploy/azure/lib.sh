@@ -72,6 +72,7 @@ PGUSER="nirmanadmin"
 CAE="${CAE_NAME:-${NAME_PREFIX}-sandbox-env}"   # some labs only allow one fixed name
 API_APP="${NAME_PREFIX}-api"
 WORKER_APP="${NAME_PREFIX}-worker"
+WEB_APP="${NAME_PREFIX}-web"
 MIGRATE_JOB="${NAME_PREFIX}-migrate"
 SEED_JOB="${NAME_PREFIX}-seed"
 MAIL_APP="${NAME_PREFIX}-mail"
@@ -98,6 +99,8 @@ storage_conn() { az storage account show-connection-string -g "$RG" -n "$SA" --q
 env_domain() { az containerapp env show -g "$RG" -n "$CAE" --query properties.defaultDomain -o tsv; }
 mail_url() { echo "https://${MAIL_APP}.$(env_domain)"; }
 api_url() { echo "https://${API_APP}.$(env_domain)"; }
+internal_api_url() { echo "https://${API_APP}.internal.$(env_domain)"; }
+web_url() { echo "https://${WEB_APP}.$(env_domain)"; }
 current_tag() { state_get IMAGE_TAG; }
 
 app_exists() { az containerapp show -g "$RG" -n "$1" >/dev/null 2>&1; }

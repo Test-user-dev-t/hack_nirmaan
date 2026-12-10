@@ -8,7 +8,7 @@ partners and grants, funds and spending, and daily reminders.
 - `apps/api`: Express API, Prisma, Better Auth, and the reminders worker (`src/worker.ts`) — see [apps/api/README.md](apps/api/README.md) for backend architecture, middleware order, probes, and logging
 - `packages/shared`: validation schemas, types and labels used by both
 - `e2e`: Playwright end-to-end tests
-- `docs`: [backend-architecture.html](docs/architecture/backend-architecture.html) (visual diagrams), [ERD.md](docs/ERD.md), [DEMO.md](docs/DEMO.md), [DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md), and OpenAPI specs in `docs/openapi/`
+- `docs`: [overall-architecture.html](docs/architecture/overall-architecture.html) (visual diagrams: web app and backend), [ERD.md](docs/ERD.md), [DEMO.md](docs/DEMO.md), [DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md), and OpenAPI specs in `docs/openapi/`
 
 ## Run locally (from a clean clone)
 

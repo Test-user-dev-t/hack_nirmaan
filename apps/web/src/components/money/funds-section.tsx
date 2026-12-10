@@ -63,19 +63,19 @@ export async function FundsSection({
           label="Received"
           value={`${c} ${formatAmount(money.received)}`}
           icon={ArrowDownToLine}
-          tone="emerald"
-          footer={allocatedTotal > 0 ? <Meter percent={receivedPct} color="var(--ok)" /> : undefined}
+          tone="indigo"
+          footer={allocatedTotal > 0 ? <Meter percent={receivedPct} /> : undefined}
           hint={allocatedTotal > 0 ? `${receivedPct}% of allocated funds received` : undefined}
         />
         <StatCard
           label="Spent"
           value={`${c} ${formatAmount(money.spent)}`}
           icon={ArrowUpFromLine}
-          tone="amber"
-          footer={receivedTotal > 0 ? <Meter percent={spentPct} color="var(--warn)" /> : undefined}
+          tone={spentTotal > receivedTotal ? "red" : "slate"}
+          footer={receivedTotal > 0 ? <Meter percent={spentPct} color={spentTotal > receivedTotal ? "var(--bad)" : "var(--brand)"} /> : undefined}
           hint={receivedTotal > 0 ? `${spentPct}% of received cash utilized` : undefined}
         />
-        <StatCard label="Balance (received minus spent)" value={`${c} ${formatAmount(money.balance)}`} icon={Wallet} tone="indigo" />
+        <StatCard label="Balance (received minus spent)" value={`${c} ${formatAmount(money.balance)}`} icon={Wallet} tone="slate" />
       </section>
 
       <Card>

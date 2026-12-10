@@ -115,13 +115,13 @@ export function ReportGenerator({ projectId, defaultPeriod }: { projectId: strin
             </Badge>
           </div>
           <ReportView data={preview.report.data} photos={preview.report.photos} />
-          <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-slate-50/80 px-5 py-4 print:hidden">
+          <div className="mx-auto max-w-4xl rounded-xl border border-line bg-surface-2/60 px-5 py-4 print:hidden">
             {previewIsCurrent ? (
               <div className="flex flex-wrap items-center gap-4">
                 <Button type="button" onClick={generate} disabled={busy !== ""} loading={busy === "generate"}>
                   {busy === "generate" ? "Generating..." : "Generate report"}
                 </Button>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ink-3">
                   This saves a fixed copy with a PDF version and cannot be changed afterwards.
                 </p>
               </div>

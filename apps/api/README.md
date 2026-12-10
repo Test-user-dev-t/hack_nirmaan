@@ -1,6 +1,6 @@
 # Nirmaan Backend API (`@nirman/api`)
 
-Express + Prisma + Better Auth backend for the Nirmaan CSR tracker, plus the reminders/notification delivery worker (`src/worker.ts`). For visual architecture diagrams (topology, request pipeline, access derivation, sequences, and data map), see [docs/architecture/backend-architecture.html](../../docs/architecture/backend-architecture.html).
+Express + Prisma + Better Auth backend for the Nirmaan CSR tracker, plus the reminders/notification delivery worker (`src/worker.ts`). For visual architecture diagrams (topology, request pipeline, access derivation, sequences, and data map), see [docs/architecture/overall-architecture.html](../../docs/architecture/overall-architecture.html).
 
 ## Architecture & Module Layout
 

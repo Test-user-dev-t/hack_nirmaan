@@ -65,4 +65,6 @@ export interface AuditLogEntry {
 export interface AuditLogResponse {
   entries: AuditLogEntry[];
   nextCursor: string | null;
+  /** How many entries match the filters, across every page. */
+  total: number;
 }
