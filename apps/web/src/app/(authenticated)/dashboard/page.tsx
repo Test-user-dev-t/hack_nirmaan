@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanban, History, Plus, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanban, Plus } from "lucide-react";
 import {
   FIELD_SETUP_ROLES,
   hasRole,
+  type AuditLogResponse,
+  type CheckQueueItem,
   type DashboardSummary,
   type OpsOverview,
+  type PeopleOptions,
   type ReviewQueueItem,
 } from "@nirman/shared";
 import { canManageInUi, canReviewInUi, isOversightAdmin } from "@/lib/ui-permissions";
 import { redirect } from "next/navigation";
+import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { homePathFor } from "@/components/layout/nav-items";
 import {
   DueTargets,
@@ -48,9 +52,29 @@ export default async function DashboardPage() {
   if (user.role === "field" || user.role === "donor") {
     redirect(homePathFor(user.role));
   }
+  const firstName = user.name.split(" ")[0] ?? user.name;
+  if (isOversightAdmin(user)) {
+    const [summary, ops, checksRes, people, audit] = await Promise.all([
+      apiGet<DashboardSummary>("/api/dashboard/summary"),
+      apiGet<OpsOverview>("/api/ops/overview").catch(() => null),
+      apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").catch(() => ({ queue: [] as CheckQueueItem[] })),
+      apiGet<PeopleOptions>("/api/people"),
+      apiGet<AuditLogResponse>("/api/audit?limit=6"),
+    ]);
+    return (
+      <AdminDashboard
+        firstName={firstName}
+        summary={summary}
+        ops={ops}
+        checks={checksRes.queue}
+        people={people}
+        auditEntries={audit.entries}
+      />
+    );
+  }
+
   const isReviewer = canReviewInUi(user);
   const isManager = canManageInUi(user);
-  const isGovernanceAdmin = isOversightAdmin(user);
   const [summary, queue, ops] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([] as ReviewQueueItem[]),
@@ -60,7 +84,6 @@ export default async function DashboardPage() {
   const rows = summary.projects;
   const health = countByHealth(rows);
   const attention = summary.needsAttention;
-  const firstName = user.name.split(" ")[0] ?? user.name;
   const onTrackShare = rows.length ? (health.on_track / rows.length) * 100 : 0;
 
   const header = (
@@ -87,22 +110,6 @@ export default async function DashboardPage() {
               <Plus aria-hidden="true" />
               New project
             </Link>
-          ) : null}
-          {isGovernanceAdmin ? (
-            <>
-              <Link href="/escalations" className={buttonVariants({ variant: "outline" })}>
-                <AlertTriangle aria-hidden="true" />
-                Escalations
-              </Link>
-              <Link href="/people" className={buttonVariants({ variant: "outline" })}>
-                <Users aria-hidden="true" />
-                People & roles
-              </Link>
-              <Link href="/audit" className={buttonVariants({ variant: "outline" })}>
-                <History aria-hidden="true" />
-                Activity log
-              </Link>
-            </>
           ) : null}
         </>
       }
