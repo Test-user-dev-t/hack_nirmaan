@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
   FIELD_SETUP_ROLES,
+  MANAGER_ROLES,
   ROLES,
   addProjectMemberSchema,
   assignableProjectRoleSchema,
@@ -24,7 +25,7 @@ type AssignableProjectRole = AddProjectMemberInput["role"];
 
 /** Which account roles may hold each assignable project role. */
 const PROJECT_ROLE_ACCOUNTS: Record<AssignableProjectRole, Role[]> = {
-  PARTNERSHIP_MANAGER: ["admin", "partnership"],
+  PARTNERSHIP_MANAGER: [...MANAGER_ROLES],
   OPS_MANAGER: ["admin", "ops"],
   FIELD: ["field"],
 };
@@ -36,6 +37,11 @@ function assertCanAssignRole(actor: AuthenticatedUser, role: AssignableProjectRo
     throw new AuthorizationError("Operations managers can only assign field coordinators.");
   }
 }
+
+const activePartnershipManagers = {
+  role: "PARTNERSHIP_MANAGER",
+  user: { disabledAt: null, role: { in: [...MANAGER_ROLES] } },
+} satisfies Prisma.ProjectMemberWhereInput;
 
 /**
  * Refuse a change that would leave a project with no active Partnership Manager. Used when an
@@ -52,10 +58,9 @@ export async function assertNotLastPartnershipManager(
   for (const { projectId, project } of held) {
     const others = await tx.projectMember.count({
       where: {
+        ...activePartnershipManagers,
         projectId,
-        role: "PARTNERSHIP_MANAGER",
         userId: { not: userId },
-        user: { disabledAt: null },
       },
     });
     if (others === 0) {
@@ -270,8 +275,8 @@ export async function removeProjectMember(
     if (member.role === "PARTNERSHIP_MANAGER") {
       const remainingManagers = await tx.projectMember.count({
         where: {
+          ...activePartnershipManagers,
           projectId: id,
-          role: "PARTNERSHIP_MANAGER",
           id: { not: targetMemberId },
         },
       });

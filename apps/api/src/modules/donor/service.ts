@@ -2,6 +2,7 @@ import { Prisma, type KpiAggregation, type KpiType } from "@prisma/client";
 import {
   idSchema,
   periodLabel,
+  reportFormatSchema,
   toDateOnly,
   type DonorIndicator,
   type DonorOverview,
@@ -9,7 +10,6 @@ import {
   type DonorReportItem,
   type DonorTargetChange,
   type ReportData,
-  type ReportFormat,
   type ReportMeta,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
@@ -317,10 +317,24 @@ export async function listDonorReports(user: AuthenticatedUser | null | undefine
  * What a donor may see of a frozen report: only their own partner's funding rows, and no money
  * at all without financial access.
  */
-export function redactForDonor(data: ReportData, partnerNames: ReadonlySet<string>, canSeeFinancials: boolean): ReportData {
+function redactForDonor(data: ReportData, access: DonorAccess, canSeeFinancials: boolean): ReportData {
+  const partnerNames = new Set(access.partners.map((p) => p.name));
   const funding = data.funding.filter((row) => partnerNames.has(row.partner));
-  if (canSeeFinancials) return { ...data, funding };
-  return { ...data, money: undefined, funding: funding.map((row) => ({ ...row, grantTotal: "", allocated: "" })) };
+  if (!canSeeFinancials) {
+    return { ...data, money: undefined, funding: funding.map((row) => ({ ...row, grantTotal: "", allocated: "" })) };
+  }
+  if (!data.money) return { ...data, funding };
+
+  const grantIds = new Set(access.grantIds);
+  const grants = data.money.grants.filter((grant) => grantIds.has(grant.grantId));
+  const received = grants.reduce((total, grant) => total.add(grant.received), new Prisma.Decimal(0));
+  const money = {
+    ...data.money,
+    grants,
+    received: received.toFixed(2),
+    balance: received.sub(data.money.spent).toFixed(2),
+  };
+  return { ...data, funding, money };
 }
 
 /**
@@ -330,7 +344,7 @@ export function redactForDonor(data: ReportData, partnerNames: ReadonlySet<strin
 export async function downloadDonorReport(
   user: AuthenticatedUser | null | undefined,
   snapshotId: string,
-  format: ReportFormat
+  formatInput: unknown
 ): Promise<{ fileName: string; contentType: string; body: Buffer }> {
   const { access } = await assertDonor(user);
   const row = await prisma.reportSnapshot.findUnique({
@@ -342,8 +356,8 @@ export async function downloadDonorReport(
   if (!row || !row.issue || canSeeFinancials === undefined) {
     throw new AuthorizationError("This report has not been shared with you.", 403);
   }
-  const partnerNames = new Set(access.partners.map((p) => p.name));
-  const data = redactForDonor(row.dataJson as unknown as ReportData, partnerNames, canSeeFinancials);
+  const format = reportFormatSchema.parse(formatInput ?? "pdf");
+  const data = redactForDonor(row.dataJson as unknown as ReportData, access, canSeeFinancials);
   const meta: ReportMeta = { versionNo: row.versionNo, generatedAt: row.issue.issuedAt.toISOString(), generatedByName: "" };
   const options = { hideMoney: !canSeeFinancials };
   const name = `${data.project.code}-report-${toDateOnly(row.periodStart)}-to-${toDateOnly(row.periodEnd)}-v${row.versionNo}`;

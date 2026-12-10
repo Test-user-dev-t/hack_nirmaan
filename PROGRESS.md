@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-09 (by: AI)
+Last updated: 2026-12-10 (by: AI)
 
 ## Status snapshot
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
@@ -163,3 +163,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Added the project member candidates endpoint with paged name and email search. It applies the assignment role rules and excludes disabled accounts and people already on the project.
 - The Team tab uses the same picker for admin, partnership and operations. Field assignments still require an active project site.
 - Verified 11 new Postgres-backed route tests and the Team picker at 390 px with keyboard navigation. Next, review the lane against `claude/ui-impacthub-final`. GitHub denied the branch push from this session, so the PR is pending.
+## Done (lane U2)
+
+- Fixed the project route sign-in fixture to forward the real Better Auth session cookie on Supertest's loopback HTTP transport, including when the configured auth origin uses HTTPS.
+- Added Postgres-backed tests for maker-checker, account management and session revocation, audit immutability and read access, project membership, field updates and blockers, and donor reports and feedback. Project-scoped tests include access denials.
+- Fixed concurrent admin demotion, last active Partnership Manager counts, and donor download access ordering and financial redaction. No migrations or dependencies were added.
+- Local checks passed with 174 API tests, 18 web tests, 12 shared tests and 13 existing web lint warnings. Lane U6 covers the browser journeys.
+- PR publication is blocked by GitHub write access in this session.

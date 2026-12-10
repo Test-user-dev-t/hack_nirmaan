@@ -21,6 +21,11 @@ import { assertHasRole, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { assertNotLastPartnershipManager } from "@/modules/projects/members";
 
+/** Serialize account changes that can reduce the number of active admins. */
+async function lockAdminChanges(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('people:active-admins'))`;
+}
+
 /** Ensure at least one active admin remains before removing or demoting an admin account. */
 async function assertAnotherActiveAdminExists(
   tx: Prisma.TransactionClient,
@@ -238,6 +243,7 @@ export async function updateStaffRole(
   }
 
   return prisma.$transaction(async (tx) => {
+    await lockAdminChanges(tx);
     const target = await tx.user.findUnique({
       where: { id: targetId },
       select: { id: true, email: true, role: true, disabledAt: true },
@@ -293,6 +299,7 @@ export async function disableUser(
   }
 
   return prisma.$transaction(async (tx) => {
+    await lockAdminChanges(tx);
     const target = await tx.user.findUnique({
       where: { id: targetId },
       select: { id: true, email: true, role: true, disabledAt: true },

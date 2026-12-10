@@ -1,6 +1,5 @@
 import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
-import { reportFormatSchema } from "@nirman/shared";
 import { auditMeta } from "@/lib/audit";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { acknowledgeReport, askAboutReport, getDonorThread } from "./feedback";
@@ -29,8 +28,7 @@ donorRouter.get("/reports", async (req, res) => {
 });
 
 donorRouter.get("/reports/:snapshotId/download", async (req, res) => {
-  const format = reportFormatSchema.parse(req.query.format ?? "pdf");
-  const file = await downloadDonorReport(currentUser(res), String(req.params.snapshotId), format);
+  const file = await downloadDonorReport(currentUser(res), String(req.params.snapshotId), req.query.format);
   res.setHeader("Content-Type", file.contentType);
   res.setHeader("Content-Disposition", `attachment; filename="${file.fileName.replace(/[^\w.-]/g, "_")}"`);
   res.setHeader("Cache-Control", "private, no-store");
