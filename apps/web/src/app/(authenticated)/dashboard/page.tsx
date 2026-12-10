@@ -9,6 +9,8 @@ import {
   type OpsOverview,
   type ReviewQueueItem,
 } from "@nirman/shared";
+import { redirect } from "next/navigation";
+import { homePathFor } from "@/components/layout/nav-items";
 import {
   DueTargets,
   FreshnessChart,
@@ -16,6 +18,7 @@ import {
   ImpactCard,
   NeedsYou,
   PartnersChart,
+  PortfolioFinding,
   RecentlyUpdated,
   ReportingCard,
   TargetsChart,
@@ -43,6 +46,9 @@ const NEEDS_YOU_LIMIT = 6;
  */
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
+  if (user.role === "field" || user.role === "donor") {
+    redirect(homePathFor(user.role));
+  }
   const isReviewer = hasRole(user, REVIEWER_ROLES);
   const isManager = hasRole(user, MANAGER_ROLES);
   const [summary, queue, ops] = await Promise.all([
@@ -111,6 +117,8 @@ export default async function DashboardPage() {
   return (
     <>
       {header}
+
+      <PortfolioFinding rows={rows} onTrackShare={onTrackShare} onTrackCount={health.on_track} attentionCount={attention.length} />
 
       <section aria-label="Headline figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

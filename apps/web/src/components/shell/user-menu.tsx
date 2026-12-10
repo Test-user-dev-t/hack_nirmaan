@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import type { AuthenticatedUser } from "@nirman/shared";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -95,6 +96,14 @@ export function UserMenu({ user, variant }: { user: AuthenticatedUser; variant: 
             <ThemeSwitch size="sm" />
           </div>
           <div className="my-1 border-t border-line" />
+          <Link
+            href="/preferences"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            Preferences
+          </Link>
           <button
             type="button"
             onClick={signOut}

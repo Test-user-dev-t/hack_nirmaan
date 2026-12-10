@@ -3,18 +3,45 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, FolderKanban, Handshake, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import {
+  ClipboardCheck,
+  FolderKanban,
+  Handshake,
+  History,
+  Inbox,
+  LayoutDashboard,
+  LayoutGrid,
+  MapPin,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { REVIEWER_ROLES, hasRole, type AuthenticatedUser } from "@nirman/shared";
 import { cn } from "@/lib/utils";
 import { apiGet } from "@/lib/api-client";
 import { NirmaanLogo, NirmaanMark } from "@/components/brand/logo";
-import { NAV_ITEMS, type NavItem } from "@/components/layout/nav-items";
+import { NAV_ITEMS, homePathFor, type NavIconKey, type NavItem } from "@/components/layout/nav-items";
 import { openCommandPalette } from "@/components/layout/command-palette";
 import { ThemeSwitch } from "@/components/theme/theme-toggle";
 import { NotificationBell } from "./notifications";
 import { UserMenu } from "./user-menu";
 
-const ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
+const ICONS: Record<NavIconKey, typeof LayoutDashboard> = {
+  dashboard: LayoutDashboard,
+  ops: Inbox,
+  reviews: ClipboardCheck,
+  projects: FolderKanban,
+  partners: Handshake,
+  programs: LayoutGrid,
+  people: Users,
+  audit: History,
+  field: MapPin,
+  portal: ShieldCheck,
+  settings: Settings,
+};
 const COOKIE = "nirmaan-sidebar";
 
 function itemsFor(user: AuthenticatedUser): NavItem[] {
@@ -110,7 +137,7 @@ function Sidebar({ user, collapsed, onToggle }: { user: AuthenticatedUser; colla
       aria-label="Main"
     >
       <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center px-2" : "justify-between pl-5 pr-3")}>
-        <Link href="/dashboard" className="rounded-lg" aria-label="Nirmaan ImpactHub, go to dashboard">
+        <Link href={homePathFor(user.role)} className="rounded-lg" aria-label="Nirmaan CSR workspace, go to home">
           {collapsed ? <NirmaanMark /> : <NirmaanLogo tone="auto" />}
         </Link>
         {!collapsed ? (
@@ -204,6 +231,21 @@ function Sidebar({ user, collapsed, onToggle }: { user: AuthenticatedUser; colla
             <RailTip>Expand sidebar · [</RailTip>
           </button>
         ) : null}
+        <div className="mb-1">
+          <Link
+            href="/preferences"
+            aria-current={isActive(pathname, "/preferences") ? "page" : undefined}
+            aria-label={collapsed ? "Preferences" : undefined}
+            className={cn(
+              "group relative flex h-9 items-center gap-3 rounded-lg text-sm font-medium transition-colors",
+              collapsed ? "justify-center" : "px-3",
+              isActive(pathname, "/preferences") ? "bg-surface text-ink shadow-xs ring-1 ring-line" : "text-ink-2 hover:bg-surface-3/70 hover:text-ink"
+            )}
+          >
+            <Settings className="h-[18px] w-[18px] shrink-0 text-ink-3 group-hover:text-ink-2" aria-hidden="true" />
+            {!collapsed ? <span className="flex-1 truncate">Preferences</span> : <RailTip>Preferences</RailTip>}
+          </Link>
+        </div>
         <UserMenu user={user} variant={collapsed ? "rail" : "sidebar"} />
       </div>
     </aside>
@@ -215,7 +257,7 @@ function TopBar({ user }: { user: AuthenticatedUser }) {
   return (
     <div className="sticky top-0 z-20 border-b border-line bg-canvas/80 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/70 print:hidden">
       <div className="flex h-14 items-center gap-2 px-4 sm:px-6 lg:px-10">
-        <Link href="/dashboard" className="rounded-lg lg:hidden" aria-label="Nirmaan ImpactHub, go to dashboard">
+        <Link href={homePathFor(user.role)} className="rounded-lg lg:hidden" aria-label="Nirmaan CSR workspace, go to home">
           <NirmaanLogo tone="auto" />
         </Link>
         <div className="flex-1" />
@@ -240,7 +282,7 @@ function TopBar({ user }: { user: AuthenticatedUser }) {
 /** Phone navigation along the bottom, within thumb reach, clear of the home bar. */
 function MobileNav({ user }: { user: AuthenticatedUser }) {
   const pathname = usePathname();
-  const items = itemsFor(user);
+  const items = itemsFor(user).slice(0, 5);
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-safe backdrop-blur lg:hidden print:hidden" aria-label="Main">
       <ul className="mx-auto flex max-w-lg">

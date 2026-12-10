@@ -17,133 +17,123 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces: the canvas underneath, the sidebar, then raised panels. Cool neutral greys. */
-  --canvas: #f6f7f9;
-  --sidebar: #fbfbfc;
-  --surface: #ffffff;
-  --surface-2: #f4f5f8;
-  --surface-3: #eceef2;
-  --overlay: rgb(9 11 16 / 0.45);
+  /* Surfaces: warm institutional paper canvas and raised panels (aligned with Nirmaan CSR UI). */
+  --canvas: #f6f5ef;
+  --sidebar: #fffefa;
+  --surface: #fffefa;
+  --surface-2: #edf1e9;
+  --surface-3: #e3e8dc;
+  --overlay: rgb(16 27 21 / 0.52);
 
-  /* Text: primary, secondary, muted. Muted passes AA on every surface (5.1:1 or more). */
-  --ink: #0d0f14;
-  --ink-2: #3a3f4b;
-  --ink-3: #626977;
+  /* Text: primary, secondary, muted. */
+  --ink: #232d28;
+  --ink-2: #3b4640;
+  --ink-3: #636e65;
 
   /* Hairlines and the focus ring. */
-  --line: #e6e8ec;
-  --line-strong: #d3d7de;
-  --ring: #6366f1;
+  --line: #dfe2d9;
+  --line-strong: #c7cdc0;
+  --ring: #245d48;
 
-  /* Brand: indigo, white text on it at 6.3:1. Placeholder until Nirmaan's own colours arrive. */
-  --brand: #4f46e5;
-  --brand-hover: #4338ca;
-  --brand-ink: #4338ca;
-  --brand-soft: #eef0ff;
-  --on-brand: #ffffff;
-  --accent: #f2b01e;
-  --accent-soft: #fff5d9;
-  --accent-ink: #7c4f00;
+  /* Brand: deep forest green with warm gold accent. */
+  --brand: #245d48;
+  --brand-hover: #1c4a39;
+  --brand-ink: #245d48;
+  --brand-soft: #e6efe9;
+  --on-brand: #fffdf5;
+  --accent: #d8be8d;
+  --accent-soft: #f6ecd6;
+  --accent-ink: #855b16;
 
-  /* Status. Bare name for marks and fills (validated as a set for colour-blind readers),
-     "ink" for text and icons (AA), "soft" for chip backgrounds. Always paired with an icon and a word. */
-  --ok: #16a34a;
-  --ok-ink: #166534;
-  --ok-soft: #e9f8ef;
-  --warn: #d97706;
-  --warn-ink: #92400e;
-  --warn-soft: #fff4e0;
-  --bad: #e11d48;
-  --bad-ink: #be123c;
-  --bad-soft: #fff0f3;
-  --info: #0284c7;
-  --info-ink: #075985;
-  --info-soft: #e6f3fa;
-  --quiet: #7c6fd6;
-  --quiet-ink: #5b46c4;
-  --quiet-soft: #f2f0fd;
+  /* Status: paired with icons and labels. */
+  --ok: #286345;
+  --ok-ink: #245d48;
+  --ok-soft: #e4efe6;
+  --warn: #b47b1e;
+  --warn-ink: #855b16;
+  --warn-soft: #f6ecd6;
+  --bad: #a43b3b;
+  --bad-ink: #8e2e2e;
+  --bad-soft: #f7e4e3;
+  --info: #236477;
+  --info-ink: #1a4d5c;
+  --info-soft: #e5f1f4;
+  --quiet: #5b6d63;
+  --quiet-ink: #3f4f46;
+  --quiet-soft: #edf1e9;
 
-  /* Ordered chart ramp (one hue, light to dark = less to more). Validated with --ordinal. */
-  --seq-1: #84b9f3;
-  --seq-2: #519ced;
-  --seq-3: #2370cd;
-  --seq-4: #1757ac;
-  --seq-5: #0e3d7e;
+  /* Ordered chart ramp (forest green sequence). */
+  --seq-1: #9cc4ad;
+  --seq-2: #72a68a;
+  --seq-3: #4b8668;
+  --seq-4: #245d48;
+  --seq-5: #173e30;
 
-  /* Categorical chart series, fixed order, never cycled (validated reference palette). */
-  --cat-1: #257de0;
-  --cat-2: #f47230;
-  --cat-3: #00b894;
-  --cat-4: #f2a600;
-  --cat-5: #ee7fac;
-  --cat-6: #008a17;
-  --cat-7: #6a4ce2;
-  --cat-8: #ec4647;
+  /* Categorical chart series. */
+  --cat-1: #245d48;
+  --cat-2: #c98a2c;
+  --cat-3: #2a7f62;
+  --cat-4: #54816a;
+  --cat-5: #a43b3b;
+  --cat-6: #3b6e8c;
+  --cat-7: #7b6d4d;
+  --cat-8: #1a4233;
 
-  /* Kept for screens that still use them. */
-  --prog-1: #0072b2;
-  --prog-2: #d68a00;
-  --prog-3: #cc79a7;
-  --prog-4: #009e73;
-  --prog-5: #b49b00;
-  --prog-6: #d55e00;
-  --prog-7: #3a9fd6;
-
-  --shadow-xs: 0 1px 2px rgb(13 15 20 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(13 15 20 / 0.04), 0 1px 3px rgb(13 15 20 / 0.06);
-  --shadow-md: 0 1px 2px rgb(13 15 20 / 0.04), 0 6px 16px -4px rgb(13 15 20 / 0.10);
-  --shadow-lg: 0 24px 48px -12px rgb(13 15 20 / 0.22), 0 4px 10px -4px rgb(13 15 20 / 0.08);
+  --shadow-xs: 0 1px 2px rgb(22 37 26 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(22 37 26 / 0.05), 0 1px 3px rgb(22 37 26 / 0.07);
+  --shadow-md: 0 2px 4px rgb(22 37 26 / 0.05), 0 8px 20px -4px rgb(22 37 26 / 0.12);
+  --shadow-lg: 0 20px 50px -12px rgb(22 37 26 / 0.24), 0 4px 10px -4px rgb(22 37 26 / 0.08);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Near-black canvas, lighter as surfaces rise; never pure black, never pure white text. */
-  --canvas: #0a0b0e;
-  --sidebar: #0c0d11;
-  --surface: #111318;
-  --surface-2: #171a21;
-  --surface-3: #20242d;
-  --overlay: rgb(0 0 0 / 0.62);
+  /* Deep forest-charcoal surfaces from Nirmaan CSR UI dark mode. */
+  --canvas: #141916;
+  --sidebar: #1a211d;
+  --surface: #1d2520;
+  --surface-2: #27372d;
+  --surface-3: #304237;
+  --overlay: rgb(0 0 0 / 0.65);
 
-  --ink: #eceef3;
-  --ink-2: #b9bfcc;
-  --ink-3: #8b92a1;
+  --ink: #e8ebe4;
+  --ink-2: #c7d0c9;
+  --ink-3: #99a69c;
 
-  --line: #23262f;
-  --line-strong: #343946;
-  --ring: #818cf8;
+  --line: #313d35;
+  --line-strong: #425247;
+  --ring: #9ad1ae;
 
-  --brand: #5b5ff0;
-  --brand-hover: #6f73f3;
-  --brand-ink: #a5b4fc;
-  --brand-soft: #1c1e3d;
-  --on-brand: #ffffff;
-  --accent: #f2b01e;
-  --accent-soft: #2a2110;
-  --accent-ink: #f6c754;
+  --brand: #9ad1ae;
+  --brand-hover: #b2dfc2;
+  --brand-ink: #9ad1ae;
+  --brand-soft: #23382c;
+  --on-brand: #14281b;
+  --accent: #d8be8d;
+  --accent-soft: #3a3120;
+  --accent-ink: #e5c17a;
 
-  --ok: #18a957;
-  --ok-ink: #86efac;
-  --ok-soft: #0e2a1b;
-  --warn: #d9860a;
-  --warn-ink: #fcd34d;
-  --warn-soft: #2c200b;
-  --bad: #ef4462;
-  --bad-ink: #fda4af;
-  --bad-soft: #2f1219;
-  --info: #38bdf8;
-  --info-ink: #8ad6fb;
-  --info-soft: #0c2533;
-  --quiet: #8a7bf0;
-  --quiet-ink: #c4b5fd;
-  --quiet-soft: #1e1a36;
+  --ok: #78ae8f;
+  --ok-ink: #a6d9b5;
+  --ok-soft: #233a2d;
+  --warn: #d9a84e;
+  --warn-ink: #e5c17a;
+  --warn-soft: #3d3320;
+  --bad: #e07a7a;
+  --bad-ink: #f0aaaa;
+  --bad-soft: #442729;
+  --info: #7bc0d4;
+  --info-ink: #a8dce9;
+  --info-soft: #1a323b;
+  --quiet: #8aa395;
+  --quiet-ink: #b8c9bf;
+  --quiet-soft: #24302a;
 
-  --seq-1: #1757ac;
-  --seq-2: #2370cd;
-  --seq-3: #338ced;
-  --seq-4: #6aabf1;
-  --seq-5: #9dc8f7;
+  --seq-1: #3b634d;
+  --seq-2: #54816a;
+  --seq-3: #78ae8f;
+  --seq-4: #9ad1ae;
+  --seq-5: #bfe6cd;
 
   --cat-1: #338ced;
   --cat-2: #e76624;

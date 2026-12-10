@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ClipboardCheck, Inbox, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Inbox, ShieldCheck, Sparkles } from "lucide-react";
 import type { OpsOverview, ProjectHealth, ProjectHealthRow, ReviewQueueItem } from "@nirman/shared";
 import { cn } from "@/lib/utils";
 import { daysSince, daysUntil, formatCount, formatIndianShort, formatPercent, relativeDays } from "@/lib/format";
@@ -534,5 +534,78 @@ export function RecentlyUpdated({ rows, today }: { rows: readonly ProjectHealthR
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Editorial portfolio finding + live project status tiles
+
+export function PortfolioFinding({
+  rows,
+  onTrackCount,
+  attentionCount,
+  onTrackShare,
+}: {
+  rows: readonly ProjectHealthRow[];
+  onTrackCount: number;
+  attentionCount: number;
+  onTrackShare: number;
+}) {
+  return (
+    <section
+      aria-label="Portfolio finding"
+      className="rounded-xl border border-line border-t-[3px] border-t-brand bg-surface p-6 shadow-xs sm:p-7"
+    >
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 flex-1 space-y-3">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+            <ShieldCheck className="h-4 w-4 text-brand-ink" aria-hidden="true" />
+            Portfolio finding · Live approved data
+          </p>
+          <h2 className="font-serif text-2xl font-normal leading-tight tracking-tight text-ink sm:text-4xl">
+            {formatCount(onTrackCount)} {onTrackCount === 1 ? "project is" : "projects are"} on track.
+            <br />
+            <span className="text-brand-ink">
+              {formatCount(attentionCount)} {attentionCount === 1 ? "requires" : "require"} attention.
+            </span>
+          </h2>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {rows.map((row) => (
+              <Link
+                key={row.id}
+                href={`/projects/${row.id}`}
+                title={`${row.code} ${row.name} — ${HEALTH_META[row.status].label}`}
+                aria-label={`${row.name}, ${HEALTH_META[row.status].label}`}
+                className="flex h-6 min-w-6 items-center justify-center rounded border border-line px-1.5 text-[11px] font-medium transition-transform hover:scale-105"
+                style={{
+                  backgroundColor: row.status === "on_track" ? "var(--ok-soft)" : "var(--warn-soft)",
+                  color: row.status === "on_track" ? "var(--ok-ink)" : "var(--warn-ink)",
+                }}
+              >
+                {row.status === "on_track" ? row.code : `${row.code} ·`}
+              </Link>
+            ))}
+          </div>
+          {attentionCount > 0 ? (
+            <Link
+              href="/projects?health=attention"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink hover:underline"
+            >
+              Inspect projects needing attention <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+        <div className="shrink-0 border-t border-line pt-4 lg:w-56 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">On-track rate</p>
+          <p className="figures mt-1 text-5xl font-medium tracking-tight text-brand-ink">
+            {formatPercent(onTrackShare)}
+          </p>
+          <Meter percent={onTrackShare} className="mt-3" color="var(--ok)" />
+          <p className="mt-2 text-xs text-ink-3">
+            {formatCount(onTrackCount)} of {formatCount(rows.length)} active projects
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }

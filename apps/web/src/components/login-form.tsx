@@ -3,7 +3,9 @@
 import { NirmaanLogo } from "@/components/brand/logo";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { signInSchema } from "@nirman/shared";
+import { signInSchema, type MeResponse } from "@nirman/shared";
+import { homePathFor } from "@/components/layout/nav-items";
+import { apiGet } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +44,8 @@ export function LoginForm() {
         return;
       }
 
-      router.push("/dashboard");
+      const me = await apiGet<MeResponse>("/api/me").catch(() => null);
+      router.push(me ? homePathFor(me.user.role) : "/dashboard");
       router.refresh();
     } catch {
       setErrorMessage("Something went wrong while signing in. Please try again.");
@@ -54,9 +57,9 @@ export function LoginForm() {
   return (
     <div className="w-full max-w-sm">
       <div className="mb-8 space-y-2">
-        <span className="lg:hidden"><NirmaanLogo tone="light" /></span>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-        <p className="text-sm text-slate-500">Welcome back. Use your Nirmaan work account.</p>
+        <span className="lg:hidden"><NirmaanLogo tone="auto" /></span>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Sign in</h1>
+        <p className="text-sm text-ink-3">Welcome back. Use your Nirmaan work account.</p>
       </div>
       <div>
         {/* method="post" keeps the password out of the URL if the page script has not loaded yet. */}
