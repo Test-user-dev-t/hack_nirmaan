@@ -16,6 +16,14 @@ export const HEALTH_META: Record<
   on_track: { label: PROJECT_HEALTH_LABELS.on_track, variant: "success", Icon: CheckCircle2, bar: "bg-ok", text: "text-ok-ink" },
 };
 
+/** Theme colour for each status, for marks only (text stays in the text colours). */
+export const HEALTH_COLOR: Record<ProjectHealth, string> = {
+  on_track: "var(--ok)",
+  stale: "var(--quiet)",
+  behind_plan: "var(--warn)",
+  overdue: "var(--bad)",
+};
+
 /** Most serious first. */
 export const HEALTH_ORDER: ProjectHealth[] = ["overdue", "behind_plan", "stale", "on_track"];
 

@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
   if (!icon) return new Response("Not found", { status: 404 });
   const art =
     icon.padding > 0 ? (
-      <div style={{ width: icon.size, height: icon.size, display: "flex", background: "#1d4ed8" }}>
+      <div style={{ width: icon.size, height: icon.size, display: "flex", background: "#4f46e5" }}>
         <MarkImage size={icon.size} padding={icon.padding} radius={0} />
       </div>
     ) : (

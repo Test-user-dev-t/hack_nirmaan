@@ -15,7 +15,7 @@ import { ROLE_NAMES } from "@/components/layout/nav-items";
  * Who is signed in, the colour theme, and sign out. Opens upwards from the sidebar and downwards
  * from the phone header. Esc or a click outside closes it.
  */
-export function UserMenu({ user, variant }: { user: AuthenticatedUser; variant: "sidebar" | "compact" }) {
+export function UserMenu({ user, variant }: { user: AuthenticatedUser; variant: "sidebar" | "rail" | "compact" }) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export function UserMenu({ user, variant }: { user: AuthenticatedUser; variant: 
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "flex items-center gap-3 rounded-lg text-left transition-colors hover:bg-surface-2",
-          variant === "sidebar" ? "w-full p-2" : "h-10 rounded-full p-0.5"
+          variant === "sidebar" ? "w-full p-2" : variant === "rail" ? "h-11 w-11 justify-center p-0" : "h-10 rounded-full p-0.5"
         )}
       >
         <Avatar name={user.name} size={variant === "sidebar" ? "md" : "sm"} />
@@ -81,7 +81,7 @@ export function UserMenu({ user, variant }: { user: AuthenticatedUser; variant: 
           id={menuId}
           className={cn(
             "motion-pop absolute z-50 w-72 rounded-xl border border-line bg-surface p-2 shadow-lg",
-            variant === "sidebar" ? "bottom-full left-0 mb-2" : "right-0 top-full mt-2"
+            variant === "sidebar" ? "bottom-full left-0 mb-2" : variant === "rail" ? "bottom-0 left-full ml-3" : "right-0 top-full mt-2"
           )}
         >
           <div className="px-3 py-2">

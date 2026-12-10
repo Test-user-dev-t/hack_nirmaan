@@ -152,3 +152,14 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 ## Next
 - Restyle the remaining screens to the new tokens (project page, update form, review queue, partners, reports). Then the funder view.
 - API gaps found: no programme on dashboard rows (so no breakdown by programme), and no paged list with health (the projects page joins the summary to the paged list in the browser; fine at 160 projects, needs an endpoint at a few thousand).
+
+## Done (UI v3: charts, enterprise palette, collapsible sidebar; web only; `feat/ui-v3-charts`)
+- New palette: cool neutral greys, indigo brand, status colours checked as a set for colour-blind readers in light and dark, an ordered blue ramp and a fixed categorical order for charts. Old slate and blue classes follow it in both themes. All text in Inter.
+- Sidebar collapses to icons (button or the `[` key); the choice is kept in the `nirmaan-sidebar` cookie so the page is drawn at the right width from the first paint. Icon labels on hover and focus; review-queue count badge in the menu.
+- Dashboard with charts: headline tiles with meters and status strips, "Impact so far" (the same measure added up across projects, never mixed), portfolio health bar, targets by progress band, projects by CSR partner and status (click to filter), last-update age, reporting for the last month (sites not reported, blockers, funds spent), targets coming due. Every chart has a table view.
+- Projects: status edge on every row and card, progress rings for the main target, freshness dots, "x d late" on milestones, partner badges, a status strip for the current filter, coloured board columns.
+- Loading skeletons shaped like the dashboard and Projects.
+- Not done: tests, Playwright, screenshots.
+## Next
+- API (needs approval): monthly trend of approved updates, and programme on dashboard rows; then trend and programme charts.
+- Data: the Excel import sets "X reached" targets equal to the beneficiaries listed, so those show 100%.

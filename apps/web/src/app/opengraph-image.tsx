@@ -20,7 +20,7 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "linear-gradient(135deg, #0b1d45 0%, #123a8c 100%)",
+          background: "linear-gradient(135deg, #1e1b4b 0%, #3730a3 100%)",
           color: "#ffffff",
           fontFamily: "sans-serif",
         }}
@@ -28,7 +28,7 @@ export default function OpenGraphImage() {
         <MarkImage size={96} />
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -2 }}>Nirmaan ImpactHub</div>
-          <div style={{ fontSize: 32, color: "#c7d7ff" }}>From field activity to a funder report you can trust.</div>
+          <div style={{ fontSize: 32, color: "#c7d2fe" }}>From field activity to a funder report you can trust.</div>
         </div>
         <div style={{ display: "flex", height: 8, width: 160, background: "#fbbf24", borderRadius: 4 }} />
       </div>

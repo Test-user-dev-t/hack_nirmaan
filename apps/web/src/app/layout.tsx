@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-/** For page titles and headline figures only; the interface itself uses Inter. */
-const display = Source_Serif_4({ subsets: ["latin"], variable: "--font-display-serif", display: "swap", weight: ["500", "600"] });
 
 const APP_NAME = "Nirmaan ImpactHub";
 
@@ -27,16 +25,16 @@ export const viewport: Viewport = {
   // Never block pinch-zoom. "cover" lets the layout pad itself around the notch and home bar.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0f16" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0b0e" },
   ],
 };
 
 /** Root layout wrapping all routes. */
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
-      <body className="min-h-screen bg-canvas font-sans text-[15px] text-ink antialiased">
+    <html lang="en-IN" className={inter.variable} suppressHydrationWarning>
+      <body className="min-h-screen bg-canvas font-sans text-sm text-ink antialiased">
         <ThemeProvider>
           {children}
           <Toaster />

@@ -1,5 +1,5 @@
-import { PageLoading } from "@/components/page-loading";
+import { DashboardSkeleton } from "@/components/skeletons";
 
 export default function Loading() {
-  return <PageLoading label="Loading the dashboard" />;
+  return <DashboardSkeleton />;
 }
