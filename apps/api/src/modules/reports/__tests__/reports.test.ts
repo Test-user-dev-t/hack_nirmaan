@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseDateOnly, type ReportData, type Role } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { AuthorizationError, type AuthenticatedUser } from "@/lib/permissions";
-import { downloadReport, generateReport, getReport, listReports, previewReport } from "../service";
+import { downloadReport, generateReport, getReport, listReports, previewReport, previewReportPdf } from "../service";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
@@ -217,6 +217,65 @@ describe("donor reports (real Postgres)", () => {
     const balance = money?.getSheetValues().find((row) => Array.isArray(row) && row[1] === "Balance (received minus spent)") as unknown[];
     expect(balance?.[3]).toBe(Number(data.money?.balance));
     expect(text).toContain("Balance (received minus spent)");
+  });
+
+  it("freezes staff wording with the report, but never lets it change a figure", async () => {
+    await submission("rp-may-2", "2026-05-02", "2026-05-30", true, {
+      values: [],
+      photos: [{ id: "rp-extra", consent: true }],
+    });
+    const edits = {
+      title: "Quarterly update for Sahyog",
+      summary: "Enrolment rose after the school camps.",
+      closing: "Second batch starts in June.",
+      sectionNotes: { kpis: "Sessions doubled.", money: "" },
+      hiddenSections: ["milestones" as const],
+      kpiComments: { Students: "Ahead of plan.", Ghost: "dropped: no such KPI" },
+      photoCaptions: { "rp-yes": "Class 5 lab", "rp-no": "dropped: no consent" },
+      hiddenPhotos: ["rp-extra"],
+    };
+    const { id } = await generateReport(partnership, P, { ...MAY, edits, kpis: [{ name: "Students", toDate: "9999" }] });
+    const data = (await getReport(ops, P, id)).data;
+
+    expect(data.kpis.find((k) => k.name === "Students")?.toDate).toBe("150");
+    expect(data.photos.map((p) => p.evidenceId)).toEqual(["rp-yes"]);
+    expect(data.edits).toEqual({
+      title: "Quarterly update for Sahyog",
+      summary: "Enrolment rose after the school camps.",
+      closing: "Second batch starts in June.",
+      sectionNotes: { kpis: "Sessions doubled." },
+      hiddenSections: ["milestones"],
+      kpiComments: { Students: "Ahead of plan." },
+      photoCaptions: { "rp-yes": "Class 5 lab" },
+    });
+
+    const text = pdfText((await downloadReport(ops, P, id, "pdf")).body);
+    for (const words of ["Quarterly update for Sahyog", "Enrolment rose after the school camps.", "Sessions doubled.", "Students: Ahead of plan.", "Class 5 lab", "Second batch starts in June."]) {
+      expect(text).toContain(words);
+    }
+    expect(text).not.toContain("Milestones (status on");
+
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load((await downloadReport(ops, P, id, "xlsx")).body as unknown as ArrayBuffer);
+    expect(book.getWorksheet("Milestones")).toBeUndefined();
+    expect(book.getWorksheet("Summary")?.getRow(1).getCell(1).value).toBe("Quarterly update for Sahyog");
+    expect(book.getWorksheet("Photos")?.getRow(2).getCell(2).value).toBe("Class 5 lab");
+  });
+
+  it("refuses wording that is too long or has unknown fields", async () => {
+    await expect(generateReport(partnership, P, { ...MAY, edits: { title: "x".repeat(121) } })).rejects.toThrow();
+    await expect(generateReport(partnership, P, { ...MAY, edits: { kpis: [] } })).rejects.toThrow();
+    await expect(generateReport(partnership, P, { ...MAY, edits: { hiddenSections: ["everything"] } })).rejects.toThrow();
+  });
+
+  it("previews the PDF with the wording without saving, for report staff only", async () => {
+    const pdf = await previewReportPdf(partnership, P, { ...MAY, edits: { title: "Draft title" } });
+    expect(pdf.body.subarray(0, 4).toString()).toBe("%PDF");
+    expect(pdfText(pdf.body)).toContain("Draft title");
+    expect(pdfText(pdf.body)).toContain("Preview");
+    expect(await prisma.reportSnapshot.count()).toBe(0);
+    await expect(previewReportPdf(ops, P, MAY)).rejects.toThrow(AuthorizationError);
+    await expect(previewReportPdf(outsider, P, MAY)).rejects.toThrow(AuthorizationError);
   });
 
   it("lets admin and partnership generate, every member read, and nobody else in", async () => {

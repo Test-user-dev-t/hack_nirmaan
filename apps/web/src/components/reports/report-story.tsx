@@ -13,7 +13,7 @@ function Chapter({ n, icon: Icon, title, children }: { n: number; icon: LucideIc
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="text-xs font-medium text-slate-400">{n}.</span>
+        <span className="text-xs font-medium text-slate-500">{n}.</span>
         {title}
       </h3>
       <div className="mt-4 space-y-3 text-sm text-slate-700">{children}</div>

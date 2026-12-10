@@ -83,6 +83,7 @@ interface SectionProps {
   isAdmin: boolean;
   isOps: boolean;
   corrects: string | undefined;
+  fromReport: string | undefined;
 }
 
 function Section({
@@ -98,6 +99,7 @@ function Section({
   isAdmin,
   isOps,
   corrects,
+  fromReport,
 }: SectionProps) {
   switch (tab) {
     case "milestones":
@@ -116,7 +118,7 @@ function Section({
     case "funds":
       return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} canCheckExpense={canCheckExpense} />;
     case "reports":
-      return <ReportsSection projectId={project.id} canGenerate={canReport} />;
+      return <ReportsSection projectId={project.id} canGenerate={canReport} fromReport={fromReport} />;
     case "team":
       return (
         <TeamSection
@@ -143,7 +145,7 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[]; corrects?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; corrects?: string | string[]; from?: string | string[] }>;
 }) {
   const { user } = await requireServerSession();
   const { id } = await params;
@@ -151,6 +153,7 @@ export default async function ProjectDetailPage({
   const query = await searchParams;
   const tab = projectTabSchema.parse(query.tab);
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
+  const fromReport = typeof query.from === "string" ? query.from : undefined;
 
   return (
     <>
@@ -212,6 +215,7 @@ export default async function ProjectDetailPage({
           isAdmin={user.role === "admin"}
           isOps={user.role === "ops"}
           corrects={corrects}
+          fromReport={fromReport}
         />
     </>
   );

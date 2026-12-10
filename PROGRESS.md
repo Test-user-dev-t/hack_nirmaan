@@ -176,3 +176,9 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Fixed contrast in the calendar and admin screens, keyboard navigation in admin tabs and audit details, field spending labels and photo-picker focus, notification badge naming, and drawer focus restoration.
 - Verified 29 Playwright tests against the seeded Express, Postgres, and Azurite stack, plus 155 API tests in a separate migrated database, 18 web tests, and 12 shared tests. Dependency install, Prisma generation, type checking, lint, and the web build passed.
 - Next, publish the lane branch and open its PR against `claude/ui-impacthub-final`. GitHub rejected the branch push from this session. Manual screen-reader and cross-browser checks remain open.
+
+## Done (report wording edited in place, `claude/ui-impacthub-final`)
+- On the report preview, staff (admin, partnership) change wording where it stands: report title, summary, a note under any section, a comment per KPI, photo captions, and "Next steps". They can leave out any section or photo. Figures stay approved data only and cannot be edited.
+- "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
+- Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
+- No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.

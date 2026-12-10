@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { formatDate, reportTables, type ReportData, type ReportMeta, type ReportTable, type ReportTableOptions } from "@nirman/shared";
+import { formatDate, isSectionHidden, reportEdits, reportTables, type ReportData, type ReportMeta, type ReportTable, type ReportTableOptions } from "@nirman/shared";
 
 const FORMATS = { number: "#,##0.####", money: "#,##0.00", percent: "0.0\"%\"" } as const;
 
@@ -28,8 +28,9 @@ export async function buildReportWorkbook(data: ReportData, meta: ReportMeta, op
 
   const summary = book.addWorksheet("Summary");
   summary.columns = [{ width: 32 }, { width: 60 }];
+  const edits = reportEdits(data);
   summary.addRows([
-    ["Progress report"],
+    [edits.title ?? "Progress report"],
     ["Project", `${data.project.code} - ${data.project.name}`],
     ["Reporting period", `${formatDate(data.period.start)} to ${formatDate(data.period.end)}`],
     ["Report version", meta.versionNo === null ? "Preview" : meta.versionNo],
@@ -37,16 +38,31 @@ export async function buildReportWorkbook(data: ReportData, meta: ReportMeta, op
     ["Approved updates in the period", data.approvedSubmissions],
     ["Data", "Approved data only. Figures are totals; no personal data is included."],
   ]);
+  if (edits.summary) summary.addRow(["Summary", edits.summary]);
+  if (edits.closing) summary.addRow(["Next steps", edits.closing]);
+  summary.getColumn(2).alignment = { wrapText: true, vertical: "top" };
   summary.getRow(1).font = { bold: true, size: 14 };
 
   for (const table of reportTables(data, options)) {
+    if (isSectionHidden(data, table.key)) continue;
     addReportTable(book, table.title.split(/[(:]/)[0]!.trim().slice(0, 31), table);
   }
 
+  const comments = [
+    ...Object.entries(edits.sectionNotes ?? {}).map(([key, note]) => [`Note: ${key}`, note]),
+    ...Object.entries(edits.kpiComments ?? {}).map(([name, comment]) => [`KPI: ${name}`, comment]),
+  ];
+  if (comments.length) {
+    const sheet = book.addWorksheet("Comments");
+    sheet.columns = [{ header: "About", width: 32 }, { header: "Comment", width: 80 }];
+    sheet.getRow(1).font = { bold: true };
+    sheet.addRows(comments);
+  }
+
   const photos = book.addWorksheet("Photos");
-  photos.columns = [{ header: "Photo (shared with consent)", width: 50 }];
+  photos.columns = [{ header: "Photo (shared with consent)", width: 50 }, { header: "Caption", width: 60 }];
   photos.getRow(1).font = { bold: true };
-  for (const photo of data.photos) photos.addRow([photo.fileName]);
+  for (const photo of data.photos) photos.addRow([photo.fileName, edits.photoCaptions?.[photo.evidenceId] ?? ""]);
 
   return Buffer.from(await book.xlsx.writeBuffer());
 }

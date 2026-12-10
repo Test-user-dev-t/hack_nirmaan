@@ -7,9 +7,11 @@ import {
   ROLES,
   idSchema,
   reportPeriodSchema,
+  reportRequestSchema,
   toDateOnly,
   type ReportData,
   type ReportDetail,
+  type ReportEdits,
   type ReportFormat,
   type ReportListItem,
   type ReportMeta,
@@ -46,6 +48,36 @@ export async function loadImages(data: ReportData): Promise<ReportImages> {
   return images;
 }
 
+/**
+ * Keep only edits that still match this report (known KPIs and photos), drop blank text, and leave
+ * out the photos staff chose to hide. Figures are never touched: they stay approved data only.
+ */
+export function applyReportEdits(data: ReportData, edits: ReportEdits | undefined): ReportData {
+  if (!edits) return data;
+  const kpiNames = new Set(data.kpis.map((k) => k.name));
+  const photoIds = new Set(data.photos.map((p) => p.evidenceId));
+  const keep = <V extends string>(record: Record<string, V> | undefined, allowed: (key: string) => boolean) => {
+    const entries = Object.entries(record ?? {}).filter(([key, value]) => value && allowed(key));
+    return entries.length ? (Object.fromEntries(entries) as Record<string, V>) : undefined;
+  };
+  const hiddenPhotos = edits.hiddenPhotos?.filter((id) => photoIds.has(id));
+  const cleaned: ReportEdits = {
+    title: edits.title || undefined,
+    summary: edits.summary || undefined,
+    closing: edits.closing || undefined,
+    sectionNotes: keep(edits.sectionNotes, () => true),
+    hiddenSections: edits.hiddenSections?.length ? [...new Set(edits.hiddenSections)] : undefined,
+    kpiComments: keep(edits.kpiComments, (name) => kpiNames.has(name)),
+    photoCaptions: keep(edits.photoCaptions, (id) => photoIds.has(id) && !hiddenPhotos?.includes(id)),
+  };
+  const present = Object.fromEntries(Object.entries(cleaned).filter(([, v]) => v !== undefined)) as ReportEdits;
+  return {
+    ...data,
+    photos: hiddenPhotos?.length ? data.photos.filter((p) => !hiddenPhotos.includes(p.evidenceId)) : data.photos,
+    ...(Object.keys(present).length ? { edits: present } : {}),
+  };
+}
+
 /** Show what a report would contain, without saving anything. */
 export async function previewReport(
   user: AuthenticatedUser | null | undefined,
@@ -69,7 +101,8 @@ export async function generateReport(
   const actor = await assertProjectAccess(user, projectId, REPORT_ROLES);
   const id = idSchema.parse(projectId);
   const period = reportPeriodSchema.parse(input);
-  const data = await resolveReportData(id, period);
+  const { edits } = reportRequestSchema.parse(input ?? {});
+  const data = applyReportEdits(await resolveReportData(id, period), edits);
   const where = { projectId: id, ...period };
   const generatedAt = new Date();
   const images = await loadImages(data);
@@ -109,6 +142,24 @@ export async function generateReport(
     }
   }
   throw new ApiError(409, "conflict", "Another report was generated at the same time. Try again.");
+}
+
+/** Draw the PDF a report would get, with the edits, without saving anything. */
+export async function previewReportPdf(
+  user: AuthenticatedUser | null | undefined,
+  projectId: string,
+  input: unknown
+): Promise<{ fileName: string; body: Buffer }> {
+  const actor = await assertProjectAccess(user, projectId, REPORT_ROLES);
+  const id = idSchema.parse(projectId);
+  const period = reportPeriodSchema.parse(input);
+  const { edits } = reportRequestSchema.parse(input ?? {});
+  const data = applyReportEdits(await resolveReportData(id, period), edits);
+  const meta: ReportMeta = { versionNo: null, generatedAt: new Date().toISOString(), generatedByName: actor.name };
+  return {
+    fileName: `${data.project.code}-report-${data.period.start}-to-${data.period.end}-preview.pdf`,
+    body: await renderReportPdf(data, meta, await loadImages(data)),
+  };
 }
 
 const listSelect = {

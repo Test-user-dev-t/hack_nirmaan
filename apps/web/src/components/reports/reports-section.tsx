@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDate, toDateOnly, type ProjectDetail, type ReportListItem } from "@nirman/shared";
+import { formatDate, toDateOnly, type ProjectDetail, type ReportDetail, type ReportListItem } from "@nirman/shared";
 import { FileText } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,10 +18,23 @@ function lastMonth(): { periodStart: string; periodEnd: string } {
   return { periodStart: toDateOnly(start), periodEnd: toDateOnly(end) };
 }
 
-export async function ReportsSection({ projectId, canGenerate }: { projectId: string; canGenerate: boolean }) {
-  const [{ reports }, { project }] = await Promise.all([
-    apiGet<{ reports: ReportListItem[] }>(`/api/projects/${encodeURIComponent(projectId)}/reports`),
-    apiGet<{ project: ProjectDetail }>(`/api/projects/${encodeURIComponent(projectId)}`),
+export async function ReportsSection({
+  projectId,
+  canGenerate,
+  fromReport,
+}: {
+  projectId: string;
+  canGenerate: boolean;
+  /** An earlier version whose period and wording start the new report. */
+  fromReport?: string;
+}) {
+  const base = `/api/projects/${encodeURIComponent(projectId)}`;
+  const [{ reports }, { project }, earlier] = await Promise.all([
+    apiGet<{ reports: ReportListItem[] }>(`${base}/reports`),
+    apiGet<{ project: ProjectDetail }>(base),
+    canGenerate && fromReport
+      ? apiGet<{ report: ReportDetail }>(`${base}/reports/${encodeURIComponent(fromReport)}`).then((r) => r.report).catch(() => null)
+      : Promise.resolve(null),
   ]);
   const grants = project.funding.map((f) => ({ id: f.grantId, label: `${f.partnerName}: ${f.grantTitle}` }));
   return (
@@ -30,11 +43,18 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
       {canGenerate ? (
         <Card>
           <CardHeader>
-            <CardTitle>New donor report</CardTitle>
-            <CardDescription>Uses approved updates only. Photos appear only when consent was given.</CardDescription>
+            <CardTitle>{earlier ? `New version of the ${formatDate(earlier.periodStart)} to ${formatDate(earlier.periodEnd)} report` : "New donor report"}</CardTitle>
+            <CardDescription>
+              Uses approved updates only. Photos appear only when consent was given. You can change the wording before generating.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <ReportGenerator projectId={projectId} defaultPeriod={lastMonth()} />
+            <ReportGenerator
+              key={earlier?.id ?? "new"}
+              projectId={projectId}
+              defaultPeriod={earlier ? { periodStart: earlier.periodStart, periodEnd: earlier.periodEnd } : lastMonth()}
+              startFrom={earlier ? { versionNo: earlier.versionNo, edits: earlier.data.edits ?? {} } : undefined}
+            />
           </CardContent>
         </Card>
       ) : null}

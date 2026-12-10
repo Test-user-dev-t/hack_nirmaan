@@ -6,7 +6,7 @@ import { auditMeta } from "@/lib/audit";
 import { addReportDue, cancelReportDue, listReportDues } from "./dues";
 import { getStaffThreads, replyToFunder } from "@/modules/donor/feedback";
 import { getIssueAudience, issueReport } from "./issue";
-import { downloadReport, generateReport, getReport, listReports, countReports, previewReport } from "./service";
+import { downloadReport, generateReport, getReport, listReports, countReports, previewReport, previewReportPdf } from "./service";
 
 const projectId = (params: object) => String((params as { id?: string }).id);
 
@@ -35,6 +35,15 @@ reportsRouter.post("/dues/:dueId/cancel", jsonBody, async (req, res) => {
 
 reportsRouter.get("/preview", async (req, res) => {
   res.json(await previewReport(currentUser(res), projectId(req.params), req.query));
+});
+
+// The PDF with the staff's edits, before anything is saved. POST because the edits can be long.
+reportsRouter.post("/preview-pdf", jsonBody, async (req, res) => {
+  const file = await previewReportPdf(currentUser(res), projectId(req.params), req.body);
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `inline; filename="${file.fileName.replace(/[^\w.-]/g, "_")}"`);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.send(file.body);
 });
 
 reportsRouter.post("/", jsonBody, async (req, res) => {
