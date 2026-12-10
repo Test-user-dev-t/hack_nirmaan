@@ -1,6 +1,6 @@
 # First issues (create these in GitHub, one issue each)
 
-Each slice must satisfy the Definition of Done in AGENTS.md. Schema-dependent slices wait until the domain schema is frozen after discovery.
+Schema-dependent slices wait until the domain schema is frozen after discovery.
 
 ## Skeleton (can start now, no domain knowledge needed)
 
