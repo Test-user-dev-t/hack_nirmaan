@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 export function NirmaanMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={cn("h-8 w-8", className)} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="#1d4ed8" />
-      <rect x="6" y="18" width="6" height="8" rx="1.5" fill="#bfdbfe" />
+      <rect width="32" height="32" rx="8" fill="#4f46e5" />
+      <rect x="6" y="18" width="6" height="8" rx="1.5" fill="#c7d2fe" />
       <rect x="13" y="12" width="6" height="14" rx="1.5" fill="#ffffff" />
       <rect x="20" y="6" width="6" height="20" rx="1.5" fill="#fbbf24" />
     </svg>

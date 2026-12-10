@@ -19,8 +19,8 @@ export function MarkImage({ size, padding = 0, radius = 0.25 }: { size: number; 
     />
   );
   return (
-    <div style={{ position: "relative", width: size, height: size, display: "flex", background: "#1d4ed8", borderRadius: size * radius }}>
-      {block(6, 18, 8, "#bfdbfe")}
+    <div style={{ position: "relative", width: size, height: size, display: "flex", background: "#4f46e5", borderRadius: size * radius }}>
+      {block(6, 18, 8, "#c7d2fe")}
       {block(13, 12, 14, "#ffffff")}
       {block(20, 6, 20, "#fbbf24")}
     </div>

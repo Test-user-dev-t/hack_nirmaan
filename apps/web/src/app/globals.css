@@ -17,53 +17,70 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces, from the page underneath up to raised panels. */
-  --canvas: #f5f6f8;
+  /* Surfaces: the canvas underneath, the sidebar, then raised panels. Cool neutral greys. */
+  --canvas: #f6f7f9;
+  --sidebar: #fbfbfc;
   --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --surface-3: #e7eaf0;
-  --overlay: rgb(15 23 42 / 0.42);
+  --surface-2: #f4f5f8;
+  --surface-3: #eceef2;
+  --overlay: rgb(9 11 16 / 0.45);
 
-  /* Text: primary, secondary, muted. Muted still passes AA on canvas (4.9:1) and surface (5.3:1). */
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --ink-3: #56657d;
+  /* Text: primary, secondary, muted. Muted passes AA on every surface (5.1:1 or more). */
+  --ink: #0d0f14;
+  --ink-2: #3a3f4b;
+  --ink-3: #626977;
 
-  /* Lines and the focus ring. */
-  --line: #e2e6ed;
-  --line-strong: #c9d1dd;
-  --ring: #2563eb;
+  /* Hairlines and the focus ring. */
+  --line: #e6e8ec;
+  --line-strong: #d3d7de;
+  --ring: #6366f1;
 
-  /* Brand: a deep civic blue, with warm amber only as a fill (never as text on white).
-     Placeholders until Nirmaan's own brand colours arrive. */
-  --brand: #1d4ed8;
-  --brand-hover: #1e40af;
-  --brand-ink: #1e40af;
-  --brand-soft: #eef3ff;
+  /* Brand: indigo, white text on it at 6.3:1. Placeholder until Nirmaan's own colours arrive. */
+  --brand: #4f46e5;
+  --brand-hover: #4338ca;
+  --brand-ink: #4338ca;
+  --brand-soft: #eef0ff;
   --on-brand: #ffffff;
   --accent: #f2b01e;
   --accent-soft: #fff5d9;
   --accent-ink: #7c4f00;
 
-  /* Status. "ink" is for text and icons, "soft" for chip backgrounds, the bare name for fills. */
+  /* Status. Bare name for marks and fills (validated as a set for colour-blind readers),
+     "ink" for text and icons (AA), "soft" for chip backgrounds. Always paired with an icon and a word. */
   --ok: #16a34a;
-  --ok-ink: #15703a;
-  --ok-soft: #e8f7ee;
+  --ok-ink: #166534;
+  --ok-soft: #e9f8ef;
   --warn: #d97706;
-  --warn-ink: #8f4a05;
-  --warn-soft: #fff3df;
-  --bad: #dc2626;
-  --bad-ink: #b42318;
-  --bad-soft: #fdeceb;
+  --warn-ink: #92400e;
+  --warn-soft: #fff4e0;
+  --bad: #e11d48;
+  --bad-ink: #be123c;
+  --bad-soft: #fff0f3;
   --info: #0284c7;
   --info-ink: #075985;
   --info-soft: #e6f3fa;
   --quiet: #7c6fd6;
-  --quiet-ink: #5340b0;
-  --quiet-soft: #f1effc;
+  --quiet-ink: #5b46c4;
+  --quiet-soft: #f2f0fd;
 
-  /* Programme colours, from the Okabe-Ito colour-blind-safe set. Used only for small marks with a
-     label beside them (dots, chart series), never for status. */
+  /* Ordered chart ramp (one hue, light to dark = less to more). Validated with --ordinal. */
+  --seq-1: #84b9f3;
+  --seq-2: #519ced;
+  --seq-3: #2370cd;
+  --seq-4: #1757ac;
+  --seq-5: #0e3d7e;
+
+  /* Categorical chart series, fixed order, never cycled (validated reference palette). */
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
+
+  /* Kept for screens that still use them. */
   --prog-1: #0072b2;
   --prog-2: #d68a00;
   --prog-3: #cc79a7;
@@ -72,54 +89,70 @@
   --prog-6: #d55e00;
   --prog-7: #3a9fd6;
 
-  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.07);
-  --shadow-md: 0 4px 10px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
-  --shadow-lg: 0 16px 32px -8px rgb(16 24 40 / 0.16), 0 4px 8px -4px rgb(16 24 40 / 0.06);
+  --shadow-xs: 0 1px 2px rgb(13 15 20 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(13 15 20 / 0.04), 0 1px 3px rgb(13 15 20 / 0.06);
+  --shadow-md: 0 1px 2px rgb(13 15 20 / 0.04), 0 6px 16px -4px rgb(13 15 20 / 0.10);
+  --shadow-lg: 0 24px 48px -12px rgb(13 15 20 / 0.22), 0 4px 10px -4px rgb(13 15 20 / 0.08);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Dark grey surfaces, lighter as they rise; never pure black, never pure white text. */
-  --canvas: #0b0f16;
-  --surface: #111722;
-  --surface-2: #171f2c;
-  --surface-3: #202a3a;
-  --overlay: rgb(0 0 0 / 0.6);
+  /* Near-black canvas, lighter as surfaces rise; never pure black, never pure white text. */
+  --canvas: #0a0b0e;
+  --sidebar: #0c0d11;
+  --surface: #111318;
+  --surface-2: #171a21;
+  --surface-3: #20242d;
+  --overlay: rgb(0 0 0 / 0.62);
 
-  --ink: #e6ebf3;
-  --ink-2: #c2cbd9;
-  --ink-3: #8f9cb2;
+  --ink: #eceef3;
+  --ink-2: #b9bfcc;
+  --ink-3: #8b92a1;
 
-  --line: #222c3c;
-  --line-strong: #334058;
-  --ring: #7aa2ff;
+  --line: #23262f;
+  --line-strong: #343946;
+  --ring: #818cf8;
 
-  --brand: #3466f0;
-  --brand-hover: #4d7af3;
-  --brand-ink: #93b2ff;
-  --brand-soft: #162039;
+  --brand: #5b5ff0;
+  --brand-hover: #6f73f3;
+  --brand-ink: #a5b4fc;
+  --brand-soft: #1c1e3d;
   --on-brand: #ffffff;
   --accent: #f2b01e;
   --accent-soft: #2a2110;
   --accent-ink: #f6c754;
 
-  --ok: #22c55e;
-  --ok-ink: #6fe0a0;
-  --ok-soft: #0f2a1c;
-  --warn: #f59e0b;
-  --warn-ink: #f8c15c;
+  --ok: #18a957;
+  --ok-ink: #86efac;
+  --ok-soft: #0e2a1b;
+  --warn: #d9860a;
+  --warn-ink: #fcd34d;
   --warn-soft: #2c200b;
-  --bad: #ef4444;
-  --bad-ink: #fca5a5;
-  --bad-soft: #2e1517;
+  --bad: #ef4462;
+  --bad-ink: #fda4af;
+  --bad-soft: #2f1219;
   --info: #38bdf8;
   --info-ink: #8ad6fb;
   --info-soft: #0c2533;
-  --quiet: #a596fa;
-  --quiet-ink: #c7bdff;
-  --quiet-soft: #1d1a33;
+  --quiet: #8a7bf0;
+  --quiet-ink: #c4b5fd;
+  --quiet-soft: #1e1a36;
+
+  --seq-1: #1757ac;
+  --seq-2: #2370cd;
+  --seq-3: #338ced;
+  --seq-4: #6aabf1;
+  --seq-5: #9dc8f7;
+
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-6: #0aac23;
+  --cat-7: #9887ef;
+  --cat-8: #eb6263;
 
   --prog-1: #56a8e0;
   --prog-2: #f0b13a;
@@ -129,17 +162,18 @@
   --prog-6: #f27d3a;
   --prog-7: #7fc6ef;
 
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
-  --shadow-md: 0 6px 14px -4px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 20px 40px -10px rgb(0 0 0 / 0.7);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 20px -6px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.75);
 }
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-display-serif), ui-serif, Georgia, "Times New Roman", serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -173,6 +207,11 @@
   --color-quiet: var(--quiet);
   --color-quiet-ink: var(--quiet-ink);
   --color-quiet-soft: var(--quiet-soft);
+  --color-seq-1: var(--seq-1);
+  --color-seq-2: var(--seq-2);
+  --color-seq-3: var(--seq-3);
+  --color-seq-4: var(--seq-4);
+  --color-seq-5: var(--seq-5);
   --color-prog-1: var(--prog-1);
   --color-prog-2: var(--prog-2);
   --color-prog-3: var(--prog-3);
@@ -198,52 +237,62 @@
 /*
  * Screens not yet rebuilt still use Tailwind's own grey and hue classes. In dark mode those scales
  * are remapped here, so older screens stay readable in dark mode until they are rebuilt with the
- * named colours above. Light mode keeps Tailwind's values (slate-500 darkened for AA).
+ * named colours above. In light mode the old greys and blues are mapped onto the new palette too.
  */
 @theme {
-  --color-slate-500: #56657d;
-  --color-indigo-50: #eff6ff;
-  --color-indigo-100: #dbeafe;
-  --color-indigo-200: #bfdbfe;
-  --color-indigo-300: #93c5fd;
-  --color-indigo-400: #60a5fa;
-  --color-indigo-500: #3b82f6;
-  --color-indigo-600: #1d4ed8;
-  --color-indigo-700: #1e40af;
-  --color-indigo-800: #1e3a8a;
-  --color-indigo-900: #172e6e;
-  --color-indigo-950: #0f1f4d;
+  /* Light: the old slate greys and the old blue brand follow the new neutrals and indigo brand. */
+  --color-slate-50: #f6f7f9;
+  --color-slate-100: #eef0f3;
+  --color-slate-200: #e6e8ec;
+  --color-slate-300: #d3d7de;
+  --color-slate-400: #9aa1ad;
+  --color-slate-500: #626977;
+  --color-slate-600: #4b515d;
+  --color-slate-700: #3a3f4b;
+  --color-slate-800: #252830;
+  --color-slate-900: #0d0f14;
+  --color-slate-950: #07080b;
+  --color-blue-50: #eef2ff;
+  --color-blue-100: #e0e7ff;
+  --color-blue-200: #c7d2fe;
+  --color-blue-300: #a5b4fc;
+  --color-blue-400: #818cf8;
+  --color-blue-500: #6366f1;
+  --color-blue-600: #4f46e5;
+  --color-blue-700: #4338ca;
+  --color-blue-800: #3730a3;
+  --color-blue-900: #312e81;
 }
 
 .dark {
-  --color-slate-50: #121925;
-  --color-slate-100: #1a2231;
-  --color-slate-200: #252f41;
-  --color-slate-300: #33405a;
-  --color-slate-400: #74829a;
-  --color-slate-500: #8f9cb2;
-  --color-slate-600: #a8b3c5;
-  --color-slate-700: #c2cbd9;
-  --color-slate-800: #d9e0ea;
-  --color-slate-900: #e6ebf3;
-  --color-slate-950: #f3f6fa;
+  --color-slate-50: #121419;
+  --color-slate-100: #171a21;
+  --color-slate-200: #23262f;
+  --color-slate-300: #343946;
+  --color-slate-400: #6f7685;
+  --color-slate-500: #8b92a1;
+  --color-slate-600: #a3a9b6;
+  --color-slate-700: #b9bfcc;
+  --color-slate-800: #d6d9e0;
+  --color-slate-900: #eceef3;
+  --color-slate-950: #f6f7f9;
 
-  --color-indigo-50: #162039;
-  --color-indigo-100: #1b2a4f;
-  --color-indigo-200: #26386a;
-  --color-indigo-300: #34508f;
-  --color-indigo-400: #6c90f2;
-  --color-indigo-500: #5a83f3;
-  --color-indigo-600: #3466f0;
-  --color-indigo-700: #93b2ff;
-  --color-indigo-800: #b7cbff;
-  --color-indigo-900: #d7e2ff;
-  --color-blue-50: #162039;
-  --color-blue-100: #1b2a4f;
-  --color-blue-200: #26386a;
-  --color-blue-600: #3466f0;
-  --color-blue-700: #93b2ff;
-  --color-blue-800: #b7cbff;
+  --color-indigo-50: #1c1e3d;
+  --color-indigo-100: #22254d;
+  --color-indigo-200: #2c3066;
+  --color-indigo-300: #3c4290;
+  --color-indigo-400: #7c80f5;
+  --color-indigo-500: #6b6ff2;
+  --color-indigo-600: #5b5ff0;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+  --color-indigo-900: #e0e7ff;
+  --color-blue-50: #1c1e3d;
+  --color-blue-100: #22254d;
+  --color-blue-200: #2c3066;
+  --color-blue-600: #5b5ff0;
+  --color-blue-700: #a5b4fc;
+  --color-blue-800: #c7d2fe;
   --color-sky-50: #0c2533;
   --color-sky-100: #0f3042;
   --color-sky-200: #164560;
@@ -251,29 +300,29 @@
   --color-sky-700: #8ad6fb;
   --color-sky-800: #b5e5fc;
   --color-sky-900: #d4effd;
-  --color-emerald-50: #0f2a1c;
+  --color-emerald-50: #0e2a1b;
   --color-emerald-100: #123524;
   --color-emerald-200: #1a4a32;
   --color-emerald-600: #34d399;
-  --color-emerald-700: #6fe0a0;
+  --color-emerald-700: #86efac;
   --color-emerald-800: #a7f0c6;
   --color-emerald-900: #cff7e0;
   --color-amber-50: #2c200b;
   --color-amber-100: #3a2a0d;
   --color-amber-200: #4d3710;
   --color-amber-600: #f59e0b;
-  --color-amber-700: #f8c15c;
+  --color-amber-700: #fcd34d;
   --color-amber-800: #fbd383;
   --color-amber-900: #fde7b5;
   --color-orange-50: #2d1a0b;
   --color-orange-700: #fdba74;
-  --color-red-50: #2e1517;
-  --color-red-100: #3b181b;
-  --color-red-200: #552226;
-  --color-red-600: #e5484d;
-  --color-red-700: #fca5a5;
-  --color-red-800: #fecaca;
-  --color-red-900: #fde2e2;
+  --color-red-50: #2f1219;
+  --color-red-100: #3b161e;
+  --color-red-200: #55202b;
+  --color-red-600: #ef4462;
+  --color-red-700: #fda4af;
+  --color-red-800: #fecdd3;
+  --color-red-900: #ffe4e6;
 }
 
 .dark .bg-white { background-color: var(--surface); }
@@ -349,11 +398,13 @@
 .motion-bar { transform-origin: left; animation: grow 700ms var(--ease-out) 150ms both; }
 
 /* Skeleton: a soft sweep across placeholder blocks while a page loads. */
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--surface-2);
-  border-radius: 0.5rem;
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--surface-3);
+    border-radius: 0.375rem;
+  }
 }
 .skeleton::after {
   content: "";

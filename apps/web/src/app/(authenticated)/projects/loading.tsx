@@ -1,5 +1,5 @@
-import { PageLoading } from "@/components/page-loading";
+import { ProjectsSkeleton } from "@/components/skeletons";
 
 export default function Loading() {
-  return <PageLoading label="Loading projects" />;
+  return <ProjectsSkeleton />;
 }

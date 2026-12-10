@@ -1,27 +1,35 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, ClipboardCheck, FolderKanban, Plus, Target } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanban, Plus } from "lucide-react";
 import {
+  FIELD_SETUP_ROLES,
   MANAGER_ROLES,
   REVIEWER_ROLES,
   hasRole,
   type DashboardSummary,
+  type OpsOverview,
   type ReviewQueueItem,
 } from "@nirman/shared";
-import { HEALTH_ORDER } from "@/components/dashboard/health-chip";
 import {
-  Freshness,
-  HealthBreakdown,
+  DueTargets,
+  FreshnessChart,
+  HealthCard,
+  ImpactCard,
   NeedsYou,
+  PartnersChart,
   RecentlyUpdated,
-  TargetBands,
+  ReportingCard,
+  TargetsChart,
   WaitingForReview,
   countByHealth,
+  healthSegments,
+  impactMeasures,
 } from "@/components/dashboard/overview";
+import { Meter, SegmentedBar } from "@/components/charts/figures";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import { daysSince, formatCount, formatLongDate, formatPercent, greeting } from "@/lib/format";
+import { formatCount, formatLongDate, formatPercent, greeting } from "@/lib/format";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
@@ -30,31 +38,30 @@ export const metadata = { title: "Dashboard" };
 const NEEDS_YOU_LIMIT = 6;
 
 /**
- * The dashboard answers "how is the portfolio doing, and what needs me?" in figures and short lists.
- * It never lists every project: the full list, with search and filters, is on the Projects page.
+ * The dashboard answers "how is the portfolio doing, and what needs me?" with figures and charts.
+ * It never lists every project: the full list, with search, filters and views, is on Projects.
  */
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
   const isReviewer = hasRole(user, REVIEWER_ROLES);
   const isManager = hasRole(user, MANAGER_ROLES);
-  const [summary, queue] = await Promise.all([
+  const [summary, queue, ops] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([] as ReviewQueueItem[]),
+    hasRole(user, FIELD_SETUP_ROLES) ? apiGet<OpsOverview>("/api/ops/overview").catch(() => null) : Promise.resolve(null),
   ]);
 
   const rows = summary.projects;
   const health = countByHealth(rows);
   const attention = summary.needsAttention;
   const firstName = user.name.split(" ")[0] ?? user.name;
-  const kpis = rows.flatMap((row) => row.kpis).filter((kpi) => kpi.percentOfTarget !== null);
-  const targetsMet = kpis.filter((kpi) => (kpi.percentOfTarget ?? 0) >= 100).length;
-  const oldestWait = queue.length ? Math.max(...queue.map((item) => daysSince(item.submittedAt, summary.today))) : 0;
+  const onTrackShare = rows.length ? (health.on_track / rows.length) * 100 : 0;
 
   const header = (
     <PageHeader
       eyebrow={formatLongDate(summary.today)}
       title={`${greeting()}, ${firstName}`}
-      description="Here is how your projects stand. Figures count approved updates only."
+      description="How your projects stand today. Figures count approved updates only."
       actions={
         <>
           {isReviewer ? (
@@ -62,7 +69,7 @@ export default async function DashboardPage() {
               <ClipboardCheck aria-hidden="true" />
               Review queue
               {queue.length > 0 ? (
-                <span className="figures rounded-full bg-brand-soft px-1.5 text-xs font-semibold text-brand-ink">
+                <span className="figures rounded-full bg-brand px-1.5 text-xs font-semibold text-on-brand">
                   {queue.length}
                   <span className="sr-only"> waiting</span>
                 </span>
@@ -87,11 +94,7 @@ export default async function DashboardPage() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description={
-            isManager
-              ? "Create the first project, or ask an admin to add you to one."
-              : "You are not on any project yet. Ask an admin to add you to one."
-          }
+          description={isManager ? "Create the first project, or ask an admin to add you to one." : "You are not on any project yet. Ask an admin to add you to one."}
           action={
             isManager ? (
               <Link href="/projects/new" className={buttonVariants()}>
@@ -115,22 +118,17 @@ export default async function DashboardPage() {
           value={formatCount(rows.length)}
           icon={FolderKanban}
           href="/projects"
-          hint={`${formatCount(health.on_track)} on track (${formatPercent((health.on_track / rows.length) * 100)})`}
-          footer={
-            <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-              {HEALTH_ORDER.slice()
-                .reverse()
-                .map((status) => (
-                  <span
-                    key={status}
-                    className={
-                      status === "on_track" ? "bg-ok" : status === "stale" ? "bg-quiet" : status === "behind_plan" ? "bg-warn" : "bg-bad"
-                    }
-                    style={{ width: `${(health[status] / rows.length) * 100}%` }}
-                  />
-                ))}
-            </div>
-          }
+          hint="Split by status below"
+          footer={<SegmentedBar segments={healthSegments(health)} label="Projects by status" />}
+        />
+        <StatCard
+          label="On track"
+          value={formatPercent(onTrackShare)}
+          icon={CheckCircle2}
+          tone="emerald"
+          href="/projects?health=on_track"
+          hint={`${formatCount(health.on_track)} of ${formatCount(rows.length)} projects`}
+          footer={<Meter percent={onTrackShare} color="var(--ok)" />}
         />
         <StatCard
           label="Need attention"
@@ -140,9 +138,10 @@ export default async function DashboardPage() {
           href="/projects?health=attention"
           hint={
             attention.length > 0
-              ? `${formatCount(health.overdue)} overdue · ${formatCount(health.behind_plan)} behind · ${formatCount(health.stale)} quiet`
-              : "Nothing overdue, behind or quiet"
+              ? `${formatCount(health.overdue)} overdue · ${formatCount(health.behind_plan)} behind · ${formatCount(health.stale)} stale`
+              : "Nothing overdue, behind or stale"
           }
+          footer={<SegmentedBar segments={healthSegments(health, ["overdue", "behind_plan", "stale"])} label="Projects needing attention" />}
         />
         <StatCard
           label="Milestones due in 30 days"
@@ -151,45 +150,45 @@ export default async function DashboardPage() {
           tone="amber"
           hint={
             summary.counts.overdueMilestones > 0
-              ? `${formatCount(summary.counts.overdueMilestones)} already past their date`
+              ? `${formatCount(summary.counts.overdueMilestones)} more are past their date`
               : "None past their date"
           }
+          footer={
+            <Meter
+              percent={
+                summary.counts.milestonesDueNext30Days + summary.counts.overdueMilestones > 0
+                  ? (summary.counts.overdueMilestones / (summary.counts.milestonesDueNext30Days + summary.counts.overdueMilestones)) * 100
+                  : 0
+              }
+              color="var(--bad)"
+            />
+          }
         />
-        {isReviewer ? (
-          <StatCard
-            label="Updates to review"
-            value={formatCount(queue.length)}
-            icon={ClipboardCheck}
-            tone={oldestWait > 7 ? "amber" : "indigo"}
-            href="/reviews"
-            hint={queue.length > 0 ? `Oldest has waited ${oldestWait === 0 ? "less than a day" : `${oldestWait} days`}` : "All caught up"}
-          />
-        ) : (
-          <StatCard
-            label="Targets met"
-            value={formatCount(targetsMet)}
-            icon={Target}
-            tone="emerald"
-            hint={kpis.length > 0 ? `of ${formatCount(kpis.length)} targets with a commitment` : "No targets set yet"}
-          />
-        )}
       </section>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <ImpactCard measures={impactMeasures(rows)} />
+        </div>
+        <HealthCard rows={rows} />
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <NeedsYou rows={attention.slice(0, NEEDS_YOU_LIMIT)} total={attention.length} today={summary.today} />
         </div>
-        <HealthBreakdown rows={rows} />
+        {isReviewer ? <WaitingForReview queue={queue} today={summary.today} /> : <RecentlyUpdated rows={rows} today={summary.today} />}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <TargetBands rows={rows} />
-        </div>
-        <div className="space-y-6">
-          {isReviewer ? <WaitingForReview queue={queue} today={summary.today} /> : <RecentlyUpdated rows={rows} today={summary.today} />}
-          <Freshness rows={rows} today={summary.today} />
-        </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <TargetsChart rows={rows} />
+        <PartnersChart rows={rows} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <FreshnessChart rows={rows} today={summary.today} />
+        {ops ? <ReportingCard ops={ops} /> : isReviewer ? <RecentlyUpdated rows={rows} today={summary.today} /> : null}
+        <DueTargets rows={rows} today={summary.today} />
       </div>
     </>
   );

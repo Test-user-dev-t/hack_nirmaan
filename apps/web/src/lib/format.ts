@@ -10,6 +10,11 @@ export function initials(name: string): string {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Whole days from today until the date: negative once it has passed. */
+export function daysUntil(date: string, today: string): number {
+  return Math.round((Date.UTC(...ymd(date)) - Date.UTC(...ymd(today))) / DAY_MS);
+}
+
 /** Whole days from `from` to `today` (both ISO dates or timestamps), never negative. */
 export function daysSince(from: string, today: string): number {
   const start = Date.UTC(...ymd(from));

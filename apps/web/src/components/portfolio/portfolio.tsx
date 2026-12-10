@@ -12,8 +12,9 @@ import {
   type ProjectStatus,
 } from "@nirman/shared";
 import { cn } from "@/lib/utils";
-import { formatCount, relativeDays } from "@/lib/format";
-import { HEALTH_META, HEALTH_ORDER, HealthChip } from "@/components/dashboard/health-chip";
+import { daysSince, daysUntil, formatCount, initials, relativeDays } from "@/lib/format";
+import { HEALTH_COLOR, HEALTH_META, HEALTH_ORDER, HealthChip } from "@/components/dashboard/health-chip";
+import { ProgressRing, SegmentedBar } from "@/components/charts/figures";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -249,6 +250,7 @@ export function Portfolio({ rows, today }: { rows: PortfolioRow[]; today: string
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Filter by status">
           {chips.map(({ value, label, Icon, text }) => {
             const active = healthFilter === value;
+            const dot = value === "all" || value === "attention" ? null : HEALTH_COLOR[value];
             return (
               <button
                 key={value}
@@ -260,6 +262,7 @@ export function Portfolio({ rows, today }: { rows: PortfolioRow[]; today: string
                   active ? "border-brand bg-brand-soft font-medium text-brand-ink" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
                 )}
               >
+                {dot ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} aria-hidden="true" /> : null}
                 {Icon ? <Icon className={cn("h-3.5 w-3.5", active ? "" : text)} aria-hidden="true" /> : null}
                 {label}
                 <span className={cn("figures rounded-full px-1.5 text-xs", active ? "bg-surface/70" : "bg-surface-2 text-ink-3")}>
@@ -269,6 +272,10 @@ export function Portfolio({ rows, today }: { rows: PortfolioRow[]; today: string
             );
           })}
         </div>
+        <SegmentedBar
+          label="Projects in this list by status"
+          segments={[...HEALTH_ORDER].reverse().map((status) => ({ key: status, label: HEALTH_META[status].label, value: healthCounts[status], color: HEALTH_COLOR[status] }))}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-ink-3" aria-live="polite">
@@ -315,25 +322,85 @@ export function Portfolio({ rows, today }: { rows: PortfolioRow[]; today: string
   );
 }
 
-function TargetBar({ target }: { target: PortfolioRow["mainTarget"] }) {
-  if (!target) return <span className="text-xs text-ink-3">No target set</span>;
-  const width = Math.min(100, Math.max(0, target.percent));
-  const tone = target.percent >= 100 ? "bg-ok" : target.percent >= 50 ? "bg-info" : target.percent >= 25 ? "bg-warn" : "bg-bad";
+/** A stable colour per partner name (colour follows the partner, never its position in a list). */
+function partnerColor(name: string): string {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return `var(--cat-${(hash % 8) + 1})`;
+}
+
+function PartnerStack({ partners }: { partners: string[] }) {
+  if (partners.length === 0) return null;
+  const shown = partners.slice(0, 3);
   return (
-    <div className="min-w-0" title={`${target.name}: ${Math.round(target.percent)}% of target`}>
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="truncate text-ink-3">{target.name}</span>
-        <span className="figures shrink-0 font-medium text-ink">{Math.round(target.percent)}%</span>
-      </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-        <span className={cn("motion-bar block h-full rounded-full", tone)} style={{ width: `${width}%` }} />
-      </div>
-    </div>
+    <span className="flex shrink-0 -space-x-1.5" title={partners.join(", ")}>
+      {shown.map((name) => (
+        <span
+          key={name}
+          className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold text-ink ring-2 ring-surface"
+          style={{ backgroundColor: `color-mix(in oklab, ${partnerColor(name)} 26%, var(--surface))` }}
+          aria-hidden="true"
+        >
+          {initials(name)}
+        </span>
+      ))}
+      {partners.length > shown.length ? (
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-3 text-[10px] font-semibold text-ink-2 ring-2 ring-surface" aria-hidden="true">
+          +{partners.length - shown.length}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
-function lastUpdate(row: PortfolioRow, today: string): string {
-  return row.latestSubmissionAt ? relativeDays(row.latestSubmissionAt, today) : "No update yet";
+function freshnessColor(days: number | null): string {
+  if (days === null) return "var(--line-strong)";
+  if (days <= 7) return "var(--ok)";
+  if (days <= 14) return "var(--seq-2)";
+  if (days <= 30) return "var(--quiet)";
+  return "var(--warn)";
+}
+
+/** How long ago the last approved update came in: a dot for a glance, words for the meaning. */
+function LastUpdate({ row, today, className }: { row: PortfolioRow; today: string; className?: string }) {
+  const days = row.latestSubmissionAt ? daysSince(row.latestSubmissionAt, today) : null;
+  return (
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: freshnessColor(days) }} aria-hidden="true" />
+      <span className="truncate">{row.latestSubmissionAt ? relativeDays(row.latestSubmissionAt, today) : "No update yet"}</span>
+    </span>
+  );
+}
+
+function MilestoneDue({ date, today }: { date: string | null; today: string }) {
+  if (!date) return <span className="text-ink-3">None due</span>;
+  const days = daysUntil(date, today);
+  const note = days < 0 ? `${formatCount(-days)} d late` : days === 0 ? "Today" : `in ${formatCount(days)} d`;
+  return (
+    <span className="flex flex-col">
+      <span className="figures text-ink-2">{formatDate(date)}</span>
+      <span className={cn("text-xs", days < 0 ? "font-medium text-bad-ink" : days <= 14 ? "font-medium text-warn-ink" : "text-ink-3")}>{note}</span>
+    </span>
+  );
+}
+
+function ringColor(percent: number): string {
+  return percent >= 100 ? "var(--ok)" : "var(--brand)";
+}
+
+function TargetCell({ target }: { target: PortfolioRow["mainTarget"] }) {
+  if (!target) return <span className="text-xs text-ink-3">No target set</span>;
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <ProgressRing percent={target.percent} size={36} color={ringColor(target.percent)} label={`${target.name}: ${Math.round(target.percent)}% of target`} />
+      <div className="min-w-0">
+        <p className="truncate text-sm text-ink-2" title={target.name}>
+          {target.name}
+        </p>
+        <p className="figures text-xs text-ink-3">{Math.round(target.percent)}% of target</p>
+      </div>
+    </div>
+  );
 }
 
 function SortHeader({ label, sortKey, sort, onSort, className }: { label: string; sortKey: SortKey; sort: SortKey; onSort: (key: SortKey) => void; className?: string }) {
@@ -355,17 +422,17 @@ function SortHeader({ label, sortKey, sort, onSort, className }: { label: string
 /** Desktop table. Phones get the card list instead, so nothing scrolls sideways. */
 function ProjectTable({ rows, today, sort, onSort }: { rows: PortfolioRow[]; today: string; sort: SortKey; onSort: (key: SortKey) => void }) {
   return (
-    <div className="hidden rounded-xl border border-line bg-surface shadow-xs md:block">
+    <div className="hidden overflow-hidden rounded-xl border border-line bg-surface shadow-xs md:block">
       <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">Projects</caption>
         <colgroup>
-          <col className="w-[34%]" />
+          <col className="w-[33%]" />
+          <col className="w-[17%]" />
+          <col className="hidden w-[21%] lg:table-column" />
           <col className="w-[15%]" />
-          <col className="hidden w-[23%] lg:table-column" />
-          <col className="w-[13%]" />
-          <col className="w-[15%]" />
+          <col className="w-[14%]" />
         </colgroup>
-        <thead className="sticky top-14 z-10 border-b border-line bg-surface-2/95 backdrop-blur lg:top-16">
+        <thead className="border-b border-line bg-surface-2">
           <tr>
             <SortHeader label="Project" sortKey="name" sort={sort} onSort={onSort} />
             <SortHeader label="Status" sortKey="severity" sort={sort} onSort={onSort} />
@@ -378,17 +445,27 @@ function ProjectTable({ rows, today, sort, onSort }: { rows: PortfolioRow[]; tod
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((row) => (
-            <tr key={row.id} className="group relative transition-colors hover:bg-surface-2/60">
-              <td className="px-4 py-3 pl-5 align-top">
-                <Link href={`/projects/${row.id}`} className="block truncate font-medium text-ink after:absolute after:inset-0 group-hover:text-brand-ink" title={row.name}>
-                  {row.name}
-                </Link>
-                <span className="mt-0.5 block truncate text-xs text-ink-3" title={row.partners.join(", ")}>
-                  <span className="figures">{row.code}</span>
-                  {row.partners.length ? ` · ${row.partners.join(", ")}` : ""}
-                </span>
+            <tr key={row.id} className="group relative transition-colors hover:bg-surface-2/70">
+              <td className="relative py-3 pl-5 pr-4 align-middle">
+                <span className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: HEALTH_COLOR[row.health] }} aria-hidden="true" />
+                <div className="flex min-w-0 items-center gap-3">
+                  <PartnerStack partners={row.partners} />
+                  <div className="min-w-0">
+                    <Link
+                      href={`/projects/${row.id}`}
+                      className="block truncate font-medium text-ink after:absolute after:inset-0 group-hover:text-brand-ink"
+                      title={row.name}
+                    >
+                      {row.name}
+                    </Link>
+                    <span className="mt-0.5 block truncate text-xs text-ink-3" title={row.partners.join(", ")}>
+                      <span className="figures">{row.code}</span>
+                      {row.partners.length ? ` · ${row.partners.join(", ")}` : ""}
+                    </span>
+                  </div>
+                </div>
               </td>
-              <td className="px-4 py-3 align-top">
+              <td className="px-4 py-3 align-middle">
                 <HealthChip status={row.health} />
                 {row.reason ? (
                   <span className="mt-1 block truncate text-xs text-ink-3" title={row.reason}>
@@ -396,11 +473,15 @@ function ProjectTable({ rows, today, sort, onSort }: { rows: PortfolioRow[]; tod
                   </span>
                 ) : null}
               </td>
-              <td className="hidden px-4 py-3 align-top lg:table-cell">
-                <TargetBar target={row.mainTarget} />
+              <td className="hidden px-4 py-3 align-middle lg:table-cell">
+                <TargetCell target={row.mainTarget} />
               </td>
-              <td className="px-4 py-3 align-top text-ink-2">{lastUpdate(row, today)}</td>
-              <td className="figures px-4 py-3 pr-5 align-top text-ink-2">{row.nextMilestoneDate ? formatDate(row.nextMilestoneDate) : <span className="text-ink-3">None due</span>}</td>
+              <td className="px-4 py-3 align-middle text-ink-2">
+                <LastUpdate row={row} today={today} className="max-w-full" />
+              </td>
+              <td className="px-4 py-3 pr-5 align-middle">
+                <MilestoneDue date={row.nextMilestoneDate} today={today} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -413,11 +494,12 @@ function ProjectCard({ row, today, compact = false }: { row: PortfolioRow; today
   return (
     <Link
       href={`/projects/${row.id}`}
-      className="group flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-md"
+      className="group relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5 shadow-xs transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-line-strong hover:shadow-md"
     >
+      <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: HEALTH_COLOR[row.health] }} aria-hidden="true" />
       <div className="flex items-start justify-between gap-2">
         <HealthChip status={row.health} />
-        {!compact ? <ProjectStatusBadge status={row.state} label={PROJECT_STATUS_LABELS[row.state]} /> : null}
+        {!compact ? <ProjectStatusBadge status={row.state} label={PROJECT_STATUS_LABELS[row.state]} /> : <PartnerStack partners={row.partners} />}
       </div>
       <div className="min-w-0">
         <p className="line-clamp-2 font-medium leading-snug text-ink group-hover:text-brand-ink" title={row.name}>
@@ -428,10 +510,18 @@ function ProjectCard({ row, today, compact = false }: { row: PortfolioRow; today
           {row.partners.length ? ` · ${row.partners.join(", ")}` : ""}
         </p>
       </div>
-      {row.reason ? <p className="line-clamp-2 text-sm text-ink-3">{row.reason}</p> : null}
-      <div className="mt-auto space-y-3 border-t border-line pt-3">
-        <TargetBar target={row.mainTarget} />
-        <p className="text-xs text-ink-3">Updated {lastUpdate(row, today).toLowerCase()}</p>
+      {row.reason && !compact ? <p className="line-clamp-2 text-sm text-ink-3">{row.reason}</p> : null}
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3">
+        <TargetCell target={row.mainTarget} />
+        {!compact ? <PartnerStack partners={row.partners} /> : null}
+      </div>
+      <div className="flex items-center justify-between gap-3 text-xs text-ink-3">
+        <LastUpdate row={row} today={today} className="min-w-0" />
+        {row.nextMilestoneDate ? (
+          <span className={cn("shrink-0", daysUntil(row.nextMilestoneDate, today) < 0 && "font-medium text-bad-ink")}>
+            {daysUntil(row.nextMilestoneDate, today) < 0 ? `Milestone ${formatCount(-daysUntil(row.nextMilestoneDate, today))} d late` : `Next ${formatDate(row.nextMilestoneDate)}`}
+          </span>
+        ) : null}
       </div>
     </Link>
   );
@@ -453,14 +543,18 @@ function BoardColumn({ status, rows, today }: { status: ProjectHealth; rows: Por
   const { Icon, label, text } = HEALTH_META[status];
   const shown = expanded ? rows : rows.slice(0, BOARD_COLUMN_LIMIT);
   return (
-    <section aria-label={`${label}, ${rows.length} projects`} className="flex w-[85vw] max-w-sm shrink-0 snap-start flex-col rounded-xl border border-line bg-surface-2/50 sm:w-80 xl:w-auto xl:max-w-none">
+    <section
+      aria-label={`${label}, ${rows.length} projects`}
+      className="flex w-[85vw] max-w-sm shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-line bg-surface-2/60 sm:w-80 xl:w-auto xl:max-w-none"
+    >
+      <span className="h-1 w-full" style={{ backgroundColor: HEALTH_COLOR[status] }} aria-hidden="true" />
       <header className="flex items-center gap-2 px-4 py-3">
         <Icon className={cn("h-4 w-4", text)} aria-hidden="true" />
         <h3 className="flex-1 text-sm font-semibold text-ink">{label}</h3>
-        <span className="figures rounded-full bg-surface px-2 text-xs font-medium text-ink-2">{formatCount(rows.length)}</span>
+        <span className="figures rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-ink-2 ring-1 ring-line">{formatCount(rows.length)}</span>
       </header>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
-        {rows.length === 0 ? <p className="px-2 pb-3 text-sm text-ink-3">None</p> : null}
+        {rows.length === 0 ? <p className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-sm text-ink-3">None</p> : null}
         {shown.map((row) => (
           <ProjectCard key={row.id} row={row} today={today} compact />
         ))}

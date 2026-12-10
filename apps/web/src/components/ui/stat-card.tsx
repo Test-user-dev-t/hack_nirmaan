@@ -40,12 +40,7 @@ export function StatCard({
           <Icon className="h-[18px] w-[18px]" />
         </span>
       </div>
-      <p
-        className={cn(
-          "figures mt-1 font-display font-semibold tracking-tight text-ink",
-          String(value).length > 9 ? "text-2xl" : "text-[2.25rem] leading-none"
-        )}
-      >
+      <p className={cn("mt-1 font-semibold tracking-tight text-ink", String(value).length > 9 ? "text-2xl" : "text-[2rem] leading-none")}>
         {value}
       </p>
       {hint ? <div className="mt-2 text-sm text-ink-3">{hint}</div> : null}
