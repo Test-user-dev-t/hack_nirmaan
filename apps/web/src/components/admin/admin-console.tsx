@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Archive,
@@ -38,7 +38,12 @@ import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
-type AdminTab = "people" | "catalog" | "audit";
+const ADMIN_TABS = [
+  { id: "people", label: "People & Access", icon: Users },
+  { id: "catalog", label: "Catalog Masters", icon: Tag },
+  { id: "audit", label: "Immutable Audit Log", icon: ScrollText },
+] as const;
+type AdminTab = (typeof ADMIN_TABS)[number]["id"];
 
 export function AdminConsole({
   initialPeople,
@@ -280,17 +285,27 @@ export function AdminConsole({
     }
   }
 
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
+    const count = ADMIN_TABS.length;
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowRight": nextIndex = (index + 1) % count; break;
+      case "ArrowLeft": nextIndex = (index + count - 1) % count; break;
+      case "Home": nextIndex = 0; break;
+      case "End": nextIndex = count - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    const nextTab = ADMIN_TABS[nextIndex]!;
+    setTab(nextTab.id);
+    document.getElementById(`admin-tab-${nextTab.id}`)?.focus();
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Administration sections" className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
-          {(
-            [
-              { id: "people", label: "People & Access", icon: Users },
-              { id: "catalog", label: "Catalog Masters", icon: Tag },
-              { id: "audit", label: "Immutable Audit Log", icon: ScrollText },
-            ] as const
-          ).map((t) => {
+        <div role="tablist" aria-label="Administration sections" className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-1">
+          {ADMIN_TABS.map((t, index) => {
             const Icon = t.icon;
             const active = tab === t.id;
             return (
@@ -298,8 +313,12 @@ export function AdminConsole({
                 key={t.id}
                 type="button"
                 role="tab"
+                id={`admin-tab-${t.id}`}
+                aria-controls={`admin-panel-${t.id}`}
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setTab(t.id)}
+                onKeyDown={(event) => navigateTabs(event, index)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                   active ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -319,8 +338,8 @@ export function AdminConsole({
         ) : null}
       </div>
 
-      {tab === "people" ? (
-        <div className="space-y-6">
+      <div>
+        <div role="tabpanel" id="admin-panel-people" aria-labelledby="admin-tab-people" hidden={tab !== "people"} className="space-y-6">
           <Card className="overflow-hidden">
             <CardHeader>
               <CardTitle>Nirmaan core staff ({peopleData.staff.length})</CardTitle>
@@ -375,7 +394,7 @@ export function AdminConsole({
                       </TD>
                       <TD className="text-right">
                         {isSelf ? (
-                          <span className="text-xs text-slate-400">Protected</span>
+                          <span className="text-xs text-slate-500">Protected</span>
                         ) : member.disabledAt ? (
                           <Button
                             type="button"
@@ -511,10 +530,8 @@ export function AdminConsole({
             )}
           </Card>
         </div>
-      ) : null}
 
-      {tab === "catalog" ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div role="tabpanel" id="admin-panel-catalog" aria-labelledby="admin-tab-catalog" hidden={tab !== "catalog"} className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Expense categories</CardTitle>
@@ -536,7 +553,7 @@ export function AdminConsole({
               <ul className="divide-y divide-slate-100 text-sm">
                 {categories.map((cat) => (
                   <li key={cat.id} className="flex items-center justify-between py-2.5">
-                    <span className={cat.archivedAt ? "text-slate-400 line-through" : "font-medium text-slate-900"}>
+                    <span className={cat.archivedAt ? "text-slate-500 line-through" : "font-medium text-slate-900"}>
                       {cat.name}
                     </span>
                     <Button type="button" size="sm" variant="ghost" onClick={() => void toggleCategory(cat)}>
@@ -578,10 +595,10 @@ export function AdminConsole({
                 {kinds.map((kind) => (
                   <li key={kind.id} className="flex items-center justify-between py-2.5">
                     <div>
-                      <span className={kind.archivedAt ? "text-slate-400 line-through" : "font-medium text-slate-900"}>
+                      <span className={kind.archivedAt ? "text-slate-500 line-through" : "font-medium text-slate-900"}>
                         {kind.label}
                       </span>
-                      <span className="ml-2 font-mono text-xs text-slate-400">{kind.key}</span>
+                      <span className="ml-2 font-mono text-xs text-slate-500">{kind.key}</span>
                     </div>
                     <Button type="button" size="sm" variant="ghost" onClick={() => void toggleKind(kind)}>
                       {kind.archivedAt ? (
@@ -600,10 +617,8 @@ export function AdminConsole({
             </CardContent>
           </Card>
         </div>
-      ) : null}
 
-      {tab === "audit" ? (
-        <Card className="overflow-hidden">
+        <Card role="tabpanel" id="admin-panel-audit" aria-labelledby="admin-tab-audit" hidden={tab !== "audit"} className="overflow-hidden">
           <CardHeader>
             <CardTitle>Governance audit log</CardTitle>
             <CardDescription>Append-only cryptographic record of role changes, reviews, grants, and disbursements.</CardDescription>
@@ -692,7 +707,7 @@ export function AdminConsole({
             </>
           )}
         </Card>
-      ) : null}
+      </div>
 
       <Drawer open={createOpen} onOpenChange={setCreateOpen}>
         <DrawerContent
@@ -786,13 +801,13 @@ export function AdminConsole({
             </dl>
             <div>
               <p className="mb-1 font-semibold text-slate-700">Before</p>
-              <pre className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-700">
+              <pre tabIndex={0} aria-label="Before changes" className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-700">
                 {JSON.stringify(inspectedEntry.beforeJson, null, 2) ?? "null"}
               </pre>
             </div>
             <div>
               <p className="mb-1 font-semibold text-slate-700">After</p>
-              <pre className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900">
+              <pre tabIndex={0} aria-label="After changes" className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900">
                 {JSON.stringify(inspectedEntry.afterJson, null, 2) ?? "null"}
               </pre>
             </div>

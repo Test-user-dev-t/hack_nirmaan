@@ -170,3 +170,9 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Fixed concurrent admin demotion, last active Partnership Manager counts, and donor download access ordering and financial redaction. No migrations or dependencies were added.
 - Local checks passed with 174 API tests, 18 web tests, 12 shared tests and 13 existing web lint warnings. Lane U6 covers the browser journeys.
 - PR publication is blocked by GitHub write access in this session.
+## Done (lane U6)
+
+- Added keyboard and axe coverage for Action Inbox, Calendar, all three Administration tabs, Operations, Field at 390 px, the impact-only Funder Portal, and Programmes. Added direct-navigation refusal checks for all five roles.
+- Fixed contrast in the calendar and admin screens, keyboard navigation in admin tabs and audit details, field spending labels and photo-picker focus, notification badge naming, and drawer focus restoration.
+- Verified 29 Playwright tests against the seeded Express, Postgres, and Azurite stack, plus 155 API tests in a separate migrated database, 18 web tests, and 12 shared tests. Dependency install, Prisma generation, type checking, lint, and the web build passed.
+- Next, publish the lane branch and open its PR against `claude/ui-impacthub-final`. GitHub rejected the branch push from this session. Manual screen-reader and cross-browser checks remain open.

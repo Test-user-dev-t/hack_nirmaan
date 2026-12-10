@@ -1,78 +1,42 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { PROJECT, USERS, signIn, type DemoRole } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { auditPage } from "./accessibility";
+import { PROJECT, signIn, STAFF_ROLES } from "./helpers";
 
 const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "funds", "reports", "team"] as const;
 
-async function collectViolations(page: Page, label: string, blockingFailures: string[]): Promise<void> {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator("main").waitFor({ state: "visible" });
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+test.use({ reducedMotion: "reduce" });
 
-  for (const violation of results.violations) {
-    const impact = violation.impact ?? "unknown";
-    const summary = violation.nodes
-      .map((n) => `${n.target.join(" ")} :: ${n.failureSummary ?? ""}`)
-      .join(" | ");
-    console.info(`[a11y:${label}] (${impact}) ${violation.id} (${violation.help}): ${summary}`);
-    if (impact === "serious" || impact === "critical") {
-      blockingFailures.push(`[${label}] (${impact}) ${violation.id}: ${summary}`);
-    }
-  }
-}
-
-test("login page passes WCAG A/AA serious and critical checks", async ({ page }) => {
-  const failures: string[] = [];
+test("login page passes WCAG 2.1 A/AA checks", async ({ page }) => {
   await page.goto("/login");
-  await collectViolations(page, "anonymous /login", failures);
-  expect(failures, failures.join("\n")).toEqual([]);
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await auditPage(page, "/login");
 });
 
-for (const role of Object.keys(USERS) as DemoRole[]) {
-  test(`${role} role pages pass WCAG A/AA serious and critical checks`, async ({ page }) => {
-    const failures: string[] = [];
+for (const role of STAFF_ROLES) {
+  test(`${role} existing screens pass WCAG 2.1 A/AA checks`, async ({ page }) => {
     await signIn(page, role);
+    const routes = [
+      "/dashboard",
+      "/projects",
+      ...PROJECT_TABS.map((tab) => `${PROJECT}?tab=${tab}`),
+      ...(role === "ops"
+        ? ["/forbidden"]
+        : ["/reviews", "/partners", "/partners/seed-partner-sahyog", "/grants/seed-grant-digital-fy26", "/projects/new"]),
+    ];
 
-    await page.goto("/dashboard");
-    await collectViolations(page, `${role} /dashboard`, failures);
-
-    await page.goto("/projects");
-    await collectViolations(page, `${role} /projects`, failures);
-
-    for (const tab of PROJECT_TABS) {
-      await page.goto(`${PROJECT}?tab=${tab}`);
-      await collectViolations(page, `${role} ${PROJECT}?tab=${tab}`, failures);
+    for (const route of routes) {
+      await page.goto(route);
+      await expect(page).toHaveURL(route);
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+      await auditPage(page, `${role} ${route}`);
     }
 
     await page.goto(`${PROJECT}?tab=progress`);
     const submissionLink = page.locator(`a[href^="${PROJECT}/submissions/"]`).first();
     const submissionHref = await submissionLink.getAttribute("href");
-    expect(submissionHref, "Expected at least one seeded submission link on progress tab").toBeTruthy();
+    expect(submissionHref, "Expected a seeded submission link on the progress tab").toBeTruthy();
     await page.goto(submissionHref!);
-    await collectViolations(page, `${role} submission detail`, failures);
-
-    if (role === "ops") {
-      await page.goto("/forbidden");
-      await collectViolations(page, `${role} /forbidden`, failures);
-    } else {
-      await page.goto("/reviews");
-      await collectViolations(page, `${role} /reviews`, failures);
-
-      await page.goto("/partners");
-      await collectViolations(page, `${role} /partners`, failures);
-
-      await page.goto("/partners/seed-partner-sahyog");
-      await collectViolations(page, `${role} /partners/seed-partner-sahyog`, failures);
-
-      await page.goto("/grants/seed-grant-digital-fy26");
-      await collectViolations(page, `${role} /grants/seed-grant-digital-fy26`, failures);
-
-      await page.goto("/projects/new");
-      await collectViolations(page, `${role} /projects/new`, failures);
-    }
-
-    expect(failures, `Serious/critical a11y violations for ${role}:\n${failures.join("\n")}`).toEqual([]);
+    await expect(page).toHaveURL(submissionHref!);
+    await auditPage(page, `${role} submission detail`);
   });
 }

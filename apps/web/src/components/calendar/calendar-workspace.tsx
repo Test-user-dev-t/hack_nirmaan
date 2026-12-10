@@ -231,7 +231,7 @@ export function CalendarWorkspace({
               <CardDescription>Click any date to inspect deadlines on that day.</CardDescription>
             </CardHeader>
             <CardContent className="p-3 sm:p-4">
-              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
                   <div key={d} className="py-1.5">{d}</div>
                 ))}
