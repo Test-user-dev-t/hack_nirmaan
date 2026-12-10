@@ -43,6 +43,7 @@ ENV PORT=4000
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 api
 COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/apps/api/package.json apps/api/package.json
 COPY --from=builder /app/apps/api/dist apps/api/dist
