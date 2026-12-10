@@ -205,3 +205,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - The printable report reader uses the redacted frozen snapshot and includes PDF and Excel downloads, acknowledgement, and the report conversation. Playwright covers the impact-only workflow at 390 px with keyboard and axe checks.
 - Next, publish the portal response contracts in shared types and OpenAPI. Frozen spending figures keep the values from issuance. Older snapshots lack bill-check provenance. Replies remain available until a follow-up is sent.
 - Verification passed for the install, Prisma generation, type checking, lint, web build, 199 API tests against migrated Postgres, 18 web tests, 12 shared tests, and all 31 Playwright tests against a separately seeded Postgres and Azurite stack. GitHub denied the lane branch push with HTTP 403, so PR publication is pending.
+## Done (lane V4)
+
+- Field Today shows the assigned site, unfinished activities due by Sunday, overdue activities, the latest review status, and a primary update action. The five-step form shows approved site figures, activity status, notes and spending, photos, and a review before sending.
+- Drafts keep photos and consent choices in IndexedDB. Queued updates and corrections replay with the same client ID when the field page is open online. History shows reviewer feedback and correction status. Blockers support one private photo and show whether the issue was resolved. The field inbox shows review and site notifications.
+- Verified dependency install, Prisma generation, typecheck, lint, web build, 198 Postgres API tests, 32 web and shared unit tests, and all 32 Playwright tests on a separately seeded database with Azurite. The field checks include keyboard and axe coverage at 360 and 390 px.
+- Next: surface blocker photos in staff triage after adding a project-scoped read path there. A correction can include newly attached photos. Earlier photos stay with the original update. Site selection stays within the current single-site field scope.
+- V6 request: populated alerts in the staff Action Inbox have an invalid `aria-label` on the unread dot and low-contrast timestamps. The field Playwright journey runs after the seeded screen checks because it sends real staff notifications.
+- PR publication is blocked by GitHub write access in this session. The changes are based on `claude/ui-impacthub-final`.

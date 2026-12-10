@@ -1,8 +1,20 @@
-import { parseDateOnly, type FieldSubmissionInput } from "@nirman/shared";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { parseDateOnly, toDateOnly, type FieldSubmissionInput } from "@nirman/shared";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createLogin, signedIn, truncateFixtures, type SignedInClient } from "@/__tests__/http-fixtures";
 import { createApp } from "@/app";
 import { prisma } from "@/lib/db";
+import { today } from "@/modules/projects/today";
+import { createReadSasUrl } from "@/modules/storage/blob";
+import { verifyUploadedPhoto } from "@/modules/storage/verify";
+
+vi.mock("@/modules/storage/verify", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/modules/storage/verify")>(),
+  verifyUploadedPhoto: vi.fn(async () => ({ contentType: "image/png", contentLength: 68 })),
+}));
+vi.mock("@/modules/storage/blob", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/modules/storage/blob")>(),
+  createReadSasUrl: vi.fn(async () => ({ url: "https://example.invalid/private", expiresAt: "2026-12-15T00:00:00Z" })),
+}));
 
 const app = createApp();
 const projectId = "field-project";
@@ -67,8 +79,8 @@ describe("field routes (HTTP and Postgres)", () => {
     ] });
     const milestoneId = project.milestones[0]!.id;
     await prisma.activity.createMany({ data: [
-      { id: eastActivity, siteId: eastSite, milestoneId, title: "East visit" },
-      { id: westActivity, siteId: westSite, milestoneId, title: "West visit" },
+      { id: eastActivity, siteId: eastSite, milestoneId, title: "East visit", dueDate: today() },
+      { id: westActivity, siteId: westSite, milestoneId, title: "West visit", dueDate: today() },
     ] });
     for (const site of [
       { siteId: eastSite, submittedById: eastUser, value: "10" },
@@ -95,11 +107,12 @@ describe("field routes (HTTP and Postgres)", () => {
   });
 
   it("scopes activities, verified baselines, history and corrections to the field coordinator's site", async () => {
-    const today = await east.get("/api/field/today").expect(200);
-    expect(today.body).toMatchObject({
+    const fieldToday = await east.get("/api/field/today").expect(200);
+    expect(fieldToday.body).toMatchObject({
       site: { id: eastSite },
       project: { id: projectId },
       activities: [{ id: eastActivity }],
+      dueActivities: [{ id: eastActivity, title: "East visit", dueOn: toDateOnly(today()), overdue: false }],
       baselines: [{ kpiId, siteId: eastSite, value: "10" }],
       kpis: [{ id: kpiId, lastVerified: "10" }],
     });
@@ -119,6 +132,7 @@ describe("field routes (HTTP and Postgres)", () => {
     await outsider.get(`${submissions}/${eastSite}-verified`).expect(403);
     await outsider.post(`${submissions}/${eastSite}-verified/correct`).send(update).expect(403);
     await staff.get("/api/field/today").expect(403);
+    await east.post(submissions).send({ ...update, draftOwnerId: westUser }).expect(403);
   });
 
   it("replays updates and corrections by clientId without inserting another submission or audit entry", async () => {
@@ -175,5 +189,27 @@ describe("field routes (HTTP and Postgres)", () => {
     ]);
     const audit = await prisma.auditLog.findMany({ where: { entityType: "comment", entityId: id } });
     expect(audit.map((entry) => entry.action).sort()).toEqual(["create", "resolve"]);
+  });
+
+  it("keeps a verified blocker attachment private to the coordinator at the assigned site", async () => {
+    const photo = { fileName: "gate.png", contentType: "image/png", sizeBytes: 68, blobName: `uploads/${eastUser}/gate.png` };
+    const input = { body: "Gate photo", siteId: eastSite, activityId: eastActivity, clientId: "field-photo-01", photo };
+    await outsider.post(blockers).send(input).expect(403);
+    expect(verifyUploadedPhoto).not.toHaveBeenCalled();
+
+    const result = await east.post(blockers).send(input).expect(201);
+    const id = result.body.id as string;
+    expect(verifyUploadedPhoto).toHaveBeenCalledWith(expect.objectContaining({ id: eastUser }), photo);
+    await east.post(blockers).send(input).expect(200, { id, duplicate: true });
+    expect(verifyUploadedPhoto).toHaveBeenCalledTimes(1);
+    const list = await east.get(blockers).expect(200);
+    expect(list.body.blockers).toContainEqual(expect.objectContaining({ id, photoName: "gate.png" }));
+
+    const route = `${blockers}/${id}/photo`;
+    await outsider.get(route).expect(403);
+    await west.get(route).expect(403);
+    expect(createReadSasUrl).not.toHaveBeenCalled();
+    await east.get(route).expect(200).expect("Cache-Control", "private, no-store");
+    expect(createReadSasUrl).toHaveBeenCalledWith(photo.blobName);
   });
 });

@@ -2,6 +2,7 @@ import type { PageRequest } from "@/lib/pagination";
 import type { ActivityState, Prisma } from "@prisma/client";
 import {
   fieldOutcomeFor,
+  parseDateOnly,
   periodLabel,
   reportableMonths,
   toDateOnly,
@@ -13,7 +14,7 @@ import { prisma } from "@/lib/db";
 import { assertFieldScope, type AuthenticatedUser, type FieldScope } from "@/lib/permissions";
 import { activeExpenseCategoryNames } from "@/modules/catalog/service";
 import { decodeExpense } from "@/modules/money/encoding";
-import { loadApprovedProgress } from "@/modules/progress/approved-data";
+import { countableSubmissions, summarizeApproved } from "@/modules/progress/approved-data";
 import { today } from "@/modules/projects/today";
 import { submissionState } from "@/modules/submissions/approved";
 
@@ -105,49 +106,73 @@ function activityOutcomes(
   });
 }
 
+export function endOfFieldWeek(date: string): string {
+  const day = parseDateOnly(date);
+  day.setUTCDate(day.getUTCDate() + (7 - day.getUTCDay()) % 7);
+  return toDateOnly(day);
+}
+
 /** Everything the "Today" screen and the report form need, and nothing about the wider project. */
-export async function getFieldToday(user: AuthenticatedUser | null | undefined): Promise<FieldToday> {
+export async function getFieldToday(user: AuthenticatedUser | null | undefined) {
   const scope = await assertFieldScope(user);
   const todayText = toDateOnly(today());
-  const [site, project, activities, kpis, progress, own] = await Promise.all([
+  const [site, project, activities, kpis, approved, own] = await Promise.all([
     prisma.site.findUniqueOrThrow({ where: { id: scope.siteId }, select: { id: true, name: true } }),
     prisma.project.findUniqueOrThrow({ where: { id: scope.projectId }, select: { id: true, name: true } }),
     prisma.activity.findMany({
       where: assignedActivitiesWhere(scope),
       orderBy: [{ milestone: { targetDate: "asc" } }, { sortOrder: "asc" }, { title: "asc" }],
-      select: { id: true, title: true },
+      select: { id: true, title: true, dueDate: true },
     }),
     prisma.kpi.findMany({
       where: { projectId: scope.projectId },
       orderBy: { name: "asc" },
       select: { id: true, name: true, unit: true, aggregation: true },
     }),
-    loadApprovedProgress(scope.projectId),
+    countableSubmissions(scope.projectId),
     loadOwnUpdates(scope, 20),
   ]);
 
   // Only this site's own last verified figures; never other sites or project totals.
-  const baselines = progress.baselines.filter((row) => row.siteId === scope.siteId);
+  const summary = summarizeApproved(approved, kpis);
+  const baselines = summary.baselines.filter((row) => row.siteId === scope.siteId);
+  const lastApproved = new Map<string, string>();
+  for (const submission of approved) {
+    for (const row of submission.kpiValues) {
+      if (row.siteId === scope.siteId && !lastApproved.has(row.kpiId)) {
+        lastApproved.set(row.kpiId, row.value.toString());
+      }
+    }
+  }
   const months = reportableMonths(todayText, 3);
   const latest = months[0];
   const reported = new Set(own.map((u) => u.periodStart));
   const due = latest && !reported.has(latest.start) ? latest : null;
 
-  return {
+  const activityList = activityOutcomes(activities, own, summary.activityStates);
+  const outcomes = new Map(activityList.map((activity) => [activity.id, activity.outcome]));
+  const weekEnd = endOfFieldWeek(todayText);
+  const dueActivities = activities.flatMap(({ id, title, dueDate }) => {
+    if (!dueDate || outcomes.get(id) === "done") return [];
+    const dueOn = toDateOnly(dueDate);
+    return dueOn <= weekEnd ? [{ id, title, dueOn, overdue: dueOn < todayText }] : [];
+  }).sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+  const details = {
     site,
     project,
     today: todayText,
     due,
     months,
-    activities: activityOutcomes(activities, own, progress.activityStates),
+    activities: activityList,
     kpis: kpis.map((kpi) => ({
       ...kpi,
-      lastVerified: baselines.find((row) => row.kpiId === kpi.id)?.value ?? null,
+      lastVerified: lastApproved.get(kpi.id) ?? null,
     })),
     baselines,
     expenseCategories: await activeExpenseCategoryNames(),
     recent: own.slice(0, 5),
-  };
+  } satisfies FieldToday;
+  return { ...details, dueActivities };
 }
 
 /** The coordinator's own history, newest first, with the review outcome on each. */
