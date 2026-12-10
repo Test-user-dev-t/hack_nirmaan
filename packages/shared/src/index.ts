@@ -1,5 +1,6 @@
 export * from "./api";
 export * from "./dates";
+export * from "./financial-year";
 export * from "./enums";
 export * from "./labels";
 export * from "./permissions";

@@ -1,7 +1,24 @@
 import ExcelJS from "exceljs";
-import { formatDate, reportTables, type ReportData, type ReportMeta, type ReportTableOptions } from "@nirman/shared";
+import { formatDate, reportTables, type ReportData, type ReportMeta, type ReportTable, type ReportTableOptions } from "@nirman/shared";
 
 const FORMATS = { number: "#,##0.####", money: "#,##0.00", percent: "0.0\"%\"" } as const;
+
+export function addReportTable(book: ExcelJS.Workbook, name: string, table: ReportTable): void {
+  const sheet = book.addWorksheet(name);
+  sheet.columns = table.columns.map((header, i) => ({ header, width: Math.max(12, (table.widths[i] ?? 1) * 10) }));
+  sheet.getRow(1).font = { bold: true };
+  for (const row of table.rows) {
+    const added = sheet.addRow(row.map((cell) => {
+      if (typeof cell === "string") return cell;
+      // Excel numbers have at most 15 significant digits. Retain large exact totals as text.
+      return cell.number.replace(/[^0-9]/g, "").replace(/^0+|0+$/g, "").length > 15 ? cell.number : Number(cell.number);
+    }));
+    row.forEach((cell, i) => {
+      if (typeof cell !== "string") added.getCell(i + 1).numFmt = FORMATS[cell.format];
+    });
+  }
+  if (table.rows.length === 0) sheet.addRow([table.empty]);
+}
 
 /** The same tables as the PDF, one sheet each, with numbers as real numbers. */
 export async function buildReportWorkbook(data: ReportData, meta: ReportMeta, options: ReportTableOptions = {}): Promise<Buffer> {
@@ -23,16 +40,7 @@ export async function buildReportWorkbook(data: ReportData, meta: ReportMeta, op
   summary.getRow(1).font = { bold: true, size: 14 };
 
   for (const table of reportTables(data, options)) {
-    const sheet = book.addWorksheet(table.title.split(/[(:]/)[0]!.trim().slice(0, 31));
-    sheet.columns = table.columns.map((header, i) => ({ header, width: Math.max(12, (table.widths[i] ?? 1) * 10) }));
-    sheet.getRow(1).font = { bold: true };
-    for (const row of table.rows) {
-      const added = sheet.addRow(row.map((cell) => (typeof cell === "string" ? cell : Number(cell.number))));
-      row.forEach((cell, i) => {
-        if (typeof cell !== "string") added.getCell(i + 1).numFmt = FORMATS[cell.format];
-      });
-    }
-    if (table.rows.length === 0) sheet.addRow([table.empty]);
+    addReportTable(book, table.title.split(/[(:]/)[0]!.trim().slice(0, 31), table);
   }
 
   const photos = book.addWorksheet("Photos");

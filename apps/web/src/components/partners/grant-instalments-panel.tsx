@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Plus, XCircle } from "lucide-react";
+import { CalendarClock, Download, Plus, XCircle } from "lucide-react";
 import {
   formatDate,
   type GrantInstalments,
@@ -26,6 +26,41 @@ const INSTALMENT_BADGE: Record<InstalmentStatus, { label: string; variant: "defa
   overdue: { label: "Overdue", variant: "danger" },
   cancelled: { label: "Cancelled", variant: "secondary" },
 };
+
+export function UtilisationCertificatePanel({
+  grantId, financialYears, defaultYear,
+}: {
+  grantId: string;
+  financialYears: string[];
+  defaultYear: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Utilisation certificate</CardTitle>
+        <CardDescription>Download received funds, approved spending and balance for April to March.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={`/api/grants/${encodeURIComponent(grantId)}/utilisation-certificate`} method="get"
+          className="flex flex-wrap items-end gap-3">
+          <div className="w-full space-y-1 sm:w-auto">
+            <Label htmlFor="certificate-fy">Financial year</Label>
+            <select id="certificate-fy" name="fy" defaultValue={defaultYear} required
+              className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+              {financialYears.map((fy) => <option key={fy} value={fy}>{fy}</option>)}
+            </select>
+          </div>
+          <Button type="submit" name="format" value="pdf">
+            <Download aria-hidden="true" /> Download PDF
+          </Button>
+          <Button type="submit" name="format" value="xlsx" variant="outline">
+            <Download aria-hidden="true" /> Download Excel
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
 
 /** Grant disbursement tranche schedule backed by /api/grants/:grantId/instalments. */
 export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {

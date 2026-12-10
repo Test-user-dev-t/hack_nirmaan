@@ -147,3 +147,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Photo upload links grant create access for five minutes. Verification records the Blob ETag in the audit log and confirmation rejects a changed revision.
 - The existing worker checks hourly for abandoned uploads aged 24 hours or more. It expires unused links, deletes abandoned blobs, and keeps verified uploads and referenced evidence. The worker needs the same `AZURE_STORAGE_CONNECTION_STRING` and `AZURE_STORAGE_CONTAINER` as the API. The default Compose worker does not yet receive these variables.
 - The API production dependency stage installs the API and shared workspaces with development, optional, and peer dependencies omitted. The Linux dependency tree shrank from 823 MiB to 245 MiB. Image size awaits a Docker daemon.
+## Done (lane U4)
+
+- The existing daily worker adds overdue instalments and report reminders at 7 days, 2 days and after the due date to the inbox and push queue. Events are deduplicated per recipient and day, and new inbox events are audited.
+- Admins and partnership staff with access to every linked project can download an April–March utilisation certificate from a grant page in PDF or Excel. Both formats show net receipts, approved spending by category and the resulting balance.
+- Spending on co-funded projects has no grant assignment. The certificate flags excluded approved spending and labels the balance before any share of it.
+- Verified with the requested checks, 159 API tests against migrated Postgres, and both keyboard-operated downloads at 390 px.
+- PR publication is pending because GitHub returned HTTP 403 for the lane branch push.
