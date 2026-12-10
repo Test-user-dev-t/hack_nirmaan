@@ -213,3 +213,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Next: surface blocker photos in staff triage after adding a project-scoped read path there. A correction can include newly attached photos. Earlier photos stay with the original update. Site selection stays within the current single-site field scope.
 - V6 request: populated alerts in the staff Action Inbox have an invalid `aria-label` on the unread dot and low-contrast timestamps. The field Playwright journey runs after the seeded screen checks because it sends real staff notifications.
 - PR publication is blocked by GitHub write access in this session. The changes are based on `claude/ui-impacthub-final`.
+## Done (lane V3)
+
+- Operations now opens an oldest-first work queue with inline first checks, field blocker resolution and coordinator assignment. Overdue work and queried expenses link to the corresponding project rows.
+- Project pages lead with health, the next milestone and waiting work. Overview shows recent updates and blockers. Plan groups milestones, sites, activities and KPI targets, with legacy links preserved.
+- Progress has a guided browser draft, the last approved KPI values, an explanation for lower cumulative figures, and photo consent and upload progress. Funds uses the live category catalog, private bills, finance-check status and append-only corrections.
+- Verified dependency install, Prisma generation, type checking, lint, the web build, 201 API tests against migrated Postgres, 18 web tests, 12 shared tests and all 33 Playwright tests against a separate seeded Postgres and Azurite stack. The operations browser journeys include 390 px layouts, keyboard controls and axe checks.
+- Uses the existing schema and dependencies. GitHub returned HTTP 403 for the branch push and PR creation. Next, publish the lane against `claude/ui-impacthub-final` with repository write access.

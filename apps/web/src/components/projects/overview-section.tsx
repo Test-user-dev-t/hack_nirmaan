@@ -15,8 +15,7 @@ function fundingTotals(project: ProjectDetail): string {
   return formatCurrencyTotals(project.funding.map((row) => ({ currency: row.currency, amount: row.amount })));
 }
 
-export function OverviewSection({ project }: { project: ProjectDetail }) {
-  const overdue = project.milestones.filter((m) => m.status === "overdue").length;
+export function OverviewSection({ project, overdue }: { project: ProjectDetail; overdue: number }) {
   const elapsed = timeElapsed(project);
   return (
     <div className="space-y-6">

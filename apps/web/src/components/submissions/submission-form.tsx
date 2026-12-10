@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCheck, Save } from "lucide-react";
-import { ACTIVITY_STATES, ACTIVITY_STATE_LABELS, type ActivityState, type SubmissionFormContext } from "@nirman/shared";
+import { ACTIVITY_STATES, ACTIVITY_STATE_LABELS, type ActivityState } from "@nirman/shared";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/submission-form";
 import { uploadPhoto } from "@/lib/upload-photo";
 import { cn } from "@/lib/utils";
+import type { ReportingFormContext } from "./reporting-context";
 import { LabelledField } from "./labelled-field";
 import { PhotoFields } from "./photo-fields";
 import { SubmissionSummary } from "./submission-summary";
@@ -102,7 +103,8 @@ function StepBar({
 const TIME = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
 
 /** Shows that typing is kept on this device, so a lost connection or closed tab loses nothing. */
-function DraftStatus({ savedAt, hasPhotos }: { savedAt: Date | null; hasPhotos: boolean }) {
+function DraftStatus({ savedAt, hasPhotos, unavailable }: { savedAt: Date | null; hasPhotos: boolean; unavailable: boolean }) {
+  if (unavailable) return <p role="status" className="text-sm text-amber-800">This browser could not save your draft. Keep this page open to keep your answers.</p>;
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
       <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", savedAt ? "bg-emerald-50 text-emerald-800" : "bg-slate-100")}>
@@ -115,9 +117,9 @@ function DraftStatus({ savedAt, hasPhotos }: { savedAt: Date | null; hasPhotos: 
 }
 
 /** 5-step guided progress submission form with local draft autosave. */
-export function SubmissionForm({ projectId, context }: { projectId: string; context: SubmissionFormContext }) {
+export function SubmissionForm({ projectId, userId, context }: { projectId: string; userId: string; context: ReportingFormContext }) {
   const router = useRouter();
-  const storageKey = draftStorageKey(projectId, context.correcting?.id);
+  const storageKey = draftStorageKey(`${userId}:${projectId}`, context.correcting?.id);
   const [step, setStep] = useState<SubmissionStep>(1);
   const [reachedStep, setReachedStep] = useState<SubmissionStep>(1);
   const [draft, setDraft] = useState<SubmissionDraft>(() => initialDraft(context));
@@ -127,16 +129,20 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const [draftUnavailable, setDraftUnavailable] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const restoredKey = useRef<string | null>(null);
   const didMountStep = useRef(false);
   const skipStepFocus = useRef(false);
 
-  // Restore saved draft on client mount so SSR markup matches initial render cleanly.
+  // A server refresh can update baselines while the user is still editing this draft.
   useEffect(() => {
+    if (restoredKey.current === storageKey) return;
+    restoredKey.current = storageKey;
     try {
       const saved = parseStoredDraft(window.localStorage.getItem(storageKey));
       if (saved) {
@@ -164,7 +170,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
         setSavedAt(null);
       }
     } catch {
-      // Ignore storage quota or security errors.
+      setDraftUnavailable(true);
     }
   }, [draft, hydrated, storageKey, context]);
 
@@ -290,7 +296,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
         const mapped = toFieldErrors(error.fieldErrors, valueKeys, activityIds);
         fail(mapped, error.message, firstErrorStep(mapped));
       } else {
-        fail({}, "Could not send. Your answers are still saved on this device, so nothing is lost. Check your connection and press Submit again.");
+        fail({}, "Could not send this update. Check your connection and try again.");
       }
     }
   }
@@ -299,9 +305,9 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="scroll-mt-20 space-y-5" noValidate method="post">
-      <StepBar step={step} reachedStep={reachedStep} onSelect={goToStep} />
+      <StepBar step={step} reachedStep={reachedStep} onSelect={(target) => { if (!saving) goToStep(target); }} />
 
-      <DraftStatus savedAt={savedAt} hasPhotos={draft.photos.length > 0} />
+      <DraftStatus savedAt={savedAt} hasPhotos={draft.photos.length > 0} unavailable={draftUnavailable} />
 
       {restored ? (
         <div
@@ -313,6 +319,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
             <button
               type="button"
               onClick={discardDraft}
+              disabled={saving}
               className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:text-indigo-700 sm:min-h-0"
             >
               Discard
@@ -415,7 +422,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
 
         {step === 4 ? (
           <section className="space-y-4">
-            <LabelledField id="notes" label="Notes (optional)" error={errors.notes}>
+            <LabelledField id="notes" label="Notes (optional)" hint="Use totals and general notes. Leave out beneficiaries’ names and contact details." error={errors.notes}>
               {(props) => (
                 <Textarea {...props} maxLength={4000} value={draft.notes} onChange={(event) => update({ notes: event.target.value })} />
               )}
@@ -430,7 +437,24 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
           </section>
         ) : null}
 
-        {step === 5 ? <SubmissionSummary context={context} draft={draft} onEditStep={goToStep} /> : null}
+        {step === 5 ? (
+          <>
+            <SubmissionSummary context={context} draft={draft} onEditStep={(target) => { if (!saving) goToStep(target); }} />
+            {saving && draft.photos.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-stone-200 p-3">
+                <p role="status" className="text-sm font-medium">Uploading photos and sending update…</p>
+                <ul className="space-y-2">
+                  {draft.photos.map((photo) => (
+                    <li key={photo.key} className="space-y-1">
+                      <p className="break-all text-sm text-slate-600">{photo.file.name} · {uploadProgress[photo.key] ?? 0}%</p>
+                      <progress aria-label={`Upload of ${photo.file.name}`} className="block h-2 w-full accent-blue-700" max={100} value={uploadProgress[photo.key] ?? 0} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </div>
 
       <div ref={errorRef} tabIndex={-1} aria-live="polite" className="focus:outline-none">

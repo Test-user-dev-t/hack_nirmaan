@@ -1,400 +1,184 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
-  MapPin,
-  ShieldAlert,
-  Wallet,
-} from "lucide-react";
-import {
-  CHECK_ESCALATION_DAYS,
-  formatDate,
-  submissionCheckSchema,
-  type CheckQueueItem,
-  type OpsOverview,
-  type SubmissionDetail,
-} from "@nirman/shared";
-import { apiGet, apiPost } from "@/lib/api-client";
-import { formatInr } from "@/lib/format";
-import { ApiRequestError } from "@/lib/api-error";
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, MapPin, Wallet } from "lucide-react";
+import { formatDate, type CheckQueueItem, type PageInfo } from "@nirman/shared";
+import { AssignCoordinator } from "@/components/projects/assign-coordinator";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Label } from "@/components/ui/label";
-import { StatCard } from "@/components/ui/stat-card";
-import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
 import { ViewSwitcher } from "@/components/ui/view-switcher";
-import { toast } from "@/components/ui/toast";
+import { BlockerList } from "./blocker-list";
+import { FirstCheck } from "./first-check";
+import type { OperationsProject } from "./work-types";
 
-type OpsTab = "checks" | "missing" | "attention" | "spending";
+type Queue = "checks" | "blockers" | "overdue" | "sites" | "expenses" | "corrections" | "missing";
 
-/** Task-first Operations Workspace powered by /api/ops/overview & /api/checks/queue. */
-export function OpsWorkspace({
-  overview,
-  checks,
-  userId,
-  isEscalatedChecker,
-}: {
-  overview: OpsOverview;
+interface WorkRow {
+  key: string;
+  title: string;
+  meta: string;
+  hint?: string | null;
+  href: string;
+  action: string;
+}
+
+function Row({ title, meta, hint, children }: { title: string; meta: string; hint?: string | null; children: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-stone-200 bg-white p-3 sm:items-center sm:p-4">
+      <div className="min-w-0 flex-1 basis-48 space-y-1 text-sm">
+        <p className="break-words font-semibold text-slate-900">{title}</p>
+        <p className="text-slate-600">{meta}</p>
+        {hint ? <p className="whitespace-pre-wrap break-words text-slate-700">{hint}</p> : null}
+      </div>
+      {children}
+    </li>
+  );
+}
+
+function WorkRows({ rows }: { rows: WorkRow[] }) {
+  return (
+    <ul className="space-y-2">
+      {rows.map((row) => (
+        <Row key={row.key} title={row.title} meta={row.meta} hint={row.hint}>
+          <Link href={row.href} className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}
+            aria-label={`${row.action} · ${row.title}`}>
+            {row.action}
+          </Link>
+        </Row>
+      ))}
+    </ul>
+  );
+}
+
+export function OpsWorkspace({ month, projects, checks, page, isEscalatedChecker }: {
+  month: { start: string; end: string };
+  projects: OperationsProject[];
   checks: CheckQueueItem[];
-  userId: string;
+  page: PageInfo;
   isEscalatedChecker: boolean;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<OpsTab>("checks");
+  const [tab, setTab] = useState<Queue>("checks");
   const [selected, setSelected] = useState<CheckQueueItem | null>(null);
-  const [detail, setDetail] = useState<SubmissionDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [decision, setDecision] = useState<"PASSED" | "CHANGES_REQUESTED" | "">("");
-  const [comment, setComment] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [completed, setCompleted] = useState<string[]>([]);
+  const visibleChecks = checks.filter((check) => !completed.includes(check.submissionId));
+  const totalChecks = Math.max(0, page.total - checks.length + visibleChecks.length);
 
-  const missingSites = overview.projects.flatMap((p) =>
-    p.sitesNotReported.map((s) => ({ ...s, projectId: p.projectId, projectCode: p.projectCode, projectName: p.projectName }))
-  );
-  const totalBlockers = overview.projects.reduce((s, p) => s + p.openBlockers, 0);
-  const totalChangesReq = overview.projects.reduce((s, p) => s + p.changesRequested, 0);
-  const escalatedCount = checks.filter((c) => c.escalated).length;
+  const blockers = projects.flatMap((project) => project.blockers.filter((row) => row.fromField)
+    .map((row) => ({ ...row, projectId: project.projectId, projectName: project.projectName })))
+    .sort((a, b) => a.raisedAt.localeCompare(b.raisedAt));
+  const overdue = projects.flatMap((project) => [
+    ...project.overdueMilestones.map((row) => ({ ...row, kind: "Milestone", site: null, anchor: "milestone" })),
+    ...project.overdueActivities.map((row) => ({ ...row, kind: "Activity", anchor: "activity" })),
+  ].map((row) => ({
+    key: row.id, title: row.title,
+    meta: [project.projectName, row.site, row.kind, `Due ${formatDate(row.due)}`].filter(Boolean).join(" · "),
+    due: row.due, href: `/projects/${project.projectId}?tab=plan#${row.anchor}-${row.id}`,
+    action: `Open ${row.kind.toLowerCase()}`,
+  }))).sort((a, b) => a.due.localeCompare(b.due));
+  const sites = projects.flatMap((project) => project.unassignedSites.map((row) => ({
+    ...row, projectId: project.projectId, projectName: project.projectName,
+  })));
+  const expenses = projects.flatMap((project) => project.queriedExpenses.map((row) => ({
+    key: row.id, title: row.title, meta: `${project.projectName} · ${formatDate(row.date)}`, hint: row.note,
+    href: `/projects/${project.projectId}?tab=funds#expense-${row.id}`, action: "Open expense",
+  })));
+  const corrections = projects.flatMap((project) => project.corrections.map((row) => ({
+    key: row.id, title: row.site ?? project.projectName,
+    meta: `${project.projectCode} · ${formatDate(row.periodStart)} to ${formatDate(row.periodEnd)}`,
+    href: `/projects/${project.projectId}/submissions/${row.id}`, action: "Open update",
+  })));
+  const missing = projects.flatMap((project) => project.missingSites.map((row) => ({
+    key: row.id, title: row.name, meta: project.projectName,
+    href: `/projects/${project.projectId}?tab=progress#submit`, action: "Open progress",
+  })));
 
-  async function openCheck(item: CheckQueueItem): Promise<void> {
-    setSelected(item);
-    setDecision("");
-    setComment("");
-    setError(null);
-    setDetail(null);
-    setLoadingDetail(true);
-    try {
-      const res = await apiGet<{ submission: SubmissionDetail }>(`/api/projects/${item.projectId}/submissions/${item.submissionId}`);
-      setDetail(res.submission);
-    } catch {
-      setDetail(null);
-    } finally {
-      setLoadingDetail(false);
-    }
-  }
-
-  async function submitCheck(event: React.FormEvent): Promise<void> {
-    event.preventDefault();
-    if (!selected) return;
-    if (!decision) {
-      setError("Choose Pass first check or Ask for changes.");
-      return;
-    }
-    const parsed = submissionCheckSchema.safeParse({ decision, comment: comment || undefined });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the form fields.");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      await apiPost(`/api/submissions/${selected.submissionId}/checks`, parsed.data);
-      toast.success(decision === "PASSED" ? "First check passed — forwarded to Partnership review." : "Changes requested from the field coordinator.");
-      setSelected(null);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Could not save check decision.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  void userId;
+  const queues = {
+    checks: {
+      value: "checks", label: "First checks", icon: ClipboardCheck, count: totalChecks,
+      title: "Field updates waiting for first check",
+      description: isEscalatedChecker ? "Partnership can check updates that have waited three days." : "Review the oldest update first. Pass it to Partnership or ask the coordinator for changes.",
+      empty: "There are no field updates on this page.",
+    },
+    blockers: {
+      value: "blockers", label: "Field blockers", icon: AlertTriangle, count: blockers.length,
+      title: "Field blockers to resolve", description: "Resolve a blocker once the site can continue.", empty: "No open blockers from field coordinators.",
+    },
+    overdue: {
+      value: "overdue", label: "Overdue work", icon: CalendarClock, count: overdue.length,
+      title: "Overdue milestones and activities", description: "Open each item to see what the team planned.", empty: "No milestones or activities are overdue.",
+    },
+    sites: {
+      value: "sites", label: "Unassigned sites", icon: MapPin, count: sites.length,
+      title: "Sites without a coordinator", description: "Choose an available field coordinator for each site.", empty: "Every active site has a coordinator.",
+    },
+    expenses: {
+      value: "expenses", label: "Queried expenses", icon: Wallet, count: expenses.length,
+      title: "Expenses finance queried", description: "Read the finance note and record a correction in Funds.", empty: "Finance has no open questions about expenses.",
+    },
+    corrections: {
+      value: "corrections", label: "Updates to correct", count: corrections.length,
+      title: "Updates with changes requested", description: "Open an update to read the reviewer's feedback.", empty: "No updates were sent back for changes.",
+    },
+    missing: {
+      value: "missing", label: "Missing site updates", count: missing.length,
+      title: `Sites without a report for ${formatDate(month.start)} to ${formatDate(month.end)}`,
+      description: "Follow up with the coordinator or open the project to record progress.", empty: "Every active site has an update for this period.",
+    },
+  } as const;
+  const queue = queues[tab];
+  const work = { overdue, expenses, corrections, missing };
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Awaiting first check" value={checks.length} icon={ClipboardCheck} tone={checks.length > 0 ? "amber" : "emerald"} hint={escalatedCount > 0 ? `${escalatedCount} past ${CHECK_ESCALATION_DAYS}d escalation` : undefined} />
-        <StatCard label="Sites missing update" value={missingSites.length} icon={MapPin} tone={missingSites.length > 0 ? "amber" : "emerald"} />
-        <StatCard label="Changes requested" value={totalChangesReq} icon={Clock} tone={totalChangesReq > 0 ? "red" : "slate"} />
-        <StatCard label="Open blockers" value={totalBlockers} icon={AlertTriangle} tone={totalBlockers > 0 ? "red" : "emerald"} />
-      </div>
-
-      <ViewSwitcher<OpsTab>
-        label="Operations focus"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: "checks", label: "First checks", icon: ShieldAlert, count: checks.length },
-          { value: "missing", label: "Missing site updates", icon: MapPin, count: missingSites.length },
-          { value: "attention", label: "Blockers & corrections", icon: AlertTriangle, count: totalBlockers + totalChangesReq },
-          { value: "spending", label: "Project spend", icon: Wallet, count: overview.projects.length },
-        ]}
-      />
-
-      {tab === "checks" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {isEscalatedChecker ? `Escalated field checks (${CHECK_ESCALATION_DAYS}+ days waiting)` : "Field updates waiting for first check"}
-            </CardTitle>
-            <CardDescription>
-              Checking a field update moves it to Partnership review, or sends it back to the coordinator for correction.
-            </CardDescription>
-          </CardHeader>
-          {checks.length === 0 ? (
-            <CardContent>
-              <EmptyState
-                icon={CheckCircle2}
-                title="All caught up"
-                description={isEscalatedChecker ? "No field updates have exceeded the 3-day operations window." : "There are no field updates waiting for your first check."}
-              />
-            </CardContent>
-          ) : (
-            <Table caption="Field updates waiting for first check">
-              <THead>
-                <tr>
-                  <TH>Site &amp; Project</TH>
-                  <TH>Period</TH>
-                  <TH>Coordinator</TH>
-                  <TH>Waiting</TH>
-                  <TH className="text-right">Action</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {checks.map((item) => (
-                  <TR key={item.submissionId}>
-                    <TD>
-                      <span className="font-medium text-slate-900">{item.siteName ?? "Site update"}</span>
-                      <span className="block font-mono text-xs text-slate-500">
-                        {item.projectCode} · {item.projectName}
-                      </span>
-                    </TD>
-                    <TD className="tabular-nums text-xs">
-                      {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
-                    </TD>
-                    <TD>
-                      {item.submittedByName}
-                      {item.isCorrection ? (
-                        <Badge variant="info" className="ml-2">Correction</Badge>
-                      ) : null}
-                    </TD>
-                    <TD>
-                      <Badge variant={item.escalated ? "danger" : "warning"}>
-                        {item.waitingDays}d{item.escalated ? " · Escalated" : ""}
-                      </Badge>
-                    </TD>
-                    <TD className="text-right">
-                      <Button type="button" size="sm" onClick={() => void openCheck(item)}>
-                        Inspect &amp; check
-                      </Button>
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          )}
-        </Card>
-      ) : null}
-
-      {tab === "missing" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Sites without a report for {formatDate(overview.month.start)} to {formatDate(overview.month.end)}</CardTitle>
-            <CardDescription>Follow up with site coordinators or submit on their behalf from the project workspace.</CardDescription>
-          </CardHeader>
-          {missingSites.length === 0 ? (
-            <CardContent>
-              <EmptyState icon={CheckCircle2} title="Every active site reported" description="All assigned sites have an update for the latest reporting month." />
-            </CardContent>
-          ) : (
-            <Table caption="Sites missing updates">
-              <THead>
-                <tr>
-                  <TH>Site</TH>
-                  <TH>Project</TH>
-                  <TH className="text-right">Action</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {missingSites.map((row) => (
-                  <TR key={`${row.projectId}-${row.siteId}`}>
-                    <TD className="font-medium text-slate-900">{row.name}</TD>
-                    <TD>
-                      <span className="font-mono text-xs text-slate-500">{row.projectCode}</span> · {row.projectName}
-                    </TD>
-                    <TD className="text-right">
-                      <Link href={`/projects/${row.projectId}?tab=milestones`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                        Open delivery <ArrowRight aria-hidden="true" />
-                      </Link>
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          )}
-        </Card>
-      ) : null}
-
-      {tab === "attention" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects with blockers or unresolved corrections</CardTitle>
-          </CardHeader>
-          <Table caption="Projects with blockers or changes requested">
-            <THead>
-              <tr>
-                <TH>Project</TH>
-                <TH>Open blockers</TH>
-                <TH>Changes requested</TH>
-                <TH className="text-right">Workspace</TH>
-              </tr>
-            </THead>
-            <TBody>
-              {overview.projects.map((p) => (
-                <TR key={p.projectId}>
-                  <TD>
-                    <span className="font-medium text-slate-900">{p.projectName}</span>
-                    <span className="block font-mono text-xs text-slate-500">{p.projectCode}</span>
-                  </TD>
-                  <TD>
-                    <Badge variant={p.openBlockers > 0 ? "danger" : "secondary"}>{p.openBlockers} open</Badge>
-                  </TD>
-                  <TD>
-                    <Badge variant={p.changesRequested > 0 ? "warning" : "secondary"}>{p.changesRequested} awaiting fix</Badge>
-                  </TD>
-                  <TD className="text-right">
-                    <Link href={`/projects/${p.projectId}?tab=progress`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                      View updates
-                    </Link>
-                  </TD>
-                </TR>
+    <div className="space-y-4">
+      <ViewSwitcher<Queue> label="Work queue" value={tab} options={Object.values(queues)} onChange={setTab} />
+      <Card>
+        <CardHeader>
+          <CardTitle>{queue.title}</CardTitle>
+          <CardDescription>{queue.description}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {(tab === "checks" ? visibleChecks.length : queue.count) === 0 ? (
+            <EmptyState icon={CheckCircle2} title={tab === "checks" && page.total === 0 ? "All caught up" : queue.count === 0 ? "Nothing waiting" : "Page cleared"}
+              description={tab === "checks" && page.total === 0 ? "No field updates are waiting for your first check." : queue.empty} />
+          ) : tab === "checks" ? (
+            <ul className="space-y-2">
+              {visibleChecks.map((item) => (
+                <Row key={item.submissionId} title={item.siteName ?? item.projectName}
+                  meta={`${item.projectCode} · ${item.projectName} · ${item.submittedByName}`}
+                  hint={`${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}${item.isCorrection ? " · Correction" : ""}`}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={item.escalated ? "danger" : "warning"}>
+                      {item.waitingDays <= 0 ? "Less than 1 day" : `${item.waitingDays} ${item.waitingDays === 1 ? "day" : "days"}`}{item.escalated ? " · Escalated" : ""}
+                    </Badge>
+                    <Button type="button" size="sm" className="min-h-11" onClick={() => setSelected(item)}>Inspect &amp; check</Button>
+                  </div>
+                </Row>
               ))}
-            </TBody>
-          </Table>
-        </Card>
-      ) : null}
-
-      {tab === "spending" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Operational spending vs sanctioned allocation</CardTitle>
-          </CardHeader>
-          <Table caption="Spending summary across active projects">
-            <THead>
-              <tr>
-                <TH>Project</TH>
-                <TH className="text-right">Allocated</TH>
-                <TH className="text-right">Spent</TH>
-                <TH className="text-right">Funds tab</TH>
-              </tr>
-            </THead>
-            <TBody>
-              {overview.projects.map((p) => (
-                <TR key={p.projectId}>
-                  <TD>
-                    <span className="font-medium text-slate-900">{p.projectName}</span>
-                    <span className="block font-mono text-xs text-slate-500">{p.projectCode}</span>
-                  </TD>
-                  <TD className="text-right tabular-nums">{formatInr(p.allocated, p.currency)}</TD>
-                  <TD className="text-right font-medium text-slate-900 tabular-nums">{formatInr(p.spent, p.currency)}</TD>
-                  <TD className="text-right">
-                    <Link href={`/projects/${p.projectId}?tab=funds`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                      Record spend
-                    </Link>
-                  </TD>
-                </TR>
+            </ul>
+          ) : tab === "blockers" ? <BlockerList blockers={blockers} /> : tab === "sites" ? (
+            <ul className="space-y-2">
+              {sites.map((site) => (
+                <Row key={site.id} title={site.name} meta={site.projectName}>
+                  <AssignCoordinator projectId={site.projectId} site={site} />
+                </Row>
               ))}
-            </TBody>
-          </Table>
-        </Card>
-      ) : null}
-
-      <Drawer open={selected !== null} onOpenChange={(o) => !o && setSelected(null)}>
-        {selected ? (
-          <DrawerContent
-            title={`First check · ${selected.siteName ?? selected.projectCode}`}
-            description={`${selected.projectName} (${formatDate(selected.periodStart)} to ${formatDate(selected.periodEnd)})`}
-          >
-            {loadingDetail ? (
-              <p className="text-sm text-slate-500">Loading submission figures...</p>
-            ) : detail ? (
-              <div className="space-y-5 text-sm">
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                  <p className="text-xs text-slate-500">Submitted by {detail.submittedByName}</p>
-                  {detail.notes ? <p className="mt-1 text-slate-800">{detail.notes}</p> : <p className="mt-1 text-slate-500">No coordinator notes.</p>}
-                </div>
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Submitted KPI figures</h3>
-                  <ul className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
-                    {detail.values.map((v, i) => (
-                      <li key={i} className="flex items-center justify-between px-3 py-2">
-                        <span className="text-slate-700">
-                          {v.kpiName}
-                          {v.siteName ? <span className="block text-xs text-slate-500">{v.siteName}</span> : null}
-                        </span>
-                        <span className="font-semibold tabular-nums text-slate-900">
-                          {v.value} {v.unit}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <form onSubmit={submitCheck} className="space-y-4 border-t border-slate-200 pt-4">
-                    <fieldset className="space-y-2">
-                      <legend className="text-sm font-medium text-slate-900">Decision (not pre-selected)</legend>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
-                          <input
-                            type="radio"
-                            name="check-decision"
-                            checked={decision === "PASSED"}
-                            onChange={() => setDecision("PASSED")}
-                            className="accent-indigo-600"
-                          />
-                          <span className="font-medium text-emerald-800">Pass first check</span>
-                        </label>
-                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
-                          <input
-                            type="radio"
-                            name="check-decision"
-                            checked={decision === "CHANGES_REQUESTED"}
-                            onChange={() => setDecision("CHANGES_REQUESTED")}
-                            className="accent-red-600"
-                          />
-                          <span className="font-medium text-red-800">Request changes</span>
-                        </label>
-                      </div>
-                    </fieldset>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ops-check-comment">
-                        Reviewer note {decision === "CHANGES_REQUESTED" ? "(required)" : "(optional)"}
-                      </Label>
-                      <Textarea
-                        id="ops-check-comment"
-                        rows={3}
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        placeholder="Explain what needs correction or confirm verification against attendance registers..."
-                      />
-                    </div>
-                    {error ? (
-                      <p role="alert" className="text-xs text-red-700">{error}</p>
-                    ) : null}
-                    <div className="flex justify-end gap-2">
-                      <Button type="button" variant="outline" onClick={() => setSelected(null)}>Cancel</Button>
-                      <Button type="submit" loading={saving}>Save check</Button>
-                    </div>
-                  </form>
-              </div>
-            ) : (
-              <p className="text-sm text-red-700">Could not load submission details.</p>
-            )}
-          </DrawerContent>
-        ) : null}
-      </Drawer>
+            </ul>
+          ) : <WorkRows rows={work[tab]} />}
+          {tab === "checks" && page.nextCursor ? (
+            <Link href={`/ops?cursor=${encodeURIComponent(page.nextCursor)}`} className={buttonVariants({ variant: "outline" })}>Next first checks</Link>
+          ) : null}
+        </CardContent>
+      </Card>
+      <FirstCheck item={selected} onClose={() => setSelected(null)} onSaved={() => {
+        if (selected) setCompleted((items) => [...items, selected.submissionId]);
+        setSelected(null);
+        router.refresh();
+      }} />
     </div>
   );
 }

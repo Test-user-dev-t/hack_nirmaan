@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, Columns3, List, ListTodo, MapPin, Plus } from "lucide-react";
-import type { ActivityRow, ProjectDetail, SiteRow } from "@nirman/shared";
+import { formatDate, type ActivityRow, type ProjectDetail, type SiteRow } from "@nirman/shared";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -15,18 +16,24 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ViewSwitcher } from "@/components/ui/view-switcher";
 import { toast } from "@/components/ui/toast";
+import { AssignCoordinator } from "./assign-coordinator";
+import { loadDelivery } from "./delivery-data";
 
 /** Delivery setup: manage Sites and Milestone Activities via /api/projects/:id/sites & activities. */
 export function DeliverySection({
   project,
   canSetup,
+  canSubmit,
+  data,
 }: {
   project: ProjectDetail;
   canSetup: boolean;
+  canSubmit: boolean;
+  data: { sites: SiteRow[]; activities: ActivityRow[] };
 }) {
   const router = useRouter();
-  const [sites, setSites] = useState<SiteRow[]>([]);
-  const [activities, setActivities] = useState<ActivityRow[]>([]);
+  const [delivery, setDelivery] = useState(data);
+  const [loadError, setLoadError] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [actView, setActView] = useState<"list" | "board">("list");
   const [siteDrawer, setSiteDrawer] = useState(false);
@@ -44,19 +51,14 @@ export function DeliverySection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function reload(archived: boolean): Promise<void> {
-    const q = archived ? "?archived=true" : "";
-    const [s, a] = await Promise.all([
-      apiGet<{ sites: SiteRow[] }>(`/api/projects/${project.id}/sites${q}`),
-      apiGet<{ activities: ActivityRow[] }>(`/api/projects/${project.id}/activities${q}`),
-    ]);
-    setSites(s.sites);
-    setActivities(a.activities);
+  async function reload(): Promise<void> {
+    setLoadError("");
+    try {
+      setDelivery(await loadDelivery(project.id, apiGet));
+    } catch {
+      setLoadError("Could not refresh sites and activities.");
+    }
   }
-
-  useEffect(() => {
-    void reload(showArchived).catch(() => {});
-  }, [project.id, showArchived]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function addSite(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -73,7 +75,7 @@ export function DeliverySection({
       setStateName("");
       setSiteDrawer(false);
       toast.success("Site added.");
-      await reload(showArchived);
+      await reload();
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not add site.");
@@ -87,7 +89,7 @@ export function DeliverySection({
     try {
       await apiPost(`/api/projects/${project.id}/sites/${site.id}/${site.archivedAt ? "restore" : "archive"}`, {});
       toast.success(site.archivedAt ? "Site restored." : "Site archived.");
-      await reload(showArchived);
+      await reload();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not update site.");
     }
@@ -113,7 +115,7 @@ export function DeliverySection({
       setActEvidence("");
       setActDrawer(false);
       toast.success("Activity added.");
-      await reload(showArchived);
+      await reload();
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not add activity.");
@@ -127,18 +129,19 @@ export function DeliverySection({
     try {
       await apiPost(`/api/projects/${project.id}/activities/${act.id}/${act.archivedAt ? "restore" : "archive"}`, {});
       toast.success(act.archivedAt ? "Activity restored." : "Activity archived.");
-      await reload(showArchived);
+      await reload();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not update activity.");
     }
   }
 
-  const activeSites = sites.filter((s) => !s.archivedAt);
+  const activeSites = delivery.sites.filter((site) => !site.archivedAt);
+  const sites = showArchived ? delivery.sites : activeSites;
+  const activities = delivery.activities.filter((activity) => showArchived || !activity.archivedAt);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">Sites and ground-level activities configured for this project.</p>
         <label className="flex items-center gap-2 text-xs text-slate-600">
           <input
             type="checkbox"
@@ -150,10 +153,11 @@ export function DeliverySection({
         </label>
       </div>
 
+      {loadError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700">{loadError}<Button type="button" variant="outline" onClick={() => void reload()}>Try again</Button></div> : null}
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card id="project-sites" className="scroll-mt-24">
           <CardHeader
             actions={
               canSetup ? (
@@ -168,22 +172,23 @@ export function DeliverySection({
           </CardHeader>
           <CardContent className="space-y-4">
             {sites.length === 0 ? (
-              <p className="text-sm text-slate-500">No sites added yet.</p>
+              <p className="text-sm text-slate-600">No sites added yet.</p>
             ) : (
               <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {sites.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                  <li id={`site-${s.id}`} key={s.id} className="flex flex-wrap items-start justify-between gap-3 px-3.5 py-2.5 text-sm">
                     <div className="min-w-0">
                       <p className="font-medium text-slate-900">
-                        <MapPin className="mr-1 inline h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                        <MapPin className="mr-1 inline h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
                         {s.name}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-600">
                         {[s.district, s.state].filter(Boolean).join(", ") || "Location not set"}
-                        {s.coordinators.length > 0 ? ` · ${s.coordinators.map((c) => c.name).join(", ")}` : ""}
+                        {s.coordinators.length > 0 ? ` · ${s.coordinators.map((c) => c.name).join(", ")}` : " · No coordinator"}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canSetup && !s.archivedAt && s.coordinators.length === 0 ? <AssignCoordinator projectId={project.id} site={s} onAssigned={() => void reload()} /> : null}
                       {s.archivedAt ? <Badge variant="secondary">Archived</Badge> : null}
                       {canSetup ? (
                         <Button type="button" variant="ghost" size="sm" onClick={() => void toggleSite(s)}>
@@ -199,7 +204,7 @@ export function DeliverySection({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card id="project-activities" className="scroll-mt-24">
           <CardHeader
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -225,24 +230,25 @@ export function DeliverySection({
           </CardHeader>
           <CardContent className="space-y-4">
             {activities.length === 0 ? (
-              <p className="text-sm text-slate-500">No activities added yet.</p>
+              <p className="text-sm text-slate-600">No activities added yet.</p>
             ) : actView === "list" ? (
               <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {activities.map((a) => (
-                  <li key={a.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                  <li key={a.id} id={`activity-${a.id}`} className="flex scroll-mt-24 target:bg-blue-50 flex-wrap items-start justify-between gap-3 px-3.5 py-2.5 text-sm">
                     <div className="min-w-0">
                       <p className="font-medium text-slate-900">
-                        <ListTodo className="mr-1 inline h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                        <ListTodo className="mr-1 inline h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
                         {a.title}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-600">
                         {a.siteName ?? "Whole project"}
-                        {a.dueDate ? ` · Due ${a.dueDate}` : ""}
+                        {a.dueDate ? ` · Due ${formatDate(a.dueDate)}` : ""}
                         {a.expectedEvidence ? ` · Evidence: ${a.expectedEvidence}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       {a.archivedAt ? <Badge variant="secondary">Archived</Badge> : null}
+                      {!a.archivedAt && canSubmit ? <Link href={`/projects/${project.id}?tab=progress#submit`} className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 underline">Record progress</Link> : null}
                       {canSetup ? (
                         <Button type="button" variant="ghost" size="sm" onClick={() => void toggleActivity(a)}>
                           {a.archivedAt ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />}
@@ -264,18 +270,18 @@ export function DeliverySection({
                         <Badge variant="outline">{group.length}</Badge>
                       </div>
                       {group.length === 0 ? (
-                        <p className="text-xs text-slate-400">No activities under this milestone.</p>
+                        <p className="text-xs text-slate-600">No activities under this milestone.</p>
                       ) : (
                         <ul className="space-y-2">
                           {group.map((a) => (
-                            <li key={a.id} className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs shadow-xs">
+                            <li key={a.id} id={`activity-${a.id}`} className="scroll-mt-24 target:bg-blue-50 rounded-lg border border-slate-200 bg-white p-2.5 text-xs shadow-xs">
                               <div className="flex items-start justify-between gap-1.5">
                                 <p className="font-medium text-slate-900">{a.title}</p>
                                 {a.archivedAt ? <Badge variant="secondary">Archived</Badge> : null}
                               </div>
-                              <p className="mt-1 text-slate-500">
+                              <p className="mt-1 text-slate-600">
                                 {a.siteName ?? "Whole project"}
-                                {a.dueDate ? ` · Due ${a.dueDate}` : ""}
+                                {a.dueDate ? ` · Due ${formatDate(a.dueDate)}` : ""}
                               </p>
                               {canSetup ? (
                                 <button

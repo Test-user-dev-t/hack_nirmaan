@@ -22,6 +22,7 @@ import { today } from "@/modules/projects/today";
 import { activeExpenseCategoryNames, assertExpenseCategory } from "@/modules/catalog/service";
 import { assertInstalmentOpen } from "@/modules/partners/instalments";
 import { countableSubmissions } from "@/modules/progress/approved-data";
+import { attachBill, expenseBillSchema } from "./bills";
 import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
 import { decodeExpense, encodeExpense, reversalReference, reversedReceiptId } from "./encoding";
 
@@ -60,16 +61,27 @@ async function verifiedFieldExpenses(
   return (row) => !row.submissionId || countable.has(row.submissionId);
 }
 
-/** Funds and spending for one project, as of a date (inclusive) or now. */
-export async function loadMoneyTotals(projectId: string, until?: Date, periodStart?: Date) {
+/** Report and funder totals use verified spending. The staff ledger also shows expenses in review. */
+export async function loadMoneyTotals(
+  projectId: string,
+  until?: Date,
+  periodStart?: Date,
+  options: { includeUnverified?: boolean } = {}
+) {
   const [{ currency, funding }, receipts, expenses] = await Promise.all([
     loadFunding(projectId),
     prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
-    prisma.expenseEntry.findMany({ where: { projectId } }),
+    prisma.expenseEntry.findMany({
+      where: { projectId },
+      include: { checks: { orderBy: [{ checkedAt: "desc" }, { id: "desc" }], take: 1, select: { decision: true } } },
+    }),
   ]);
   const counted = await verifiedFieldExpenses(projectId, expenses);
   // A correction replaces its original wherever it is dated, so filter by date after resolving.
-  const current = currentExpenses(expenses.filter(counted)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
+  const current = currentExpenses(expenses.filter(counted)).filter((expense) =>
+    (options.includeUnverified || expense.checks[0]?.decision === "VERIFIED") &&
+    (!until || expense.spentOn <= until)
+  );
   const asInput = current.map((e) => ({ ...e, supersedesId: null, category: decodeExpense(e.description).category }));
   const inPeriod = new Set(
     current.filter((e) => periodStart && e.spentOn.getTime() >= periodStart.getTime()).map((e) => e.id)
@@ -86,11 +98,11 @@ export async function loadMoneyTotals(projectId: string, until?: Date, periodSta
 export async function getProjectMoney(
   user: AuthenticatedUser | null | undefined,
   projectId: string
-): Promise<ProjectMoney> {
+): Promise<Omit<ProjectMoney, "expenses"> & { expenses: (ExpenseRow & { hasBill: boolean })[] }> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
   const [totals, funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
-    loadMoneyTotals(id),
+    loadMoneyTotals(id, undefined, undefined, { includeUnverified: true }),
     loadFunding(id),
     prisma.fundReceipt.findMany({
       where: { projectId: id },
@@ -133,7 +145,8 @@ export async function getProjectMoney(
     reversesId: reversedReceiptId(row.reference),
     reversedById: reversedBy.get(row.id) ?? null,
   }));
-  const expenseRows: ExpenseRow[] = expenses.map((row) => ({
+  const expenseRows = expenses.map((row) => ({
+    hasBill: Boolean(row.documentBlobKey),
     id: row.id,
     ...decodeExpense(row.description),
     amount: row.amount.toFixed(2),
@@ -258,24 +271,28 @@ export async function recordExpense(
 ): Promise<{ id: string }> {
   const actor = await assertProjectAccess(user, projectId, EXPENSE_ROLES);
   const id = idSchema.parse(projectId);
-  const data = expenseSchema.parse(input);
+  const { billBlobName, ...data } = expenseSchema.and(expenseBillSchema).parse(input);
+  const cancelled = Number(data.amount) === 0;
+  if (cancelled && billBlobName) throw new ProjectInputError("Remove the bill to cancel this expense.", "billBlobName");
   await assertExpenseCategory(data.category);
   await assertSpendAllowed(prisma, id, data.category);
   notInFuture(data.spentOn, "spentOn");
   if (data.milestoneId && !(await prisma.milestone.count({ where: { id: data.milestoneId, projectId: id } }))) {
     throw new ProjectInputError("Choose a milestone from this project.", "milestoneId");
   }
+  let original: { documentBlobKey: string | null; submissionId: string | null; siteId: string | null } | null = null;
   if (data.supersedesId) {
-    const original = await prisma.expenseEntry.findFirst({
+    const prior = await prisma.expenseEntry.findFirst({
       where: { id: data.supersedesId, projectId: id },
-      select: { supersededBy: { select: { id: true } } },
+      select: { documentBlobKey: true, siteId: true, submissionId: true, supersededBy: { select: { id: true } } },
     });
-    if (!original) throw new ProjectInputError("That expense is not part of this project.", "supersedesId");
-    if (original.supersededBy) throw new ProjectInputError("This expense was already corrected. Correct the newest version.");
+    if (!prior) throw new ProjectInputError("That expense is not part of this project.", "supersedesId");
+    if (prior.supersededBy) throw new ProjectInputError("This expense was already corrected. Correct the newest version.");
+    original = prior;
   }
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await attachBill(actor, id, billBlobName, async (tx, blobName) => {
       const row = await tx.expenseEntry.create({
         data: {
           projectId: id,
@@ -284,6 +301,9 @@ export async function recordExpense(
           spentOn: data.spentOn,
           description: encodeExpense(data.category, data.description),
           supersedesId: data.supersedesId,
+          documentBlobKey: cancelled ? null : blobName ?? original?.documentBlobKey,
+          siteId: original?.siteId,
+          submissionId: original?.submissionId,
           recordedById: actor.id,
         },
       });
@@ -292,7 +312,7 @@ export async function recordExpense(
         entityType: "expense_entry",
         entityId: row.id,
         action: data.supersedesId ? "correct" : "create",
-        after: { projectId: id, ...data },
+        after: { projectId: id, ...data, hasBill: Boolean(row.documentBlobKey) },
       });
       return { id: row.id };
     });

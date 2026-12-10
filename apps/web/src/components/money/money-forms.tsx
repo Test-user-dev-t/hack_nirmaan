@@ -1,13 +1,16 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { EXPENSE_CATEGORIES, type ExpenseRow, type ProjectMoney, type ReceiptRow } from "@nirman/shared";
+import { ALLOWED_IMAGE_MIME_TYPES, MAX_PHOTO_SIZE_BYTES, type ExpenseRow, type ProjectMoney, type ReceiptRow } from "@nirman/shared";
 import { ActionForm, Field } from "@/components/projects/form-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { FormState } from "@/lib/form-state";
-import { correctReceiptAction, expenseAction, receiptAction } from "@/lib/money-actions";
+import { correctReceiptAction, receiptAction } from "@/lib/money-actions";
+import { apiPost } from "@/lib/api-client";
+import { ApiRequestError } from "@/lib/api-error";
+import { toFormState } from "@/lib/form-state";
 
 type Options = { id: string; label: string }[];
 
@@ -79,7 +82,47 @@ export function ReceiptForm({ projectId, grants }: { projectId: string; grants: 
   );
 }
 
-function ExpenseFields({ milestones, values, prefix, correcting }: { milestones: Options; values?: ExpenseRow; prefix: string; correcting?: boolean }) {
+const BILL_TYPES = ["application/pdf", ...ALLOWED_IMAGE_MIME_TYPES];
+
+async function saveExpense(projectId: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const base = `/api/projects/${encodeURIComponent(projectId)}/money/expenses`;
+  const file = formData.get("billBlobName");
+  const fields = Object.fromEntries(formData);
+  delete fields.billBlobName;
+  const payload: Record<string, unknown> = fields;
+
+  try {
+    if (file instanceof File && file.size > 0 && Number(payload.amount) !== 0) {
+      if (!BILL_TYPES.includes(file.type) || file.size > MAX_PHOTO_SIZE_BYTES) {
+        return {
+          ok: false,
+          message: "Please fix the highlighted fields.",
+          fieldErrors: { billBlobName: "Choose a PDF, JPEG, PNG or WebP up to 10 MB." },
+        };
+      }
+      const { uploadUrl, blobName } = await apiPost<{ uploadUrl: string; blobName: string }>(
+        `${base}/bill-upload`, { contentType: file.type, sizeBytes: file.size }
+      );
+      const upload = await fetch(uploadUrl, {
+        method: "PUT", headers: { "Content-Type": file.type, "x-ms-blob-type": "BlockBlob" }, body: file,
+      });
+      if (!upload.ok) throw new Error("Upload failed.");
+      payload.billBlobName = blobName;
+    }
+    await apiPost(base, payload);
+    return { ok: true, message: payload.supersedesId ? "Correction recorded." : "Expense recorded.", fieldErrors: {} };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status < 500) return toFormState(error);
+    return { ok: false, message: "The expense could not be saved. Check your connection and try again.", fieldErrors: {} };
+  }
+}
+
+function ExpenseFields({ milestones, categories, values, prefix }: {
+  milestones: Options;
+  categories: string[];
+  values?: ExpenseRow & { hasBill?: boolean };
+  prefix: string;
+}) {
   return (
     <ActionFormFields>
       {(state) => (
@@ -90,24 +133,28 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
               {(props) => (
                 <Select
                   props={props}
-                  options={EXPENSE_CATEGORIES.map((c) => ({ id: c, label: c }))}
+                  options={categories.map((category) => ({ id: category, label: category }))}
                   placeholder="Choose a category"
-                  value={values?.category}
+                  value={values && categories.includes(values.category) ? values.category : undefined}
                 />
               )}
             </Field>
-            <Field idPrefix={prefix} name="amount" label="Amount spent" hint={correcting ? "Enter 0 to cancel this entry." : undefined} state={state}>
+            <Field idPrefix={prefix} name="amount" label="Amount spent" hint={values ? "Enter 0 to cancel this entry." : undefined} state={state}>
               {(props) => <Input {...props} inputMode="decimal" defaultValue={values?.amount} />}
             </Field>
             <Field idPrefix={prefix} name="spentOn" label="Date spent" state={state}>
               {(props) => <Input {...props} type="date" defaultValue={values?.spentOn} />}
             </Field>
             <Field idPrefix={prefix} name="milestoneId" label="Milestone (optional)" state={state}>
-              {(props) => <Select props={props} options={milestones} placeholder="Not linked to a milestone" value={values?.milestoneId} />}
+              {(props) => <Select props={props} options={milestones} placeholder="Choose a milestone" value={values?.milestoneId} />}
             </Field>
           </div>
           <Field idPrefix={prefix} name="description" label="What was it for?" state={state}>
             {(props) => <Input {...props} maxLength={450} defaultValue={values?.description} />}
+          </Field>
+          <Field idPrefix={prefix} name="billBlobName" label={values?.hasBill ? "Replace receipt or bill (optional)" : "Receipt or bill (optional)"}
+            hint={values?.hasBill ? "Leave this blank to keep the current bill. PDF or image, up to 10 MB." : "PDF, JPEG, PNG or WebP, up to 10 MB."} state={state}>
+            {(props) => <Input {...props} type="file" accept={BILL_TYPES.join(",")} />}
           </Field>
         </div>
       )}
@@ -115,10 +162,10 @@ function ExpenseFields({ milestones, values, prefix, correcting }: { milestones:
   );
 }
 
-export function ExpenseForm({ projectId, milestones }: { projectId: string; milestones: Options }) {
+export function ExpenseForm({ projectId, milestones, categories }: { projectId: string; milestones: Options; categories: string[] }) {
   return (
-    <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Record expense">
-      <ExpenseFields milestones={milestones} prefix="expense" />
+    <StatefulForm action={saveExpense.bind(null, projectId)} submitLabel="Record expense">
+      <ExpenseFields milestones={milestones} categories={categories} prefix="expense" />
     </StatefulForm>
   );
 }
@@ -131,17 +178,17 @@ export function CorrectEntry({
   expense,
 }: {
   projectId: string;
-  money: Pick<ProjectMoney, "grantOptions" | "milestoneOptions">;
+  money: Pick<ProjectMoney, "grantOptions" | "milestoneOptions" | "expenseCategories">;
   receipt?: ReceiptRow;
-  expense?: ExpenseRow;
+  expense?: ExpenseRow & { hasBill?: boolean };
 }) {
   const [open, setOpen] = useState(false);
   const id = receipt?.id ?? expense?.id ?? "";
   const label = receipt ? `receipt of ${receipt.amount}` : `expense ${expense?.description}`;
   return (
     <div className="w-full">
-      <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={`correct-${id}`} onClick={() => setOpen(!open)} aria-label={`Correct ${label}`}>
-        {open ? "Close" : "Correct"}
+      <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={`correct-${id}`} onClick={() => setOpen(!open)} aria-label={open ? `Close correction for ${label}` : expense?.check?.decision === "QUERIED" ? `Respond with a correction for ${label}` : `Correct ${label}`}>
+        {open ? "Close" : expense?.check?.decision === "QUERIED" ? "Respond with a correction" : "Correct"}
       </Button>
       {open ? (
         <div id={`correct-${id}`} className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
@@ -157,8 +204,8 @@ export function CorrectEntry({
               </label>
             </StatefulForm>
           ) : (
-            <StatefulForm action={expenseAction.bind(null, projectId)} submitLabel="Save correction" footer="inline">
-              <ExpenseFields milestones={money.milestoneOptions} values={expense} prefix={`fix-${id}`} correcting />
+            <StatefulForm action={saveExpense.bind(null, projectId)} submitLabel="Save correction" footer="inline">
+              <ExpenseFields milestones={money.milestoneOptions} categories={money.expenseCategories} values={expense} prefix={`fix-${id}`} />
             </StatefulForm>
           )}
         </div>

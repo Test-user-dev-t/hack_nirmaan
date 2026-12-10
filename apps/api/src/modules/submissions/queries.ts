@@ -2,6 +2,7 @@ import type { PageRequest } from "@/lib/pagination";
 import type { Prisma } from "@prisma/client";
 import {
   ROLES,
+  type Baseline,
   SUBMITTER_ROLES,
   idSchema,
   toDateOnly,
@@ -130,7 +131,7 @@ export async function getSubmissionFormContext(
   user: AuthenticatedUser | null | undefined,
   projectId: string,
   correctsId?: string
-): Promise<SubmissionFormContext> {
+): Promise<SubmissionFormContext & { latestApprovedValues: Baseline[] }> {
   await assertProjectAccess(user, projectId, SUBMITTER_ROLES);
   const context = await loadReportingContext(projectId);
 
@@ -181,6 +182,7 @@ export async function getSubmissionFormContext(
       siteName: activity.site?.name ?? null,
     })),
     baselines: context.baselines,
+    latestApprovedValues: context.latestApprovedValues,
     correcting,
   };
 }

@@ -1,15 +1,16 @@
 "use client";
 
-import { findBaseline, isLowerValue, type SubmissionFormContext } from "@nirman/shared";
+import { findBaseline, isLowerValue } from "@nirman/shared";
 import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBaselineDelta, valueKey, type ValueDraft } from "@/lib/submission-form";
 import { cn } from "@/lib/utils";
+import type { ReportingFormContext } from "./reporting-context";
 import { LabelledField } from "./labelled-field";
 
 interface ValueFieldsProps {
-  context: SubmissionFormContext;
+  context: ReportingFormContext;
   values: Record<string, ValueDraft>;
   errors: Record<string, string>;
   onChange: (key: string, draft: ValueDraft) => void;
@@ -30,13 +31,16 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
             {kpi.name} ({kpi.unit})
           </legend>
           <p className="text-xs text-slate-600">
-            {kpi.aggregation === "CUMULATIVE" ? "Enter the total so far." : "Enter the amount for this period only."}
+            {kpi.aggregation === "CUMULATIVE"
+              ? "Enter the total so far, including earlier periods. After approval, this becomes the new total for this site."
+              : "Enter only what happened during this period. Once approved, this amount is added to earlier periods."}
           </p>
           <div className={places.length > 1 ? "grid gap-4 sm:grid-cols-2" : "space-y-3"}>
             {places.map((site) => {
               const key = valueKey(kpi.id, site?.id ?? null);
               const draft = values[key] ?? { value: "", reason: "" };
               const baseline = findBaseline(context.baselines, kpi.id, site?.id ?? null);
+              const latest = findBaseline(context.latestApprovedValues, kpi.id, site?.id ?? null);
               const change = formatBaselineDelta(draft.value, baseline);
               const lower = baseline !== null && isLowerValue(draft.value, baseline);
               const label = site ? site.name : "Value";
@@ -46,7 +50,7 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
                     id={`value-${key}`}
                     label={label}
                     error={errors[`value:${key}`]}
-                    hint={baseline === null ? undefined : `Last approved: ${baseline}`}
+                    hint={latest === null ? "No approved value yet." : `Last approved: ${latest} ${kpi.unit}`}
                   >
                     {(props) => (
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -84,6 +88,7 @@ export function ValueFields({ context, values, errors, onChange, hideHeading = f
                         {(props) => (
                           <Textarea
                             {...props}
+                            required
                             maxLength={500}
                             value={draft.reason}
                             onChange={(event) => onChange(key, { ...draft, reason: event.target.value })}
