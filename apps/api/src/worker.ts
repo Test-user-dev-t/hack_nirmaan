@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { deliverPending } from "@/modules/notifications/deliver";
 import { runReminders } from "@/modules/notifications/reminders";
 import { today } from "@/modules/projects/today";
+import { cleanAbandonedUploads } from "@/modules/storage/cleanup";
 
 const schedule = process.env.REMINDER_CRON || "0 7 * * *";
 const timezone = process.env.APP_TIME_ZONE || "Asia/Kolkata";
@@ -28,11 +29,21 @@ async function deliver(): Promise<void> {
   }
 }
 
+async function cleanUploads(): Promise<void> {
+  if (!process.env.AZURE_STORAGE_CONNECTION_STRING?.trim()) return;
+  const counts = await cleanAbandonedUploads();
+  console.log(
+    `Upload cleanup: ${counts.checked} checked, ${counts.deleted} deleted, ${counts.expiredWithoutBlob} unused links expired, ${counts.failed} failed.`
+  );
+  if (counts.failed) throw new Error("Some uploads could not be cleaned up.");
+}
+
 if (process.argv.includes("--once")) {
-  runOnce()
-    .catch((error: unknown) => {
-      console.error("Reminder job failed:", error);
-      process.exitCode = 1;
+  Promise.allSettled([runOnce(), cleanUploads()])
+    .then(([reminders, cleanup]) => {
+      if (reminders.status === "rejected") console.error("Reminder job failed:", reminders.reason);
+      if (cleanup.status === "rejected") console.error("Upload cleanup failed:", cleanup.reason);
+      if (reminders.status === "rejected" || cleanup.status === "rejected") process.exitCode = 1;
     })
     .finally(() => void prisma.$disconnect());
 } else {
@@ -47,11 +58,15 @@ if (process.argv.includes("--once")) {
     timezone,
     noOverlap: true,
   });
+  const cleanupTask = cron.schedule("0 * * * *", () => cleanUploads().catch((error: unknown) => console.error("Upload cleanup failed:", error)), {
+    noOverlap: true,
+  });
   console.log(`Reminders worker started: "${schedule}" (${timezone}); notification delivery: "${deliverySchedule}".`);
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
       void task.stop();
       void deliveryTask.stop();
+      void cleanupTask.stop();
       void prisma.$disconnect().finally(() => process.exit(0));
     });
   }

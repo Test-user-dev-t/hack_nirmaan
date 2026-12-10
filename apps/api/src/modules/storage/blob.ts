@@ -5,6 +5,7 @@ import {
   StorageSharedKeyCredential,
   generateBlobSASQueryParameters,
 } from "@azure/storage-blob";
+import type { BlobClient, ContainerClient } from "@azure/storage-blob";
 import type { StoredBlobMetadata } from "./validation";
 
 const SAS_TTL_MINUTES = 5;
@@ -143,7 +144,7 @@ function buildPublicBlobUrl(
   return `${publicEndpoint}/${encodeURIComponent(containerName)}/${encodedPath}?${sasToken}`;
 }
 
-/** Issue a short-lived write-only SAS URL so the browser can upload directly to Blob storage. */
+/** Issue a short-lived create-only SAS URL for the browser's single PUT. */
 export async function createUploadSasUrl(
   blobName: string,
   contentType: string
@@ -158,7 +159,7 @@ export async function createUploadSasUrl(
     {
       containerName: runtime.containerName,
       blobName,
-      permissions: BlobSASPermissions.parse("cw"),
+      permissions: BlobSASPermissions.parse("c"),
       startsOn,
       expiresOn,
       contentType,
@@ -200,39 +201,52 @@ async function readStreamPrefix(
   return Buffer.concat(chunks, total).subarray(0, maxBytes);
 }
 
-/** Inspect an uploaded blob's actual size, Content-Type, and magic bytes; null if missing. */
-export async function inspectUploadedBlob(
-  blobName: string
-): Promise<StoredBlobMetadata | null> {
+export function uploadsContainer(): ContainerClient {
   const runtime = getStorageRuntime();
-  const containerClient = runtime.serviceClient.getContainerClient(
-    runtime.containerName
-  );
-  const blobClient = containerClient.getBlobClient(blobName);
+  return runtime.serviceClient.getContainerClient(runtime.containerName);
+}
 
-  const exists = await blobClient.exists();
-  if (!exists) {
-    return null;
+export function hasStorageStatus(error: unknown, status: number): boolean {
+  return typeof error === "object" && error !== null && "statusCode" in error && error.statusCode === status;
+}
+
+export async function getBlobProperties(blob: BlobClient) {
+  try {
+    return await blob.getProperties();
+  } catch (error) {
+    if (hasStorageStatus(error, 404)) return null;
+    throw error;
   }
+}
 
-  const properties = await blobClient.getProperties();
-  const download = await blobClient.download(0, 12);
-  const headerBytes = await readStreamPrefix(download.readableStreamBody, 12);
+export interface InspectedBlob extends StoredBlobMetadata {
+  etag: string;
+  lastModified: Date;
+}
 
+/** Read the properties and magic bytes of the same Blob revision. */
+export async function inspectUploadedBlob(blobName: string): Promise<InspectedBlob | null> {
+  const blob = uploadsContainer().getBlobClient(blobName);
+  const properties = await getBlobProperties(blob);
+  if (!properties) return null;
+  const { etag, lastModified, contentType, contentLength = 0 } = properties;
+  if (!etag || !lastModified) throw new Error("Blob revision information is missing.");
+
+  const download = contentLength > 0
+    ? await blob.download(0, Math.min(12, contentLength), { conditions: { ifMatch: etag } })
+    : undefined;
   return {
-    contentLength: properties.contentLength ?? 0,
-    contentType: properties.contentType,
-    headerBytes,
+    contentLength,
+    contentType,
+    headerBytes: await readStreamPrefix(download?.readableStreamBody, 12),
+    etag,
+    lastModified,
   };
 }
 
 /** Delete an invalid or rejected blob from storage. */
-export async function deleteBlob(blobName: string): Promise<void> {
-  const runtime = getStorageRuntime();
-  const containerClient = runtime.serviceClient.getContainerClient(
-    runtime.containerName
-  );
-  await containerClient.getBlobClient(blobName).deleteIfExists();
+export async function deleteBlob(blobName: string, etag?: string): Promise<void> {
+  await uploadsContainer().getBlobClient(blobName).deleteIfExists({ conditions: { ifMatch: etag } });
 }
 
 /** Issue a short-lived read-only SAS URL for an authorized user. */

@@ -14,7 +14,7 @@ import {
 const mockGetServerSession = vi.fn();
 const mockInspectUploadedBlob = vi.fn();
 const mockDeleteBlob = vi.fn();
-const mockUpsertPhoto = vi.fn();
+const mockCreatePhoto = vi.fn();
 
 vi.mock("@/modules/auth/session", () => ({
   resolveSession: async () => ({ session: await mockGetServerSession(), setCookies: [] }),
@@ -30,14 +30,18 @@ vi.mock("@/modules/storage/blob", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
+vi.mock("@/lib/db", () => {
+  const db = {
+    $executeRaw: async () => 0,
+    auditLog: { findFirst: async () => null, create: async () => ({}) },
     evidence: { findUnique: async () => null },
     uploadedPhoto: {
-      upsert: (...args: unknown[]) => mockUpsertPhoto(...args),
+      findUnique: async () => null,
+      create: (...args: unknown[]) => mockCreatePhoto(...args),
     },
-  },
-}));
+  };
+  return { prisma: { ...db, $transaction: async (run: (client: typeof db) => Promise<unknown>) => run(db) } };
+});
 
 const opsUserA: AuthenticatedUser = {
   id: "user-ops-a",
@@ -182,17 +186,19 @@ describe("storage validation and permissions", () => {
 
     // 2. Oversized or mismatched size
     mockInspectUploadedBlob.mockResolvedValueOnce({
+      etag: "big",
       contentLength: 5000,
       contentType: "image/png",
       headerBytes: PNG_MAGIC,
     });
     const wrongSizeRes = await confirm("uploads/user-ops-a/big.png");
     expect(wrongSizeRes.status).toBe(400);
-    expect(mockDeleteBlob).toHaveBeenCalledWith("uploads/user-ops-a/big.png");
+    expect(mockDeleteBlob).toHaveBeenCalledWith("uploads/user-ops-a/big.png", "big");
 
     // 3. Spoofed HTML bytes claiming image/png
     mockDeleteBlob.mockClear();
     mockInspectUploadedBlob.mockResolvedValueOnce({
+      etag: "spoof",
       contentLength: 1024,
       contentType: "image/png",
       headerBytes: HTML_BYTES,
@@ -200,17 +206,18 @@ describe("storage validation and permissions", () => {
     const spoofedRes = await confirm("uploads/user-ops-a/spoof.png");
     expect(spoofedRes.status).toBe(400);
     expect(mockDeleteBlob).toHaveBeenCalledWith(
-      "uploads/user-ops-a/spoof.png"
+      "uploads/user-ops-a/spoof.png", "spoof"
     );
 
     // 4. Valid blob persists cleanly without deletion
     mockDeleteBlob.mockClear();
     mockInspectUploadedBlob.mockResolvedValueOnce({
+      etag: "valid",
       contentLength: 1024,
       contentType: "image/png",
       headerBytes: PNG_MAGIC,
     });
-    mockUpsertPhoto.mockResolvedValueOnce({
+    mockCreatePhoto.mockResolvedValueOnce({
       id: "photo-1",
       blobName: "uploads/user-ops-a/valid.png",
       fileName: "photo.png",
@@ -222,6 +229,6 @@ describe("storage validation and permissions", () => {
     const validRes = await confirm("uploads/user-ops-a/valid.png");
     expect(validRes.status).toBe(200);
     expect(mockDeleteBlob).not.toHaveBeenCalled();
-    expect(mockUpsertPhoto).toHaveBeenCalledTimes(1);
+    expect(mockCreatePhoto).toHaveBeenCalledTimes(1);
   });
 });

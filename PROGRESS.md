@@ -56,9 +56,6 @@ Phase: Progress submission built on draft schema v0.1 (schema still pending Nirm
 ## Blockers / waiting on
 - Same-page navigation regression on `feat/ui-foundation`: project tab links (and sometimes a refresh after saving) are dropped by the client router; `main` is fine (15/15), first bad commit 834ef60. Parked by the user; agy's PR #32 (refresh retry) is open and unmerged
 - Lists have search but no pagination, and the dashboard, partners and review-queue pages make one API call per row; both need API work before real data volumes
-- Upload links allow overwriting a blob for 5 minutes, including after it was verified; tighten before relying on evidence
-- Abandoned uploads are never cleaned up from Blob storage
-- API Docker image is large (about 1.2 GB): the production install pulls in optional peer packages such as `next`; trim before deploying
 - Without a trusted ingress (local Compose), all browsers share one sign-in rate-limit bucket, because the API only sees the web container
 - `docs/BLUEPRINT.md` is referenced by AGENTS.md but is not in the repo
 - `npm test` truncates whatever database `DATABASE_URL` points to: re-run `npm run db:seed` afterwards, or point tests at a separate database
@@ -144,3 +141,9 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Next (after `feat/ui-impacthub` merge)
 - Re-run full Playwright + Axe suite (`npm run test:e2e`) when ready for final regression check before merging PR #61.
+
+## Done (lane U5)
+
+- Photo upload links grant create access for five minutes. Verification records the Blob ETag in the audit log and confirmation rejects a changed revision.
+- The existing worker checks hourly for abandoned uploads aged 24 hours or more. It expires unused links, deletes abandoned blobs, and keeps verified uploads and referenced evidence. The worker needs the same `AZURE_STORAGE_CONNECTION_STRING` and `AZURE_STORAGE_CONTAINER` as the API. The default Compose worker does not yet receive these variables.
+- The API production dependency stage installs the API and shared workspaces with development, optional, and peer dependencies omitted. The Linux dependency tree shrank from 823 MiB to 245 MiB. Image size awaits a Docker daemon.

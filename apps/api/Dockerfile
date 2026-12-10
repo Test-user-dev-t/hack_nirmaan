@@ -34,8 +34,18 @@ RUN npm run build -w @nirman/api
 # The route list is generated from the code in this image, so the docs always match what is deployed.
 RUN npm run docs:openapi -w @nirman/api
 
-FROM manifests AS prod-deps
-RUN npm ci --omit=dev --no-audit --no-fund -w @nirman/api
+FROM base AS prod-deps
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY packages/shared/package.json packages/shared/
+# Better Auth can see Next.js as an optional peer when the web workspace is present.
+# Prune the copied lock to the API graph before installing, keeping its pinned versions.
+RUN npm pkg set 'workspaces[0]=apps/api' 'workspaces[1]=packages/shared' \
+    && npm pkg delete devDependencies \
+    && npm prune --package-lock-only --omit=dev --omit=optional --omit=peer --ignore-scripts --no-audit --no-fund \
+    && npm ci --omit=dev --omit=optional --omit=peer --ignore-scripts --no-audit --no-fund \
+    && npm prune --omit=dev --omit=optional --omit=peer --ignore-scripts --no-audit --no-fund \
+    && test ! -d node_modules/next
 
 FROM base AS runner
 ENV NODE_ENV=production
