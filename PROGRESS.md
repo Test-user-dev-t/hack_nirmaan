@@ -182,3 +182,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
 - Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
 - No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.
+
+## Done (lane V5)
+
+- The funder home leads with reports to acknowledge and replies from Nirmaan. Each funded project shows its own verified progress by indicator type and its latest issued report.
+- Project pages show milestones, verified results, consented photos, and paged issued reports. Financial access controls grant amounts, receipts, and bill-verified project spending.
+- The printable report reader uses the redacted frozen snapshot and includes PDF and Excel downloads, acknowledgement, and the report conversation. Playwright covers the impact-only workflow at 390 px with keyboard and axe checks.
+- Next, publish the portal response contracts in shared types and OpenAPI. Frozen spending figures keep the values from issuance. Older snapshots lack bill-check provenance. Replies remain available until a follow-up is sent.
+- Verification passed for the install, Prisma generation, type checking, lint, web build, 199 API tests against migrated Postgres, 18 web tests, 12 shared tests, and all 31 Playwright tests against a separately seeded Postgres and Azurite stack. GitHub denied the lane branch push with HTTP 403, so PR publication is pending.

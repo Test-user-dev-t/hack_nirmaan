@@ -2,18 +2,16 @@ import { Prisma, type KpiAggregation, type KpiType } from "@prisma/client";
 import {
   idSchema,
   periodLabel,
-  reportFormatSchema,
   toDateOnly,
   type DonorIndicator,
   type DonorOverview,
+  type DonorProjectRow,
   type DonorProjectDetail,
   type DonorReportItem,
   type DonorTargetChange,
-  type ReportData,
-  type ReportMeta,
 } from "@nirman/shared";
 import { prisma } from "@/lib/db";
-import type { PageRequest } from "@/lib/pagination";
+import { pageInfo, parsePage, type PageRequest } from "@/lib/pagination";
 import {
   AuthorizationError,
   assertDonor,
@@ -24,19 +22,27 @@ import {
 import { loadMoneyTotals } from "@/modules/money/service";
 import { countableSubmissions, isMilestoneDone, summarizeApproved, type CountableSubmission } from "@/modules/progress/approved-data";
 import { today as currentDate } from "@/modules/projects/today";
-import { buildReportWorkbook } from "@/modules/reports/excel";
-import { renderReportPdf } from "@/modules/reports/pdf";
-import { loadImages } from "@/modules/reports/service";
 import { createReadSasUrl } from "@/modules/storage/blob";
+import { reportQuestionStatus } from "./report-status";
 
 /*
- * The funder portal reads verified data only (approved, not replaced by a correction). Nothing
- * here returns a submission id, a review, a comment or a person's name.
+ * Live verified progress excludes unapproved updates and updates replaced by an approved correction.
  */
 
 const dateOrNull = (date: Date | null | undefined) => (date ? toDateOnly(date) : null);
 const latest = (dates: (Date | null | undefined)[]) =>
   dates.reduce<Date | null>((max, d) => (d && (!max || d > max) ? d : max), null);
+
+type PortalIndicator = DonorIndicator & { type: KpiType; percentOfTarget: number | null };
+type PortalReport = DonorReportItem & { questionStatus: ReturnType<typeof reportQuestionStatus> };
+type PortalOverview = DonorOverview & {
+  projects: (DonorProjectRow & {
+    indicators: PortalIndicator[];
+    latestReport: PortalReport | null;
+    grants: Pick<DonorOverview["grants"][number], "id" | "title" | "currency" | "amountCommitted">[];
+  })[];
+  reportActions: PortalReport[];
+};
 
 function approvedOn(row: CountableSubmission): Date | null {
   return row.reviews[0]?.decidedAt ?? null;
@@ -106,15 +112,18 @@ async function verifiedProject(projectId: string, today: Date) {
   });
   const photoCounts = new Map(consented.map((row) => [row.submissionId, row._count._all]));
 
-  const indicators: DonorIndicator[] = project.kpis.map((kpi) => {
+  const indicators: PortalIndicator[] = project.kpis.map((kpi) => {
     const behind = contributing(countable, kpi.id, kpi.aggregation);
     const target = kpi.commitments.at(-1)?.targetValue;
+    const achieved = progress.achieved.get(kpi.id) ?? new Prisma.Decimal(0);
     return {
       id: kpi.id,
+      type: kpi.type,
+      percentOfTarget: target?.gt(0) ? achieved.div(target).mul(100).toDecimalPlaces(1).toNumber() : null,
       name: kpi.name,
       unit: kpi.unit,
       aggregation: kpi.aggregation,
-      achieved: (progress.achieved.get(kpi.id) ?? new Prisma.Decimal(0)).toString(),
+      achieved: achieved.toString(),
       target: target?.toString() ?? null,
       planned: kpi.planned[0]?.plannedValue.toString() ?? null,
       provenance: {
@@ -136,8 +145,8 @@ async function verifiedProject(projectId: string, today: Date) {
   };
 }
 
-/** The partner's grants, the projects they fund and the lead verified figure for each. */
-export async function getDonorOverview(user: AuthenticatedUser | null | undefined): Promise<DonorOverview> {
+/** Funded projects, their verified figures, and issued reports that need attention. */
+export async function getDonorOverview(user: AuthenticatedUser | null | undefined): Promise<PortalOverview> {
   const { access } = await assertDonor(user);
   const today = currentDate();
   const grants = await prisma.donorGrant.findMany({
@@ -156,9 +165,21 @@ export async function getDonorOverview(user: AuthenticatedUser | null | undefine
   });
   const financials = new Map(access.partners.map((p) => [p.id, p.canSeeFinancials]));
   const projectIds = [...new Set(grants.flatMap((g) => g.funding.map((f) => f.projectId)))];
-  const figures = new Map(
-    await Promise.all(projectIds.map(async (id) => [id, await verifiedProject(id, today)] as const))
-  );
+  const [projectFigures, reports] = await Promise.all([
+    Promise.all(projectIds.map(async (id) => [id, await verifiedProject(id, today)] as const)),
+    listDonorReports(access, { projectId: { in: projectIds }, issue: { isNot: null } }),
+  ]);
+  const figures = new Map(projectFigures);
+  const latestReports = new Map<string, PortalReport>();
+  for (const report of reports) {
+    if (!latestReports.has(report.projectId)) latestReports.set(report.projectId, report);
+  }
+  const grantSummary = (grant: (typeof grants)[number]) => ({
+    id: grant.id,
+    title: grant.title,
+    currency: grant.currency,
+    amountCommitted: financials.get(grant.partnerId) ? grant.totalAmount.toFixed(2) : null,
+  });
 
   const lastVerified = latest([...figures.values()].map((f) => (f.lastVerifiedOn ? new Date(f.lastVerifiedOn) : null)));
   return {
@@ -167,11 +188,19 @@ export async function getDonorOverview(user: AuthenticatedUser | null | undefine
     projectCount: projectIds.length,
     lastVerifiedOn: dateOrNull(lastVerified),
     canSeeFinancials: access.partners.some((p) => p.canSeeFinancials),
+    reportActions: reports.filter((report) => !report.acknowledgedAt || report.questionStatus === "reply_available"),
+    projects: projectFigures.map(([id, f]) => ({
+      id,
+      name: f.project.name,
+      location: f.location,
+      lastVerifiedOn: f.lastVerifiedOn,
+      lead: f.lead,
+      indicators: f.indicators,
+      latestReport: latestReports.get(id) ?? null,
+      grants: grants.filter((grant) => grant.funding.some((row) => row.projectId === id)).map(grantSummary),
+    })),
     grants: grants.map((grant) => ({
-      id: grant.id,
-      title: grant.title,
-      currency: grant.currency,
-      amountCommitted: financials.get(grant.partnerId) ? grant.totalAmount.toFixed(2) : null,
+      ...grantSummary(grant),
       startDate: toDateOnly(grant.startDate),
       endDate: dateOrNull(grant.endDate),
       projects: grant.funding.map(({ projectId }) => {
@@ -201,16 +230,36 @@ function targetChanges(kpis: Awaited<ReturnType<typeof verifiedProject>>["projec
   ).sort((a, b) => b.changedOn.localeCompare(a.changedOn));
 }
 
-async function donorMoney(projectId: string, access: DonorAccess) {
-  const totals = await loadMoneyTotals(projectId);
-  const grantIds = new Set(access.grantIds);
+async function donorMoney(projectId: string, access: DonorAccess, countable: CountableSubmission[]) {
+  const [totals, expenses, financialGrants] = await Promise.all([
+    loadMoneyTotals(projectId),
+    prisma.expenseEntry.findMany({
+      where: {
+        projectId,
+        supersededBy: null,
+        OR: [{ submissionId: null }, { submissionId: { in: countable.map(({ id }) => id) } }],
+      },
+      select: {
+        amount: true,
+        checks: { orderBy: [{ checkedAt: "desc" }, { id: "desc" }], take: 1, select: { decision: true } },
+      },
+    }),
+    prisma.donorGrant.findMany({
+      where: {
+        partnerId: { in: access.partners.filter((p) => p.canSeeFinancials).map((p) => p.id) },
+        funding: { some: { projectId } },
+      },
+      select: { id: true },
+    }),
+  ]);
+  const grantIds = new Set(financialGrants.map((grant) => grant.id));
   const mine = totals.grants.filter((g) => grantIds.has(g.grantId));
   const sum = (values: string[]) => values.reduce((t, v) => t.add(v), new Prisma.Decimal(0)).toFixed(2);
   return {
     currency: totals.currency,
     allocated: sum(mine.map((g) => g.allocated)),
     received: sum(mine.map((g) => g.received)),
-    spent: totals.spent,
+    spent: sum(expenses.filter(({ checks }) => checks[0]?.decision === "VERIFIED").map(({ amount }) => amount.toString())),
   };
 }
 
@@ -218,9 +267,9 @@ async function donorMoney(projectId: string, access: DonorAccess) {
 export async function getDonorProject(
   user: AuthenticatedUser | null | undefined,
   projectId: string
-): Promise<DonorProjectDetail> {
+): Promise<DonorProjectDetail & { indicators: PortalIndicator[] }> {
+  const { access, canSeeFinancials } = await assertDonorProject(user, projectId);
   const id = idSchema.parse(projectId);
-  const { access, canSeeFinancials } = await assertDonorProject(user, id);
   const f = await verifiedProject(id, currentDate());
 
   const photos = await prisma.evidence.findMany({
@@ -260,20 +309,19 @@ export async function getDonorProject(
       }))
     ),
     targetChanges: targetChanges(f.project.kpis),
-    money: canSeeFinancials ? await donorMoney(id, access) : null,
+    money: canSeeFinancials ? await donorMoney(id, access, f.countable) : null,
   };
 }
 
-/** Issued report snapshots of the donor's projects, newest first. Unissued ones do not exist here. */
-export async function countDonorReports(user: AuthenticatedUser | null | undefined): Promise<number> {
-  const { access } = await assertDonor(user);
-  return prisma.reportSnapshot.count({ where: { projectId: { in: [...access.projects.keys()] }, issue: { isNot: null } } });
-}
-
-export async function listDonorReports(user: AuthenticatedUser | null | undefined, page?: PageRequest): Promise<DonorReportItem[]> {
-  const { access } = await assertDonor(user);
+/** Issued reports only, with the acknowledgement and status of the same thread the reader opens. */
+async function listDonorReports(
+  access: DonorAccess,
+  where: Prisma.ReportSnapshotWhereInput,
+  page?: PageRequest,
+): Promise<PortalReport[]> {
+  const partnerIds = access.partners.map((p) => p.id);
   const rows = await prisma.reportSnapshot.findMany({
-    where: { projectId: { in: [...access.projects.keys()] }, issue: { isNot: null } },
+    where,
     orderBy: [{ issue: { issuedAt: "desc" } }, { versionNo: "desc" }, { id: "desc" }],
     ...(page ? { skip: page.offset, take: page.limit } : {}),
     select: {
@@ -282,91 +330,61 @@ export async function listDonorReports(user: AuthenticatedUser | null | undefine
       versionNo: true,
       periodStart: true,
       periodEnd: true,
-      project: { select: { name: true } },
+      project: { select: { name: true, funding: { select: { grant: { select: { partnerId: true } } } } } },
       issue: { select: { issuedAt: true } },
     },
   });
-  const ids = rows.map((row) => row.id);
-  const partnerIds = access.partners.map((p) => p.id);
-  const [acks, messages] = await Promise.all([
-    prisma.reportAcknowledgement.findMany({
-      where: { snapshotId: { in: ids }, partnerId: { in: partnerIds } },
-      orderBy: { createdAt: "desc" },
-      select: { snapshotId: true, createdAt: true },
-    }),
-    prisma.reportMessage.groupBy({
-      by: ["snapshotId"],
-      where: { snapshotId: { in: ids }, partnerId: { in: partnerIds } },
-      _count: { _all: true },
-    }),
-  ]);
-  return rows.map((row) => ({
-    id: row.id,
-    projectId: row.projectId,
-    projectName: row.project.name,
-    acknowledgedAt: acks.find((a) => a.snapshotId === row.id)?.createdAt.toISOString() ?? null,
-    messageCount: messages.find((m) => m.snapshotId === row.id)?._count._all ?? 0,
-    versionNo: row.versionNo,
-    periodStart: toDateOnly(row.periodStart),
-    periodEnd: toDateOnly(row.periodEnd),
-    issuedOn: toDateOnly(row.issue!.issuedAt),
+  const partnersByProject = new Map(rows.map(({ projectId, project }) => {
+    const funders = new Set(project.funding.map(({ grant }) => grant.partnerId));
+    return [projectId, partnerIds.find((id) => funders.has(id))];
   }));
-}
-
-/**
- * What a donor may see of a frozen report: only their own partner's funding rows, and no money
- * at all without financial access.
- */
-function redactForDonor(data: ReportData, access: DonorAccess, canSeeFinancials: boolean): ReportData {
-  const partnerNames = new Set(access.partners.map((p) => p.name));
-  const funding = data.funding.filter((row) => partnerNames.has(row.partner));
-  if (!canSeeFinancials) {
-    return { ...data, money: undefined, funding: funding.map((row) => ({ ...row, grantTotal: "", allocated: "" })) };
-  }
-  if (!data.money) return { ...data, funding };
-
-  const grantIds = new Set(access.grantIds);
-  const grants = data.money.grants.filter((grant) => grantIds.has(grant.grantId));
-  const received = grants.reduce((total, grant) => total.add(grant.received), new Prisma.Decimal(0));
-  const money = {
-    ...data.money,
-    grants,
-    received: received.toFixed(2),
-    balance: received.sub(data.money.spent).toFixed(2),
-  };
-  return { ...data, funding, money };
-}
-
-/**
- * Download an issued snapshot. Drawn again from the frozen snapshot JSON (never from live data),
- * without staff names, and without money unless the contact may see it.
- */
-export async function downloadDonorReport(
-  user: AuthenticatedUser | null | undefined,
-  snapshotId: string,
-  formatInput: unknown
-): Promise<{ fileName: string; contentType: string; body: Buffer }> {
-  const { access } = await assertDonor(user);
-  const row = await prisma.reportSnapshot.findUnique({
-    where: { id: idSchema.parse(snapshotId) },
-    select: { projectId: true, versionNo: true, periodStart: true, periodEnd: true, dataJson: true, issue: { select: { issuedAt: true } } },
+  const ids = rows.map((row) => row.id);
+  const scope = { snapshotId: { in: ids }, partnerId: { in: partnerIds } };
+  const [acks, latestMessages, counts] = await Promise.all([
+    prisma.reportAcknowledgement.findMany({
+      where: scope,
+      orderBy: { createdAt: "desc" },
+      distinct: ["snapshotId", "partnerId"],
+      select: { snapshotId: true, partnerId: true, createdAt: true },
+    }),
+    prisma.reportMessage.findMany({
+      where: scope,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      distinct: ["snapshotId", "partnerId"],
+      select: { snapshotId: true, partnerId: true, fromFunder: true },
+    }),
+    prisma.reportMessage.groupBy({ by: ["snapshotId", "partnerId"], where: scope, _count: { _all: true } }),
+  ]);
+  const byThread = <T extends { snapshotId: string; partnerId: string }>(items: T[]) =>
+    new Map(items.map((item) => [`${item.snapshotId}:${item.partnerId}`, item]));
+  const acknowledgements = byThread(acks);
+  const statuses = byThread(latestMessages);
+  const messageCounts = byThread(counts);
+  return rows.map((row) => {
+    const key = `${row.id}:${partnersByProject.get(row.projectId)}`;
+    return {
+      id: row.id,
+      projectId: row.projectId,
+      projectName: row.project.name,
+      acknowledgedAt: acknowledgements.get(key)?.createdAt.toISOString() ?? null,
+      messageCount: messageCounts.get(key)?._count._all ?? 0,
+      questionStatus: reportQuestionStatus(statuses.get(key)),
+      versionNo: row.versionNo,
+      periodStart: toDateOnly(row.periodStart),
+      periodEnd: toDateOnly(row.periodEnd),
+      issuedOn: toDateOnly(row.issue!.issuedAt),
+    };
   });
-  const canSeeFinancials = row ? access.projects.get(row.projectId) : undefined;
-  // Not found, not funded by their partner and not issued all look the same: 403.
-  if (!row || !row.issue || canSeeFinancials === undefined) {
-    throw new AuthorizationError("This report has not been shared with you.", 403);
+}
+
+export async function getDonorReports(user: AuthenticatedUser | null | undefined, projectId: unknown, query: unknown) {
+  const { access } = await assertDonor(user);
+  if (projectId !== undefined && (typeof projectId !== "string" || !access.projects.has(projectId))) {
+    throw new AuthorizationError("This project has not been shared with you.", 403);
   }
-  const format = reportFormatSchema.parse(formatInput ?? "pdf");
-  const data = redactForDonor(row.dataJson as unknown as ReportData, access, canSeeFinancials);
-  const meta: ReportMeta = { versionNo: row.versionNo, generatedAt: row.issue.issuedAt.toISOString(), generatedByName: "" };
-  const options = { hideMoney: !canSeeFinancials };
-  const name = `${data.project.code}-report-${toDateOnly(row.periodStart)}-to-${toDateOnly(row.periodEnd)}-v${row.versionNo}`;
-  if (format === "pdf") {
-    return { fileName: `${name}.pdf`, contentType: "application/pdf", body: await renderReportPdf(data, meta, await loadImages(data), options) };
-  }
-  return {
-    fileName: `${name}.xlsx`,
-    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    body: await buildReportWorkbook(data, meta, options),
-  };
+  const page = parsePage(query);
+  const projectScope = projectId === undefined ? { in: [...access.projects.keys()] } : idSchema.parse(projectId);
+  const where = { projectId: projectScope, issue: { isNot: null } };
+  const [reports, total] = await Promise.all([listDonorReports(access, where, page), prisma.reportSnapshot.count({ where })]);
+  return { reports, page: pageInfo(page, total, reports.length) };
 }

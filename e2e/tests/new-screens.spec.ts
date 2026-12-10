@@ -142,24 +142,21 @@ test("impact-only donor can inspect verified results without seeing financials",
   expect(overview.ok()).toBeTruthy();
   expect(await overview.json()).toMatchObject({ canSeeFinancials: false });
   await expect(page.getByText("Impact-only view")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Youth Skills Grant FY26" })).toBeVisible();
+  await expect(page.getByText("Youth Skills Grant FY26", { exact: true })).toBeVisible();
   const financials = /₹|\bINR\b|Financial utilisation|Financial figures enabled/i;
   await expect(page.getByText(financials)).toHaveCount(0);
   await auditPage(page, "/portal impact-only overview");
 
-  const inspect = page.getByRole("button", { name: "Inspect impact" });
+  const inspect = page.getByRole("link", { name: /Inspect impact/ });
   await activate(page, inspect);
-  const dialog = page.getByRole("dialog", { name: "Youth Employment Programme - Hyderabad" });
-  await expect(dialog.getByRole("heading", { name: "Verified indicators" })).toBeVisible();
-  await expect(dialog.getByText(financials)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Youth Employment Programme - Hyderabad", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verified indicators" })).toBeVisible();
+  await expect(page.getByText(financials)).toHaveCount(0);
   await auditPage(page, "/portal impact-only project");
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(inspect).toBeFocused();
 
-  const reports = page.getByRole("button", { name: /^Issued reports/ });
-  await activate(page, reports);
-  await expect(reports).toHaveAttribute("aria-pressed", "true");
+  await activate(page, page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Funder portal" }));
+  await activate(page, page.getByRole("link", { name: "Issued reports", exact: true }));
+  await expect(page).toHaveURL("/portal/reports");
   await expect(page.getByText("No reports issued yet", { exact: true })).toBeVisible();
   await auditPage(page, "/portal issued reports");
 });
