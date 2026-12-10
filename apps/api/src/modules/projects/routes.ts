@@ -5,7 +5,7 @@ import { currentUser, jsonBody, requireProjectAccess, requireSession } from "@/h
 import { auditMeta } from "@/lib/audit";
 import { assertHasRole } from "@/lib/permissions";
 import { FIELD_SETUP_ROLES, MANAGER_ROLES } from "@nirman/shared";
-import { addProjectMember, listProjectMembers, removeProjectMember } from "./members";
+import { addProjectMember, listProjectMemberCandidates, listProjectMembers, removeProjectMember } from "./members";
 import { getCreateProjectOptions, getProjectDetail, listProjects, countProjects } from "./queries";
 import { addKpi, addMilestone, changeKpiTarget, createProject } from "./service";
 
@@ -86,6 +86,10 @@ projectsRouter.post(
 
 projectsRouter.get("/:id/members", requireProjectAccess, async (req, res) => {
   res.json({ members: await listProjectMembers(currentUser(res), String(req.params.id)) });
+});
+
+projectsRouter.get("/:id/members/candidates", async (req, res) => {
+  res.json(await listProjectMemberCandidates(currentUser(res), String(req.params.id), req.query));
 });
 
 projectsRouter.post(

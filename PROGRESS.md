@@ -144,3 +144,8 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Next (after `feat/ui-impacthub` merge)
 - Re-run full Playwright + Axe suite (`npm run test:e2e`) when ready for final regression check before merging PR #61.
+
+## Done (lane U1)
+- Added the project member candidates endpoint with paged name and email search. It applies the assignment role rules and excludes disabled accounts and people already on the project.
+- The Team tab uses the same picker for admin, partnership and operations. Field assignments still require an active project site.
+- Verified 11 new Postgres-backed route tests and the Team picker at 390 px with keyboard navigation. Next, review the lane against `claude/ui-impacthub-final`. GitHub denied the branch push from this session, so the PR is pending.

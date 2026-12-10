@@ -1,14 +1,20 @@
 import { z } from "zod";
 import { parseDateOnly } from "./dates";
 import type { ProjectRole } from "./enums";
+import type { PageInfo } from "./pagination";
 import { idSchema } from "./projects";
 import type { Role } from "./roles";
+
+export const assignableProjectRoleSchema = z.enum(
+  ["PARTNERSHIP_MANAGER", "OPS_MANAGER", "FIELD"],
+  "Choose a project role."
+);
 
 /** Assign an existing user to a project (staff project-wide or field user at one site). */
 export const addProjectMemberSchema = z
   .object({
     userId: idSchema,
-    role: z.enum(["PARTNERSHIP_MANAGER", "OPS_MANAGER", "FIELD"], "Choose a project role."),
+    role: assignableProjectRoleSchema,
     siteId: idSchema.nullable().optional().transform((v) => v ?? null),
   })
   .refine((data) => (data.role === "FIELD" ? data.siteId !== null : data.siteId === null), {
@@ -17,6 +23,17 @@ export const addProjectMemberSchema = z
   });
 
 export type AddProjectMemberInput = z.input<typeof addProjectMemberSchema>;
+
+export interface ProjectMemberCandidateDto {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface ProjectMemberCandidatesResponse {
+  candidates: ProjectMemberCandidateDto[];
+  page: PageInfo;
+}
 
 export interface ProjectMemberDto {
   id: string;

@@ -1,25 +1,41 @@
 import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import {
   FIELD_SETUP_ROLES,
   ROLES,
   addProjectMemberSchema,
+  assignableProjectRoleSchema,
   idSchema,
   isStaffRole,
   parseRole,
+  type AddProjectMemberInput,
+  type ProjectMemberCandidatesResponse,
   type ProjectMemberDto,
+  type Role,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { writeAudit, type AuditRequestMeta } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { pageInfo, parsePage, plainSearch } from "@/lib/pagination";
 import { AuthorizationError, assertHasRole, assertProjectAccess, type AuthenticatedUser } from "@/lib/permissions";
 import { ProjectInputError } from "./errors";
 
-/** Which account roles may hold each project-wide role. Field is checked separately. */
-const PROJECT_ROLE_ACCOUNTS: Record<string, readonly string[]> = {
+type AssignableProjectRole = AddProjectMemberInput["role"];
+
+/** Which account roles may hold each assignable project role. */
+const PROJECT_ROLE_ACCOUNTS: Record<AssignableProjectRole, Role[]> = {
   PARTNERSHIP_MANAGER: ["admin", "partnership"],
   OPS_MANAGER: ["admin", "ops"],
-  VIEWER: ["admin", "partnership", "ops"],
+  FIELD: ["field"],
 };
+
+const candidateRoleQuerySchema = z.object({ role: assignableProjectRoleSchema });
+
+function assertCanAssignRole(actor: AuthenticatedUser, role: AssignableProjectRole): void {
+  if (actor.role === "ops" && role !== "FIELD") {
+    throw new AuthorizationError("Operations managers can only assign field coordinators.");
+  }
+}
 
 /**
  * Refuse a change that would leave a project with no active Partnership Manager. Used when an
@@ -91,6 +107,48 @@ export async function listProjectMembers(
   }));
 }
 
+/** List active accounts eligible for a project role and still available to assign. */
+export async function listProjectMemberCandidates(
+  user: AuthenticatedUser | null | undefined,
+  projectId: string,
+  query: unknown
+): Promise<ProjectMemberCandidatesResponse> {
+  const actor = await assertProjectAccess(user, projectId, FIELD_SETUP_ROLES);
+  const id = idSchema.parse(projectId);
+  const { role } = candidateRoleQuerySchema.parse(query);
+  assertCanAssignRole(actor, role);
+  const page = parsePage(query);
+
+  // Admins have organisation-wide access, so the access check alone cannot confirm existence.
+  if (actor.role === "admin" && !(await prisma.project.findUnique({ where: { id }, select: { id: true } }))) {
+    throw new ApiError(404, "not_found", "Project not found.");
+  }
+
+  const search = page.q ? plainSearch(page.q) : undefined;
+  const where: Prisma.UserWhereInput = {
+    role: { in: PROJECT_ROLE_ACCOUNTS[role] },
+    disabledAt: null,
+    projectMemberships: { none: { projectId: id } },
+    ...(search && {
+      OR: [
+        { name: { contains: search, mode: "insensitive" } },
+        { email: { contains: search, mode: "insensitive" } },
+      ],
+    }),
+  };
+  const [candidates, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      skip: page.offset,
+      take: page.limit,
+      select: { id: true, name: true, email: true },
+    }),
+    prisma.user.count({ where }),
+  ]);
+  return { candidates, page: pageInfo(page, total, candidates.length) };
+}
+
 /**
  * Assign an active user to a project. Staff hold project-wide roles; field coordinators
  * require a site that belongs to the project.
@@ -105,10 +163,7 @@ export async function addProjectMember(
   const id = idSchema.parse(projectId);
   const actor = await assertProjectAccess(user, id, FIELD_SETUP_ROLES);
   const data = addProjectMemberSchema.parse(input);
-  // Operations assign field coordinators to sites; project-wide roles are a manager's call.
-  if (actor.role === "ops" && data.role !== "FIELD") {
-    throw new AuthorizationError("Operations managers can only assign field coordinators.");
-  }
+  assertCanAssignRole(actor, data.role);
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -123,7 +178,7 @@ export async function addProjectMember(
 
       const targetRole = parseRole(target.role);
       if (data.role === "FIELD") {
-        if (targetRole !== "field") {
+        if (!targetRole || !PROJECT_ROLE_ACCOUNTS.FIELD.includes(targetRole)) {
           throw new ProjectInputError(
             "Only users with the field role can be added as site-scoped field coordinators.",
             "role"
@@ -141,7 +196,7 @@ export async function addProjectMember(
           "Only Nirmaan staff can hold project-wide roles.",
           "userId"
         );
-      } else if (!PROJECT_ROLE_ACCOUNTS[data.role]?.includes(targetRole)) {
+      } else if (!PROJECT_ROLE_ACCOUNTS[data.role].includes(targetRole)) {
         throw new ProjectInputError(
           "This person's role cannot hold that project role.",
           "role"
