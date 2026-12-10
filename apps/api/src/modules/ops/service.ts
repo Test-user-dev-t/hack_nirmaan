@@ -53,7 +53,7 @@ export async function getOpsOverview(user: AuthenticatedUser | null | undefined)
         },
       }),
       prisma.comment.count({ where: { projectId: project.id, isBlocker: true, resolvedAt: null } }),
-      loadMoneyTotals(project.id),
+      loadMoneyTotals(project.id, undefined, undefined, { includeUnverified: true }),
     ]);
     const reportedSites = new Set(
       submissions.filter((s) => s.periodStart.getTime() === monthStart.getTime() && s.siteId).map((s) => s.siteId)

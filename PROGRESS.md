@@ -182,3 +182,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
 - Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
 - No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.
+
+## Done (lane V3)
+
+- Operations now opens an oldest-first work queue with inline first checks, field blocker resolution and coordinator assignment. Overdue work and queried expenses link to the corresponding project rows.
+- Project pages lead with health, the next milestone and waiting work. Overview shows recent updates and blockers. Plan groups milestones, sites, activities and KPI targets, with legacy links preserved.
+- Progress has a guided browser draft, the last approved KPI values, an explanation for lower cumulative figures, and photo consent and upload progress. Funds uses the live category catalog, private bills, finance-check status and append-only corrections.
+- Verified dependency install, Prisma generation, type checking, lint, the web build, 201 API tests against migrated Postgres, 18 web tests, 12 shared tests and all 33 Playwright tests against a separate seeded Postgres and Azurite stack. The operations browser journeys include 390 px layouts, keyboard controls and axe checks.
+- Uses the existing schema and dependencies. GitHub returned HTTP 403 for the branch push and PR creation. Next, publish the lane against `claude/ui-impacthub-final` with repository write access.

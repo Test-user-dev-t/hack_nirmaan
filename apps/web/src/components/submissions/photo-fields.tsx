@@ -64,7 +64,7 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
           aria-describedby={error ? "evidence-error" : "evidence-hint"}
         />
         <p id="evidence-hint" className="text-xs text-slate-600">
-          Only tick consent if the people shown, or their guardians, agreed to donor reports using it.
+          Turn on consent only if the people shown, or their guardians, agreed to donor reports using it.
         </p>
         {error ? (
           <Alert id="evidence-error" variant="error" role="alert">
@@ -83,7 +83,7 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previews.get(photo.key)} alt={`Preview of ${photo.file.name}`} className="h-full w-full object-cover" />
                   {photo.consent ? (
-                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[11px] font-medium text-white">
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-800 px-2 py-0.5 text-[11px] font-medium text-white">
                       <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                       Report OK
                     </span>
@@ -118,13 +118,15 @@ export function PhotoFields({ photos, error, onChange, onError, progress = {} }:
                     <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700 sm:min-h-0">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-indigo-600"
+                        role="switch"
+                        className="peer sr-only"
                         checked={photo.consent}
                         disabled={sending}
                         onChange={(event) =>
                           onChange(photos.map((p) => (p.key === photo.key ? { ...p, consent: event.target.checked } : p)))
                         }
                       />
+                      <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-slate-500 peer-checked:bg-blue-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-700 after:absolute after:inset-y-1 after:left-1 after:w-4 after:rounded-full after:bg-white after:content-[''] peer-checked:after:translate-x-5" />
                       Consent to use in reports
                     </label>
                     <Button

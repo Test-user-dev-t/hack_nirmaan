@@ -45,7 +45,7 @@ export async function listSites(
       ...(page ? { skip: page.offset, take: page.limit } : {}),
     }),
     prisma.projectMember.findMany({
-      where: { projectId: id, role: "FIELD", siteId: { not: null }, user: { disabledAt: null } },
+      where: { projectId: id, role: "FIELD", siteId: { not: null }, user: { role: "field", disabledAt: null } },
       select: { siteId: true, user: { select: { id: true, name: true } } },
     }),
   ]);

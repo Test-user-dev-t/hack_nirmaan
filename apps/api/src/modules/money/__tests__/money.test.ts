@@ -113,8 +113,12 @@ describe("funds and expenses (real Postgres)", () => {
   it("gives report totals as of a date, with this period's spending", async () => {
     await recordReceipt(partnership, P, receipt);
     await recordReceipt(partnership, P, { ...receipt, receivedOn: "2026-06-01" });
-    await recordExpense(ops, P, expense);
-    await recordExpense(ops, P, { ...expense, spentOn: "2026-05-02", amount: "10" });
+    const first = await recordExpense(ops, P, expense);
+    const second = await recordExpense(ops, P, { ...expense, spentOn: "2026-05-02", amount: "10" });
+    await recordExpense(ops, P, { ...expense, spentOn: "2026-05-02", amount: "200" });
+    await prisma.expenseCheck.createMany({
+      data: [first, second].map(({ id }) => ({ expenseId: id, checkerId: partnership.id, decision: "VERIFIED" })),
+    });
     const may = await loadMoneyTotals(P, parseDateOnly("2026-05-31"), parseDateOnly("2026-05-01"));
     expect(may).toMatchObject({ received: "250000.10", spent: "1210.05", spentInPeriod: "10.00", balance: "248790.05" });
     expect(may.byCategory).toEqual([{ category: "Training", inPeriod: "10.00", toDate: "1210.05" }]);
