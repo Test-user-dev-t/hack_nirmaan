@@ -20,8 +20,19 @@ else
   echo "The API has an internal address only (API_INGRESS=internal). Reach it through the web app."
 fi
 
+if app_exists "$WEB_APP"; then
+  URL="$(web_url)"
+  say "Web app: $URL"
+  curl -fsS --max-time 30 "$URL/" >/dev/null || die "The web app did not answer. Run ./05-status.sh --logs"
+  echo "Web app address: $URL"
+  if [ "$API_INGRESS" = "internal" ]; then
+    curl -fsS --max-time 30 "$URL/api/health" && echo || die "The API proxy did not answer through the web app."
+  fi
+fi
+
 if [ "${1:-}" = "--logs" ]; then
-  for app in "$API_APP" "$WORKER_APP"; do
+  for app in "$API_APP" "$WORKER_APP" "$WEB_APP"; do
+    app_exists "$app" || continue
     say "Recent log: $app"
     az containerapp logs show -g "$RG" -n "$app" --tail 40 --format text 2>&1 || true
   done

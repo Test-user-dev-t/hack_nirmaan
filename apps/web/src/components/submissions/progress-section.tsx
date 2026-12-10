@@ -51,7 +51,7 @@ export async function ProgressSection({
             <CardDescription>Latest approved values against each KPI&rsquo;s target.</CardDescription>
           </CardHeader>
           <CardContent className="px-0 [&_figcaption]:px-5 [&_figure>div:first-of-type]:px-5">
-            {delivery?.kpis.length ? (
+            {delivery?.kpis.some((kpi) => kpi.percentOfTarget !== null) ? (
               <KpiChart kpis={delivery.kpis} />
             ) : (
               <p className="px-5 text-sm text-ink-3">No KPI progress to show yet.</p>

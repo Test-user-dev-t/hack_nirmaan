@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
-import { encodeCursor, formatDate, type PageInfo, type SubmissionListItem } from "@nirman/shared";
+import { ChevronDown, Inbox } from "lucide-react";
+import { formatDate, type PageInfo, type SubmissionListItem } from "@nirman/shared";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -73,7 +73,7 @@ export function SubmissionHistory({
         <div className="animate-fade border-t border-line">
           {submissions.length === 0 ? (
             <div className="px-5 py-4">
-              <EmptyState title="Nothing submitted yet" description="Updates sent from the field appear here." />
+              <EmptyState icon={Inbox} title="Nothing submitted yet" description="Updates sent from the field appear here." />
             </div>
           ) : (
             <>

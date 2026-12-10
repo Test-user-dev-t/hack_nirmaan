@@ -1,10 +1,9 @@
-# Deploying to an Azure sandbox (everything except the web UI)
+# Deploying to an Azure sandbox
 
-What you get: the API, the worker (reminders, email, push), PostgreSQL, private file storage, and live
-API docs (Swagger) at `<api address>/api/docs/`. The web app is not deployed yet.
+The backend deployment creates the API, worker (reminders, email, push), PostgreSQL, private file storage,
+and live API docs. The web UI can be deployed as a public Container App with `07-web.sh`.
 
-Scripts are in `deploy/azure/`. They use the Azure CLI only (no Docker needed on your machine, images are
-built in Azure).
+Scripts are in `deploy/azure/`. They use Azure CLI; `BUILD_MODE=local` and the web app build also need Docker.
 
 ## Before you start
 1. Azure CLI installed (`az version`) and a subscription you can create resources in.
@@ -39,7 +38,8 @@ Migrations always run before the new code starts, as a separate step, never on a
 
 ## What is created, and what it roughly costs
 Resource group `<prefix>-sandbox-rg` in Central India: container registry (Basic), storage (LRS), PostgreSQL
-Burstable B1ms with 32 GB, Container Apps environment, API app (0.5 vCPU, always one copy), worker app
+Burstable B1ms with 32 GB, Container Apps environment, API app (0.5 vCPU, always one copy), optional web app
+(0.5 vCPU, always one copy), worker app
 (0.25 vCPU, always one copy) and two jobs (migrate, seed). Expect a few thousand rupees a month; the database and the
 two always-on apps are most of it. Save money while idle: `az postgres flexible-server stop -g <rg> -n <server>`
 (Azure restarts it after 7 days).
@@ -103,16 +103,27 @@ Some accounts forbid things the default path uses. Each has a setting in `sandbo
 - The PostgreSQL create call is set to the small fixed setup some labs require (Burstable B1ms, 32 GB, P4, no autogrow,
   7-day backups, no geo-redundancy). Read your account's policies first: `az policy definition list`.
 
-## When the web app is deployed
-Set `WEB_URL` (links in emails, browser photo uploads) and `API_INGRESS=internal` in `sandbox.env`, then run
-`./01-provision.sh` (updates the storage CORS rule) and `./04-deploy.sh`.
+## Deploying the web app
+
+After the backend is deployed, get the Container Apps environment domain and configure the public UI URL:
+
+```bash
+DOMAIN="$(az containerapp env show -g <resource-group> -n <environment> --query properties.defaultDomain -o tsv)"
+# In sandbox.env:
+WEB_URL="https://<prefix>-web.$DOMAIN"
+API_INGRESS="internal"
+```
+
+Then run `./07-web.sh`. It updates storage CORS, switches the API to internal ingress, configures the API auth
+URL for the UI, builds and deploys the Next.js image, and checks both the UI and its `/api/health` proxy.
+The browser talks only to the UI; the API is reachable inside the Container Apps environment.
 
 ## Remove everything
 `./90-destroy.sh` deletes the whole resource group after you type its name. It cannot be undone.
 
 ## Not done yet
 Custom domain and certificate, private networking for the database, Key Vault, GitHub Actions deployment,
-alerts, and the web app. Database backups are Azure's default (7 days).
+and alerts. Database backups are Azure's default (7 days).
 
 ## Status
 Run end to end (including a funder question that arrived as emails in the Azure mail catcher) against a restricted training-lab subscription (East US, database in Central US): resources, local

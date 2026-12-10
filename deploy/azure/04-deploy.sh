@@ -103,6 +103,7 @@ say "API ($API_APP) on $IMAGE, ingress: $API_INGRESS"
 if app_exists "$API_APP"; then
   az containerapp secret set -g "$RG" -n "$API_APP" --secrets "${api_secrets[@]}" -o none
   az containerapp update -g "$RG" -n "$API_APP" --image "$IMAGE" --replace-env-vars "${api_env[@]}" -o none
+  az containerapp ingress update -g "$RG" -n "$API_APP" --type "$API_INGRESS" -o none
 else
   az containerapp create -g "$RG" -n "$API_APP" --environment "$CAE" --image "$IMAGE" \
     --registry-server "$REG" --registry-username "$RUSER" --registry-password "$RPASS" \
