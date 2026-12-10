@@ -2,7 +2,7 @@
 
 Tracks CSR project activity and progress for Nirmaan: projects, milestones and KPIs, field progress
 updates with photo evidence, review and approval, a dashboard, donor reports (PDF and Excel),
-partners and grants, funds and spending, and daily reminders. Rules for contributors: `AGENTS.md`.
+partners and grants, funds and spending, and daily reminders.
 
 - `apps/web`: Next.js screens (no database code)
 - `apps/api`: Express API, Prisma, Better Auth, and the reminders worker (`src/worker.ts`)
