@@ -363,6 +363,7 @@ model Project {
   reportDues      ReportDue[]
 
   @@index([status])
+  @@index([programTemplateId])
   @@map("project")
 }
 
@@ -383,6 +384,7 @@ model ProjectMember {
 
   @@unique([projectId, userId])
   @@index([userId])
+  @@index([siteId])
   @@map("project_member")
 }
 
@@ -450,6 +452,7 @@ model Activity {
 
   @@index([milestoneId, sortOrder])
   @@index([ownerId])
+  @@index([siteId])
   @@map("activity")
 }
 
@@ -474,6 +477,7 @@ model Kpi {
   values      SubmissionKpiValue[]
 
   @@unique([projectId, name])
+  @@index([milestoneId])
   @@map("kpi")
 }
 
@@ -508,6 +512,7 @@ model CommitmentAcknowledgement {
   user              User              @relation("CommitmentAcknowledger", fields: [userId], references: [id])
 
   @@unique([commitmentVersionId, userId])
+  @@index([userId])
   @@map("commitment_acknowledgement")
 }
 
@@ -579,6 +584,7 @@ model SubmissionKpiValue {
 
   @@index([submissionId])
   @@index([kpiId])
+  @@index([siteId])
   @@map("submission_kpi_value")
 }
 
@@ -666,6 +672,10 @@ model Comment {
   @@unique([authorId, clientId])
   @@index([projectId, createdAt])
   @@index([isBlocker, resolvedAt])
+  @@index([submissionId])
+  @@index([activityId])
+  @@index([milestoneId])
+  @@index([siteId])
   @@map("comment")
 }
 
@@ -691,6 +701,7 @@ model FundReceipt {
 
   @@index([projectId])
   @@index([instalmentId])
+  @@index([grantId])
   @@map("fund_receipt")
 }
 
@@ -721,6 +732,8 @@ model ExpenseEntry {
 
   @@index([projectId, spentOn])
   @@index([submissionId])
+  @@index([milestoneId])
+  @@index([siteId])
   @@map("expense_entry")
 }
 
@@ -885,6 +898,7 @@ model SubmissionCheck {
   checker    User       @relation("SubmissionChecker", fields: [checkerId], references: [id])
 
   @@index([submissionId, checkedAt])
+  @@index([checkerId])
   @@map("submission_check")
 }
 
@@ -901,6 +915,7 @@ model ExpenseCheck {
   checker User         @relation("ExpenseChecker", fields: [checkerId], references: [id])
 
   @@index([expenseId, checkedAt])
+  @@index([checkerId])
   @@map("expense_check")
 }
 
@@ -918,6 +933,8 @@ model ReportAcknowledgement {
   partner  Partner        @relation(fields: [partnerId], references: [id])
 
   @@unique([snapshotId, userId])
+  @@index([partnerId])
+  @@index([userId])
   @@map("report_acknowledgement")
 }
 
@@ -937,6 +954,8 @@ model ReportMessage {
   author   User           @relation(fields: [authorId], references: [id])
 
   @@index([snapshotId, partnerId, createdAt])
+  @@index([partnerId])
+  @@index([authorId])
   @@map("report_message")
 }
 

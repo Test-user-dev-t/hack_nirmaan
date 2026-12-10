@@ -39,7 +39,29 @@
     "get":
       "tags":
         - "System"
-      "summary": "Health probe (public)"
+      "summary": "Combined health/readiness probe (public)"
+      "description": "Who: public."
+      "responses":
+        "200":
+          "description": "OK"
+      "security": []
+      "x-roles": "public"
+  "/api/health/live":
+    "get":
+      "tags":
+        - "System"
+      "summary": "Process liveness probe (public, no DB query)"
+      "description": "Who: public."
+      "responses":
+        "200":
+          "description": "OK"
+      "security": []
+      "x-roles": "public"
+  "/api/health/ready":
+    "get":
+      "tags":
+        - "System"
+      "summary": "Readiness probe (public, checks DB and drain state)"
       "description": "Who: public."
       "responses":
         "200":
@@ -62,11 +84,13 @@
               "properties":
                 "email":
                   "type": "string"
+                  "maxLength": 254
                   "format": "email"
                   "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                 "password":
                   "type": "string"
                   "minLength": 8
+                  "maxLength": 128
               "required":
                 - "email"
                 - "password"

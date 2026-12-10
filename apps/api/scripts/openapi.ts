@@ -25,7 +25,9 @@ const S = shared as unknown as Record<string, z.ZodType>;
 const STAFF = "admin, partnership, ops (project access applies)";
 const MGR = "admin, partnership";
 const ops: Op[] = [
-  { m: "get", p: "/api/health", tag: "System", summary: "Health probe (public)", who: "public" },
+  { m: "get", p: "/api/health", tag: "System", summary: "Combined health/readiness probe (public)", who: "public" },
+  { m: "get", p: "/api/health/live", tag: "System", summary: "Process liveness probe (public, no DB query)", who: "public" },
+  { m: "get", p: "/api/health/ready", tag: "System", summary: "Readiness probe (public, checks DB and drain state)", who: "public" },
   { m: "post", p: "/api/auth/sign-in/email", tag: "Auth", summary: "Sign in (Better Auth; sets the session cookie)", who: "public", body: S.signInSchema },
   { m: "post", p: "/api/auth/sign-out", tag: "Auth", summary: "Sign out", who: "any signed-in user" },
   { m: "get", p: "/api/me", tag: "Auth", summary: "The signed-in user", who: "any signed-in user" },

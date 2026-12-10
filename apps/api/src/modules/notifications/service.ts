@@ -12,6 +12,7 @@ import {
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { prisma } from "@/lib/db";
+import { log } from "@/lib/logger";
 import type { AuthenticatedUser } from "@/lib/permissions";
 import { emailConfig, pushConfig } from "./config";
 
@@ -60,7 +61,7 @@ export async function notifySafely(input: NotifyInput | Promise<NotifyInput | nu
     const resolved = await input;
     if (resolved) await notify(prisma, resolved);
   } catch (error) {
-    console.error("Could not create notification:", error);
+    log().error({ err: error }, "could not create notification");
   }
 }
 

@@ -2,8 +2,9 @@ import { toNodeHandler } from "better-auth/node";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "@/http/errors";
-import { normalizeClientIp, requireSession, roleBoundary } from "@/http/middleware";
+import { limitAuthBody, normalizeClientIp, requireSession, roleBoundary } from "@/http/middleware";
 import { authRateLimit } from "@/http/rate-limit";
+import { requestContext } from "@/http/request-context";
 import { auth, shouldTrustProxyHeaders } from "@/modules/auth/auth";
 import { auditRouter } from "@/modules/audit/routes";
 import { activitiesRouter, milestoneActivitiesRouter, sitesRouter } from "@/modules/delivery/routes";
@@ -31,6 +32,8 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   // With TRUST_PROXY, believe the one proxy in front of us for the client address.
   app.set("trust proxy", shouldTrustProxyHeaders(env) ? 1 : false);
   app.disable("x-powered-by");
+  // First: every request gets a correlation id before anything can fail.
+  app.use(requestContext);
   app.use(helmet());
 
   app.use(healthRouter);
@@ -38,7 +41,7 @@ export function createApp(env: Record<string, string | undefined> = process.env)
   if (env.ENABLE_API_DOCS === "true") app.use(docsRouter());
 
   // Better Auth reads the raw request, so it is mounted before any body parser.
-  app.all("/api/auth/{*path}", authRateLimit(env), normalizeClientIp, toNodeHandler(auth));
+  app.all("/api/auth/{*path}", authRateLimit(env), limitAuthBody, normalizeClientIp, toNodeHandler(auth));
 
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "no-store");

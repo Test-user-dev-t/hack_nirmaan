@@ -31,8 +31,13 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 export const signInSchema = z.object({
-  email: z.string().trim().email("Please enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  // Capped to match createPersonSchema below: a password is hashed before it can be rejected, so
+  // an uncapped one is work the server does for free on behalf of whoever sent it.
+  email: z.string().trim().max(254, "That email address is too long.").email("Please enter a valid email address."),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .max(128, "Password must be at most 128 characters."),
 });
 
 export type SignInInput = z.infer<typeof signInSchema>;

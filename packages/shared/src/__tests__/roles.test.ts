@@ -34,4 +34,19 @@ describe("validation helpers", () => {
     });
     expect(shortPassword.success).toBe(false);
   });
+
+  it("caps the length of sign-in credentials", () => {
+    // An uncapped password is hashed before it can be rejected, so the length has to be bounded
+    // before it reaches the hash. 128 matches the cap on createPersonSchema.
+    expect(
+      signInSchema.safeParse({ email: "ops@nirman.org", password: "a".repeat(128) }).success
+    ).toBe(true);
+    expect(
+      signInSchema.safeParse({ email: "ops@nirman.org", password: "a".repeat(129) }).success
+    ).toBe(false);
+    expect(
+      signInSchema.safeParse({ email: `${"a".repeat(250)}@nirman.org`, password: "Password123!" })
+        .success
+    ).toBe(false);
+  });
 });

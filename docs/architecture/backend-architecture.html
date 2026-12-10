@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nirmaan backend architecture</title>
+<meta name="claude:search" content="Solution architecture reference for the Nirmaan CSR tracker backend, drawn as a set of labelled diagrams: runtime topology on Azure, the request pipeline, module map, access model, two key sequences, notification delivery, data model and the build and release pipeline. Readers scroll through the diagrams with short explanations, role and lock tables, and a closing table of risks and next steps. Similar to a C4 model or an architecture decision document, styled like a survey map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an architecture reference for engineers and reviewers, dense and exact
+   IDEA a survey map of the backend: trust zones as land and sea, the request path as a magenta route
+   PICTURE the runtime map first, then one diagram per mechanism, each drawn to the same grid
+   COLOUR land #fbfbf2, sea #bfe3ee, plots #efe9cf, contour brown #a8551b, route magenta #d6127e, ink #13242e
+   TYPE Overpass 800 for titles, Overpass for text, Overpass Mono for paths and tables
+   LAYOUT title and legend panel across the top, full-width diagrams, text above each, tables beneath */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3ecee);--muted:light-dark(#4b5c64,#9db0b7);
+--sea:light-dark(#bfe3ee,#123a4c);--plot:light-dark(#efe9cf,#1a2d33);--clay:light-dark(#f5e0cc,#2c2620);
+--card:light-dark(#ffffff,#0f242d);--route:light-dark(#d6127e,#ff5cae);--brown:light-dark(#a8551b,#e39a5f);
+--rule:light-dark(#d9d4bd,#29404a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+p{margin:0 0 12px;max-width:70ch}
+code,.mono{font-family:"Overpass Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+.hd{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.lead{font-size:18px;margin-top:16px}
+.legend{border:1.5px solid var(--ink);border-radius:10px;padding:16px 18px;background:var(--card)}
+.legend h3{margin:0 0 10px;font-size:14px;font-weight:800}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px 16px;margin:0 0 14px}
+.figs div{border-top:1.5px solid var(--ink);padding-top:6px}
+.figs b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.figs span{font-size:13px;color:var(--muted)}
+.keys{display:grid;gap:6px;font-size:13px}
+.keys div{display:flex;align-items:center;gap:10px}
+.keys svg{flex:none}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1.5px solid var(--ink);background:var(--bg);z-index:5}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:6px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--sea);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+section.band{border-bottom:1px solid var(--rule)}
+section.alt{background:color-mix(in srgb,var(--sea) 35%,var(--bg))}
+figure{margin:20px 0 0}
+.dg{overflow-x:auto;border-radius:10px}
+.dg svg{display:block;width:100%;min-width:880px;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:10px;max-width:90ch}
+.hint{display:none;font-size:13px;color:var(--muted)}
+@media(max-width:900px){.hint{display:block}}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px;margin-top:8px}
+.dec div{border-top:1.5px solid var(--ink);padding:12px 0 16px}
+.dec b{display:block;font-size:17px;margin-bottom:4px}
+.dec p{font-size:15px;margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 40px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:20px}
+th{text-align:left;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+svg text{fill:var(--ink);font-family:Overpass,"Segoe UI",system-ui,sans-serif}
+.z-sea{fill:var(--sea)}.z-plot{fill:var(--plot)}.z-clay{fill:var(--clay)}
+.zl{font-size:13px;font-weight:800;fill:var(--brown)}
+.n rect{fill:var(--card);stroke:var(--ink);stroke-width:1.25}
+.n.dash rect{stroke-dasharray:6 4}
+.n.hot rect{stroke:var(--route);stroke-width:2.25}
+.t{font-size:14px;font-weight:700}
+.t3{font-size:13px;font-weight:700}
+.s{font-size:12px;fill:var(--muted)}
+.l{font-size:12px}
+.cnt{font-size:12px;font-weight:700;fill:var(--brown)}
+.e{fill:none;stroke:var(--ink);stroke-width:1.5}
+.e.r{stroke:var(--route);stroke-width:2.5}
+.e.rd{stroke:var(--route);stroke-width:2;stroke-dasharray:8 5}
+.e.b{stroke:var(--brown);stroke-width:1.75;stroke-dasharray:6 4}
+.e.ret{stroke-dasharray:5 4}
+.el{font-size:12px;paint-order:stroke;stroke:var(--h,var(--bg));stroke-width:5px;stroke-linejoin:round}
+.life{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4;fill:none}
+.stn{fill:var(--bg);stroke:var(--route);stroke-width:3}
+.ob rect{fill:var(--card);stroke:var(--muted);stroke-width:1}
+.ob.err rect{stroke:var(--brown)}
+.hr{stroke:var(--rule);stroke-width:1}
+.ch rect{fill:var(--card);stroke:var(--muted);stroke-width:1}
+.ch.ap rect{fill:url(#hatch);stroke:var(--brown);stroke-width:1.6}
+.ch text{font-size:11.5px}
+.note rect{fill:var(--sea);stroke:none}
+.mk{fill:var(--ink)}.mkr{fill:var(--route)}.mkb{fill:var(--brown)}
+.hp{stroke:var(--brown);stroke-width:1.2;opacity:.35}
+@media(max-width:800px){.hd{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:end}.stack td::before{content:attr(data-l);font-weight:700;color:var(--muted);text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mk"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mkr"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mkb"/></marker>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style="fill:var(--card)"/><line x1="0" y1="0" x2="0" y2="7" class="hp"/></pattern>
+</defs>
+</svg>
+
+<header class="band" id="runtime">
+<div class="wrap">
+<div class="hd">
+<div>
+<h1>Nirmaan backend architecture</h1>
+<p class="lead">A modular Express monolith and one cron worker ship in the same image and share one PostgreSQL database and one private Blob container. Browsers move photos straight to Blob on short-lived signed links. Who may see what is checked twice: once at the route boundary and again in every service.</p>
+<p class="s" style="font-size:14px;color:var(--muted)">Drawn from the code in <code>apps/api</code>, <code>packages/shared</code>, <code>docker-compose.yml</code> and <code>deploy/azure</code>, as of 10 December 2026.</p>
+</div>
+<div class="legend">
+<h3>At a glance</h3>
+<div class="figs">
+<div><b>21</b><span>domain modules</span></div>
+<div><b>~120</b><span>route handlers</span></div>
+<div><b>44</b><span>tables, 15 append-only</span></div>
+<div><b>5</b><span>roles, 2 outside staff</span></div>
+</div>
+<div class="keys">
+<div><svg width="44" height="10"><path d="M0,5H44" class="e r"/></svg>request path through the API</div>
+<div><svg width="44" height="10"><path d="M0,5H44" class="e rd"/></svg>browser straight to Blob, signed link</div>
+<div><svg width="44" height="10"><path d="M0,5H44" class="e b"/></svg>background work, worker or logs</div>
+</div>
+</div>
+</div>
+<figure>
+<div class="dg"><svg id="d-runtime" viewBox="0 0 1200 650" role="img" aria-label="Runtime map: users reach a Next.js web app that proxies /api to the API container; the API and a single worker container use PostgreSQL and Blob Storage; field photos go directly between browser and Blob on 5-minute signed links; the worker sends email and web push."></svg></div>
+<figcaption>Runtime topology. The API and worker run as two Azure Container Apps from one image, with one replica each. The web app is not deployed to Azure yet, so the API's ingress is public for now; under Docker Compose the API has no host port and is reached only through the web app's <code>/api/*</code> rewrite. <span class="hint">Diagrams scroll sideways on narrow screens.</span></figcaption>
+</figure>
+<div class="dec">
+<div><b>Modular monolith</b><p>One Express app, 21 modules, each split into routes, service and queries. The six domains below are the seams to cut along if it ever needs splitting.</p></div>
+<div><b>Defence in depth</b><p>A path allow-list refuses outside roles before routing; services then check project reach again before every read and write.</p></div>
+<div><b>History you cannot edit</b><p>Postgres triggers make 15 tables refuse UPDATE and DELETE. Corrections are new rows, so the audit trail is part of the data.</p></div>
+<div><b>Safe to retry</b><p>Phones send a <code>clientId</code>; reports, issues, deliveries and notifications have unique keys, and a duplicate-key error means "already done".</p></div>
+<div><b>Uploads skip the API</b><p>5-minute write-only links scoped to <code>uploads/{userId}/</code>. The API checks the owner, size and magic bytes before a photo becomes evidence.</p></div>
+<div><b>Migrations are a step</b><p>A migrator image runs as a one-off job before new code starts, never on API startup.</p></div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#runtime">Runtime</a><a href="#request-path">Request path</a><a href="#modules">Modules</a><a href="#access">Access</a><a href="#field-flow">Field evidence</a><a href="#reports">Reports</a><a href="#notifications">Notifications</a><a href="#data">Data</a><a href="#release">Build and release</a><a href="#risks">Risks</a>
+</nav>
+
+<section class="band alt" id="request-path"><div class="wrap">
+<h2>Every request passes the same checkpoints, in a fixed order</h2>
+<p><code>createApp()</code> in <code>src/app.ts</code> wires the middleware so a request gets a correlation id before anything can fail, health and auth short-circuit early, and the JSON body is parsed only after the caller is known. Every refusal goes through one error handler and comes back in one shape, carrying the request id.</p>
+<figure>
+<div class="dg"><svg id="d-pipe" viewBox="0 0 1200 690" role="img" aria-label="Request pipeline from request context through helmet, health probes, Better Auth, the role boundary, routing, session, project access, JSON body parsing and the service, with each refusal and its status code feeding one error handler."></svg></div>
+<figcaption>Middleware order. Better Auth reads the raw request, so it is mounted before any body parser. That is why it gets its own 16 KB cap, and why a chunked body with no length is refused with 411.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="modules"><div class="wrap">
+<h2>Twenty-one modules in six domains, on one shared foundation</h2>
+<p>Each module under <code>src/modules/&lt;domain&gt;/</code> has thin <code>routes.ts</code>, a <code>service.ts</code> that re-checks access, validates with Zod and owns transactions, and read-only <code>queries.ts</code>. Input schemas and role lists live in <code>@nirman/shared</code>, so the web app and API validate against the same rules.</p>
+<figure>
+<div class="dg"><svg id="d-mod" viewBox="0 0 1200 730" role="img" aria-label="Module map: six domain regions (identity and governance, programme design, field evidence and assurance, money and partnerships, reporting and funders, insight and messaging) with route counts per module, over a shared foundation of http, lib and the shared package."></svg></div>
+<figcaption>Route counts come from the handlers in each <code>routes.ts</code>. "Library" modules have no routes: <code>progress</code> is the one place approved progress is computed, and the dashboard, reports, programme roll-ups and reminders all read from it.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="access"><div class="wrap">
+<h2>Who may see what is decided twice: at the boundary and in the service</h2>
+<p><code>roleBoundary</code> runs once for every <code>/api</code> request and keeps field coordinators and funders on their own paths. A funder can never write, except to acknowledge a report, ask about it, or manage their own notifications. Then each service resolves the caller's reach to the specific project. All of these rules live in <code>lib/permissions.ts</code>, and no route builds its own access query.</p>
+<figure>
+<div class="dg"><svg id="d-acc" viewBox="0 0 1200 340" role="img" aria-label="How each role reaches a project: admin directly; partnership and ops through a project_member row; field coordinators through a FIELD membership with a site; funder contacts through partner_contact, partner, donor_grant and project_funding."></svg></div>
+<figcaption>Reach derivation. Funders are never project members: their projects are derived from the grants their partner funds, and a project they do not fund answers 403, not 404, so its existence is not confirmed either way.</figcaption>
+</figure>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Role</th><th>Lands on</th><th>Reaches</th><th>May write</th></tr></thead>
+<tbody>
+<tr><td>Admin</td><td>/dashboard</td><td>Every project</td><td>Everything, plus people, catalog and the audit log</td></tr>
+<tr><td>Partnership manager</td><td>/dashboard</td><td>Member projects</td><td>Plans and targets, final review, reports and issuing, partners and grants, receipts, expense checks. May do the first check after 3 days, but then not the final review of that update</td></tr>
+<tr><td>Operations manager</td><td>/dashboard</td><td>Member projects</td><td>First check of field updates, staff updates, expenses, sites and activities</td></tr>
+<tr><td>Field coordinator</td><td>/field</td><td>One site of one project</td><td>Updates with photos, corrections, blockers; own notifications</td></tr>
+<tr><td>Funder contact</td><td>/portal</td><td>Projects their partner funds</td><td>Acknowledge a report, ask about it; money figures only with <code>canSeeFinancials</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="field-flow"><div class="wrap">
+<h2>A field update counts only after two people have looked at it</h2>
+<p>The photo goes straight from the phone to Blob. The API then checks the blob itself, not the client's claim about it, before writing the submission. An operations manager does the first check and a partnership manager gives the final review. Each step is an append-only row, written together with its audit entry.</p>
+<figure>
+<div class="dg"><svg id="d-field" viewBox="0 0 1200 640" role="img" aria-label="Sequence: field app requests an upload link, puts the photo into Blob, posts the submission; the API inspects the blob and writes the submission; ops checks it, partnership reviews it, and each step notifies the next person."></svg></div>
+<figcaption>Field evidence to approved progress. A phone that retries sends the same <code>clientId</code>, and the unique key <code>(submittedById, clientId)</code> returns the original update instead of a copy. A photo that fails inspection is deleted. Reminders flag updates that have waited 2 days for a first check.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="reports"><div class="wrap">
+<h2>Reports are frozen: data as JSON, PDF in Blob, a new version each time</h2>
+<p>Generating a report resolves only approved data for the period, renders the PDF inside the request, stores it in Blob and writes an immutable snapshot with the next version number. Issuing it to the funder is a separate, once-only step. Excel is rebuilt on download from the frozen JSON, so both formats always describe the same numbers.</p>
+<figure>
+<div class="dg"><svg id="d-rep" viewBox="0 0 1200 630" role="img" aria-label="Sequence: partnership manager generates a report; the API reads approved data and photos, renders a PDF, stores it in Blob and writes a snapshot; issuing writes a report_issue row and notifies funders, who download, acknowledge and ask questions."></svg></div>
+<figcaption>Report generation and issue. Report downloads go through the API, not signed links, so the funder check runs on every download.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="notifications"><div class="wrap">
+<h2>Notifications are written first and delivered later</h2>
+<p>A domain event runs only after its write has committed, and it never throws, so a notification problem cannot undo the work. Each event writes inbox rows in Postgres. The worker then sends push and email, which keeps the API free of SMTP and push-service latency.</p>
+<figure>
+<div class="dg"><svg id="d-notif" viewBox="0 0 1200 420" role="img" aria-label="Notification pipeline: domain events and daily reminders call notify, which writes notification rows; the app reads them as an inbox; the worker polls every minute and sends web push and email, recording each attempt per channel."></svg></div>
+<figcaption>The inbox table is the outbox. Only messages from the last hour are sent, so turning on email later, or a long worker outage, never sends a backlog. Email goes only for the six important kinds (changes asked for, expense queried, report issued, funder question, funder reply, daily digest) and only when push did not reach the person.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="data"><div class="wrap">
+<h2>Forty-four tables around the project, fifteen of them append-only</h2>
+<p>The project is the hub. Commitments, evidence, money and reports hang off it, and partnerships reach it through <code>project_funding</code>. Hatched tables refuse UPDATE and DELETE through <code>BEFORE UPDATE OR DELETE</code> triggers. Project health (overdue, stale, behind plan, on track) is never stored: it is computed at read time from approved submissions.</p>
+<figure>
+<div class="dg"><svg id="d-data" viewBox="0 0 1200 660" role="img" aria-label="Data map: project delivery tables at the centre, surrounded by partnerships, programme catalog, identity, money, messaging and governance, field evidence and reporting clusters; append-only tables are hatched."></svg></div>
+<figcaption>Tables by domain, from <code>prisma/schema.prisma</code> (44 models, 14 enums, 13 migrations). Hatched tables are append-only.</figcaption>
+</figure>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Guard</th><th>Where</th><th>Prevents</th></tr></thead>
+<tbody>
+<tr><td><code>pg_advisory_xact_lock('reminders:{date}')</code></td><td>Daily reminder run</td><td>Two runs writing the same day's digests</td></tr>
+<tr><td><code>pg_advisory_xact_lock('receipt:{id}')</code></td><td>Receipt correction</td><td>Two corrections reversing one receipt</td></tr>
+<tr><td><code>pg_advisory_xact_lock('grant-schedule:{id}')</code></td><td>Grant instalments</td><td>Overlapping schedule edits</td></tr>
+<tr><td><code>SELECT … FOR UPDATE</code> on <code>donor_grant</code></td><td>Allocating a grant to projects</td><td>Allocating more than the grant</td></tr>
+<tr><td>Unique <code>(projectId, period, versionNo)</code></td><td>Report snapshots</td><td>Two reports with one version number; loser retries</td></tr>
+<tr><td>Unique <code>(submittedById, clientId)</code></td><td>Field updates and blockers</td><td>Duplicates when a phone retries</td></tr>
+<tr><td>Unique <code>(userId, dedupeKey)</code>, <code>(notificationId, channel)</code></td><td>Notifications</td><td>Repeat alerts and double delivery records</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="release"><div class="wrap">
+<h2>One image ships the API, the worker and the jobs</h2>
+<p>CI checks every pull request against a real Postgres 16 and builds all three Docker targets. The deploy scripts use only the Azure CLI: images are built in the registry, migrations run as a Container Apps job, and the API and worker are updated from the same image with different commands.</p>
+<figure>
+<div class="dg"><svg id="d-rel" viewBox="0 0 1200 390" role="img" aria-label="Release: GitHub Actions runs install, migrate, lint, typecheck, tests, build and Docker image builds; the API Dockerfile stages lead to migrator, tools and runner images; Azure deploy scripts provision, build, migrate, deploy and check status."></svg></div>
+<figcaption>Build and release. <code>e2e.yml</code> also runs Playwright against Docker Compose on <code>main</code> and on demand. The OpenAPI spec is generated during the image build, so the live docs always match the deployed code.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt" id="risks"><div class="wrap">
+<h2>What to change before this grows</h2>
+<p>The design is sound for one replica of each process. Most of the items below only matter once traffic, data or the team grows. They are listed in the order they would bite.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Area</th><th>Today</th><th>Next step</th></tr></thead>
+<tbody>
+<tr><td>Worker singleton</td><td>Pinned to 1 replica. Reminders take an advisory lock, but <code>deliverPending</code> claims nothing.</td><td>A second worker would send push and email twice. Claim rows with <code>FOR UPDATE SKIP LOCKED</code> or an advisory lock first.</td></tr>
+<tr><td>API scale-out</td><td>1 replica; auth rate-limit counters are in memory.</td><td>Move counters to Postgres or Redis before adding replicas, or each replica allows its own 20 a minute.</td></tr>
+<tr><td>Report generation</td><td>PDF rendered in the request on 0.5 vCPU, photos fetched from Blob.</td><td>Long periods with many photos may run long. If timeouts appear, move rendering to the worker behind a status row.</td></tr>
+<tr><td>Blob hygiene</td><td>Invalid uploads are deleted at confirm. There is no lifecycle rule.</td><td>Photos uploaded but never submitted stay forever. Add a lifecycle rule or a sweep for <code>uploads/</code> with no evidence row.</td></tr>
+<tr><td>Secrets and identity</td><td>Container Apps secrets, registry admin login, storage account key signs SAS links.</td><td>Key Vault, managed identity for the registry, user-delegation SAS instead of the account key.</td></tr>
+<tr><td>Network</td><td>Postgres public endpoint limited to Azure services over TLS; API ingress public until the web app ships.</td><td>VNet with a private endpoint for Postgres; set <code>API_INGRESS=internal</code> once the web app is deployed.</td></tr>
+<tr><td>Observability</td><td>JSON logs with request id and traceparent, liveness and readiness probes.</td><td>No alerts yet. Alert on 5xx rate, readiness failures, "reminder job failed" and delivery failures.</td></tr>
+<tr><td>Backups</td><td>Azure default: 7 days, no geo-redundancy.</td><td>Agree recovery targets. An append-only audit system usually needs longer retention.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<script>
+{
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T=(x,y,s,c,a)=>`<text x="${x}" y="${y}" class="${c||''}"${a?` text-anchor="${a}"`:''}>${E(s)}</text>`;
+const Z=(x,y,w,h,c,lab)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" class="${c}"/>`+(lab?T(x+16,y+26,lab,'zl'):'');
+const N=n=>{
+  let o=`<g class="n ${n.c||''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7"/>`;
+  let y=n.y+23;
+  o+=T(n.x+12,y,n.t,'t');
+  if(n.s){y+=18;o+=T(n.x+12,y,n.s,'s');}
+  if(n.l){y+=6;for(const l of n.l){y+=18;if(l)o+=T(n.x+12,y,l,'l');}}
+  return o+'</g>';
+};
+const MK={r:'ahr',rd:'ahr',b:'ahb'};
+const L=(p,c,lab,lx,ly,o)=>{
+  o=o||{};c=c||'';
+  const m=MK[c]||'ah';
+  let s=`<path d="M${p.map(q=>q.join(',')).join('L')}" class="e ${c}" marker-end="url(#${m})"${o.both?` marker-start="url(#${m})"`:''}/>`;
+  if(lab){
+    if(lx===undefined){lx=(p[0][0]+p[1][0])/2;ly=(p[0][1]+p[1][1])/2-7;}
+    s+=`<text x="${lx}" y="${ly}" class="el" text-anchor="${o.a||'middle'}"${o.h?` style="--h:var(--${o.h})"`:''}>${E(lab)}</text>`;
+  }
+  return s;
+};
+const put=(id,fn)=>{const el=document.getElementById(id);if(!el)return;try{el.innerHTML=fn();}catch(err){console.error(id,err);}};
+
+/* Runtime map */
+put('d-runtime',()=>[
+  Z(0,70,240,580,'z-sea','Internet'),
+  Z(260,70,540,580,'z-plot','Azure Container Apps environment'),
+  Z(820,70,380,580,'z-clay','Azure managed services'),
+  L([[120,118],[120,40],[1025,40],[1025,118]],'rd','photos go straight between browser and Blob on 5-minute signed links',572,32,{both:1}),
+  N({x:24,y:118,w:192,h:60,t:'Field coordinator',s:'phone browser, one site'}),
+  N({x:24,y:236,w:192,h:60,t:'Staff',s:'admin, partnership, ops'}),
+  N({x:24,y:354,w:192,h:60,t:'Funder contact',s:'read-only portal'}),
+  N({x:24,y:468,w:192,h:56,t:'SMTP relay',s:'Mailpit in dev and sandbox'}),
+  N({x:24,y:566,w:192,h:56,t:'Web Push services',s:'browser vendors, VAPID'}),
+  N({x:300,y:118,w:150,h:296,c:'dash',t:'Web app',s:'Next.js',l:['rewrites /api/*','to the API, so','no CORS needed','','not in Azure yet:','API ingress is','public for now']}),
+  N({x:540,y:118,w:240,h:272,c:'hot',t:'API container',s:'Express 5, Node 22, port 4000',l:['Better Auth cookie sessions','route boundary + RBAC','21 domain modules','Zod schemas from @nirman/shared','PDF and Excel rendering','signs Blob SAS links','15 s graceful drain']}),
+  N({x:540,y:440,w:240,h:182,t:'Worker container',s:'same image, exactly 1 replica',l:['07:00 daily reminders (IST)','every minute: push and email','3 attempts, 1 hour lookback']}),
+  N({x:880,y:118,w:290,h:84,t:'Blob Storage',s:'one private container',l:['uploads/{user}/…   reports/{project}/…']}),
+  N({x:880,y:236,w:290,h:236,c:'hot',t:'PostgreSQL 16',s:'Flexible Server, TLS, Azure-only access',l:['44 tables, 14 enums','15 append-only tables (triggers)','advisory and row locks','sessions, audit log, inbox']}),
+  N({x:880,y:510,w:290,h:112,t:'Log Analytics',s:'Container Apps log stream',l:['Pino JSON from stdout','requestId and traceparent','secrets redacted']}),
+  L([[216,148],[300,148]],'r','/field',258,140),
+  L([[216,266],[300,266]],'r','/dashboard',258,258),
+  L([[216,384],[300,384]],'r','/portal',258,376),
+  L([[450,254],[540,254]],'r','/api/* proxy',495,246),
+  L([[780,160],[880,160]],'','SAS, PDFs',830,152),
+  L([[780,300],[880,300]],'r','Prisma, TLS',830,292),
+  L([[780,462],[880,462]],'b','inbox, locks',830,454),
+  L([[780,590],[880,590]],'b','stdout',830,582),
+  L([[540,496],[216,496]],'b','email',378,488),
+  L([[540,594],[216,594]],'b','web push',378,586)
+].join(''));
+
+/* Request pipeline */
+put('d-pipe',()=>{
+  const X=300;
+  const st=[
+    [60,'Request context','id and W3C traceparent held in AsyncLocalStorage; one log line'],
+    [118,'Helmet','security headers; x-powered-by off'],
+    [176,'Health probes','/health/live (process only), /health/ready (SELECT 1)','200, or 503 while draining or DB down',0],
+    [234,'Auth routes /api/auth/*','per-IP limit on failed POSTs, 16 KB cap, trusted client IP','Better Auth answers; 429, 411, 413',1],
+    [292,'No-store + role boundary','field and donor kept to their own paths; donors read-only','403 not part of your surface',1],
+    [350,'Router','19 routers, about 120 handlers, plus /api/me','404 no such route',1],
+    [408,'requireSession','Better Auth cookie, renewed; disabled users refused at once','401 unauthenticated',1],
+    [466,'Project and role checks','admin all; staff by membership; field own site; donor funded','403 no access to this project',1],
+    [524,'jsonBody','application/json only, 100 KB, parsed after auth','415 not JSON, 413 over 100 KB',1],
+    [590,'Service','Zod parse, assert* again, $transaction, audit row, notify','400 invalid_input, 409 conflict',1]
+  ];
+  const groups=[[60,118,'Every request'],[176,234,'Short-circuits'],[292,350,'Under /api'],[408,524,'Per route'],[590,590,'Domain']];
+  let o=`<path d="M${X},40V636" class="e r" marker-end="url(#ahr)"/>`;
+  for(const [a,b,t] of groups){
+    o+=`<path d="M284,${a-14}h-8V${b+14}h8" class="e"/>`+T(266,(a+b)/2+4,t,'t3','end');
+  }
+  for(const [y,name,det,out,err] of st){
+    o+=`<circle cx="${X}" cy="${y}" r="8" class="stn"/>`+T(322,y-3,name,'t')+T(322,y+15,det,'s');
+    if(out){
+      o+=`<path d="M786,${y}H820" class="e b"/><g class="ob${err?' err':''}"><rect x="820" y="${y-17}" width="350" height="34" rx="6"/></g>`+T(834,y+5,out,'l');
+      if(err)o+=`<path d="M1170,${y}H1186" class="e b"/>`;
+    }
+  }
+  o+=`<path d="M1186,234V660H1176" class="e b" marker-end="url(#ahb)"/>`;
+  o+=N({x:820,y:628,w:350,h:56,c:'hot',t:'errorHandler, one body for every refusal',s:'{ error: { code, message, fieldErrors?, requestId } }'});
+  o+=T(322,660,'Response: JSON, Cache-Control: no-store, x-request-id header','t3');
+  return o;
+});
+
+/* Module map */
+put('d-mod',()=>{
+  const R=[
+    {x:0,y:0,t:'Identity and governance',p:'who you are, who may act, what happened',m:[['auth','Better Auth: email and password, sign-up off','lib'],['people','users, roles, disable, revoke funder access','6'],['audit','read the append-only audit log','1'],['health, docs','probes; Swagger UI only when switched on','6']],n:['accounts come only from an admin or the seed']},
+    {x:405,y:0,t:'Programme design',p:'what each project promises to deliver',m:[['programs','templates of KPIs and milestones, roll-ups','7'],['catalog','expense categories and report kinds','8'],['projects','projects, members, status, today','10'],['delivery','sites, milestones and activities','10']],n:['KPI targets are versioned and acknowledged']},
+    {x:810,y:0,t:'Field evidence and assurance',p:'an update counts only after two looks',m:[['field',"coordinator's day: updates, corrections, blockers",'7'],['storage','upload links, magic-byte check, photo reads','4'],['submissions','staff updates, form context, notes','4'],['reviews','ops first check, partnership review, comments','7'],['progress','approved-only progress for every reader','lib']],n:[]},
+    {x:0,y:315,t:'Money and partnerships',p:'who funds what, and where it went',m:[['partners','partners, grants, instalments, allocation, portfolio','12'],['money','receipts, expenses, finance checks, queue','6']],n:['receipt corrections are reversing rows','grant rows locked FOR UPDATE while allocating','funders see money only with canSeeFinancials']},
+    {x:405,y:315,t:'Reporting and funders',p:'versioned reports and the funder portal',m:[['reports','resolve, PDF, Excel, snapshots, issue, dues','12'],['donor','overview, downloads, acknowledge, ask','7']],n:['snapshot data frozen as JSON, PDF kept in Blob','a snapshot is issued once; issuing again is a no-op','funder questions get threaded replies']},
+    {x:810,y:315,t:'Insight and messaging',p:'what needs attention, and who hears about it',m:[['dashboard','health: overdue, stale, behind plan, on track','2'],['ops','operations overview','1'],['notifications','inbox, preferences, push; events, reminders','9']],n:['health is computed at read time, never stored','the worker runs reminders and delivery']}
+  ];
+  let o='';
+  for(const r of R){
+    o+=Z(r.x,r.y,390,300,'z-plot')+T(r.x+16,r.y+28,r.t,'t')+T(r.x+16,r.y+46,r.p,'s');
+    r.m.forEach(([name,desc,c],i)=>{
+      const ry=r.y+62+i*44;
+      o+=`<path d="M${r.x+16},${ry}H${r.x+374}" class="hr"/>`+T(r.x+16,ry+19,name,'t3')+T(r.x+16,ry+36,desc,'s')+T(r.x+374,ry+19,c==='lib'?'library':c+' routes','cnt','end');
+    });
+    const ny=r.y+62+r.m.length*44+26;
+    r.n.forEach((t,i)=>{o+=T(r.x+16,ny+i*20,'• '+t,'l');});
+  }
+  o+=Z(0,630,1200,96,'z-sea')+T(16,660,'Shared foundations','t')+T(16,680,'every module imports these','s');
+  const F=[[250,'http/','request context, middleware, auth rate','limit, error mapping to one error body'],[570,'lib/','permissions, audit writer, pagination,','Pino logger, one Prisma client'],[890,'@nirman/shared','Zod schemas, roles, labels and API types,','also used by the web app']];
+  for(const [x,n,a,b] of F)o+=T(x,660,n,'t3')+T(x,680,a,'s')+T(x,698,b,'s');
+  return o;
+});
+
+/* Access derivation */
+put('d-acc',()=>{
+  const lanes=[
+    {y:62,t:'Admin',s:'org-wide',ch:[]},
+    {y:137,t:'Partnership, ops',s:'by membership',ch:[['project_member','role not VIEWER, no site']]},
+    {y:212,t:'Field coordinator',s:'one site',ch:[['project_member','role FIELD with a site'],['site','in the same project']]},
+    {y:287,t:'Funder contact',s:'derived, never a member',ch:[['partner_contact','not revoked'],['partner','the funder'],['donor_grant','signed grants'],['project_funding','grant to project']]}
+  ];
+  let o='';
+  for(const ln of lanes){
+    o+=T(16,ln.y-3,ln.t,'t')+T(16,ln.y+15,ln.s,'s');
+    if(!ln.ch.length){o+=L([[180,ln.y],[980,ln.y]],'r','every project, no membership row needed',580,ln.y-7);continue;}
+    let px=180;
+    ln.ch.forEach(([n,s],i)=>{
+      const x=220+i*180;
+      o+=L([[px,ln.y],[x,ln.y]],'r');
+      o+=`<g class="n"><rect x="${x}" y="${ln.y-23}" width="160" height="46" rx="7"/></g>`+T(x+10,ln.y-4,n,'t3')+T(x+10,ln.y+13,s,'s');
+      px=x+160;
+    });
+    o+=L([[px,ln.y],[980,ln.y]],'r');
+  }
+  o+=N({x:980,y:30,w:200,h:290,c:'hot',t:'project',s:'what the caller reaches',l:['admin: every row','staff: member projects','field: one site only','funder: 403, never 404','','money hidden unless','canSeeFinancials','','lists use the same rule','as a Prisma filter']});
+  return o;
+});
+
+/* Sequence helper */
+const SEQ=(P,M,H,notes)=>{
+  let o='';
+  for(const p of P)o+=`<path d="M${p.x},64V${H-10}" class="life"/>`;
+  for(const p of P)o+=`<g class="n ${p.c||''}"><rect x="${p.x-75}" y="14" width="150" height="50" rx="7"/></g>`+T(p.x,36,p.t,'t','middle')+(p.s?T(p.x,54,p.s,'s','middle'):'');
+  for(const n of notes||[])o+=`<g class="note"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="34" rx="6"/></g>`+T(n.x+14,n.y+22,n.t,'l');
+  for(const m of M){
+    const a=P[m[0]].x,y=m[2],lab=m[3];
+    if(m[1]===null){o+=`<path d="M${a},${y-8}h40v16h-38" class="e" marker-end="url(#ah)"/>`+`<text x="${a+50}" y="${y+4}" class="el">${E(lab)}</text>`;continue;}
+    const b=P[m[1]].x;
+    o+=L([[a,y],[b,y]],m[4]?'ret':'',lab,(a+b)/2,y-7);
+  }
+  return o;
+};
+
+put('d-field',()=>SEQ(
+  [{x:90,t:'Field app',s:'phone browser'},{x:290,t:'Blob Storage',s:'private container'},{x:500,t:'API',s:'Express',c:'hot'},{x:710,t:'PostgreSQL',s:'append-only rows'},{x:910,t:'Ops manager',s:'first check'},{x:1100,t:'Partnership',s:'final review'}],
+  [[0,2,100,'POST /api/storage/upload-url'],
+   [2,0,144,'write-only SAS, 5 min, under uploads/{userId}/',1],
+   [0,1,188,'PUT photo, straight to Blob'],
+   [0,2,232,'POST /api/field/submissions with clientId'],
+   [2,1,276,'read the blob: owner prefix, size, magic bytes'],
+   [2,3,320,'one transaction: submission, KPI values, evidence'],
+   [2,3,364,"inbox rows for the project's ops managers"],
+   [4,2,408,'POST /api/submissions/:id/checks'],
+   [2,3,452,'submission_check + audit; tell partnership'],
+   [5,2,496,'POST /api/submissions/:id/reviews'],
+   [2,3,540,'review row + audit; tell the coordinator']],
+  640,[{x:430,y:574,w:750,t:'Only approved submissions feed dashboard health, KPI roll-ups and reports.'}]));
+
+put('d-rep',()=>SEQ(
+  [{x:100,t:'Partnership',s:'manager'},{x:360,t:'API',s:'Express',c:'hot'},{x:600,t:'PostgreSQL',s:'snapshots, issues'},{x:840,t:'Blob Storage',s:'reports/ and uploads/'},{x:1090,t:'Funder contact',s:'portal'}],
+  [[0,1,100,'POST /api/projects/:id/reports {period}'],
+   [1,2,144,'approved data for the period'],
+   [1,3,188,'read evidence photos'],
+   [1,null,232,'render PDF (react-pdf)'],
+   [1,3,276,'PUT reports/{projectId}/{uuid}.pdf'],
+   [1,2,320,'tx: report_snapshot vN, data frozen as JSON, audit'],
+   [0,1,364,'POST /api/reports/:snapshotId/issue'],
+   [1,2,408,'report_issue once per snapshot, audit, notify funders'],
+   [4,1,452,'GET /api/donor/reports/:id/download'],
+   [1,4,496,'PDF streamed from Blob, or Excel built from the JSON',1],
+   [4,1,540,'acknowledge, or ask a question (emails partnership)']],
+  630,[{x:300,y:574,w:880,t:'Version clash on save: delete the new PDF, take the next number, up to 3 tries; then 409.'}]));
+
+/* Notifications */
+put('d-notif',()=>[
+  N({x:20,y:40,w:240,h:200,t:'Domain events',s:'after the write commits; never throw',l:['field update received','first check done, review done','blocker raised or resolved','expense queried','report issued','funder question or reply']}),
+  N({x:20,y:270,w:240,h:130,t:'Daily reminders',s:'worker, 07:00 Asia/Kolkata',l:['advisory lock per date','overdue, stale 14+ days,','checks waiting: one digest']}),
+  N({x:330,y:120,w:190,h:100,t:'notify()',s:'one row per recipient',l:['dedupeKey stops repeats']}),
+  N({x:590,y:110,w:200,h:120,c:'hot',t:'notification',s:'PostgreSQL: the inbox',l:['the source of truth;','push and email follow']}),
+  N({x:590,y:300,w:200,h:100,t:'In-app inbox',s:'/api/notifications',l:['list, unread count, read']}),
+  N({x:860,y:110,w:150,h:120,t:'deliverPending',s:'worker, every minute',l:['last hour only','200 per run']}),
+  N({x:1050,y:40,w:140,h:84,t:'Web push',s:'VAPID',l:['drops 404/410']}),
+  N({x:1050,y:160,w:140,h:100,t:'Email, SMTP',s:'important kinds',l:['only if push','did not reach']}),
+  N({x:860,y:300,w:330,h:100,t:'notification_delivery',s:'one row per message and channel',l:['SENT, FAILED or SKIPPED; at most 3 tries']}),
+  L([[260,140],[295,140],[295,155],[330,155]]),
+  L([[260,335],[295,335],[295,190],[330,190]],'b'),
+  L([[520,170],[590,170]],'','insert',555,162),
+  L([[690,230],[690,300]],'','read',700,270,{a:'start'}),
+  L([[790,170],[860,170]],'b','poll',825,162),
+  L([[1010,140],[1030,140],[1030,82],[1050,82]],'b'),
+  L([[1010,200],[1030,200],[1030,210],[1050,210]],'b'),
+  L([[935,230],[935,300]],'b','record',945,270,{a:'start'})
+].join(''));
+
+/* Data map */
+put('d-data',()=>{
+  const C=[
+    {x:20,y:20,w:350,t:'Partnerships',k:['partner','partner_contact','donor_grant','grant_instalment','project_funding']},
+    {x:415,y:20,w:370,t:'Programme catalog',k:['program_template','kpi_template','milestone_template','expense_category','report_kind']},
+    {x:830,y:20,w:350,t:'Identity (Better Auth)',k:['user','session','account','verification']},
+    {x:20,y:245,w:350,t:'Money',k:['fund_receipt*','expense_entry*','expense_check*']},
+    {x:415,y:232,w:370,t:'Project delivery',c:1,h:214,k:['project','project_member','site','milestone','activity','kpi','planned_value','commitment_version*','commitment_acknowledgement*']},
+    {x:830,y:245,w:350,t:'Messaging and governance',k:['notification','notification_delivery','push_subscription','notification_preference','audit_log*']},
+    {x:20,y:486,w:565,h:160,t:'Field evidence',k:['submission*','submission_kpi_value*','submission_activity_status*','submission_check*','review*','evidence','uploaded_photo','comment']},
+    {x:615,y:486,w:565,h:160,t:'Reporting',k:['report_due','report_snapshot*','report_issue*','report_acknowledgement*','report_message*']}
+  ];
+  let o='';
+  for(const c of C){
+    const h=c.h||180,cols=c.w>500?3:2,cw=Math.floor((c.w-14)/cols)-6;
+    o+=Z(c.x,c.y,c.w,h,c.c?'z-sea':'z-plot')+T(c.x+14,c.y+28,c.t,'t')+T(c.x+c.w-14,c.y+28,c.k.length+' tables','s','end');
+    c.k.forEach((k,i)=>{
+      const ap=k.endsWith('*'),x=c.x+10+(i%cols)*(cw+6),y=c.y+44+Math.floor(i/cols)*32;
+      o+=`<g class="ch${ap?' ap':''}"><rect x="${x}" y="${y}" width="${cw}" height="26" rx="4"/></g>`+T(x+9,y+17,ap?k.slice(0,-1):k,'mono');
+    });
+  }
+  o+=L([[300,200],[300,216],[470,216],[470,232]],'','funds',385,210);
+  o+=L([[600,200],[600,232]],'','copied into',608,221,{a:'start'});
+  o+=L([[900,200],[900,216],[730,216],[730,232]],'','members, actors',815,210);
+  o+=L([[415,335],[370,335]],'','money',392,327);
+  o+=L([[785,335],[830,335]],'','about',807,327);
+  o+=L([[520,446],[520,486]],'','receives',528,470,{a:'start'});
+  o+=L([[700,446],[700,486]],'','reported as',708,470,{a:'start'});
+  return o;
+});
+
+/* Build and release */
+put('d-rel',()=>{
+  const ci=[['Pull request','or push to main'],['npm ci','prisma generate'],['Migrate','CI Postgres 16'],['Lint, typecheck','ESLint, tsc'],['Unit tests','vitest, real DB'],['Build','esbuild, Next.js'],['Docker images','api, migrator, web']];
+  let o=T(16,26,'GitHub Actions: ci.yml','zl')+`<path d="M70,64H1090" class="e r"/>`;
+  ci.forEach(([a,b],i)=>{const x=70+i*170;o+=`<circle cx="${x}" cy="64" r="8" class="stn"/>`+T(x,96,a,'t3','middle')+T(x,114,b,'s','middle');});
+  o+=Z(0,150,720,236,'z-plot','apps/api/Dockerfile')+Z(740,150,460,236,'z-clay','deploy/azure');
+  o+=N({x:20,y:236,w:120,h:48,t:'base',s:'node 22 alpine'})+N({x:160,y:236,w:110,h:48,t:'manifests',s:'package files'});
+  o+=N({x:292,y:190,w:110,h:48,t:'deps',s:'npm ci, prisma'})+N({x:292,y:300,w:110,h:48,t:'prod-deps',s:'--omit=dev'});
+  o+=N({x:426,y:176,w:120,h:38,t:'migrator'})+N({x:426,y:222,w:120,h:38,t:'tools (jobs)'})+N({x:426,y:268,w:120,h:38,t:'builder'});
+  o+=N({x:572,y:268,w:132,h:80,c:'hot',t:'runner',s:'non-root, :4000',l:['API or worker']});
+  o+=L([[140,260],[160,260]])+L([[270,252],[281,252],[281,214],[292,214]])+L([[270,268],[281,268],[281,324],[292,324]]);
+  o+=L([[402,214],[414,214],[414,195],[426,195]])+L([[402,214],[414,214],[414,241],[426,241]])+L([[402,214],[414,214],[414,287],[426,287]]);
+  o+=L([[546,287],[572,287]])+L([[402,324],[572,324]]);
+  o+=L([[704,300],[726,300],[726,234],[760,234]],'b');
+  const st=[['01-provision.sh','ACR, Blob, Postgres, logs, CAE'],['02-build.sh','images built in ACR, or local Docker'],['03-database.sh','migrate job, then optional seed'],['04-deploy.sh','API, worker (1 replica), Mailpit'],['05-status.sh','health check, addresses, recent logs']];
+  st.forEach(([a,b],i)=>{const y=176+i*40;o+=`<g class="n${i===1?' hot':''}"><rect x="760" y="${y}" width="420" height="34" rx="6"/></g>`+T(774,y+22,a,'t3')+T(906,y+22,b,'s');});
+  return o;
+});
+}
+</script>
+</body>
+</html>

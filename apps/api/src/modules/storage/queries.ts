@@ -1,4 +1,4 @@
-import type { UploadedPhoto } from "@prisma/client";
+import type { Prisma, UploadedPhoto } from "@prisma/client";
 import type { PhotoRecord } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import type { AuthenticatedUser } from "@/lib/permissions";
@@ -17,17 +17,30 @@ export function toPhotoRecord(row: UploadedPhoto): PhotoRecord {
   };
 }
 
+/**
+ * The photo filter for one request. Build it once and pass it to both functions below: for a
+ * partnership user it reads every evidence row they can reach, so computing it per call meant
+ * the list page ran that scan twice in parallel.
+ */
+export async function photoFilterFor(user: AuthenticatedUser): Promise<Prisma.UploadedPhotoWhereInput> {
+  return photoVisibility(user);
+}
+
 /** Return uploaded photos visible to the signed-in user from Postgres. */
-export async function countPhotosForUser(user: AuthenticatedUser): Promise<number> {
-  return prisma.uploadedPhoto.count({ where: await photoVisibility(user) });
+export async function countPhotosForUser(
+  user: AuthenticatedUser,
+  where?: Prisma.UploadedPhotoWhereInput
+): Promise<number> {
+  return prisma.uploadedPhoto.count({ where: where ?? (await photoVisibility(user)) });
 }
 
 export async function listPhotosForUser(
   user: AuthenticatedUser,
-  page?: PageRequest
+  page?: PageRequest,
+  where?: Prisma.UploadedPhotoWhereInput
 ): Promise<PhotoRecord[]> {
   const rows = await prisma.uploadedPhoto.findMany({
-    where: await photoVisibility(user),
+    where: where ?? (await photoVisibility(user)),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: page?.offset ?? 0,
     take: page?.limit ?? 25,
