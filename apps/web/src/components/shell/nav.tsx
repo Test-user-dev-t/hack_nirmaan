@@ -122,7 +122,7 @@ export function ShellFrame({ user, initialCollapsed, children }: { user: Authent
   return (
     <>
       <Sidebar user={user} collapsed={collapsed} onToggle={toggle} />
-      <div className={cn("transition-[padding] duration-200 ease-out print:pl-0", collapsed ? "lg:pl-[68px]" : "lg:pl-[236px]")}>
+      <div className={cn("min-w-0 transition-[padding] duration-200 ease-out print:pl-0", collapsed ? "lg:pl-[68px]" : "lg:pl-[236px]")}>
         <TopBar user={user} />
         <StatusStrip user={user} />
         {children}
@@ -267,7 +267,7 @@ function TopBar({ user }: { user: AuthenticatedUser }) {
   const pathname = usePathname();
   const title = pageTitleFor(pathname, user);
   return (
-    <div className="sticky top-0 z-20 border-b border-line bg-surface print:hidden">
+    <div className="sticky top-0 z-20 border-b border-line bg-surface pt-safe print:hidden">
       <div className="flex h-[62px] items-center gap-3 px-4 sm:px-7">
         <Link href={homePathFor(user.role)} className="rounded-lg lg:hidden" aria-label="Nirmaan CSR workspace">
           <NirmaanLogo tone="auto" />
