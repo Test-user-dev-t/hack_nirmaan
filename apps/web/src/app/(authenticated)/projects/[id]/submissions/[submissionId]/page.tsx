@@ -184,7 +184,7 @@ export default async function SubmissionPage({
         </Section>
 
         <Section title="Comments">
-          <CommentsPanel projectId={id} data={comments} />
+          <CommentsPanel projectId={id} data={comments} readOnly={isOversightAdmin(user)} />
         </Section>
         </div>
         </div>

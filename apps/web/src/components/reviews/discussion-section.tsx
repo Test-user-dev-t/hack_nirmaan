@@ -6,7 +6,7 @@ import { apiGet } from "@/lib/api-server";
 import { CommentsPanel } from "./comments-panel";
 
 /** Comments and blockers on the project's milestones and activities. */
-export async function DiscussionSection({ projectId }: { projectId: string }) {
+export async function DiscussionSection({ projectId, readOnly = false }: { projectId: string; readOnly?: boolean }) {
   const data = await apiGet<CommentsResponse>(`/api/projects/${encodeURIComponent(projectId)}/comments`);
   const openBlockers = data.comments.filter((c) => c.isBlocker && !c.resolvedAt).length;
 
@@ -31,7 +31,7 @@ export async function DiscussionSection({ projectId }: { projectId: string }) {
         <CardDescription>Discuss progress or raise blockers on milestones and activities.</CardDescription>
       </CardHeader>
       <CardContent>
-        <CommentsPanel projectId={projectId} data={data} />
+        <CommentsPanel projectId={projectId} data={data} readOnly={readOnly} />
       </CardContent>
     </Card>
   );
