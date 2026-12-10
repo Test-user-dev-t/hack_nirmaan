@@ -182,3 +182,12 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
 - Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
 - No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.
+
+## Done (lane V4)
+
+- Field Today shows the assigned site, unfinished activities due by Sunday, overdue activities, the latest review status, and a primary update action. The five-step form shows approved site figures, activity status, notes and spending, photos, and a review before sending.
+- Drafts keep photos and consent choices in IndexedDB. Queued updates and corrections replay with the same client ID when the field page is open online. History shows reviewer feedback and correction status. Blockers support one private photo and show whether the issue was resolved. The field inbox shows review and site notifications.
+- Verified dependency install, Prisma generation, typecheck, lint, web build, 198 Postgres API tests, 32 web and shared unit tests, and all 32 Playwright tests on a separately seeded database with Azurite. The field checks include keyboard and axe coverage at 360 and 390 px.
+- Next: surface blocker photos in staff triage after adding a project-scoped read path there. A correction can include newly attached photos. Earlier photos stay with the original update. Site selection stays within the current single-site field scope.
+- V6 request: populated alerts in the staff Action Inbox have an invalid `aria-label` on the unread dot and low-contrast timestamps. The field Playwright journey runs after the seeded screen checks because it sends real staff notifications.
+- PR publication is blocked by GitHub write access in this session. The changes are based on `claude/ui-impacthub-final`.

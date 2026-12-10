@@ -2,8 +2,9 @@ import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { idSchema } from "@nirman/shared";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { assertFieldScope } from "@/lib/permissions";
 import { countFieldUpdates, getFieldToday, listFieldUpdates } from "./queries";
-import { correctFieldUpdate, createFieldUpdate, getFieldUpdate, listFieldBlockers, raiseFieldBlocker } from "./service";
+import { correctFieldUpdate, createFieldUpdate, getFieldBlockerPhoto, getFieldUpdate, listFieldBlockers, raiseFieldBlocker } from "./service";
 
 /**
  * Mounted at /api/field. Only field coordinators get past the services' scope check, which also
@@ -11,6 +12,10 @@ import { correctFieldUpdate, createFieldUpdate, getFieldUpdate, listFieldBlocker
  */
 export const fieldRouter = Router();
 fieldRouter.use(requireSession);
+fieldRouter.use(async (_req, res, next) => {
+  await assertFieldScope(currentUser(res));
+  next();
+});
 
 fieldRouter.get("/today", async (_req, res) => {
   res.json(await getFieldToday(currentUser(res)));
@@ -39,6 +44,12 @@ fieldRouter.post("/submissions/:submissionId/correct", jsonBody, async (req, res
 
 fieldRouter.get("/blockers", async (_req, res) => {
   res.json({ blockers: await listFieldBlockers(currentUser(res)) });
+});
+
+fieldRouter.get("/blockers/:blockerId/photo", async (req, res) => {
+  const { url, expiresAt } = await getFieldBlockerPhoto(currentUser(res), req.params.blockerId);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ readUrl: url, expiresAt });
 });
 
 fieldRouter.post("/blockers", jsonBody, async (req, res) => {

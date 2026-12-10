@@ -112,8 +112,15 @@ test("operations shows first checks and keyboard access to missing site updates"
 test("field workspace fits a 390 px viewport and supports keyboard navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, "field");
+  await activate(page, page.getByRole("button", { name: "Send update", exact: true }));
   await expect(page.getByRole("heading", { name: /People reached/ })).toBeVisible();
   await tabTo(page, page.getByRole("combobox", { name: "Month", exact: true }));
+  await activate(page, page.getByRole("button", { name: "Continue", exact: true }));
+  const done = page.getByRole("group", { name: "Run Saturday computer lab sessions" })
+    .getByRole("radio", { name: "Done", exact: true });
+  await tabTo(page, done);
+  await page.keyboard.press("Space");
+  await activate(page, page.getByRole("button", { name: "Continue", exact: true }));
   await activate(page, page.getByRole("button", { name: "Add spending" }));
   await tabTo(page, page.getByRole("textbox", { name: "Amount (INR)" }));
   await tabTo(page, page.getByRole("combobox", { name: "Expense category" }));

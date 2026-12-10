@@ -2,10 +2,12 @@ import { Prisma } from "@prisma/client";
 import {
   FIELD_OUTCOME_STATE,
   clientIdSchema,
+  confirmUploadSchema,
   fieldBlockerSchema,
   fieldSubmissionSchema,
   findBaseline,
   isLowerValue,
+  idSchema,
   toDateOnly,
   type FieldBlocker,
   type FieldUpdate,
@@ -21,11 +23,13 @@ import { encodeExpense } from "@/modules/money/encoding";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
 import { ProjectInputError } from "@/modules/projects/errors";
 import { today } from "@/modules/projects/today";
+import { createReadSasUrl } from "@/modules/storage/blob";
 import { verifyUploadedPhoto } from "@/modules/storage/verify";
 import { composeNotes } from "@/modules/submissions/notes";
 import { assignedActivitiesWhere, findOwnUpdate, ownUpdatesWhere } from "./queries";
 
 const MAX_BLOCKERS_PER_DAY = 30;
+const blockerInput = fieldBlockerSchema.extend({ siteId: idSchema.optional(), photo: confirmUploadSchema.optional() });
 
 async function siteNameOf(siteId: string): Promise<string | null> {
   return (await prisma.site.findUnique({ where: { id: siteId }, select: { name: true } }))?.name ?? null;
@@ -82,6 +86,9 @@ async function saveFieldUpdate(
 ): Promise<{ id: string; duplicate: boolean }> {
   const scope = await assertFieldScope(user);
   assertSiteInBody(scope, input);
+  if (input && typeof input === "object" && "draftOwnerId" in input && input.draftOwnerId !== scope.user.id) {
+    throw new AuthorizationError("Sign in with the account that created this draft.", 403);
+  }
   // A replay of an update that already arrived returns that update, before any other check:
   // the figures may have moved on since, but the retry must not fail or store it twice.
   const clientId = readClientId(input);
@@ -106,8 +113,13 @@ async function saveFieldUpdate(
   }
 
   const photos: Prisma.EvidenceUncheckedCreateWithoutSubmissionInput[] = [];
-  for (const photo of data.evidence) {
-    const stored = await verifyUploadedPhoto(scope.user, photo);
+  for (const [index, photo] of data.evidence.entries()) {
+    const stored = await verifyUploadedPhoto(scope.user, photo).catch((error: unknown) => {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
+        throw new ProjectInputError(error.message, `evidence.${index}`);
+      }
+      throw error;
+    });
     photos.push({
       blobKey: photo.blobName,
       fileName: photo.fileName,
@@ -236,6 +248,7 @@ export async function raiseFieldBlocker(
   input: unknown
 ): Promise<{ id: string; duplicate: boolean }> {
   const scope = await assertFieldScope(user);
+  assertSiteInBody(scope, input);
   const clientId = readClientId(input);
   if (clientId) {
     const already = await prisma.comment.findUnique({
@@ -244,7 +257,7 @@ export async function raiseFieldBlocker(
     });
     if (already) return { id: already.id, duplicate: true };
   }
-  const data = fieldBlockerSchema.parse(input);
+  const data = blockerInput.parse(input);
   const raisedToday = await prisma.comment.count({
     where: { authorId: scope.user.id, isBlocker: true, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
   });
@@ -255,6 +268,7 @@ export async function raiseFieldBlocker(
     const assigned = await prisma.activity.count({ where: { id: data.activityId, ...assignedActivitiesWhere(scope) } });
     if (!assigned) throw new ProjectInputError("That activity is not assigned to you.", "activityId");
   }
+  if (data.photo) await verifyUploadedPhoto(scope.user, data.photo);
   try {
     return await prisma.$transaction(async (tx) => {
       const row = await tx.comment.create({
@@ -273,7 +287,10 @@ export async function raiseFieldBlocker(
         entityType: "comment",
         entityId: row.id,
         action: "create",
-        after: { source: "field", projectId: scope.projectId, siteId: scope.siteId, activityId: data.activityId, isBlocker: true, body: data.body },
+        after: {
+          source: "field", projectId: scope.projectId, siteId: scope.siteId, activityId: data.activityId,
+          isBlocker: true, body: data.body, photo: data.photo ?? null,
+        },
       });
       return { id: row.id, duplicate: false };
     }).then(async (saved) => {
@@ -293,13 +310,14 @@ export async function raiseFieldBlocker(
 }
 
 /** The coordinator's own blockers, open ones first. */
-export async function listFieldBlockers(user: AuthenticatedUser | null | undefined): Promise<FieldBlocker[]> {
+export async function listFieldBlockers(user: AuthenticatedUser | null | undefined) {
   const scope = await assertFieldScope(user);
   const rows = await prisma.comment.findMany({
-    where: { authorId: scope.user.id, projectId: scope.projectId, isBlocker: true },
+    where: ownBlockersWhere(scope),
     orderBy: { createdAt: "desc" },
     include: { activity: { select: { title: true } } },
   });
+  const photos = await blockerPhotos(scope, rows.map(({ id }) => id));
   return rows
     .map((row) => ({
       id: row.id,
@@ -308,6 +326,37 @@ export async function listFieldBlockers(user: AuthenticatedUser | null | undefin
       raisedAt: row.createdAt.toISOString(),
       resolved: row.resolvedAt !== null,
       resolvedAt: row.resolvedAt?.toISOString() ?? null,
-    }))
+      photoName: photos.get(row.id)?.fileName ?? null,
+    } satisfies FieldBlocker & { photoName: string | null }))
     .sort((a, b) => Number(a.resolved) - Number(b.resolved));
+}
+
+function ownBlockersWhere(scope: FieldScope) {
+  return { authorId: scope.user.id, projectId: scope.projectId, siteId: scope.siteId, isBlocker: true };
+}
+
+// Keep the attachment on the immutable creation event with the blocker it belongs to.
+async function blockerPhotos(scope: FieldScope, blockerIds: string[]) {
+  if (!blockerIds.length) return new Map<string, ReturnType<typeof confirmUploadSchema.parse>>();
+  const events = await prisma.auditLog.findMany({
+    where: { entityType: "comment", entityId: { in: blockerIds }, action: "create", actorId: scope.user.id },
+    select: { entityId: true, afterJson: true },
+  });
+  const photos = new Map<string, ReturnType<typeof confirmUploadSchema.parse>>();
+  for (const { entityId, afterJson } of events) {
+    if (!afterJson || typeof afterJson !== "object" || !("photo" in afterJson)) continue;
+    const parsed = confirmUploadSchema.safeParse(afterJson.photo);
+    if (parsed.success) photos.set(entityId, parsed.data);
+  }
+  return photos;
+}
+
+export async function getFieldBlockerPhoto(user: AuthenticatedUser | null | undefined, rawId: unknown) {
+  const scope = await assertFieldScope(user);
+  const id = idSchema.parse(rawId);
+  const blocker = await prisma.comment.findFirst({ where: { id, ...ownBlockersWhere(scope) }, select: { id: true } });
+  if (!blocker) throw new AuthorizationError("You can only see photos on your own site blockers.", 403);
+  const photo = (await blockerPhotos(scope, [id])).get(id);
+  if (!photo) throw new ApiError(404, "not_found", "This blocker has no photo.");
+  return createReadSasUrl(photo.blobName);
 }

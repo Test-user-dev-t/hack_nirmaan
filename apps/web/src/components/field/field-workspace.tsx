@@ -1,718 +1,257 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  Camera,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  FileWarning,
-  MapPin,
-  Plus,
-  RefreshCw,
-  Send,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
-import {
-  FIELD_OUTCOME_LABELS,
-  FIELD_OUTCOMES,
-  FIELD_STATE_LABELS,
-  fieldBlockerSchema,
-  findBaseline,
-  formatDate,
-  isLowerValue,
-  type FieldBlocker,
-  type FieldOutcome,
-  type FieldToday,
-  type FieldUpdate,
-} from "@nirman/shared";
-import { apiPost } from "@/lib/api-client";
-import { ApiRequestError } from "@/lib/api-error";
-import { uploadPhoto } from "@/lib/upload-photo";
+import { AlertTriangle, Bell, CalendarDays, ClipboardList, Home, MapPin, Send } from "lucide-react";
+import { formatDate, type FieldToday, type FieldUpdate } from "@nirman/shared";
+import { apiGet } from "@/lib/api-client";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { FieldBlockers, type SiteBlocker } from "./field-blockers";
+import { FieldInbox } from "./field-inbox";
+import { UpdateForm } from "./update-form";
+import { useUpdateDraft, type FieldDraftController } from "./use-update-draft";
 
-type FieldTab = "today" | "updates" | "blockers";
+const sections = [
+  { id: "today", title: "Today", Icon: Home },
+  { id: "updates", title: "Updates", Icon: ClipboardList },
+  { id: "blockers", title: "Blockers", Icon: AlertTriangle },
+  { id: "inbox", title: "Inbox", Icon: Bell },
+] as const;
 
-interface PendingPhoto {
-  localId: string;
-  file?: File;
-  fileName: string;
-  contentType: string;
-  sizeBytes: number;
-  blobName?: string;
-  progress: number;
-  status: "uploading" | "uploaded" | "error";
-  error?: string;
-  consentForReports: boolean;
-}
+type Section = typeof sections[number]["id"];
+export type SiteToday = FieldToday & {
+  dueActivities: { id: string; title: string; dueOn: string; overdue: boolean }[];
+};
+export type HistoryPage = { updates: FieldUpdate[]; page: { nextCursor: string | null } };
 
-interface ExpenseDraft {
-  amount: string;
-  category: string;
-  note: string;
-}
-
-const DRAFT_PREFIX = "nirman:field-draft:";
-
-function randomClientId(): string {
-  const raw = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-  return `fld_${raw.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48)}`;
-}
-
-/** Mobile-first site workspace for Nirmaan field coordinators (360px+ touch friendly). */
-export function FieldWorkspace({
-  initialToday,
-  initialUpdates,
-  initialBlockers,
-}: {
-  initialToday: FieldToday;
-  initialUpdates: FieldUpdate[];
-  initialBlockers: FieldBlocker[];
+export function FieldWorkspace({ ownerId, today, history, blockers }: {
+  ownerId: string;
+  today: SiteToday;
+  history: HistoryPage;
+  blockers: SiteBlocker[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<FieldTab>("today");
-  const [correcting, setCorrecting] = useState<FieldUpdate | null>(null);
+  const [section, setSection] = useState<Section>("today");
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const region = useRef<HTMLDivElement>(null);
+  const focusNext = useRef(false);
+  const controller = useUpdateDraft(ownerId, today, () => {
+    show("updates");
+    router.refresh();
+  });
 
-  const defaultMonth = initialToday.due ?? initialToday.months[0] ?? {
-    start: initialToday.today.slice(0, 8) + "01",
-    end: initialToday.today,
-    label: "Latest month",
-  };
+  useEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    region.current?.focus();
+  }, [section, editing]);
 
-  const [periodStart, setPeriodStart] = useState(defaultMonth.start);
-  const [periodEnd, setPeriodEnd] = useState(defaultMonth.end);
-  const [outcomes, setOutcomes] = useState<Record<string, FieldOutcome>>(() =>
-    Object.fromEntries(initialToday.activities.map((a) => [a.id, a.outcome ?? "done"]))
+  function show(next: Section) {
+    focusNext.current = true;
+    setNotice("");
+    setEditing(false);
+    setSection(next);
+  }
+
+  function openUpdate(correction?: FieldUpdate) {
+    if (!controller.ready) return;
+    controller.open(correction);
+    setNotice(correction && controller.draft && controller.draft.correction?.id !== correction.id
+      ? "Finish or discard your current draft before starting this correction." : "");
+    setSection("today");
+    setEditing(true);
+  }
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4 pb-20 sm:pb-0">
+      <PageHeader title={today.site.name} description={today.project.name}
+        meta={<Badge><MapPin aria-hidden="true" /> My site</Badge>} />
+      <nav aria-label="Field sections"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg sm:static sm:rounded-xl sm:border sm:shadow-card">
+        {sections.map(({ id, title, Icon }) => (
+          <Button key={id} type="button" variant="ghost" aria-current={section === id ? "page" : undefined}
+            onClick={() => show(id)}
+            className={`h-13 flex-col gap-1 px-0 text-xs sm:flex-row sm:gap-2 sm:text-sm ${section === id ? "bg-indigo-50 !text-indigo-800" : ""}`}>
+            <Icon aria-hidden="true" /> {title}
+          </Button>
+        ))}
+      </nav>
+
+      {!controller.online ? <Alert title="You’re offline" role="status">You can still work on your update.</Alert> : null}
+      {controller.storageError ? <Alert variant="warning" role="alert" title="Could not save on this phone">
+        Keep this page open until you can send your update.
+      </Alert> : null}
+      {controller.draft?.capturedAt ? <QueueStatus controller={controller} /> : null}
+      {controller.sendError && !controller.draft?.capturedAt && !editing ? (
+        <Alert variant="error" role="alert" title="Check your saved update">{controller.sendError}</Alert>
+      ) : null}
+      {notice ? <Alert variant="info" role="status">{notice}</Alert> : null}
+
+      <div ref={region} tabIndex={-1} aria-label={sections.find(({ id }) => id === section)?.title}
+        role="region" className="space-y-4 focus:outline-none">
+        {section === "today" && editing && controller.draft ? (
+          <UpdateForm today={today} draft={controller.draft} controller={controller} onClose={() => show("today")} />
+        ) : section === "today" ? (
+          <Today today={today} history={history} controller={controller} onUpdate={openUpdate} onHistory={() => show("updates")} />
+        ) : null}
+        {section === "updates" ? <History initial={history} ready={controller.ready} onCorrect={openUpdate} /> : null}
+        {section === "blockers" ? (
+          <FieldBlockers today={today} blockers={blockers} online={controller.online} onSent={() => router.refresh()} />
+        ) : null}
+        {section === "inbox" ? <FieldInbox /> : null}
+      </div>
+    </div>
   );
-  const [actNotes, setActNotes] = useState<Record<string, string>>({});
-  const [kpiValues, setKpiValues] = useState<Record<string, string>>({});
-  const [decreaseReasons, setDecreaseReasons] = useState<Record<string, string>>({});
-  const [expenses, setExpenses] = useState<ExpenseDraft[]>([]);
-  const [photos, setPhotos] = useState<PendingPhoto[]>([]);
-  const [notes, setNotes] = useState("");
-  const [clientId, setClientId] = useState(() => randomClientId());
-  const [draftRestored, setDraftRestored] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+}
 
-  // Blocker state
-  const [blockerBody, setBlockerBody] = useState("");
-  const [blockerActivityId, setBlockerActivityId] = useState("");
-  const [blockerError, setBlockerError] = useState<string | null>(null);
-  const [sendingBlocker, setSendingBlocker] = useState(false);
+function QueueStatus({ controller }: { controller: FieldDraftController }) {
+  if (controller.submitting) return <Alert role="status" title="Sending your update…" />;
+  if (controller.sendError) {
+    return (
+      <Alert variant="error" role="alert" title="Update still waiting to send">
+        <p>{controller.sendError}</p>
+        <Button type="button" variant="outline" className="mt-2 min-h-11" disabled={!controller.online}
+          onClick={controller.send}>Retry sending</Button>
+      </Alert>
+    );
+  }
+  return <Alert variant="info" role="status" title="Will send when online">
+    Your update is saved on this phone. Open this page when you’re back online.
+  </Alert>;
+}
 
-  const draftKey = `${DRAFT_PREFIX}${initialToday.site.id}`;
+function Today({ today, history, controller, onUpdate, onHistory }: {
+  today: SiteToday; history: HistoryPage; controller: FieldDraftController;
+  onUpdate: (update?: FieldUpdate) => void; onHistory: () => void;
+}) {
+  const latest = today.recent[0];
+  const requested = history.updates.find((update) => update.state === "changes_requested" && !update.corrected);
+  const draft = controller.draft;
 
-  useEffect(() => {
+  return (
+    <>
+      <section aria-labelledby="today-heading" className="space-y-3">
+        <h2 id="today-heading" className="text-lg font-semibold text-slate-900">Today</h2>
+        <Card className="border-indigo-200">
+          <CardHeader>
+            <CardTitle>{today.due ? `${today.due.label} update is due` : "Site update"}</CardTitle>
+            <p className="text-sm text-slate-600">
+              {draft?.capturedAt ? "You can review the update while it waits to send."
+                : draft && !controller.storageError ? controller.saving ? "Saving draft…" : "Draft saved on this phone."
+                : today.due ? "Send the month’s figures, activities and photos." : "Send an update for a reporting month."}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <Button type="button" className="min-h-14 w-full text-base" disabled={!controller.ready} onClick={() => onUpdate()}>
+              <Send aria-hidden="true" /> {draft?.capturedAt ? "View queued update" : draft ? "Continue draft" : "Send update"}
+            </Button>
+          </CardContent>
+        </Card>
+        {requested ? (
+          <Alert variant="warning" title={`Changes asked for · ${requested.periodLabel}`}>
+            <p>{requested.reviewerComment ?? "Check your update and send the corrected details."}</p>
+            <Button type="button" variant="outline" className="mt-2 min-h-11" disabled={!controller.ready}
+              onClick={() => onUpdate(requested)}>Correct update</Button>
+          </Alert>
+        ) : null}
+      </section>
+      <Card>
+        <CardHeader><CardTitle>Due this week</CardTitle></CardHeader>
+        <CardContent>
+          {today.dueActivities.length ? <ul className="divide-y divide-slate-200">
+            {today.dueActivities.map((activity) => (
+              <li key={activity.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0">
+                <span className="font-medium">{activity.title}</span>
+                <Badge variant={activity.overdue ? "warning" : "outline"}>
+                  <CalendarDays aria-hidden="true" /> {activity.overdue ? "Overdue · " : ""}{formatDate(activity.dueOn)}
+                </Badge>
+              </li>
+            ))}
+          </ul> : <p className="text-sm text-slate-600">No unfinished activities due this week or overdue.</p>}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Last update</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {latest ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">{latest.periodLabel}</p><ReviewStatus update={latest} />
+              </div>
+              <p className="text-sm text-slate-600">Sent {formatDate(latest.submittedAt)}</p>
+              <Button type="button" variant="outline" className="min-h-11" onClick={onHistory}>See update history</Button>
+            </>
+          ) : <p className="text-sm text-slate-600">You haven’t sent an update yet.</p>}
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+function ReviewStatus({ update }: { update: FieldUpdate }) {
+  if (update.corrected) return <Badge variant="secondary">Correction sent</Badge>;
+  if (update.state === "approved") return <Badge variant="success">Approved</Badge>;
+  if (update.state === "changes_requested") return <Badge variant="warning">Changes asked for</Badge>;
+  return <Badge variant="info">Waiting for review</Badge>;
+}
+
+function History({ initial, ready, onCorrect }: {
+  initial: HistoryPage; ready: boolean; onCorrect: (update: FieldUpdate) => void;
+}) {
+  const [older, setOlder] = useState<HistoryPage | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const cursor = older ? older.page.nextCursor : initial.page.nextCursor;
+  const updates = [...new Map([...initial.updates, ...(older?.updates ?? [])].map((row) => [row.id, row])).values()];
+
+  async function loadMore() {
+    if (!cursor) return;
+    setError(false);
+    setLoading(true);
     try {
-      const saved = localStorage.getItem(draftKey);
-      if (!saved) return;
-      const parsed = JSON.parse(saved) as {
-        periodStart?: string;
-        periodEnd?: string;
-        outcomes?: Record<string, FieldOutcome>;
-        actNotes?: Record<string, string>;
-        kpiValues?: Record<string, string>;
-        decreaseReasons?: Record<string, string>;
-        notes?: string;
-      };
-      if (parsed.periodStart) setPeriodStart(parsed.periodStart);
-      if (parsed.periodEnd) setPeriodEnd(parsed.periodEnd);
-      if (parsed.outcomes) setOutcomes((p) => ({ ...p, ...parsed.outcomes }));
-      if (parsed.actNotes) setActNotes(parsed.actNotes);
-      if (parsed.kpiValues) setKpiValues(parsed.kpiValues);
-      if (parsed.decreaseReasons) setDecreaseReasons(parsed.decreaseReasons);
-      if (parsed.notes) setNotes(parsed.notes);
-      setDraftRestored(true);
+      const page = await apiGet<HistoryPage>(`/api/field/submissions?limit=30&cursor=${encodeURIComponent(cursor)}`);
+      setOlder((previous) => ({ updates: [...(previous?.updates ?? []), ...page.updates], page: page.page }));
     } catch {
-      // Ignore corrupt local draft.
-    }
-  }, [draftKey]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        draftKey,
-        JSON.stringify({ periodStart, periodEnd, outcomes, actNotes, kpiValues, decreaseReasons, notes })
-      );
-    } catch {
-      // Ignore storage quota errors.
-    }
-  }, [draftKey, periodStart, periodEnd, outcomes, actNotes, kpiValues, decreaseReasons, notes]);
-
-  function startCorrection(update: FieldUpdate): void {
-    setCorrecting(update);
-    setPeriodStart(update.periodStart);
-    setPeriodEnd(update.periodEnd);
-    setOutcomes(Object.fromEntries(update.activities.map((a) => [a.activityId, a.outcome])));
-    setActNotes(Object.fromEntries(update.activities.filter((a) => a.note).map((a) => [a.activityId, a.note!])));
-    setKpiValues(Object.fromEntries(update.values.map((v) => [v.kpiId, v.value])));
-    setExpenses(update.expenses.map((e) => ({ amount: e.amount, category: String(e.category), note: e.note })));
-    setNotes(update.notes ?? "");
-    setClientId(randomClientId());
-    setTab("today");
-  }
-
-  async function uploadOne(item: PendingPhoto): Promise<void> {
-    if (!item.file) return;
-    setPhotos((prev) => prev.map((p) => (p.localId === item.localId ? { ...p, status: "uploading", progress: 0, error: undefined } : p)));
-    try {
-      const blobName = await uploadPhoto(item.file, (pct) => {
-        setPhotos((prev) => prev.map((p) => (p.localId === item.localId ? { ...p, progress: pct } : p)));
-      });
-      setPhotos((prev) => prev.map((p) => (p.localId === item.localId ? { ...p, blobName, status: "uploaded", progress: 100 } : p)));
-    } catch (err) {
-      setPhotos((prev) =>
-        prev.map((p) =>
-          p.localId === item.localId
-            ? { ...p, status: "error", error: err instanceof Error ? err.message : "Upload interrupted." }
-            : p
-        )
-      );
-    }
-  }
-
-  function handleFilePick(files: FileList | null): void {
-    if (!files) return;
-    const incoming: PendingPhoto[] = Array.from(files).map((file) => ({
-      localId: randomClientId(),
-      file,
-      fileName: file.name,
-      contentType: file.type || "image/jpeg",
-      sizeBytes: file.size,
-      progress: 0,
-      status: "uploading",
-      consentForReports: false,
-    }));
-    setPhotos((prev) => [...prev, ...incoming]);
-    for (const item of incoming) void uploadOne(item);
-  }
-
-  async function submitUpdate(event: React.FormEvent): Promise<void> {
-    event.preventDefault();
-    setFormError(null);
-    if (photos.some((p) => p.status === "uploading")) {
-      setFormError("Wait for photos to finish uploading before submitting.");
-      return;
-    }
-    if (photos.some((p) => p.status === "error")) {
-      setFormError("Retry or remove failed photo uploads before submitting.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const payload = {
-        siteId: initialToday.site.id,
-        periodStart,
-        periodEnd,
-        activities: initialToday.activities.map((a) => ({
-          activityId: a.id,
-          outcome: outcomes[a.id] ?? "done",
-          note: actNotes[a.id]?.trim() || null,
-        })),
-        values: initialToday.kpis
-          .filter((k) => (kpiValues[k.id] ?? "").trim() !== "")
-          .map((k) => ({
-            kpiId: k.id,
-            value: kpiValues[k.id]!.trim(),
-            decreaseReason: decreaseReasons[k.id]?.trim() || null,
-          })),
-        expenses: expenses
-          .filter((e) => e.amount.trim() && e.category.trim())
-          .map((e) => ({ amount: e.amount.trim(), category: e.category, note: e.note.trim() || null })),
-        evidence: photos
-          .filter((p) => p.status === "uploaded" && p.blobName)
-          .map((p) => ({
-            fileName: p.fileName,
-            contentType: p.contentType,
-            sizeBytes: p.sizeBytes,
-            blobName: p.blobName!,
-            consentForReports: p.consentForReports,
-          })),
-        notes: notes.trim() || null,
-        clientId,
-        capturedAt: new Date().toISOString(),
-      };
-
-      const url = correcting ? `/api/field/submissions/${correcting.id}/correct` : "/api/field/submissions";
-      const res = await apiPost<{ id: string; duplicate?: boolean }>(url, payload);
-      localStorage.removeItem(draftKey);
-      setDraftRestored(false);
-      setCorrecting(null);
-      setPhotos([]);
-      setExpenses([]);
-      setClientId(randomClientId());
-      toast.success(res.duplicate ? "Update already received safely." : "Update sent for operations check.");
-      setTab("updates");
-      router.refresh();
-    } catch (err) {
-      setFormError(err instanceof ApiRequestError ? err.message : "Could not send update. Your inputs stay saved locally—try again when signal returns.");
+      setError(true);
     } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function sendBlocker(event: React.FormEvent): Promise<void> {
-    event.preventDefault();
-    setBlockerError(null);
-    const parsed = fieldBlockerSchema.safeParse({
-      body: blockerBody,
-      activityId: blockerActivityId || null,
-      clientId: randomClientId(),
-    });
-    if (!parsed.success) {
-      setBlockerError(parsed.error.issues[0]?.message ?? "Check your note.");
-      return;
-    }
-    setSendingBlocker(true);
-    try {
-      await apiPost("/api/field/blockers", parsed.data);
-      setBlockerBody("");
-      setBlockerActivityId("");
-      toast.success("Blocker sent to your operations and partnership managers.");
-      router.refresh();
-    } catch (err) {
-      setBlockerError(err instanceof ApiRequestError ? err.message : "Could not send blocker.");
-    } finally {
-      setSendingBlocker(false);
+      setLoading(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-20 sm:pb-6">
-      <PageHeader
-        title={initialToday.site.name}
-        description={initialToday.project.name}
-        meta={<Badge variant="default"><MapPin aria-hidden="true" /> Assigned site</Badge>}
-      />
-
-      {initialToday.due && !correcting ? (
-        <Alert variant="warning" title={`${initialToday.due.label} update is due`}>
-          Send your monthly activities, people reached, and site photos when ready.
-        </Alert>
-      ) : null}
-
-      {draftRestored ? (
-        <Alert variant="info" title="Draft saved on this phone · Not sent to server yet">
-          Your last unsent numbers are restored. Review and tap Send update when ready.
-        </Alert>
-      ) : null}
-
-      <div className="hidden sm:flex gap-2">
-        <Button type="button" variant={tab === "today" ? "default" : "outline"} onClick={() => setTab("today")}>
-          <Send aria-hidden="true" /> Send update
-        </Button>
-        <Button type="button" variant={tab === "updates" ? "default" : "outline"} onClick={() => setTab("updates")}>
-          <ClipboardList aria-hidden="true" /> Updates ({initialUpdates.length})
-        </Button>
-        <Button type="button" variant={tab === "blockers" ? "default" : "outline"} onClick={() => setTab("blockers")}>
-          <AlertTriangle aria-hidden="true" /> Blockers ({initialBlockers.filter((b) => !b.resolved).length})
-        </Button>
-      </div>
-
-      {tab === "today" ? (
-        <form onSubmit={submitUpdate} className="space-y-5">
-          {correcting ? (
-            <Alert variant="warning" title={`Correcting ${correcting.periodLabel}`}>
-              {correcting.reviewerComment ?? "Update the highlighted numbers and resend."}
-            </Alert>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>1. Reporting month</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Label htmlFor="field-month">Month</Label>
-              <NativeSelect
-                id="field-month"
-                className="mt-1.5 min-h-12 text-base"
-                disabled={Boolean(correcting)}
-                value={`${periodStart}|${periodEnd}`}
-                onChange={(e) => {
-                  const [s, end] = e.target.value.split("|");
-                  if (s && end) {
-                    setPeriodStart(s);
-                    setPeriodEnd(end);
-                  }
-                }}
-              >
-                {initialToday.months.map((m) => (
-                  <option key={m.start} value={`${m.start}|${m.end}`}>{m.label}</option>
-                ))}
-              </NativeSelect>
-            </CardContent>
-          </Card>
-
-          {initialToday.activities.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>2. Activities at {initialToday.site.name}</CardTitle>
-                <CardDescription>Tap Done, Partly done, or Not done for each activity.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {initialToday.activities.map((a) => {
-                  const val = outcomes[a.id] ?? "done";
-                  return (
-                    <div key={a.id} className="space-y-2.5 rounded-xl border border-slate-200 p-3.5">
-                      <p className="font-medium text-slate-900">{a.title}</p>
-                      <div className="grid grid-cols-3 gap-2">
-                        {FIELD_OUTCOMES.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setOutcomes((p) => ({ ...p, [a.id]: opt }))}
-                            aria-pressed={val === opt}
-                            className={`min-h-11 rounded-lg border px-2 text-xs font-medium transition-colors sm:text-sm ${
-                              val === opt
-                                ? "border-indigo-600 bg-indigo-50 text-indigo-800"
-                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            {FIELD_OUTCOME_LABELS[opt]}
-                          </button>
-                        ))}
-                      </div>
-                      {val !== "done" ? (
-                        <div>
-                          <Label htmlFor={`act-note-${a.id}`} className="text-xs">What happened? (required)</Label>
-                          <Input
-                            id={`act-note-${a.id}`}
-                            className="mt-1 min-h-11"
-                            value={actNotes[a.id] ?? ""}
-                            onChange={(e) => setActNotes((p) => ({ ...p, [a.id]: e.target.value }))}
-                            placeholder="Briefly note why it is incomplete..."
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </CardContent>
-            </Card>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>3. People reached</CardTitle>
-              <CardDescription>Enter whole numbers without commas. Last checked numbers are shown below each box.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {initialToday.kpis.map((k) => {
-                const baseline = findBaseline(initialToday.baselines, k.id, initialToday.site.id);
-                const val = kpiValues[k.id] ?? "";
-                const lowered = baseline !== null && val.trim() !== "" && isLowerValue(val.trim(), baseline);
-                return (
-                  <div key={k.id} className="space-y-1.5">
-                    <Label htmlFor={`kpi-${k.id}`}>{k.name} ({k.unit})</Label>
-                    <Input
-                      id={`kpi-${k.id}`}
-                      inputMode="decimal"
-                      className="min-h-12 text-base tabular-nums"
-                      value={val}
-                      onChange={(e) => setKpiValues((p) => ({ ...p, [k.id]: e.target.value }))}
-                      placeholder={k.lastVerified ? `Last verified: ${k.lastVerified}` : "0"}
-                    />
-                    <p className="text-xs text-slate-500">
-                      {k.lastVerified ? `Last verified for ${initialToday.site.name}: ${k.lastVerified} ${k.unit}` : "First report for this indicator"}
-                    </p>
-                    {lowered ? (
-                      <div className="pt-1">
-                        <Label htmlFor={`dec-${k.id}`} className="text-xs text-amber-800">
-                          Lower than last verified ({baseline}) — say why
-                        </Label>
-                        <Input
-                          id={`dec-${k.id}`}
-                          className="mt-1 min-h-11"
-                          value={decreaseReasons[k.id] ?? ""}
-                          onChange={(e) => setDecreaseReasons((p) => ({ ...p, [k.id]: e.target.value }))}
-                          placeholder="Reason for decrease..."
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader
-              actions={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setExpenses((p) => [...p, { amount: "", category: String(initialToday.expenseCategories[0] ?? ""), note: "" }])
-                  }
-                >
-                  <Plus aria-hidden="true" /> Add spending
-                </Button>
-              }
-            >
-              <CardTitle>4. Photos &amp; local spending (optional)</CardTitle>
-              <CardDescription>Only mark consent when people in the photo agreed to donor sharing.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <label className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-4 text-center hover:border-indigo-400 hover:bg-indigo-50/30 has-focus-visible:ring-2 has-focus-visible:ring-indigo-600">
-                <Camera className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-                <span className="text-sm font-medium text-slate-900">Tap to capture or choose site photos</span>
-                <span className="text-xs text-slate-500">Up to 10 MB each · Saved safely before submit</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  multiple
-                  className="sr-only"
-                  onChange={(e) => handleFilePick(e.target.files)}
-                />
-              </label>
-
-              {photos.map((photo) => (
-                <div key={photo.localId} className="space-y-2 rounded-lg border border-slate-200 p-3 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-slate-900">{photo.fileName}</span>
-                    <div className="flex items-center gap-1.5">
-                      {photo.status === "error" ? (
-                        <Button type="button" variant="outline" size="sm" onClick={() => void uploadOne(photo)}>
-                          <RefreshCw aria-hidden="true" /> Retry
-                        </Button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setPhotos((p) => p.filter((x) => x.localId !== photo.localId))}
-                        aria-label={`Remove ${photo.fileName}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full transition-all ${photo.status === "error" ? "bg-red-500" : "bg-indigo-600"}`}
-                      style={{ width: `${photo.progress}%` }}
-                    />
-                  </div>
-                  {photo.error ? <p className="text-red-700">{photo.error}</p> : null}
-                  <label className="flex items-center gap-2 pt-1 text-slate-700">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-indigo-600"
-                      checked={photo.consentForReports}
-                      onChange={(e) =>
-                        setPhotos((p) =>
-                          p.map((x) => (x.localId === photo.localId ? { ...x, consentForReports: e.target.checked } : x))
-                        )
-                      }
-                    />
-                    Consent obtained for sharing in donor reports
-                  </label>
-                </div>
-              ))}
-
-              {expenses.map((exp, idx) => (
-                <div key={idx} className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-3">
-                  <Input
-                    inputMode="decimal"
-                    aria-label="Amount (INR)"
-                    placeholder="Amount (INR)"
-                    value={exp.amount}
-                    onChange={(e) => setExpenses((p) => p.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))}
-                  />
-                  <NativeSelect
-                    aria-label="Expense category"
-                    value={exp.category}
-                    onChange={(e) => setExpenses((p) => p.map((x, i) => (i === idx ? { ...x, category: e.target.value } : x)))}
-                  >
-                    {initialToday.expenseCategories.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </NativeSelect>
-                  <div className="flex gap-1.5">
-                    <Input
-                      aria-label="What was bought?"
-                      placeholder="What was bought?"
-                      value={exp.note}
-                      onChange={(e) => setExpenses((p) => p.map((x, i) => (i === idx ? { ...x, note: e.target.value } : x)))}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setExpenses((p) => p.filter((_, i) => i !== idx))}
-                      aria-label="Remove spending line"
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              <div>
-                <Label htmlFor="field-notes">Notes for the team (optional)</Label>
-                <Textarea id="field-notes" rows={3} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Highlights, visits, or school context..." />
+    <section aria-labelledby="history-heading" className="space-y-3">
+      <h2 id="history-heading" className="text-lg font-semibold text-slate-900">My updates</h2>
+      {updates.length ? <ul className="space-y-3">
+        {updates.map((update) => (
+          <li key={update.id}>
+            <Card className="space-y-2 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold">{update.periodLabel}</h3><ReviewStatus update={update} />
               </div>
-            </CardContent>
-          </Card>
-
-          {formError ? <Alert variant="error" title="Could not send">{formError}</Alert> : null}
-
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {correcting ? (
-              <Button type="button" variant="outline" onClick={() => setCorrecting(null)}>
-                Cancel correction
-              </Button>
-            ) : null}
-            <Button type="submit" size="lg" className="min-h-12 w-full sm:w-auto" loading={submitting}>
-              <UploadCloud aria-hidden="true" />
-              {correcting ? "Send correction" : "Send update"}
-            </Button>
-          </div>
-        </form>
-      ) : null}
-
-      {tab === "updates" ? (
-        <div className="space-y-3">
-          {initialUpdates.length === 0 ? (
-            <Card>
-              <CardContent className="pt-6 text-center text-sm text-slate-500">No updates sent from {initialToday.site.name} yet.</CardContent>
-            </Card>
-          ) : (
-            initialUpdates.map((u) => (
-              <Card key={u.id}>
-                <CardHeader
-                  actions={
-                    <Badge variant={u.state === "approved" ? "success" : u.state === "changes_requested" ? "danger" : "warning"}>
-                      {u.state === "approved" ? <CheckCircle2 aria-hidden="true" /> : <Clock aria-hidden="true" />}
-                      {FIELD_STATE_LABELS[u.state]}
-                    </Badge>
-                  }
-                >
-                  <CardTitle>{u.periodLabel}</CardTitle>
-                  <CardDescription>Sent {formatDate(u.submittedAt)}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                  {u.reviewerComment ? (
-                    <Alert variant="warning" title="Feedback from team">{u.reviewerComment}</Alert>
-                  ) : null}
-                  {u.notes ? <p className="text-slate-700">{u.notes}</p> : null}
-                  {u.state === "changes_requested" && !u.corrected ? (
-                    <Button type="button" size="sm" onClick={() => startCorrection(u)}>
-                      Fix &amp; resend update
-                    </Button>
-                  ) : null}
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </div>
-      ) : null}
-
-      {tab === "blockers" ? (
-        <div className="space-y-5">
-          <Card>
-            <CardHeader>
-              <CardTitle>Raise a site blocker</CardTitle>
-              <CardDescription>Report infrastructure, attendance, or supply issues immediately—no need to wait for month-end.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={sendBlocker} className="space-y-3">
-                {initialToday.activities.length > 0 ? (
-                  <div>
-                    <Label htmlFor="blocker-activity">Activity affected (optional)</Label>
-                    <NativeSelect
-                      id="blocker-activity"
-                      className="mt-1 min-h-11"
-                      value={blockerActivityId}
-                      onChange={(e) => setBlockerActivityId(e.target.value)}
-                    >
-                      <option value="">Whole site</option>
-                      {initialToday.activities.map((a) => (
-                        <option key={a.id} value={a.id}>{a.title}</option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                ) : null}
-                <div>
-                  <Label htmlFor="blocker-body">What is stuck?</Label>
-                  <Textarea
-                    id="blocker-body"
-                    rows={3}
-                    className="mt-1"
-                    value={blockerBody}
-                    onChange={(e) => setBlockerBody(e.target.value)}
-                    placeholder="e.g. Electrical wiring pending in 2 classrooms..."
-                  />
-                </div>
-                {blockerError ? <p role="alert" className="text-xs text-red-700">{blockerError}</p> : null}
-                <Button type="submit" className="min-h-11 w-full sm:w-auto" loading={sendingBlocker}>
-                  <FileWarning aria-hidden="true" />
-                  Send blocker
+              <p className="text-sm text-slate-600">Sent {formatDate(update.submittedAt)}</p>
+              {update.notes ? <p className="whitespace-pre-wrap break-words text-sm">{update.notes}</p> : null}
+              {update.state === "changes_requested" ? (
+                <Alert variant="warning" title="Reviewer’s comment">{update.reviewerComment ?? "Please review this update."}</Alert>
+              ) : null}
+              {update.state === "changes_requested" && !update.corrected ? (
+                <Button type="button" variant="outline" className="min-h-11" disabled={!ready} onClick={() => onCorrect(update)}>
+                  Correct update
                 </Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          <div className="space-y-3">
-            {initialBlockers.map((b) => (
-              <Card key={b.id}>
-                <CardContent className="flex items-start justify-between gap-3 pt-5 text-sm">
-                  <div className="space-y-1">
-                    <p className="font-medium text-slate-900">{b.body}</p>
-                    <p className="text-xs text-slate-500">
-                      {b.activityTitle ? `${b.activityTitle} · ` : ""}Raised {formatDate(b.raisedAt)}
-                    </p>
-                  </div>
-                  <Badge variant={b.resolved ? "success" : "danger"}>
-                    {b.resolved ? "Sorted" : "Open"}
-                  </Badge>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Mobile bottom quick navigation (48px targets) */}
-      <nav
-        aria-label="Field sections"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white sm:hidden"
-      >
-        {(
-          [
-            ["today", "Today", Send],
-            ["updates", "Updates", ClipboardList],
-            ["blockers", "Blockers", AlertTriangle],
-          ] as const
-        ).map(([key, label, Icon]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            aria-current={tab === key ? "page" : undefined}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-              tab === key ? "text-indigo-700" : "text-slate-600"
-            }`}
-          >
-            <Icon className="h-5 w-5" aria-hidden="true" />
-            {label}
-          </button>
+              ) : null}
+            </Card>
+          </li>
         ))}
-      </nav>
-    </div>
+      </ul> : <EmptyState icon={ClipboardList} title="No updates yet" description="Updates will appear here after you send them." />}
+      {error ? <Alert variant="error" role="alert">Could not load older updates. Try again.</Alert> : null}
+      {cursor ? <Button type="button" variant="outline" className="min-h-11" loading={loading} onClick={() => void loadMore()}>
+        Load older updates
+      </Button> : null}
+    </section>
   );
 }
