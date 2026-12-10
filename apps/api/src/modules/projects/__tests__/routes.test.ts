@@ -1,58 +1,23 @@
-import { randomUUID } from "node:crypto";
-import { hashPassword } from "better-auth/crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AUTH_ORIGIN, createLogin, signedIn, truncateFixtures, type SignedInClient } from "@/__tests__/http-fixtures";
 import { createApp } from "@/app";
 import { prisma } from "@/lib/db";
 
-const ORIGIN = process.env.BETTER_AUTH_URL || "http://localhost:3000";
-const PASSWORD = "RouteTest123!";
 const app = createApp({ ...process.env, TRUST_PROXY: "false", AUTH_RATE_LIMIT_MAX: "3" });
 
-async function truncateAll(): Promise<void> {
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE "partner", "user" RESTART IDENTITY CASCADE`);
-}
-
-async function createUser(role: string, id: string): Promise<void> {
-  await prisma.user.create({
-    data: { id, name: id, email: `${id}@nirman.org`, role, emailVerified: true },
-  });
-  await prisma.account.create({
-    data: {
-      id: randomUUID(),
-      accountId: id,
-      providerId: "credential",
-      userId: id,
-      password: await hashPassword(PASSWORD),
-    },
-  });
-}
-
-/** Sign in through the real auth route and return a client that keeps the cookie. */
-async function signedIn(id: string) {
-  const agent = request.agent(app);
-  const response = await agent
-    .post("/api/auth/sign-in/email")
-    .set("Origin", ORIGIN)
-    .send({ email: `${id}@nirman.org`, password: PASSWORD });
-  expect(response.status).toBe(200);
-  return agent;
-}
-
-type Agent = Awaited<ReturnType<typeof signedIn>>;
-
 describe("API routes (real Postgres, real sign-in)", () => {
-  let partnership: Agent;
-  let outsider: Agent;
-  let ops: Agent;
+  let partnership: SignedInClient;
+  let outsider: SignedInClient;
+  let ops: SignedInClient;
   let projectId: string;
   let kpiId: string;
 
   beforeAll(async () => {
-    await truncateAll();
-    await createUser("partnership", "rt-part");
-    await createUser("partnership", "rt-outsider");
-    await createUser("ops", "rt-ops");
+    await truncateFixtures();
+    const partnerUser = await createLogin("partnership", "rt-part");
+    const outsiderUser = await createLogin("partnership", "rt-outsider");
+    const opsUser = await createLogin("ops", "rt-ops");
     await prisma.partner.create({
       data: {
         id: "rt-partner",
@@ -62,13 +27,13 @@ describe("API routes (real Postgres, real sign-in)", () => {
         },
       },
     });
-    partnership = await signedIn("rt-part");
-    outsider = await signedIn("rt-outsider");
-    ops = await signedIn("rt-ops");
+    partnership = await signedIn(app, partnerUser.email);
+    outsider = await signedIn(app, outsiderUser.email);
+    ops = await signedIn(app, opsUser.email);
   });
 
   afterAll(async () => {
-    await truncateAll();
+    await truncateFixtures();
     await prisma.$disconnect();
   });
 
@@ -276,7 +241,7 @@ describe("API routes (real Postgres, real sign-in)", () => {
     const attempt = () =>
       request(app)
         .post("/api/auth/sign-in/email")
-        .set("Origin", ORIGIN)
+        .set("Origin", AUTH_ORIGIN)
         .set("X-Forwarded-For", `203.0.113.${(caller += 1)}`)
         .send({ email: "rt-ops@nirman.org", password: "wrong-password" });
     for (let i = 0; i < 3; i += 1) expect((await attempt()).status).toBe(401);

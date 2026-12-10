@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-09 (by: AI)
+Last updated: 2026-12-10 (by: AI)
 
 ## Status snapshot
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
@@ -144,3 +144,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Next (after `feat/ui-impacthub` merge)
 - Re-run full Playwright + Axe suite (`npm run test:e2e`) when ready for final regression check before merging PR #61.
+
+## Done (lane U2)
+
+- Fixed the project route sign-in fixture to forward the real Better Auth session cookie on Supertest's loopback HTTP transport, including when the configured auth origin uses HTTPS.
+- Added Postgres-backed tests for maker-checker, account management and session revocation, audit immutability and read access, project membership, field updates and blockers, and donor reports and feedback. Project-scoped tests include access denials.
+- Fixed concurrent admin demotion, last active Partnership Manager counts, and donor download access ordering and financial redaction. No migrations or dependencies were added.
+- Local checks passed with 174 API tests, 18 web tests, 12 shared tests and 13 existing web lint warnings. Lane U6 covers the browser journeys.
+- PR publication is blocked by GitHub write access in this session.
