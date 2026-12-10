@@ -34,7 +34,7 @@ export async function listAuditLogs(
     ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
   };
 
-  const rows = await prisma.auditLog.findMany({
+  const [rows, total] = await Promise.all([prisma.auditLog.findMany({
     where,
     take: query.limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
@@ -52,7 +52,7 @@ export async function listAuditLogs(
       createdAt: true,
       actor: { select: { name: true, email: true, role: true } },
     },
-  });
+  }), prisma.auditLog.count({ where })]);
 
   const hasMore = rows.length > query.limit;
   const page = hasMore ? rows.slice(0, query.limit) : rows;
@@ -75,5 +75,6 @@ export async function listAuditLogs(
       createdAt: row.createdAt.toISOString(),
     })),
     nextCursor,
+    total,
   };
 }

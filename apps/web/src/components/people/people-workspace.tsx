@@ -1,9 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, ShieldOff, UserCheck, UserPlus } from "lucide-react";
-import { ROLES, type PeopleOptions, type Role, type StaffRole } from "@nirman/shared";
+import { Plus, Search, ShieldOff, UserCheck, UserPlus } from "lucide-react";
+import {
+  ROLES,
+  encodeCursor,
+  type PeopleDirectoryResponse,
+  type PeopleKind,
+  type PeopleOptions,
+  type PeopleStatus,
+  type Role,
+  type StaffRole,
+} from "@nirman/shared";
 import { apiGet, apiPatch, apiPost } from "@/lib/api-client";
 import { ROLE_NAMES } from "@/components/layout/nav-items";
 import { Badge } from "@/components/ui/badge";
@@ -12,14 +21,32 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
 import { toast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 25;
+
+const KIND_TABS: { key: PeopleKind; label: string }[] = [
+  { key: "staff", label: "Staff" },
+  { key: "field", label: "Field coordinators" },
+  { key: "donor", label: "Funder contacts" },
+];
+
+const STATUS_FILTERS: { key: PeopleStatus; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "disabled", label: "Disabled" },
+];
 
 export function PeopleWorkspace({
   currentUserId,
   initialData,
+  initialDirectory,
 }: {
   currentUserId: string;
   initialData: PeopleOptions;
+  initialDirectory: PeopleDirectoryResponse;
 }) {
   const router = useRouter();
   const [data, setData] = useState(initialData);
@@ -35,8 +62,46 @@ export function PeopleWorkspace({
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const [directory, setDirectory] = useState(initialDirectory);
+  const [kind, setKind] = useState<PeopleKind>("staff");
+  const [status, setStatus] = useState<PeopleStatus>("all");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const firstRender = useRef(true);
+
+  async function loadDirectory(): Promise<void> {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ kind, status, limit: String(PAGE_SIZE) });
+      if (query) params.set("q", query);
+      if (page > 1) params.set("cursor", encodeCursor((page - 1) * PAGE_SIZE));
+      setDirectory(await apiGet<PeopleDirectoryResponse>(`/api/people/directory?${params.toString()}`));
+    } catch (e) {
+      toast.error("Could not load people", e instanceof Error ? e.message : "Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // The first page arrives with the page itself; fetch again only when the list, filter or page changes.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    void loadDirectory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, status, query, page]);
+
+  function changeList(update: () => void): void {
+    update();
+    setPage(1);
+  }
+
   async function refresh(): Promise<void> {
-    const next = await apiGet<PeopleOptions>("/api/people");
+    const [next] = await Promise.all([apiGet<PeopleOptions>("/api/people"), loadDirectory()]);
     setData(next);
     router.refresh();
   }
@@ -218,117 +283,141 @@ export function PeopleWorkspace({
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Staff accounts ({data.staff.length})</CardTitle>
-          <CardDescription>Disabling a user revokes their active session immediately.</CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs text-ink-3">
-                <th className="py-2 pr-4">Person</th>
-                <th className="py-2 pr-4">Role</th>
-                <th className="py-2 pr-4">Projects</th>
-                <th className="py-2 pr-4">Status</th>
-                <th className="py-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {data.staff.map((s) => (
-                <tr key={s.id}>
-                  <td className="py-3 pr-4">
-                    <p className="font-medium text-ink">{s.name}</p>
-                    <p className="text-xs text-ink-3">{s.email}</p>
-                  </td>
-                  <td className="py-3 pr-4">
-                    <select
-                      aria-label={`Role for ${s.name}`}
-                      value={s.role}
-                      disabled={s.id === currentUserId || busyId === s.id}
-                      onChange={(e) => void changeRole(s.id, e.target.value as StaffRole)}
-                      className="h-8 rounded-md border border-line bg-surface px-2 text-xs text-ink"
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {ROLE_NAMES[r]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="figures py-3 pr-4">{s.projectCount}</td>
-                  <td className="py-3 pr-4">
-                    <Badge variant={s.disabledAt ? "danger" : "success"}>
-                      {s.disabledAt ? "Disabled" : "Active"}
-                    </Badge>
-                  </td>
-                  <td className="py-3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={s.id === currentUserId || busyId === s.id}
-                      onClick={() => void toggleStatus(s.id, s.disabledAt)}
-                    >
-                      {s.disabledAt ? <UserCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />}
-                      {s.disabledAt ? "Enable" : "Disable"}
-                    </Button>
-                  </td>
-                </tr>
+      <Card className="overflow-hidden">
+        <CardHeader className="space-y-3">
+          <div role="tablist" aria-label="Account lists" className="flex flex-wrap gap-1 border-b border-line">
+            {KIND_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={kind === tab.key}
+                onClick={() => changeList(() => setKind(tab.key))}
+                className={cn(
+                  "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                  kind === tab.key ? "border-brand text-brand-ink" : "border-transparent text-ink-3 hover:text-ink"
+                )}
+              >
+                {tab.label}
+                <span className="figures ml-1.5 rounded-full bg-surface-2 px-1.5 text-xs text-ink-3">{directory.counts[tab.key]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                changeList(() => setQuery(search.trim()));
+              }}
+              className="relative w-full sm:w-72"
+            >
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name or email, press Enter"
+                className="h-9 pl-9"
+                aria-label="Search people"
+              />
+            </form>
+            <div className="inline-flex rounded-md border border-line bg-surface-2 p-0.5 text-xs font-medium">
+              {STATUS_FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => changeList(() => setStatus(f.key))}
+                  className={cn(
+                    "rounded px-2.5 py-1 transition-colors",
+                    status === f.key ? "bg-surface text-ink shadow-2xs" : "text-ink-3 hover:text-ink"
+                  )}
+                >
+                  {f.label}
+                </button>
               ))}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Field coordinators &amp; funder contacts ({data.people.length})</CardTitle>
+            </div>
+          </div>
+          {kind === "staff" ? (
+            <CardDescription>Disabling a user revokes their active session immediately.</CardDescription>
+          ) : null}
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs text-ink-3">
-                <th className="py-2 pr-4">Person</th>
-                <th className="py-2 pr-4">Role</th>
-                <th className="py-2 pr-4">Scope</th>
-                <th className="py-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {data.people.map((p) => (
-                <tr key={p.id}>
-                  <td className="py-3 pr-4">
-                    <p className="font-medium text-ink">{p.name}</p>
-                    <p className="text-xs text-ink-3">{p.email}</p>
-                  </td>
-                  <td className="py-3 pr-4">{ROLE_NAMES[p.role]}</td>
-                  <td className="py-3 pr-4 text-ink-2">{p.scope}</td>
-                  <td className="py-3">
-                    {p.contactId ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busyId === p.contactId}
-                        onClick={() => void revokeContact(p.contactId!)}
-                      >
-                        Revoke access
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busyId === p.id}
-                        onClick={() => void toggleStatus(p.id, p.disabledAt ?? null)}
-                      >
-                        {p.disabledAt ? "Enable" : "Disable"}
-                      </Button>
-                    )}
-                  </td>
+        <CardContent className={cn("overflow-x-auto", loading && "opacity-60")}>
+          {directory.rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-ink-3">No one matches.</p>
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs text-ink-3">
+                  <th className="py-2 pr-4">Person</th>
+                  <th className="py-2 pr-4">Role</th>
+                  <th className="py-2 pr-4">{kind === "staff" ? "Projects" : "Scope"}</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {directory.rows.map((p) => (
+                  <tr key={`${p.id}-${p.contactId ?? p.scope ?? ""}`}>
+                    <td className="py-3 pr-4">
+                      <p className="font-medium text-ink">{p.name}</p>
+                      <p className="text-xs text-ink-3">{p.email}</p>
+                    </td>
+                    <td className="py-3 pr-4">
+                      {kind === "staff" ? (
+                        <select
+                          aria-label={`Role for ${p.name}`}
+                          value={p.role}
+                          disabled={p.id === currentUserId || busyId === p.id}
+                          onChange={(e) => void changeRole(p.id, e.target.value as StaffRole)}
+                          className="h-8 rounded-md border border-line bg-surface px-2 text-xs text-ink"
+                        >
+                          {ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {ROLE_NAMES[r]}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        ROLE_NAMES[p.role]
+                      )}
+                    </td>
+                    <td className={cn("py-3 pr-4", kind === "staff" ? "figures" : "text-ink-2")}>
+                      {kind === "staff" ? (
+                        p.projectCount === 0 && p.role !== "admin" ? (
+                          <span className="text-warn-ink">0 · not on any project</span>
+                        ) : (
+                          p.projectCount
+                        )
+                      ) : (
+                        p.scope
+                      )}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <Badge variant={p.disabledAt ? "danger" : "success"}>{p.disabledAt ? "Disabled" : "Active"}</Badge>
+                    </td>
+                    <td className="py-3">
+                      {p.contactId ? (
+                        <Button size="sm" variant="outline" disabled={busyId === p.contactId} onClick={() => void revokeContact(p.contactId!)}>
+                          Revoke access
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={p.id === currentUserId || busyId === p.id}
+                          onClick={() => void toggleStatus(p.id, p.disabledAt)}
+                        >
+                          {p.disabledAt ? <UserCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {p.disabledAt ? "Enable" : "Disable"}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </CardContent>
+        <Pagination page={page} pageSize={PAGE_SIZE} total={directory.page.total} onPageChange={setPage} disabled={loading} noun="people" />
       </Card>
     </div>
   );

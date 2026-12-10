@@ -3,8 +3,8 @@ import { SUBMISSION_STATE_LABELS, type SubmissionState } from "@nirman/shared";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 
 const STYLES: Record<SubmissionState, { variant: BadgeProps["variant"]; Icon: typeof Clock }> = {
-  submitted: { variant: "info", Icon: Clock },
-  approved: { variant: "success", Icon: CheckCircle2 },
+  submitted: { variant: "secondary", Icon: Clock },
+  approved: { variant: "default", Icon: CheckCircle2 },
   changes_requested: { variant: "warning", Icon: RotateCcw },
 };
 

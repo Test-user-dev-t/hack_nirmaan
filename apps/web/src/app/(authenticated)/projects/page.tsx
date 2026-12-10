@@ -53,6 +53,8 @@ export default async function ProjectsPage() {
       reason: row?.reasons[0] ?? null,
       latestSubmissionAt: row?.latestSubmissionAt ?? null,
       mainTarget: kpi ? { name: kpi.name, percent: kpi.percentOfTarget ?? 0 } : null,
+      program: row?.program ?? null,
+      managers: row?.managers ?? [],
     };
   });
 

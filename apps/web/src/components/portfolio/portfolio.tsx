@@ -31,6 +31,10 @@ export interface PortfolioRow {
   latestSubmissionAt: string | null;
   /** The first target with a commitment, as a share of its own target. Never averaged. */
   mainTarget: { name: string; percent: number } | null;
+  /** Program the project was made from; used to group the admin directory. */
+  program?: string | null;
+  /** Partnership and operations managers; used to group the admin directory. */
+  managers?: string[];
 }
 
 type View = "table" | "cards" | "board";

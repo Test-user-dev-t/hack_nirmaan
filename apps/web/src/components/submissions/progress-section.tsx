@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { formatDate, type SubmissionFormContext, type SubmissionListItem } from "@nirman/shared";
-import { Inbox } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import type { SubmissionFormContext, SubmissionListItem, PageInfo, KpiProgress } from "@nirman/shared";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { ApiRequestError } from "@/lib/api-error";
 import { apiGet } from "@/lib/api-server";
-import { StateBadge } from "./state-badge";
+import { KpiChart } from "@/components/dashboard/kpi-chart";
+import { SubmissionHistory } from "./submission-history";
 import { SubmissionForm } from "./submission-form";
+
+const HISTORY_PAGE_SIZE = 25;
 
 async function loadForm(base: string, corrects: string | undefined) {
   const query = corrects ? `?corrects=${encodeURIComponent(corrects)}` : "";
@@ -22,85 +21,51 @@ async function loadForm(base: string, corrects: string | undefined) {
   }
 }
 
-function History({ projectId, submissions }: { projectId: string; submissions: SubmissionListItem[] }) {
-  if (submissions.length === 0) {
-    return (
-      <CardContent>
-        <EmptyState icon={Inbox} title="Nothing submitted yet" description="Updates sent from the field appear here." />
-      </CardContent>
-    );
-  }
-  return (
-    <Table caption="Submission history">
-      <THead>
-        <tr>
-          <TH>Period</TH>
-          <TH className="hidden sm:table-cell">Sent by</TH>
-          <TH className="hidden md:table-cell">Sent on</TH>
-          <TH>State</TH>
-        </tr>
-      </THead>
-      <TBody>
-        {submissions.map((item) => (
-          <TR key={item.id}>
-            <TD>
-              <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-ink hover:text-brand-ink hover:underline">
-                {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
-              </Link>
-              {item.supersedesId ? <span className="block text-xs text-ink-3">Correction of an earlier submission</span> : null}
-              {item.supersededById ? <span className="block text-xs text-warn-ink">Corrected by a newer submission</span> : null}
-            </TD>
-            <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
-            <TD className="hidden md:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
-            <TD>
-              <StateBadge state={item.state} />
-            </TD>
-          </TR>
-        ))}
-      </TBody>
-    </Table>
-  );
-}
-
 export async function ProgressSection({
   projectId,
   canSubmit,
   corrects,
+  showDeliveryOverview,
 }: {
   projectId: string;
   canSubmit: boolean;
   corrects: string | undefined;
+  showDeliveryOverview: boolean;
 }) {
   const base = `/api/projects/${encodeURIComponent(projectId)}/submissions`;
-  const [{ submissions }, form] = await Promise.all([
-    apiGet<{ submissions: SubmissionListItem[] }>(base),
+  const historyQuery = new URLSearchParams({ limit: String(HISTORY_PAGE_SIZE) });
+  const [history, form, delivery] = await Promise.all([
+    apiGet<{ submissions: SubmissionListItem[]; page: PageInfo }>(`${base}?${historyQuery.toString()}`),
     canSubmit ? loadForm(base, corrects) : null,
+    showDeliveryOverview
+      ? apiGet<{ kpis: KpiProgress[] }>(`/api/dashboard/projects/${encodeURIComponent(projectId)}/kpis`)
+      : null,
   ]);
-
-  const approvedCount = submissions.filter((s) => s.state === "approved").length;
-  const waitingCount = submissions.filter((s) => s.state === "submitted").length;
-  const returnedCount = submissions.filter((s) => s.state === "changes_requested").length;
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader
-          actions={
-            submissions.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {approvedCount > 0 ? <Badge variant="success">{approvedCount} approved</Badge> : null}
-                {waitingCount > 0 ? <Badge variant="warning">{waitingCount} waiting</Badge> : null}
-                {returnedCount > 0 ? <Badge variant="danger">{returnedCount} returned</Badge> : null}
-              </div>
-            ) : undefined
-          }
-        >
-          <CardTitle>Submission history</CardTitle>
-          <CardDescription>Only approved updates count towards KPIs and reports.</CardDescription>
-        </CardHeader>
-        <History projectId={projectId} submissions={submissions} />
-        <div className="h-2" />
-      </Card>
+      {showDeliveryOverview ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Delivery progress</CardTitle>
+            <CardDescription>Latest approved values against each KPI&rsquo;s target.</CardDescription>
+          </CardHeader>
+          <CardContent className="px-0 [&_figcaption]:px-5 [&_figure>div:first-of-type]:px-5">
+            {delivery?.kpis.length ? (
+              <KpiChart kpis={delivery.kpis} />
+            ) : (
+              <p className="px-5 text-sm text-ink-3">No KPI progress to show yet.</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <SubmissionHistory
+        projectId={projectId}
+        initialSubmissions={history.submissions}
+        initialPage={history.page}
+        defaultOpen={!showDeliveryOverview}
+      />
 
       {form ? (
         <Card id="submit">

@@ -8,6 +8,7 @@ import {
   disableUser,
   enableUser,
   getPeopleOptions,
+  listPeopleDirectory,
   revokePartnerContact,
   updateStaffRole,
 } from "./service";
@@ -23,6 +24,10 @@ peopleRouter.use(requireSession, requireAdmin);
 
 peopleRouter.get("/", async (_req, res) => {
   res.json(await getPeopleOptions(currentUser(res)));
+});
+
+peopleRouter.get("/directory", async (req, res) => {
+  res.json(await listPeopleDirectory(currentUser(res), req.query as Record<string, unknown>));
 });
 
 peopleRouter.post("/", jsonBody, async (req, res) => {

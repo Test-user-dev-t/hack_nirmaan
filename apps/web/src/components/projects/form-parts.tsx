@@ -53,12 +53,12 @@ export function Field({ idPrefix, name, label, state, hint, children }: FieldPro
         "aria-describedby": describedBy || undefined,
       })}
       {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-slate-500">
+        <p id={`${id}-hint`} className="text-xs text-ink-3">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-red-700">
+        <p id={`${id}-error`} className="text-xs font-medium text-bad-ink">
           {error}
         </p>
       ) : null}

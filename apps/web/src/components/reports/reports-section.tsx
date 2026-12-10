@@ -38,7 +38,7 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
         </CardHeader>
         {reports.length === 0 ? (
           <CardContent>
-            <EmptyState icon={FileText} title="No reports generated yet" description="Choose a period above, preview it, then generate the report." />
+            <EmptyState icon={FileText} title="No reports generated yet" description={canGenerate ? "Choose a period above, preview it, then generate the report." : "Reports appear here once the partnership team generates them."} />
           </CardContent>
         ) : (
           <>

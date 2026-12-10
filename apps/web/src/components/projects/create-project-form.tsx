@@ -26,8 +26,8 @@ function SectionRow({
   return (
     <section className="grid gap-6 py-6 first:pt-0 last:pb-0 lg:grid-cols-3">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-        <p className="text-sm text-slate-500">{description}</p>
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
+        <p className="text-sm text-ink-3">{description}</p>
       </div>
       <div className="space-y-4 lg:col-span-2">{children}</div>
     </section>
@@ -97,7 +97,7 @@ export function CreateProjectForm({
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium text-slate-800">Members</legend>
               {creatorAlwaysMember ? (
-                <p className="text-xs text-slate-500">You are always added to projects you create.</p>
+                <p className="text-xs text-ink-3">You are always added to projects you create.</p>
               ) : null}
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {users.map((user) => {
@@ -116,8 +116,8 @@ export function CreateProjectForm({
                         disabled={locked}
                       />
                       <span className="min-w-0 break-words">
-                        <span className="block font-medium text-slate-900">{user.name}</span>
-                        <span className="block text-xs text-slate-500">
+                        <span className="block font-medium text-ink">{user.name}</span>
+                        <span className="block text-xs text-ink-3">
                           {user.role} · {user.email}
                         </span>
                       </span>
@@ -126,7 +126,7 @@ export function CreateProjectForm({
                 })}
               </div>
               {state.fieldErrors.memberIds ? (
-                <p className="text-xs font-medium text-red-700">{state.fieldErrors.memberIds}</p>
+                <p className="text-xs font-medium text-bad-ink">{state.fieldErrors.memberIds}</p>
               ) : null}
             </fieldset>
           </SectionRow>

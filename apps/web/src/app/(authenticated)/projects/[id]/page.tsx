@@ -89,7 +89,7 @@ function Section({ tab, project, readOnly, canManage, canSubmit, canReport, canR
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
     case "progress":
-      return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} />;
+      return <ProgressSection projectId={project.id} canSubmit={canSubmit} corrects={corrects} showDeliveryOverview={readOnly} />;
     case "funds":
       return <FundsSection projectId={project.id} canReceive={canReceive} canSpend={canSpend} />;
     case "reports":

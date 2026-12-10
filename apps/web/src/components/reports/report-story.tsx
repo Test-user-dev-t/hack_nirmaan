@@ -8,15 +8,15 @@ const MAX_KPIS = 4;
 
 function Chapter({ n, icon: Icon, title, children }: { n: number; icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 print:break-inside-avoid">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+    <section className="rounded-xl border border-line bg-surface p-5 print:break-inside-avoid">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="text-xs font-medium text-slate-400">{n}.</span>
+        <span className="text-xs font-medium text-ink-3">{n}.</span>
         {title}
       </h3>
-      <div className="mt-4 space-y-3 text-sm text-slate-700">{children}</div>
+      <div className="mt-4 space-y-3 text-sm text-ink-2">{children}</div>
     </section>
   );
 }
@@ -44,9 +44,9 @@ export function ReportStory({ data }: { data: ReportData }) {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0b1d45] via-[#0f2a66] to-[#1d4ed8] p-6 text-white print:bg-none print:p-0 print:text-slate-900">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-amber-400/20 blur-3xl print:hidden" aria-hidden="true" />
-        <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300 print:text-indigo-700">
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-seq-5 via-seq-4 to-seq-3 p-6 text-white print:bg-none print:p-0 print:text-ink">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-accent/20 blur-3xl print:hidden" aria-hidden="true" />
+        <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-accent print:text-brand-ink">
           Report to {partners.join(" and ") || "our partners"}
         </p>
         <p className="relative mt-2 max-w-2xl text-lg font-semibold leading-snug sm:text-xl">
@@ -59,8 +59,8 @@ export function ReportStory({ data }: { data: ReportData }) {
             : "work continued"}
           , with {done} of {data.milestones.length} milestones complete.
         </p>
-        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-blue-50 ring-1 ring-white/15 print:bg-transparent print:px-0 print:text-slate-600 print:ring-0">
-          <BadgeCheck className="h-3.5 w-3.5 text-emerald-300 print:text-emerald-700" aria-hidden="true" />
+        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1 text-xs text-white/90 ring-1 ring-white/15 print:bg-transparent print:px-0 print:text-ink-3 print:ring-0">
+          <BadgeCheck className="h-3.5 w-3.5 text-accent print:text-ok-ink" aria-hidden="true" />
           Built only from {data.approvedSubmissions} approved {data.approvedSubmissions === 1 ? "update" : "updates"}, each checked by a reviewer
         </p>
       </div>
@@ -74,37 +74,37 @@ export function ReportStory({ data }: { data: ReportData }) {
           <ul className="space-y-1.5">
             {kpis.filter((k) => k.target).map((k) => (
               <li key={k.name} className="flex justify-between gap-3">
-                <span className="text-slate-600">{k.name}</span>
-                <span className="font-semibold tabular-nums text-slate-900">
+                <span className="text-ink-3">{k.name}</span>
+                <span className="font-semibold tabular-nums text-ink">
                   {NUMBER.format(Number(k.target))} {k.unit}
                 </span>
               </li>
             ))}
             <li className="flex justify-between gap-3">
-              <span className="text-slate-600">Milestones</span>
-              <span className="font-semibold tabular-nums text-slate-900">{data.milestones.length}</span>
+              <span className="text-ink-3">Milestones</span>
+              <span className="font-semibold tabular-nums text-ink">{data.milestones.length}</span>
             </li>
           </ul>
         </Chapter>
 
         <Chapter n={2} icon={TrendingUp} title="What changed this period">
           {changed.length === 0 ? (
-            <p className="text-slate-500">No new figures were approved in this period.</p>
+            <p className="text-ink-3">No new figures were approved in this period.</p>
           ) : (
             <ul className="space-y-2">
               {changed.slice(0, MAX_KPIS).map((k) => (
-                <li key={k.name} className="flex items-baseline justify-between gap-3 rounded-lg bg-emerald-50/60 px-3 py-2">
-                  <span className="text-slate-700">{k.name}</span>
-                  <span className="font-semibold tabular-nums text-emerald-800">
+                <li key={k.name} className="flex items-baseline justify-between gap-3 rounded-lg bg-ok-soft/60 px-3 py-2">
+                  <span className="text-ink-2">{k.name}</span>
+                  <span className="font-semibold tabular-nums text-ok-ink">
                     {k.aggregation === "INCREMENTAL" ? "+" : ""}
-                    {NUMBER.format(Number(k.inPeriod))} <span className="text-xs font-normal text-slate-500">{k.unit}</span>
+                    {NUMBER.format(Number(k.inPeriod))} <span className="text-xs font-normal text-ink-3">{k.unit}</span>
                   </span>
                 </li>
               ))}
             </ul>
           )}
           {latestNote ? (
-            <blockquote className="border-l-4 border-amber-300 pl-3 text-slate-600 italic">&ldquo;{latestNote.text}&rdquo;</blockquote>
+            <blockquote className="border-l-4 border-warn/30 pl-3 text-ink-3 italic">&ldquo;{latestNote.text}&rdquo;</blockquote>
           ) : null}
         </Chapter>
 
@@ -115,24 +115,24 @@ export function ReportStory({ data }: { data: ReportData }) {
               return (
                 <li key={k.name}>
                   <div className="flex justify-between gap-3">
-                    <span className="text-slate-600">{k.name}</span>
+                    <span className="text-ink-3">{k.name}</span>
                     <span className="tabular-nums">
-                      <span className="font-semibold text-slate-900">{NUMBER.format(Number(k.toDate))}</span>
-                      {k.target ? <span className="text-slate-500"> of {NUMBER.format(Number(k.target))}</span> : null}
-                      {pct !== null ? <span className="text-slate-500"> ({pct}%)</span> : null}
+                      <span className="font-semibold text-ink">{NUMBER.format(Number(k.toDate))}</span>
+                      {k.target ? <span className="text-ink-3"> of {NUMBER.format(Number(k.target))}</span> : null}
+                      {pct !== null ? <span className="text-ink-3"> ({pct}%)</span> : null}
                     </span>
                   </div>
                   {pct !== null ? (
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                      <div className={cn("motion-bar h-full rounded-full", pct >= 100 ? "bg-emerald-500" : "bg-indigo-600")} style={{ width: `${Math.min(100, pct)}%` }} />
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                      <div className={cn("motion-bar h-full rounded-full", pct >= 100 ? "bg-brand" : "bg-brand")} style={{ width: `${Math.min(100, pct)}%` }} />
                     </div>
                   ) : null}
                 </li>
               );
             })}
           </ul>
-          <p className="flex items-center gap-1.5 text-slate-600">
-            <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
+          <p className="flex items-center gap-1.5 text-ink-3">
+            <Sparkles className="h-4 w-4 text-warn" aria-hidden="true" />
             {done} of {data.milestones.length} milestones completed, {data.photos.length} consented{" "}
             {data.photos.length === 1 ? "photo" : "photos"} as evidence.
           </p>
@@ -147,35 +147,35 @@ export function ReportStory({ data }: { data: ReportData }) {
                   ["Spent", m.spent],
                   ["Balance", m.balance],
                 ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg bg-slate-50 p-2.5">
-                    <dt className="text-[11px] text-slate-500">{label}</dt>
-                    <dd className="text-sm font-semibold tabular-nums text-slate-900">{money(m.currency, value!)}</dd>
+                  <div key={label} className="rounded-lg bg-surface-2/60 p-2.5">
+                    <dt className="text-[11px] text-ink-3">{label}</dt>
+                    <dd className="text-sm font-semibold tabular-nums text-ink">{money(m.currency, value!)}</dd>
                   </div>
                 ))}
               </dl>
-              {spentShare !== null ? <p className="text-slate-600">{spentShare}% of the money received has been spent so far.</p> : null}
+              {spentShare !== null ? <p className="text-ink-3">{spentShare}% of the money received has been spent so far.</p> : null}
               {topCategories.length > 0 ? (
                 <ul className="space-y-1.5">
-                  <li className="text-xs font-medium text-slate-500">Spent this period, by category</li>
+                  <li className="text-xs font-medium text-ink-3">Spent this period, by category</li>
                   {topCategories.map((c) => (
                     <li key={c.category} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-xs">
-                      <span className="truncate text-slate-600">{c.category}</span>
-                      <span className="h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                        <span className="motion-bar block h-full rounded-full bg-amber-400" style={{ width: `${(Number(c.inPeriod) / categoryMax) * 100}%` }} />
+                      <span className="truncate text-ink-3">{c.category}</span>
+                      <span className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                        <span className="motion-bar block h-full rounded-full bg-accent" style={{ width: `${(Number(c.inPeriod) / categoryMax) * 100}%` }} />
                       </span>
-                      <span className="tabular-nums text-slate-900">{money(m.currency, c.inPeriod)}</span>
+                      <span className="tabular-nums text-ink">{money(m.currency, c.inPeriod)}</span>
                     </li>
                   ))}
                 </ul>
               ) : null}
             </>
           ) : (
-            <p className="text-slate-500">This report version has no money figures.</p>
+            <p className="text-ink-3">This report version has no money figures.</p>
           )}
         </Chapter>
       </div>
 
-      <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">The detail</h3>
+      <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-ink-3">The detail</h3>
     </div>
   );
 }

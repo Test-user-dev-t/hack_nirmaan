@@ -46,16 +46,16 @@ function StepBar({
 }) {
   const current = SUBMISSION_STEPS[step - 1]!;
   return (
-    <nav aria-label="Submission steps" className="space-y-3 border-b border-slate-100 pb-4">
+    <nav aria-label="Submission steps" className="space-y-3 border-b border-line pb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold text-indigo-700 tabular-nums">
+        <p className="text-sm font-semibold text-brand-ink tabular-nums">
           Step {step} of {SUBMISSION_STEPS.length}
         </p>
-        <p className="text-sm font-medium text-slate-700">{current.title}</p>
+        <p className="text-sm font-medium text-ink-2">{current.title}</p>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
         <div
-          className="motion-bar h-full rounded-full bg-indigo-600 transition-[width] duration-200"
+          className="motion-bar h-full rounded-full bg-brand transition-[width] duration-200"
           style={{ width: `${(step / SUBMISSION_STEPS.length) * 100}%` }}
         />
       </div>
@@ -71,18 +71,18 @@ function StepBar({
                 disabled={!reachable}
                 onClick={() => onSelect(item.number)}
                 className={cn(
-                  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:min-h-10 sm:justify-start",
+                  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:justify-start",
                   active
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                    ? "border-brand bg-brand-soft text-brand-ink"
                     : reachable
-                      ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      : "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-500"
+                      ? "border-line bg-surface text-ink-2 hover:bg-surface-2/60"
+                      : "cursor-not-allowed border-line bg-surface-2/60 text-ink-3"
                 )}
               >
                 <span
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
-                    active ? "bg-indigo-600 text-white" : reachable ? "bg-slate-200 text-slate-800" : "bg-slate-100 text-slate-500"
+                    active ? "bg-brand text-on-brand" : reachable ? "bg-surface-3 text-ink-2" : "bg-surface-2 text-ink-3"
                   )}
                 >
                   <span className="sr-only">Step </span>
@@ -104,8 +104,8 @@ const TIME = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digi
 /** Shows that typing is kept on this device, so a lost connection or closed tab loses nothing. */
 function DraftStatus({ savedAt, hasPhotos }: { savedAt: Date | null; hasPhotos: boolean }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", savedAt ? "bg-emerald-50 text-emerald-800" : "bg-slate-100")}>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", savedAt ? "bg-ok-soft text-ok-ink" : "bg-surface-2")}>
         {savedAt ? <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}
         {savedAt ? `Draft saved on this device at ${TIME.format(savedAt)}` : "Your answers are saved on this device as you type"}
       </span>
@@ -306,14 +306,14 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
       {restored ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm text-indigo-950"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/40 bg-brand-soft px-3.5 py-2 text-sm text-ink"
         >
           <span>
             Draft restored ·{" "}
             <button
               type="button"
               onClick={discardDraft}
-              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:text-indigo-700 sm:min-h-0"
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:text-brand-ink sm:min-h-0"
             >
               Discard
             </button>
@@ -322,7 +322,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
       ) : null}
 
       <div className="space-y-4">
-        <h3 ref={stepHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none">
+        <h3 ref={stepHeadingRef} tabIndex={-1} className="text-base font-semibold text-ink focus:outline-none">
           {currentMeta.number}. {currentMeta.title}
         </h3>
 
@@ -364,15 +364,15 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
         {step === 3 ? (
           <section className="space-y-3">
             {context.activities.length === 0 ? (
-              <p className="text-sm text-slate-600">This project has no activities yet.</p>
+              <p className="text-sm text-ink-3">This project has no activities yet.</p>
             ) : null}
             {context.activities.map((activity) => {
               const row = draft.activities[activity.id] ?? { state: "" as const, note: "" };
               const set = (changes: Partial<typeof row>) =>
                 update({ activities: { ...draft.activities, [activity.id]: { ...row, ...changes } } });
               return (
-                <fieldset key={activity.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-                  <legend className="px-1.5 text-sm font-semibold text-slate-900">
+                <fieldset key={activity.id} className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+                  <legend className="px-1.5 text-sm font-semibold text-ink">
                     {activity.title}
                     {activity.siteName ? ` (${activity.siteName})` : ""}
                   </legend>
@@ -441,7 +441,7 @@ export function SubmissionForm({ projectId, context }: { projectId: string; cont
         ) : null}
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-slate-200 bg-white/95 px-5 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+      <div className="sticky bottom-0 z-20 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-line bg-surface/95 px-5 py-3 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
         {step > 1 ? (
           <Button type="button" variant="outline" size="lg" className="min-h-11" onClick={handleBack} disabled={saving}>
             Back

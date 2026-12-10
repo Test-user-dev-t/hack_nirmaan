@@ -16,9 +16,9 @@ interface TrailStep {
 }
 
 const DOT: Record<Tone, string> = {
-  done: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  warning: "bg-amber-50 text-amber-700 ring-amber-200",
-  pending: "bg-white text-slate-500 ring-slate-200",
+  done: "bg-ok-soft text-ok-ink ring-ok/25",
+  warning: "bg-warn-soft text-warn-ink ring-warn/30",
+  pending: "bg-surface text-ink-3 ring-line-strong/60",
 };
 
 const overlaps = (a: { periodStart: string; periodEnd: string }, b: { periodStart: string; periodEnd: string }) =>
@@ -47,7 +47,7 @@ function buildSteps(item: SubmissionDetail, reports: ReportListItem[] | null, li
           {item.supersedesId ? (
             <>
               {". "}Corrects an{" "}
-              <Link href={link(item.supersedesId)} className="font-medium text-indigo-700 underline">
+              <Link href={link(item.supersedesId)} className="font-medium text-brand-ink underline">
                 earlier update
               </Link>
             </>
@@ -79,7 +79,7 @@ function buildSteps(item: SubmissionDetail, reports: ReportListItem[] | null, li
       detail: (
         <>
           The{" "}
-          <Link href={link(item.supersededById)} className="font-medium text-indigo-700 underline">
+          <Link href={link(item.supersededById)} className="font-medium text-brand-ink underline">
             newer update
           </Link>{" "}
           is the one that counts.
@@ -116,7 +116,7 @@ function buildSteps(item: SubmissionDetail, reports: ReportListItem[] | null, li
       title: `In donor report, version ${report.versionNo}`,
       when: report.generatedAt,
       detail: (
-        <Link href={reportLink(report.id)} className="font-medium text-indigo-700 underline">
+        <Link href={reportLink(report.id)} className="font-medium text-brand-ink underline">
           {formatDate(report.periodStart)} to {formatDate(report.periodEnd)}
         </Link>
       ),
@@ -145,19 +145,19 @@ export function VerificationTrail({
     (id) => `/projects/${projectId}/reports/${id}`
   );
   return (
-    <ol className="relative space-y-5 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-slate-200">
+    <ol className="relative space-y-5 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-surface-3">
       {steps.map((step) => (
         <li key={step.key} className="relative flex gap-3">
-          <span className={cn("relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1", DOT[step.tone], step.tone === "pending" && "border border-dashed border-slate-300 ring-0")}>
+          <span className={cn("relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1", DOT[step.tone], step.tone === "pending" && "border border-dashed border-line-strong ring-0")}>
             <step.icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 pt-1 text-sm">
-            <p className={cn("font-medium", step.tone === "pending" ? "text-slate-600" : "text-slate-900")}>
+            <p className={cn("font-medium", step.tone === "pending" ? "text-ink-3" : "text-ink")}>
               {step.title}
               {step.tone === "pending" ? <span className="sr-only"> (not yet)</span> : null}
             </p>
-            {step.when ? <p className="text-xs text-slate-500">{formatDate(step.when)}</p> : null}
-            {step.detail ? <p className="mt-0.5 break-words text-slate-600">{step.detail}</p> : null}
+            {step.when ? <p className="text-xs text-ink-3">{formatDate(step.when)}</p> : null}
+            {step.detail ? <p className="mt-0.5 break-words text-ink-3">{step.detail}</p> : null}
           </div>
         </li>
       ))}
