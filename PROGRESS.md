@@ -198,3 +198,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Action Inbox groups live queues and alerts, opens the relevant record, and records bill checks, field first-checks and alert reads. Calendar shows milestones, dated activities, report dues and grant instalments with project and type filters.
 - Dependency install, Prisma generation, typecheck, lint, production web build and PostgreSQL-backed workspace tests passed. Verified 203 API tests, 20 web tests, 12 shared tests, and all 33 Playwright tests against the seeded stack, including 390 px workflows and axe.
 - Next, publish the lane PR against `claude/ui-impacthub-final`. GitHub rejected the branch push with HTTP 403, and the connected GitHub write tool requires approval unavailable in this session. The shell lane is requested to sync unread state between the inbox and bell. The existing invite flow requires the admin to share temporary credentials directly.
+## Done (lane V5)
+
+- The funder home leads with reports to acknowledge and replies from Nirmaan. Each funded project shows its own verified progress by indicator type and its latest issued report.
+- Project pages show milestones, verified results, consented photos, and paged issued reports. Financial access controls grant amounts, receipts, and bill-verified project spending.
+- The printable report reader uses the redacted frozen snapshot and includes PDF and Excel downloads, acknowledgement, and the report conversation. Playwright covers the impact-only workflow at 390 px with keyboard and axe checks.
+- Next, publish the portal response contracts in shared types and OpenAPI. Frozen spending figures keep the values from issuance. Older snapshots lack bill-check provenance. Replies remain available until a follow-up is sent.
+- Verification passed for the install, Prisma generation, type checking, lint, web build, 199 API tests against migrated Postgres, 18 web tests, 12 shared tests, and all 31 Playwright tests against a separately seeded Postgres and Azurite stack. GitHub denied the lane branch push with HTTP 403, so PR publication is pending.

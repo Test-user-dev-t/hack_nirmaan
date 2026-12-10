@@ -1,13 +1,12 @@
-import { pageInfo, parsePage } from "@/lib/pagination";
 import { Router } from "express";
 import { auditMeta } from "@/lib/audit";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { acknowledgeReport, askAboutReport, getDonorThread } from "./feedback";
-import { downloadDonorReport, getDonorOverview, getDonorProject, listDonorReports, countDonorReports } from "./service";
+import { downloadDonorReport, readDonorReport } from "./report-reading";
+import { getDonorOverview, getDonorProject, getDonorReports } from "./service";
 
 /**
- * Mounted at /api/donor. Read-only: the role boundary refuses any write from a donor before it
- * gets here, and every service below starts with the donor access check.
+ * Mounted at /api/donor. Every service checks access before returning or recording data.
  */
 export const donorRouter = Router();
 donorRouter.use(requireSession);
@@ -21,10 +20,13 @@ donorRouter.get("/projects/:projectId", async (req, res) => {
 });
 
 donorRouter.get("/reports", async (req, res) => {
-  const page = parsePage(req.query);
-  const user = currentUser(res);
-  const [reports, total] = await Promise.all([listDonorReports(user, page), countDonorReports(user)]);
-  res.json({ reports, page: pageInfo(page, total, reports.length) });
+  res.json(await getDonorReports(currentUser(res), req.query.projectId, req.query));
+});
+
+donorRouter.get("/reports/:snapshotId", async (req, res) => {
+  const report = await readDonorReport(currentUser(res), String(req.params.snapshotId));
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json({ report });
 });
 
 donorRouter.get("/reports/:snapshotId/download", async (req, res) => {
