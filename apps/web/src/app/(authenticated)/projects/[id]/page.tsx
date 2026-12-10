@@ -8,7 +8,8 @@ import {
   type ProjectDetail,
   type ProjectTab,
 } from "@nirman/shared";
-import { canManageInUi, canReceiveInUi, canReportInUi, canSpendInUi, canSubmitInUi } from "@/lib/ui-permissions";
+import { canManageInUi, canReceiveInUi, canReportInUi, canSpendInUi, canSubmitInUi, isOversightAdmin } from "@/lib/ui-permissions";
+import { Badge } from "@/components/ui/badge";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
@@ -66,6 +67,7 @@ async function loadProject(id: string): Promise<ProjectDetail> {
 interface SectionProps {
   tab: ProjectTab;
   project: ProjectDetail;
+  readOnly: boolean;
   canManage: boolean;
   canSubmit: boolean;
   canReport: boolean;
@@ -74,11 +76,11 @@ interface SectionProps {
   corrects: string | undefined;
 }
 
-function Section({ tab, project, canManage, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
+function Section({ tab, project, readOnly, canManage, canSubmit, canReport, canReceive, canSpend, corrects }: SectionProps) {
   switch (tab) {
     case "milestones":
       return (
-        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} />} />
+        <MilestonesSection project={project} canManage={canManage} discussion={<DiscussionSection projectId={project.id} readOnly={readOnly} />} />
       );
     case "kpis":
       return <KpisSection project={project} canManage={canManage} />;
@@ -115,23 +117,30 @@ export default async function ProjectDetailPage({
   const tab = projectTabSchema.parse(query.tab);
   const corrects = typeof query.corrects === "string" ? query.corrects : undefined;
 
+  const readOnly = isOversightAdmin(user);
+
   return (
     <>
         <PageHeader
           crumbs={[{ label: "Projects", href: "/projects" }, { label: project.code }]}
           title={<span className="break-words">{project.name}</span>}
-          meta={<ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />}
+          meta={
+            <>
+              <ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
+              {readOnly ? <Badge variant="secondary">Oversight view · Read-only</Badge> : null}
+            </>
+          }
           description={
             <span className="flex flex-wrap gap-x-5 gap-y-1">
-              <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4 text-slate-400" aria-hidden="true" />{project.partners.join(", ") || "No partner"}</span>
-              <span className="inline-flex items-center gap-1.5"><CalendarRange className="h-4 w-4 text-slate-400" aria-hidden="true" />{formatDate(project.startDate)} to {formatDate(project.endDate)}</span>
-              <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-slate-400" aria-hidden="true" />{project.members.length} team members</span>
+              <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4 text-ink-3" aria-hidden="true" />{project.partners.join(", ") || "No partner"}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarRange className="h-4 w-4 text-ink-3" aria-hidden="true" />{formatDate(project.startDate)} to {formatDate(project.endDate)}</span>
+              <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-ink-3" aria-hidden="true" />{project.members.length} team members</span>
             </span>
           }
         />
 
-        <nav aria-label="Project sections" className="sm:border-b sm:border-slate-200">
-          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-slate-100 p-1.5 sm:flex sm:gap-6 sm:rounded-none sm:bg-transparent sm:p-0">
+        <nav aria-label="Project sections" className="sm:border-b sm:border-line">
+          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-surface-2 p-1.5 sm:flex sm:gap-6 sm:rounded-none sm:bg-transparent sm:p-0">
             {PROJECT_TABS.map((item) => {
               const Icon = TAB_ICONS[item];
               const count = tabCount(item, project);
@@ -145,14 +154,14 @@ export default async function ProjectDetailPage({
                     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors",
                     "sm:-mb-px sm:min-h-0 sm:flex-row sm:gap-2 sm:rounded-none sm:border-b-2 sm:px-1 sm:py-3 sm:text-sm",
                     active
-                      ? "bg-white text-indigo-700 shadow-sm sm:border-indigo-600 sm:bg-transparent sm:shadow-none"
-                      : "text-slate-600 hover:text-slate-900 sm:border-transparent sm:text-slate-500 sm:hover:border-slate-300 sm:hover:text-slate-800"
+                      ? "bg-surface text-brand-ink shadow-xs sm:border-brand sm:bg-transparent sm:shadow-none"
+                      : "text-ink-2 hover:text-ink sm:border-transparent sm:text-ink-3 sm:hover:border-line-strong sm:hover:text-ink"
                   )}
                 >
                   <Icon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
                   {TAB_LABELS[item]}
                   {count === null ? null : (
-                    <span className={cn("hidden rounded-full px-1.5 text-xs tabular-nums sm:inline", active ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")}>
+                    <span className={cn("hidden rounded-full px-1.5 text-xs tabular-nums sm:inline", active ? "bg-brand-soft text-brand-ink" : "bg-surface-2 text-ink-3")}>
                       {count}
                     </span>
                   )}
@@ -165,6 +174,7 @@ export default async function ProjectDetailPage({
         <Section
           tab={tab}
           project={project}
+          readOnly={readOnly}
           canManage={canManageInUi(user)}
           canSubmit={canSubmitInUi(user)}
           canReport={canReportInUi(user)}

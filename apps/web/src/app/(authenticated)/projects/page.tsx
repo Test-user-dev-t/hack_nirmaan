@@ -5,8 +5,10 @@ import {
   type PageInfo,
   type ProjectListItem,
 } from "@nirman/shared";
-import { canManageInUi } from "@/lib/ui-permissions";
+import { canManageInUi, isOversightAdmin } from "@/lib/ui-permissions";
+import { AdminProjectsDirectory } from "@/components/portfolio/admin-projects-directory";
 import { Portfolio, type PortfolioRow } from "@/components/portfolio/portfolio";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -35,6 +37,7 @@ export default async function ProjectsPage() {
   const [summary, projects] = await Promise.all([apiGet<DashboardSummary>("/api/dashboard/summary"), allProjects()]);
   const health = new Map(summary.projects.map((row) => [row.id, row]));
   const canCreate = canManageInUi(user);
+  const oversightOnly = isOversightAdmin(user);
 
   const rows: PortfolioRow[] = projects.map((project) => {
     const row = health.get(project.id);
@@ -63,8 +66,14 @@ export default async function ProjectsPage() {
   return (
     <>
       <PageHeader
+        eyebrow={oversightOnly ? "PORTFOLIO OVERSIGHT" : undefined}
         title="Projects"
-        description={`${formatCount(rows.length)} ${rows.length === 1 ? "project" : "projects"} you can see. Status is worked out from milestones, targets and the latest approved update.`}
+        description={
+          oversightOnly
+            ? `${formatCount(rows.length)} ${rows.length === 1 ? "project" : "projects"} tracked across Nirmaan (read-only oversight).`
+            : `${formatCount(rows.length)} ${rows.length === 1 ? "project" : "projects"} you can see. Status is worked out from milestones, targets and the latest approved update.`
+        }
+        meta={oversightOnly ? <Badge variant="secondary">Oversight view · Read-only</Badge> : undefined}
         actions={newButton}
       />
       {rows.length === 0 ? (
@@ -74,6 +83,8 @@ export default async function ProjectsPage() {
           description={canCreate ? "Create the first project to start tracking it." : "You are not on any project yet. Ask an admin to add you to one."}
           action={newButton}
         />
+      ) : oversightOnly ? (
+        <AdminProjectsDirectory rows={rows} today={summary.today} />
       ) : (
         <Portfolio rows={rows} today={summary.today} />
       )}

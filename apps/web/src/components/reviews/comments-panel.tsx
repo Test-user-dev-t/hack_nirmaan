@@ -42,7 +42,15 @@ function ResolveButton({ projectId, commentId }: { projectId: string; commentId:
 }
 
 /** Comments and blockers, with a form to add one. Every project member may comment and resolve. */
-export function CommentsPanel({ projectId, data }: { projectId: string; data: CommentsResponse }) {
+export function CommentsPanel({
+  projectId,
+  data,
+  readOnly = false,
+}: {
+  projectId: string;
+  data: CommentsResponse;
+  readOnly?: boolean;
+}) {
   const single = data.targets.length === 1 ? data.targets[0] : null;
   return (
     <div className="space-y-5">
@@ -83,15 +91,15 @@ export function CommentsPanel({ projectId, data }: { projectId: string; data: Co
                 <p className="text-xs text-slate-500">
                   Resolved by {comment.resolvedByName}, {formatDate(comment.resolvedAt)}
                 </p>
-              ) : (
+              ) : !readOnly ? (
                 <ResolveButton projectId={projectId} commentId={comment.id} />
-              )}
+              ) : null}
             </li>
           ))}
         </ul>
       )}
 
-      {data.targets.length === 0 ? (
+      {readOnly ? null : data.targets.length === 0 ? (
         data.comments.length > 0 ? (
           <p className="text-sm text-slate-600">Add a milestone first, then you can comment on it.</p>
         ) : null
