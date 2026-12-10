@@ -2,6 +2,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseDateOnly, type Role } from "@nirman/shared";
 import { prisma } from "@/lib/db";
 import { AuthorizationError, type AuthenticatedUser } from "@/lib/permissions";
+import { parsePage } from "@/lib/pagination";
+import { getProjectsPage } from "@/modules/projects/queries";
 import { getDashboardSummary, getKpiProgress } from "../service";
 
 function user(id: string, role: Role): AuthenticatedUser {
@@ -82,7 +84,8 @@ describe("dashboard (real Postgres)", () => {
     await submit("db-a", [{ kpiId: "cum", siteId: "s1", value: "50" }, { kpiId: "inc", siteId: "s1", value: "3" }], { periodEnd: "2026-10-31" });
     const old = await submit("db-a", [{ kpiId: "cum", siteId: "s1", value: "80" }, { kpiId: "cum", siteId: "s2", value: "70" }, { kpiId: "inc", siteId: "s2", value: "4" }]);
     await submit("db-a", [{ kpiId: "cum", siteId: "s1", value: "999" }, { kpiId: "inc", siteId: "s1", value: "100" }], { approved: false, periodEnd: "2026-12-04" });
-    await submit("db-a", [{ kpiId: "cum", siteId: "s1", value: "90" }, { kpiId: "cum", siteId: "s2", value: "70" }, { kpiId: "inc", siteId: "s2", value: "5" }], { supersedesId: old });
+    const correction = await submit("db-a", [], { approved: false, supersedesId: old });
+    await submit("db-a", [{ kpiId: "cum", siteId: "s1", value: "90" }, { kpiId: "cum", siteId: "s2", value: "70" }, { kpiId: "inc", siteId: "s2", value: "5" }], { supersedesId: correction });
 
     const kpis = await getKpiProgress(ops, "db-a", today);
     expect(kpis.find((k) => k.kpiId === "cum")).toMatchObject({ achieved: "160", target: "400", percentOfTarget: 40 });
@@ -115,5 +118,78 @@ describe("dashboard (real Postgres)", () => {
     expect((await getDashboardSummary(outsider, today)).projects.map((p) => p.id)).toEqual(["db-b"]);
     await expect(getKpiProgress(outsider, "db-a", today)).rejects.toThrow(AuthorizationError);
     await expect(getDashboardSummary(null, today)).rejects.toThrow(AuthorizationError);
+  });
+
+  it("uses the same health for programme groups, filtered pages and facets", async () => {
+    const education = { id: "education", name: "Education" };
+    const health = { id: "health", name: "Community Health" };
+    await prisma.programTemplate.createMany({ data: [education, health] });
+    await project("db-c", [ops]);
+    await project("db-d", [ops]);
+    await prisma.project.updateMany({
+      where: { id: { in: ["db-a", "db-c"] } },
+      data: { programTemplateId: education.id, name: "School" },
+    });
+    await prisma.project.update({
+      where: { id: "db-b" },
+      data: { programTemplateId: health.id, code: "DB-0", name: "School health" },
+    });
+    const kpi = await prisma.kpi.create({
+      data: {
+        projectId: "db-c", name: "Visits", unit: "visits", type: "OUTPUT", aggregation: "INCREMENTAL",
+        planned: { create: { periodStart: today, plannedValue: "2" } },
+      },
+    });
+    // An unapproved update keeps the project fresh, but its values do not count against plan.
+    await submit("db-c", [{ kpiId: kpi.id, value: "20" }], { approved: false });
+    await submit("db-d", []);
+
+    const summary = await getDashboardSummary(admin, today);
+    expect(summary.projects.map(({ code, programme, status }) => [code, programme, status])).toEqual([
+      ["DB-0", health, "stale"], ["DB-A", education, "overdue"],
+      ["DB-C", education, "behind_plan"], ["DB-D", null, "on_track"],
+    ]);
+    expect(summary.programmeHealth).toEqual([
+      { programme: health, healthCounts: { overdue: 0, stale: 1, behind_plan: 0, on_track: 0 } },
+      { programme: education, healthCounts: { overdue: 1, stale: 0, behind_plan: 1, on_track: 0 } },
+      { programme: null, healthCounts: { overdue: 0, stale: 0, behind_plan: 0, on_track: 1 } },
+    ]);
+
+    const healthPage = await getProjectsPage(admin, parsePage({}), { sort: "health" }, today);
+    expect(healthPage.projects.map((row) => row.health)).toEqual(["overdue", "stale", "behind_plan", "on_track"]);
+    const namePage = await getProjectsPage(ops, parsePage({}), { sort: "name" }, today);
+    expect(namePage.projects.map((row) => row.code)).toEqual(["DB-D", "DB-A", "DB-C"]);
+
+    const filters = { programId: education.id, sort: "name" } as const;
+    const paging = { q: "sChOoL", limit: 1 };
+    const first = await getProjectsPage(ops, parsePage(paging), filters, today);
+    const expectedCounts = { overdue: 1, stale: 0, behind_plan: 1, on_track: 0 };
+    expect(first).toMatchObject({
+      projects: [{ code: "DB-A", programme: education, health: "overdue" }],
+      programmes: [education],
+      healthCounts: expectedCounts,
+      page: { total: 2, nextCursor: expect.any(String) },
+    });
+    const next = await getProjectsPage(ops, parsePage({ ...paging, cursor: first.page.nextCursor }), filters, today);
+    expect(next).toMatchObject({
+      projects: [{ code: "DB-C", programme: education, health: "behind_plan" }],
+      healthCounts: expectedCounts,
+      page: { total: 2, nextCursor: null },
+    });
+    const filtered = await getProjectsPage(ops, parsePage(paging), { ...filters, health: "behind_plan" }, today);
+    expect(filtered).toMatchObject({
+      projects: [{ code: "DB-C" }],
+      healthCounts: expectedCounts,
+      page: { total: 1, nextCursor: null },
+    });
+
+    const hidden = await getProjectsPage(outsider, parsePage(paging), filters, today);
+    expect(hidden).toMatchObject({
+      projects: [],
+      programmes: [health],
+      healthCounts: { overdue: 0, stale: 0, behind_plan: 0, on_track: 0 },
+      page: { total: 0, nextCursor: null },
+    });
+    expect((await getDashboardSummary(outsider, today)).programmeHealth.map((group) => group.programme)).toEqual([health]);
   });
 });

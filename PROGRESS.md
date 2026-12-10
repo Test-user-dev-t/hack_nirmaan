@@ -154,3 +154,8 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Spending on co-funded projects has no grant assignment. The certificate flags excluded approved spending and labels the balance before any share of it.
 - Verified with the requested checks, 159 API tests against migrated Postgres, and both keyboard-operated downloads at 390 px.
 - PR publication is pending because GitHub returned HTTP 403 for the lane branch push.
+## Done (lane U3)
+- Project pages return read-time health, programme, health counts and a next cursor. Search, programme, state, health and sort run on the API.
+- The dashboard uses the same health inputs and shows health counts by programme, including projects with no programme.
+- Verified against migrated PostgreSQL and checked filtering, cursor pagination and the programme drill-down in Chromium at 390 px. Full Playwright regression coverage is tracked in lane U6.
+- PR pending. GitHub denied the `claude/uif-u3` branch push with HTTP 403.

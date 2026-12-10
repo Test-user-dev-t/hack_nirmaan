@@ -1,13 +1,24 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarRange, FolderKanban, LayoutGrid, Rows3, Search, Table as TableIcon, X } from "lucide-react";
-import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, formatDate, type PageInfo, type ProjectListItem, type ProjectStatus } from "@nirman/shared";
+import { CalendarRange, FolderKanban, LayoutGrid, Rows3, Search, Table as TableIcon } from "lucide-react";
+import {
+  PROJECT_HEALTH,
+  PROJECT_HEALTH_LABELS,
+  PROJECT_STATUSES,
+  PROJECT_STATUS_LABELS,
+  formatDate,
+  type ProjectHealth,
+  type ProjectListFilters,
+  type ProjectListResponse,
+} from "@nirman/shared";
 import { apiGet } from "@/lib/api-client";
+import { HealthChip } from "@/components/dashboard/health-chip";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,51 +29,44 @@ import { ViewSwitcher } from "@/components/ui/view-switcher";
 type PortfolioView = "table" | "cards";
 type Density = "comfortable" | "compact";
 
-/** Searchable, paged Project Portfolio with Table/Card view switcher and density control. */
 export function ProjectsPortfolio({
-  initialProjects,
-  initialPage,
+  initial,
+  filters,
+  queryString,
 }: {
-  initialProjects: ProjectListItem[];
-  initialPage?: PageInfo;
+  initial: ProjectListResponse;
+  filters: ProjectListFilters;
+  queryString: string;
 }) {
-  const [projects, setProjects] = useState(initialProjects);
-  const [page, setPage] = useState<PageInfo | undefined>(initialPage);
+  const [{ projects, page, healthCounts, programmes }, setResult] = useState(initial);
   const [view, setView] = useState<PortfolioView>("table");
   const [density, setDensity] = useState<Density>("comfortable");
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ProjectStatus | "">("");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const filtered = Boolean(filters.q || filters.programId || filters.health || filters.status);
+  const allHealthCount = Object.values(healthCounts).reduce((sum, count) => sum + count, 0);
 
-  const normalized = query.trim().toLowerCase();
-  const visible = projects.filter((p) => {
-    if (statusFilter && p.status !== statusFilter) return false;
-    if (normalized && ![p.name, p.code, ...p.partners].join(" ").toLowerCase().includes(normalized)) return false;
-    return true;
-  });
-
-  async function runServerSearch(nextQuery: string): Promise<void> {
-    setQuery(nextQuery);
-    const qs = new URLSearchParams({ limit: "50" });
-    if (nextQuery.trim()) qs.set("q", nextQuery.trim());
-    try {
-      const res = await apiGet<{ projects: ProjectListItem[]; page?: PageInfo }>(`/api/projects?${qs.toString()}`);
-      setProjects(res.projects);
-      setPage(res.page);
-    } catch {
-      // Keep current list on transient search error.
-    }
+  function healthLink(health: ProjectHealth | ""): string {
+    const query = new URLSearchParams(queryString);
+    if (health) query.set("health", health);
+    else query.delete("health");
+    return `/projects?${query}`;
   }
 
   async function loadMore(): Promise<void> {
-    if (!page?.nextCursor) return;
+    if (!page.nextCursor || loadingMore) return;
     setLoadingMore(true);
+    setLoadError(false);
     try {
-      const qs = new URLSearchParams({ limit: "50", cursor: page.nextCursor });
-      if (query.trim()) qs.set("q", query.trim());
-      const res = await apiGet<{ projects: ProjectListItem[]; page?: PageInfo }>(`/api/projects?${qs.toString()}`);
-      setProjects((prev) => [...prev, ...res.projects]);
-      setPage(res.page);
+      const query = new URLSearchParams(queryString);
+      query.set("cursor", page.nextCursor);
+      const next = await apiGet<ProjectListResponse>(`/api/projects?${query}`);
+      setResult((current) => {
+        const shown = new Set(current.projects.map((row) => row.id));
+        return { ...next, projects: [...current.projects, ...next.projects.filter((row) => !shown.has(row.id))] };
+      });
+    } catch {
+      setLoadError(true);
     } finally {
       setLoadingMore(false);
     }
@@ -97,62 +101,78 @@ export function ProjectsPortfolio({
         }
       >
         <CardTitle>All projects</CardTitle>
-        <CardDescription>
-          Open a project to manage commitments, milestones, sites, progress updates, funds, and donor reports.
-        </CardDescription>
       </CardHeader>
 
-      <div className="border-t border-slate-100 px-5 py-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-52 flex-1">
+      <div className="space-y-3 border-t border-slate-100 px-4 py-3 sm:px-5">
+        <Form action="/projects" className="flex flex-wrap items-end gap-3">
+          {filters.health ? <input type="hidden" name="health" value={filters.health} /> : null}
+          <div className="w-full min-w-0 flex-1 basis-full sm:basis-48">
             <Label htmlFor="projects-search" className="text-xs text-slate-500">Search projects</Label>
             <div className="relative mt-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               <Input
                 id="projects-search"
-                value={query}
-                onChange={(e) => void runServerSearch(e.target.value)}
-                placeholder="Name, code, or CSR partner..."
+                name="q"
+                defaultValue={filters.q}
+                maxLength={100}
+                placeholder="Project name or code"
                 className="pl-9"
               />
             </div>
           </div>
-          <div className="w-full sm:w-48">
-            <Label htmlFor="projects-status" className="text-xs text-slate-500">State</Label>
-            <NativeSelect
-              id="projects-status"
-              className="mt-1"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as ProjectStatus | "")}
-            >
-              <option value="">All states</option>
-              {PROJECT_STATUSES.map((s) => (
-                <option key={s} value={s}>{PROJECT_STATUS_LABELS[s]}</option>
+          <div className="w-full min-w-0 sm:w-44">
+            <Label htmlFor="projects-programme" className="text-xs text-slate-500">Programme</Label>
+            <NativeSelect id="projects-programme" name="programId" defaultValue={filters.programId ?? ""} className="mt-1">
+              <option value="">All programmes</option>
+              {programmes.map((programme) => (
+                <option key={programme.id} value={programme.id}>{programme.name}</option>
               ))}
             </NativeSelect>
           </div>
-          {query || statusFilter ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setStatusFilter("");
-                void runServerSearch("");
-              }}
-            >
-              <X aria-hidden="true" /> Clear
-            </Button>
-          ) : null}
-        </div>
+          <div className="w-full min-w-0 sm:w-36">
+            <Label htmlFor="projects-status" className="text-xs text-slate-500">State</Label>
+            <NativeSelect id="projects-status" name="status" defaultValue={filters.status ?? ""} className="mt-1">
+              <option value="">All states</option>
+              {PROJECT_STATUSES.map((status) => (
+                <option key={status} value={status}>{PROJECT_STATUS_LABELS[status]}</option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="w-full min-w-0 sm:w-36">
+            <Label htmlFor="projects-sort" className="text-xs text-slate-500">Sort by</Label>
+            <NativeSelect id="projects-sort" name="sort" defaultValue={filters.sort || "code"} className="mt-1">
+              <option value="code">Project code</option>
+              <option value="name">Project name</option>
+              <option value="health">Health, most urgent first</option>
+            </NativeSelect>
+          </div>
+          <Button type="submit" variant="outline">Apply filters</Button>
+          {queryString ? <Link href="/projects" className={buttonVariants({ variant: "ghost" })}>Clear filters</Link> : null}
+        </Form>
+        <nav aria-label="Filter projects by health" className="flex flex-wrap gap-2">
+          {(["", ...PROJECT_HEALTH] as const).map((health) => {
+            const active = health === (filters.health ?? "");
+            return (
+              <Link
+                key={health}
+                href={healthLink(health)}
+                aria-current={active ? "true" : undefined}
+                className={buttonVariants({ variant: active ? "default" : "outline", size: "sm" })}
+              >
+                {health ? PROJECT_HEALTH_LABELS[health] : "All health"}{" "}
+                <span className="tabular-nums">({health ? healthCounts[health] : allHealthCount})</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
-      {visible.length === 0 ? (
+      {projects.length === 0 ? (
         <CardContent className="pt-4">
           <EmptyState
             icon={FolderKanban}
-            title="No projects match"
-            description="Try clearing your search or status filter."
+            title={filtered ? "No projects match" : "No projects yet"}
+            description={filtered ? "Try clearing your search or filters." : "Projects you have access to will appear here."}
           />
         </CardContent>
       ) : view === "table" ? (
@@ -162,23 +182,29 @@ export function ProjectsPortfolio({
               <TH>Project</TH>
               <TH className="hidden md:table-cell">CSR Partner</TH>
               <TH className="hidden sm:table-cell">Next milestone</TH>
-              <TH>State</TH>
+              <TH>Health</TH>
+              <TH className="hidden lg:table-cell">State</TH>
             </tr>
           </THead>
           <TBody>
-            {visible.map((project) => (
+            {projects.map((project) => (
               <TR key={project.id}>
                 <TD>
                   <Link href={`/projects/${project.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
                     {project.name}
                   </Link>
                   <span className="block font-mono text-xs text-slate-500">{project.code}</span>
+                  <span className="block text-xs text-slate-600">{project.programme?.name ?? "No programme"}</span>
                 </TD>
                 <TD className="hidden md:table-cell">{project.partners.join(", ") || "None"}</TD>
                 <TD className="hidden sm:table-cell tabular-nums">
                   {project.nextMilestoneDate ? formatDate(project.nextMilestoneDate) : "None upcoming"}
                 </TD>
                 <TD>
+                  <HealthChip status={project.health} />
+                  <span className="mt-1 block text-xs text-slate-500 lg:hidden">{PROJECT_STATUS_LABELS[project.status]}</span>
+                </TD>
+                <TD className="hidden lg:table-cell">
                   <ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
                 </TD>
               </TR>
@@ -187,7 +213,7 @@ export function ProjectsPortfolio({
         </Table>
       ) : (
         <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((project) => (
+          {projects.map((project) => (
             <Link
               key={project.id}
               href={`/projects/${project.id}`}
@@ -199,6 +225,10 @@ export function ProjectsPortfolio({
                   <ProjectStatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
                 </div>
                 <p className="font-semibold text-slate-900 group-hover:text-indigo-700">{project.name}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <HealthChip status={project.health} />
+                  <p className="text-xs text-slate-600">{project.programme?.name ?? "No programme"}</p>
+                </div>
                 <p className="text-xs text-slate-600">{project.partners.join(", ") || "No CSR partner linked"}</p>
               </div>
               <p className="mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-2.5 text-xs text-slate-500 tabular-nums">
@@ -210,14 +240,15 @@ export function ProjectsPortfolio({
         </CardContent>
       )}
 
-      {page?.nextCursor ? (
-        <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-          <span>Showing {projects.length} of {page.total}</span>
+      {loadError ? <p role="alert" className="px-4 py-2 text-sm text-red-700">Could not load more projects. Try again.</p> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:px-5">
+        <p role="status">Showing {projects.length} of {page.total} {page.total === 1 ? "project" : "projects"}</p>
+        {page.nextCursor ? (
           <Button type="button" variant="outline" size="sm" loading={loadingMore} onClick={() => void loadMore()}>
             Load more projects
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </Card>
   );
 }

@@ -1,33 +1,45 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FolderKanban, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   MANAGER_ROLES,
   hasRole,
   homePathFor,
   isStaffRole,
-  type PageInfo,
-  type ProjectListItem,
+  projectListQuerySchema,
+  type ProjectListFilters,
+  type ProjectListResponse,
 } from "@nirman/shared";
 import { ProjectsPortfolio } from "@/components/projects/projects-portfolio";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { user } = await requireServerSession();
   if (!isStaffRole(user.role)) redirect(homePathFor(user.role));
 
-  const { projects, page } = await apiGet<{ projects: ProjectListItem[]; page?: PageInfo }>("/api/projects?limit=50");
+  const { q, health, programId, status, sort } = await searchParams;
+  const parsed = projectListQuerySchema.safeParse({ q, health, programId, status, sort });
+  const filters: ProjectListFilters = parsed.success ? parsed.data : {};
+  const query = new URLSearchParams();
+  for (const key of ["q", "health", "programId", "status", "sort"] as const) {
+    const value = filters[key];
+    if (value) query.set(key, value);
+  }
+  const queryString = query.toString();
+  const result = await apiGet<ProjectListResponse>(`/api/projects?${queryString}`);
   const canCreate = hasRole(user, MANAGER_ROLES);
 
   return (
     <>
       <PageHeader
         title="Projects"
-        description={`${page?.total ?? projects.length} ${(page?.total ?? projects.length) === 1 ? "project" : "projects"} you can see.`}
         actions={
           canCreate ? (
             <Link href="/projects/new" className={buttonVariants()}>
@@ -37,15 +49,7 @@ export default async function ProjectsPage() {
           ) : null
         }
       />
-      {projects.length === 0 ? (
-        <EmptyState
-          icon={FolderKanban}
-          title="No projects yet"
-          description="You are not a member of any project yet."
-        />
-      ) : (
-        <ProjectsPortfolio initialProjects={projects} initialPage={page} />
-      )}
+      <ProjectsPortfolio key={queryString} initial={result} filters={filters} queryString={queryString} />
     </>
   );
 }

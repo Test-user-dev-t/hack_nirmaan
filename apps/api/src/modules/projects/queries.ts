@@ -1,7 +1,7 @@
 import { toDateOnly, MANAGER_ROLES, ROLES } from "@nirman/shared";
-import type { CreateProjectOptions, ProjectDetail, ProjectListItem } from "@nirman/shared";
+import type { CreateProjectOptions, ProjectDetail, ProjectListFilters, ProjectListItem, ProjectListResponse } from "@nirman/shared";
 import type { CommitmentVersion, Prisma } from "@prisma/client";
-import { plainSearch, type PageRequest } from "@/lib/pagination";
+import { pageOf, plainSearch, type PageRequest } from "@/lib/pagination";
 import {
   assertHasRole,
   assertProjectAccess,
@@ -9,6 +9,8 @@ import {
   type AuthenticatedUser,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
+import { emptyHealthCounts, healthSeverity } from "@/modules/dashboard/health";
+import { loadPortfolioProjects, portfolioProjectHealth } from "@/modules/dashboard/service";
 import { parseRole } from "@nirman/shared";
 import { computeMilestoneStatus, nextMilestoneDate } from "./status";
 import { today } from "./today";
@@ -31,39 +33,24 @@ function toCommitment(row: CommitmentVersion & { changedBy: { name: string } }) 
 }
 
 /** Admins see every project; everyone else only projects they are a member of. */
-function projectListWhere(user: AuthenticatedUser, q: string | undefined): Prisma.ProjectWhereInput {
+function projectListWhere(user: AuthenticatedUser, { q, programId, status }: ProjectListFilters): Prisma.ProjectWhereInput {
+  const search = q ? { contains: plainSearch(q), mode: "insensitive" as const } : undefined;
   return {
     ...staffProjectFilter(user),
-    ...(q ? { OR: [{ name: { contains: plainSearch(q), mode: "insensitive" } }, { code: { contains: plainSearch(q), mode: "insensitive" } }] } : {}),
+    programTemplateId: programId || undefined,
+    status: status || undefined,
+    OR: search ? [{ name: search }, { code: search }] : undefined,
   };
 }
 
 /** How many projects the caller can see (matching the search text, if any). */
 export async function countProjects(user: AuthenticatedUser | null | undefined, q?: string): Promise<number> {
   assertHasRole(user, ROLES);
-  return prisma.project.count({ where: projectListWhere(user, q) });
+  return prisma.project.count({ where: projectListWhere(user, { q }) });
 }
 
-export async function listProjects(
-  user: AuthenticatedUser | null | undefined,
-  currentDate: Date = today(),
-  page?: PageRequest
-): Promise<ProjectListItem[]> {
-  assertHasRole(user, ROLES);
-  const projects = await prisma.project.findMany({
-    where: projectListWhere(user, page?.q),
-    orderBy: { code: "asc" },
-    ...(page ? { skip: page.offset, take: page.limit } : {}),
-    select: {
-      id: true,
-      code: true,
-      name: true,
-      status: true,
-      funding: { select: { grant: { select: { partner: { select: { name: true } } } } } },
-      milestones: { select: { targetDate: true } },
-    },
-  });
-
+async function projectListItems(user: AuthenticatedUser, filters: ProjectListFilters, currentDate: Date): Promise<ProjectListItem[]> {
+  const projects = await loadPortfolioProjects(projectListWhere(user, filters), currentDate);
   return projects.map((project) => {
     const next = nextMilestoneDate(
       project.milestones.map((milestone) => milestone.targetDate),
@@ -74,10 +61,49 @@ export async function listProjects(
       code: project.code,
       name: project.name,
       status: project.status,
+      health: portfolioProjectHealth(project, currentDate).health.status,
+      programme: project.programTemplate,
       partners: uniqueNames(project.funding),
       nextMilestoneDate: next ? toDateOnly(next) : null,
     };
   });
+}
+
+export async function listProjects(
+  user: AuthenticatedUser | null | undefined,
+  currentDate: Date = today(),
+  page?: PageRequest
+): Promise<ProjectListItem[]> {
+  assertHasRole(user, ROLES);
+  const projects = await projectListItems(user, { q: page?.q }, currentDate);
+  return page ? pageOf(projects, page).items : projects;
+}
+
+export async function getProjectsPage(
+  user: AuthenticatedUser | null | undefined,
+  page: PageRequest,
+  filters: ProjectListFilters,
+  currentDate: Date = today()
+): Promise<ProjectListResponse> {
+  assertHasRole(user, ROLES);
+  const [rows, programmes] = await Promise.all([
+    projectListItems(user, { ...filters, q: page.q }, currentDate),
+    prisma.programTemplate.findMany({
+      where: { projects: { some: staffProjectFilter(user) } },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: { id: true, name: true },
+    }),
+  ]);
+
+  // Facets show what each health chip would return, even when one is selected.
+  const healthCounts = emptyHealthCounts();
+  for (const row of rows) healthCounts[row.health] += 1;
+  const matching = filters.health ? rows.filter((row) => row.health === filters.health) : rows;
+  // The source order is by code (unique) then ID. Stable sorts preserve it for ties.
+  if (filters.sort === "name") matching.sort((a, b) => a.name.localeCompare(b.name));
+  if (filters.sort === "health") matching.sort((a, b) => healthSeverity(a.health) - healthSeverity(b.health));
+  const result = pageOf(matching, page);
+  return { projects: result.items, page: result.page, healthCounts, programmes };
 }
 
 /** Full project view. Rejects users outside the project; returns null if it does not exist. */

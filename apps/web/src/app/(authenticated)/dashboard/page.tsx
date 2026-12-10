@@ -21,6 +21,7 @@ import { HealthChip } from "@/components/dashboard/health-chip";
 import { KpiBars } from "@/components/dashboard/kpi-bars";
 import { YourWork } from "@/components/dashboard/your-work";
 import { PortfolioHealth } from "@/components/dashboard/portfolio-health";
+import { ProgrammeHealth } from "@/components/dashboard/programme-health";
 import { ImpactStrip } from "@/components/dashboard/impact-strip";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -147,6 +148,7 @@ export default async function DashboardPage() {
       </div>
 
       <PortfolioHealth summary={summary} />
+      <ProgrammeHealth groups={summary.programmeHealth} />
 
       {summary.projects.length === 0 ? (
         <EmptyState
@@ -186,6 +188,7 @@ export default async function DashboardPage() {
                           {project.name}
                         </Link>
                         <span className="block font-mono text-xs text-slate-500">{project.code}</span>
+                        <span className="block text-xs text-slate-600">{project.programme?.name ?? "No programme"}</span>
                       </TD>
                       <TD className="hidden md:table-cell">{project.partners.join(", ") || "None"}</TD>
                       <TD className="hidden sm:table-cell tabular-nums">
