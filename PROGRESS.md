@@ -159,3 +159,7 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - The dashboard uses the same health inputs and shows health counts by programme, including projects with no programme.
 - Verified against migrated PostgreSQL and checked filtering, cursor pagination and the programme drill-down in Chromium at 390 px. Full Playwright regression coverage is tracked in lane U6.
 - PR pending. GitHub denied the `claude/uif-u3` branch push with HTTP 403.
+## Done (lane U1)
+- Added the project member candidates endpoint with paged name and email search. It applies the assignment role rules and excludes disabled accounts and people already on the project.
+- The Team tab uses the same picker for admin, partnership and operations. Field assignments still require an active project site.
+- Verified 11 new Postgres-backed route tests and the Team picker at 390 px with keyboard navigation. Next, review the lane against `claude/ui-impacthub-final`. GitHub denied the branch push from this session, so the PR is pending.

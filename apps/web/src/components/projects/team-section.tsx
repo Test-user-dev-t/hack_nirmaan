@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin, Trash2, UserPlus, Users } from "lucide-react";
 import {
   PROJECT_ROLE_LABELS,
-  type CreateProjectOptions,
-  type PeopleOptions,
+  type AddProjectMemberInput,
+  type PageInfo,
   type ProjectDetail,
+  type ProjectMemberCandidateDto,
+  type ProjectMemberCandidatesResponse,
   type ProjectMemberDto,
   type SiteRow,
 } from "@nirman/shared";
@@ -24,20 +26,10 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { SplitLayout } from "@/components/ui/split-layout";
 import { toast } from "@/components/ui/toast";
 
-interface PeopleOptionRow {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  disabledAt?: string | null;
-}
-
 /** Project Team Management backed by GET/POST/DELETE /api/projects/:id/members. */
 export function TeamSection({
   project,
   canEditMembers = false,
-  isManager = false,
-  isAdmin = false,
   isOps = false,
 }: {
   project: ProjectDetail;
@@ -49,17 +41,21 @@ export function TeamSection({
   const router = useRouter();
   const [members, setMembers] = useState<ProjectMemberDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [users, setUsers] = useState<PeopleOptionRow[]>([]);
+  const [candidates, setCandidates] = useState<ProjectMemberCandidateDto[]>([]);
+  const [candidateRequest, setCandidateRequest] = useState<{ q: string; cursor: string | null }>({ q: "", cursor: null });
+  const [candidateStatus, setCandidateStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [sites, setSites] = useState<SiteRow[]>([]);
   const [userId, setUserId] = useState("");
-  const [role, setRole] = useState<"PARTNERSHIP_MANAGER" | "OPS_MANAGER" | "FIELD">(isOps ? "FIELD" : "OPS_MANAGER");
+  const [role, setRole] = useState<AddProjectMemberInput["role"]>(isOps ? "FIELD" : "OPS_MANAGER");
   const [siteId, setSiteId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const personSelect = useRef<HTMLSelectElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     apiGet<{ members: ProjectMemberDto[] }>(`/api/projects/${project.id}/members`)
       .then((res) => {
         if (active) setMembers(res.members);
@@ -69,47 +65,67 @@ export function TeamSection({
         if (active) setLoading(false);
       });
 
-    if (canEditMembers) {
-      if (isAdmin) {
-        apiGet<PeopleOptions>("/api/people")
-          .then((res) => {
-            if (!active) return;
-            const merged: PeopleOptionRow[] = [
-              ...res.staff.map((s) => ({
-                id: s.id,
-                name: s.name,
-                email: s.email,
-                role: s.role,
-                disabledAt: s.disabledAt,
-              })),
-              ...res.people.map((p) => ({
-                id: p.id,
-                name: p.name,
-                email: p.email,
-                role: p.role,
-                disabledAt: p.disabledAt ?? null,
-              })),
-            ];
-            setUsers(merged.filter((u) => !u.disabledAt));
-          })
-          .catch(() => {});
-      } else if (isManager) {
-        apiGet<CreateProjectOptions>("/api/projects/options")
-          .then((opts) => {
-            if (active) setUsers(opts.users);
-          })
-          .catch(() => {});
-      }
-      apiGet<{ sites: SiteRow[] }>(`/api/projects/${project.id}/sites`)
-        .then((res) => {
-          if (active) setSites(res.sites.filter((s) => !s.archivedAt));
-        })
-        .catch(() => {});
-    }
     return () => {
       active = false;
     };
-  }, [project.id, canEditMembers, isAdmin, isManager]);
+  }, [project.id]);
+
+  useEffect(() => {
+    if (!canEditMembers || role !== "FIELD") return;
+    let active = true;
+    async function loadSites(): Promise<void> {
+      const siteOptions: SiteRow[] = [];
+      let cursor: string | null = null;
+      do {
+        const params = new URLSearchParams({ limit: "100" });
+        if (cursor) params.set("cursor", cursor);
+        const result: { sites: SiteRow[]; page: PageInfo } = await apiGet(`/api/projects/${project.id}/sites?${params}`);
+        siteOptions.push(...result.sites.filter((site) => !site.archivedAt));
+        cursor = result.page.nextCursor;
+      } while (active && cursor);
+      if (active) setSites(siteOptions);
+    }
+    void loadSites().catch(() => {
+      if (active) setError("Could not load sites.");
+    });
+    return () => { active = false; };
+  }, [canEditMembers, project.id, role]);
+
+  useEffect(() => {
+    if (!canEditMembers) return;
+    let active = true;
+    const { q, cursor } = candidateRequest;
+    const params = new URLSearchParams({ role, q });
+    if (cursor) params.set("cursor", cursor);
+
+    const timer = window.setTimeout(() => {
+      apiGet<ProjectMemberCandidatesResponse>(`/api/projects/${project.id}/members/candidates?${params}`)
+        .then(({ candidates: rows, page }) => {
+          if (!active) return;
+          setCandidates((previous) => (cursor ? [...previous, ...rows] : rows));
+          setNextCursor(page.nextCursor);
+          setCandidateStatus("ready");
+        })
+        .catch(() => {
+          if (active) setCandidateStatus("error");
+        });
+    }, cursor ? 0 : 200);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [canEditMembers, project.id, role, candidateRequest]);
+
+  function requestCandidates(q?: string, cursor: string | null = null): void {
+    if (!cursor) {
+      setUserId("");
+      setCandidates([]);
+      setNextCursor(null);
+    }
+    setCandidateStatus("loading");
+    setCandidateRequest((previous) => ({ q: q ?? previous.q, cursor }));
+  }
 
   async function addMember(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -126,7 +142,7 @@ export function TeamSection({
         siteId: role === "FIELD" ? siteId || null : null,
       });
       toast.success("Team member added to project.");
-      setUserId("");
+      requestCandidates();
       setSiteId("");
       const updated = await apiGet<{ members: ProjectMemberDto[] }>(`/api/projects/${project.id}/members`);
       setMembers(updated.members);
@@ -144,13 +160,12 @@ export function TeamSection({
       await apiDelete(`/api/projects/${project.id}/members/${member.id}`);
       toast.success(`${member.name} removed from project.`);
       setMembers((prev) => prev.filter((m) => m.id !== member.id));
+      requestCandidates();
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not remove member.");
     }
   }
-
-  const selectableUsers = users.filter((u) => (role === "FIELD" ? u.role === "field" : u.role !== "field" && u.role !== "donor"));
 
   const aside = canEditMembers ? (
     <Card>
@@ -167,9 +182,11 @@ export function TeamSection({
             <NativeSelect
               id="member-role"
               value={role}
+              disabled={saving}
               onChange={(e) => {
                 setRole(e.target.value as typeof role);
-                setUserId("");
+                setError(null);
+                requestCandidates("");
               }}
             >
               {!isOps ? (
@@ -182,34 +199,59 @@ export function TeamSection({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="member-user">{selectableUsers.length > 0 ? "Person" : "User ID"}</Label>
-            {selectableUsers.length > 0 ? (
-              <NativeSelect id="member-user" value={userId} onChange={(e) => setUserId(e.target.value)}>
-                <option value="">Choose person...</option>
-                {selectableUsers.map((u) => (
-                  <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-                ))}
-              </NativeSelect>
-            ) : (
-              <>
-                <Input
-                  id="member-user"
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  placeholder="Enter user ID (from Admin > People)"
-                />
-                <p className="text-xs text-slate-500">
-                  {role === "FIELD"
-                    ? "Enter the field coordinator's user ID or ask a System Admin to assign from the directory."
-                    : "No eligible users available."}
-                </p>
-              </>
-            )}
+            <Label htmlFor="member-search">Search people</Label>
+            <Input
+              ref={searchInput}
+              id="member-search"
+              type="search"
+              placeholder="Name or email"
+              maxLength={100}
+              value={candidateRequest.q}
+              disabled={saving}
+              onChange={(e) => requestCandidates(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="member-user">Person</Label>
+            <NativeSelect
+              ref={personSelect}
+              id="member-user"
+              value={userId}
+              onChange={(e) => setUserId(e.target.value)}
+              disabled={saving || candidates.length === 0}
+              aria-describedby="member-candidate-status"
+              required
+            >
+              <option value="">Choose a person</option>
+              {candidates.map(({ id, name, email }) => (
+                <option key={id} value={id}>{name} ({email})</option>
+              ))}
+            </NativeSelect>
+            <p id="member-candidate-status" role="status" className="text-xs text-slate-600">
+              {candidateStatus === "loading" && "Loading people…"}
+              {candidateStatus === "error" && "Could not load people."}
+              {candidateStatus === "ready" && candidates.length === 0 && "No eligible people found."}
+            </p>
+            {candidateStatus === "error" ? (
+              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => {
+                requestCandidates(candidateRequest.q, candidateRequest.cursor);
+                searchInput.current?.focus();
+              }}>
+                Try again
+              </Button>
+            ) : nextCursor && candidateStatus === "ready" ? (
+              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => {
+                requestCandidates(candidateRequest.q, nextCursor);
+                personSelect.current?.focus();
+              }}>
+                Load more people
+              </Button>
+            ) : null}
           </div>
           {role === "FIELD" ? (
             <div className="space-y-1.5">
               <Label htmlFor="member-site">Site</Label>
-              <NativeSelect id="member-site" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
+              <NativeSelect id="member-site" value={siteId} onChange={(e) => setSiteId(e.target.value)} disabled={saving} required>
                 <option value="">Choose site...</option>
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
@@ -218,7 +260,7 @@ export function TeamSection({
             </div>
           ) : null}
           {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
-          <Button type="submit" className="w-full" loading={saving}>
+          <Button type="submit" className="w-full" loading={saving} disabled={!userId || (role === "FIELD" && !siteId)}>
             <UserPlus aria-hidden="true" /> Add to project
           </Button>
         </form>
