@@ -118,7 +118,11 @@ describe("storage validation and permissions", () => {
     const res3 = await request(app).get("/api/storage/read-url?blobName=uploads/a/b.png");
     expect(res3.status).toBe(401);
     expect(res3.body).toEqual({
-      error: { code: "unauthenticated", message: "Authentication required." },
+      error: {
+        code: "unauthenticated",
+        message: "Authentication required.",
+        requestId: expect.any(String),
+      },
     });
   });
 
