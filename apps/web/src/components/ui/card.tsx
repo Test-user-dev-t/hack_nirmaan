@@ -1,12 +1,11 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** Card container primitive following shadcn/ui conventions. */
+/** Clean flat institutional panel matching Nirmaan CSR UI. */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-line bg-surface text-ink shadow-xs", className)} {...props} />;
+  return <div className={cn("rounded-lg border border-line bg-surface text-ink", className)} {...props} />;
 }
 
-/** Card header. Put actions beside the title with `actions`. */
 export function CardHeader({
   className,
   actions,
@@ -21,22 +20,18 @@ export function CardHeader({
   );
 }
 
-/** Card title heading. */
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-base font-semibold leading-6 text-ink", className)} {...props} />;
+  return <h2 className={cn("text-[17px] font-semibold leading-snug tracking-tight text-ink", className)} {...props} />;
 }
 
-/** Card subtitle / description text. */
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-ink-3", className)} {...props} />;
+  return <p className={cn("text-xs text-ink-3", className)} {...props} />;
 }
 
-/** Card body wrapper. */
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("px-5 pb-5", className)} {...props} />;
 }
 
-/** Card footer, for form actions. */
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-2 border-t border-line bg-surface-2/60 px-5 py-3 rounded-b-xl", className)} {...props} />;
+  return <div className={cn("flex items-center gap-2 rounded-b-lg border-t border-line bg-surface-2/60 px-5 py-3", className)} {...props} />;
 }
