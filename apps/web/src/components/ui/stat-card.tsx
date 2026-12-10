@@ -53,10 +53,10 @@ export function StatCard({
       ) : null}
     </>
   );
-  const frame = "relative block rounded-xl border border-line bg-surface p-5 shadow-xs";
+  const frame = "relative block rounded-lg border border-line bg-surface p-5";
   if (!href) return <div className={frame}>{body}</div>;
   return (
-    <Link href={href} className={cn(frame, "group transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-md")}>
+    <Link href={href} className={cn(frame, "group transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-surface-2/40")}>
       {body}
     </Link>
   );

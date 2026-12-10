@@ -1,31 +1,51 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Nirmaan mark: three rising blocks ("nirmaan" means building), in brand blue with a warm top block.
+ * Nirmaan mark: deep forest-green tile with serif "N" and warm gold accent dot.
  * Decorative; the wordmark beside it carries the name.
  */
 export function NirmaanMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("h-8 w-8", className)} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="#4f46e5" />
-      <rect x="6" y="18" width="6" height="8" rx="1.5" fill="#c7d2fe" />
-      <rect x="13" y="12" width="6" height="14" rx="1.5" fill="#ffffff" />
-      <rect x="20" y="6" width="6" height="20" rx="1.5" fill="#fbbf24" />
+    <svg viewBox="0 0 36 36" className={cn("h-8 w-8 shrink-0", className)} aria-hidden="true" focusable="false">
+      <rect width="36" height="36" rx="10" fill="#245d48" />
+      <text
+        x="15.5"
+        y="25.5"
+        textAnchor="middle"
+        fill="#fffdf5"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontWeight="700"
+        fontSize="22"
+      >
+        N
+      </text>
+      <circle cx="27.5" cy="11.5" r="2.75" fill="#d8be8d" />
     </svg>
   );
 }
 
-/** Mark plus "Nirmaan" and a small product line. `tone` is the background it sits on. */
+/** Mark plus "nirmaan" and "CSR workspace". `tone` is the background it sits on. */
 export function NirmaanLogo({ tone = "dark", size = "md" }: { tone?: "dark" | "light" | "auto"; size?: "md" | "lg" }) {
   return (
     <span className="flex items-center gap-2.5">
       <NirmaanMark className={size === "lg" ? "h-10 w-10" : "h-8 w-8"} />
       <span className="leading-tight">
-        <span className={cn("block font-bold tracking-tight", size === "lg" ? "text-xl" : "text-[15px]", tone === "dark" ? "text-white" : tone === "auto" ? "text-ink" : "text-slate-900")}>
-          Nirmaan
+        <span
+          className={cn(
+            "block font-bold tracking-tight",
+            size === "lg" ? "text-xl" : "text-[16px]",
+            tone === "dark" ? "text-[#fffdf5]" : tone === "auto" ? "text-ink" : "text-[#232d28]"
+          )}
+        >
+          nirmaan
         </span>
-        <span className={cn("block text-[11px] font-medium uppercase tracking-[0.12em]", tone === "dark" ? "text-blue-200/80" : tone === "auto" ? "text-ink-3" : "text-slate-500")}>
-          ImpactHub
+        <span
+          className={cn(
+            "block text-[10px] font-medium uppercase tracking-[0.12em]",
+            tone === "dark" ? "text-[#d8be8d]" : tone === "auto" ? "text-ink-3" : "text-[#636e65]"
+          )}
+        >
+          CSR workspace
         </span>
       </span>
     </span>

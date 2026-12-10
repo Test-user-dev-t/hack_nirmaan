@@ -11,10 +11,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { getOr404, requireManagerSession } from "@/lib/manager-page";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { cn } from "@/lib/utils";
 
 export default async function PartnerPage({ params }: { params: Promise<{ partnerId: string }> }) {
-  await requireManagerSession();
+  const { user } = await requireManagerSession();
+  const canManage = canManageInUi(user);
   const { partnerId } = await params;
   const { partner } = await getOr404<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partnerId)}`);
 
@@ -59,10 +61,12 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
             <FileText aria-hidden="true" />
             Partner report
           </Link>
-          <a href="#add-grant" className={buttonVariants()}>
-            <Plus aria-hidden="true" />
-            Add grant
-          </a>
+          {canManage ? (
+            <a href="#add-grant" className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              Add grant
+            </a>
+          ) : null}
           </>
         }
       />
@@ -141,12 +145,14 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         )}
       </Card>
 
-      <GrantForm
-        partnerId={partner.id}
-        cardId="add-grant"
-        title="Add a grant"
-        description="Record the sanctioned grant amount, currency, and agreement period."
-      />
+      {canManage ? (
+        <GrantForm
+          partnerId={partner.id}
+          cardId="add-grant"
+          title="Add a grant"
+          description="Record the sanctioned grant amount, currency, and agreement period."
+        />
+      ) : null}
 
       <Card className="overflow-hidden">
         <CardHeader>
@@ -204,12 +210,14 @@ export default async function PartnerPage({ params }: { params: Promise<{ partne
         )}
       </Card>
 
-      <PartnerForm
-        partnerId={partner.id}
-        values={partner}
-        title="Partner details"
-        description="Update the organisation name or primary contact."
-      />
+      {canManage ? (
+        <PartnerForm
+          partnerId={partner.id}
+          values={partner}
+          title="Partner details"
+          description="Update the organisation name or primary contact."
+        />
+      ) : null}
     </>
   );
 }

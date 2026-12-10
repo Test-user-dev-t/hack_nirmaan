@@ -1,14 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>
-    .tile { fill: #4f46e5; }
-    .low { fill: #c7d2fe; }
-    @media (prefers-color-scheme: dark) {
-      .tile { fill: #5b5ff0; }
-      .low { fill: #dbe7ff; }
-    }
-  </style>
-  <rect class="tile" width="32" height="32" rx="8"/>
-  <rect class="low" x="6" y="18" width="6" height="8" rx="1.5"/>
-  <rect x="13" y="12" width="6" height="14" rx="1.5" fill="#ffffff"/>
-  <rect x="20" y="6" width="6" height="20" rx="1.5" fill="#fbbf24"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#245d48"/>
+  <path d="M16 46V18h5l22 25V18h5v28h-5L21 22v24z" fill="#faf8ef"/>
+  <circle cx="48" cy="12" r="3" fill="#d3b77b"/>
 </svg>

@@ -1,15 +1,13 @@
 import Link from "next/link";
 import {
   ACTIVITY_STATE_LABELS,
-  REVIEWER_ROLES,
-  SUBMITTER_ROLES,
   formatDate,
-  hasRole,
   type CommentsResponse,
   type ProjectDetail,
   type ReportListItem,
   type SubmissionDetail,
 } from "@nirman/shared";
+import { canReviewInUi, canSubmitInUi, isOversightAdmin } from "@/lib/ui-permissions";
 import { CommentsPanel } from "@/components/reviews/comments-panel";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { StateBadge } from "@/components/submissions/state-badge";
@@ -87,7 +85,7 @@ export default async function SubmissionPage({
           }
           actions={
             <>
-              {!item.supersededById && hasRole(user, SUBMITTER_ROLES) ? (
+              {!item.supersededById && canSubmitInUi(user) ? (
                 <Link href={`${history}&corrects=${item.id}#submit`} className={buttonVariants({ variant: "outline" })}>
                   Correct this submission
                 </Link>
@@ -173,11 +171,15 @@ export default async function SubmissionPage({
               ))}
             </ol>
           )}
-          {hasRole(user, REVIEWER_ROLES) && !item.supersededById ? (
+          {canReviewInUi(user) && !item.supersededById ? (
             <div className="mt-4 border-t border-slate-200 pt-4">
               <h3 className="mb-3 font-semibold">{item.reviews.length ? "Change the decision" : "Your decision"}</h3>
               <ReviewForm submissionId={item.id} />
             </div>
+          ) : isOversightAdmin(user) ? (
+            <p className="mt-4 border-t border-line pt-3 text-xs text-ink-3">
+              Oversight view: review decisions are recorded by Partnership Managers.
+            </p>
           ) : null}
         </Section>
 

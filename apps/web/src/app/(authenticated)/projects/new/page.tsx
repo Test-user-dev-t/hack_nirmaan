@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Landmark } from "lucide-react";
-import { MANAGER_ROLES, hasRole, type CreateProjectOptions } from "@nirman/shared";
+import { type CreateProjectOptions } from "@nirman/shared";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { CreateProjectForm } from "@/components/projects/create-project-form";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,7 +12,7 @@ import { requireServerSession } from "@/lib/session";
 
 export default async function NewProjectPage() {
   const { user } = await requireServerSession();
-  if (!hasRole(user, MANAGER_ROLES)) {
+  if (!canManageInUi(user)) {
     redirect("/forbidden");
   }
   const { grants, users } = await apiGet<CreateProjectOptions>("/api/projects/options");

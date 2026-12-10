@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
-import { MANAGER_ROLES, hasRole } from "@nirman/shared";
 import { ApiRequestError } from "./api-error";
 import { apiGet } from "./api-server";
 import { requireServerSession } from "./session";
+import { canManageInUi } from "./ui-permissions";
 
-/** Partner and grant pages are for admin and partnership staff. */
+/** Partner and grant pages are for partnership staff (Admin uses Escalations, People, and Audit). */
 export async function requireManagerSession() {
   const session = await requireServerSession();
-  if (!hasRole(session.user, MANAGER_ROLES)) redirect("/forbidden");
+  if (!canManageInUi(session.user)) redirect("/forbidden");
   return session;
 }
 

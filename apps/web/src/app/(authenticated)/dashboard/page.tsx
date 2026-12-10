@@ -2,13 +2,18 @@ import Link from "next/link";
 import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanban, Plus } from "lucide-react";
 import {
   FIELD_SETUP_ROLES,
-  MANAGER_ROLES,
-  REVIEWER_ROLES,
   hasRole,
+  type AuditLogResponse,
+  type CheckQueueItem,
   type DashboardSummary,
   type OpsOverview,
+  type PeopleOptions,
   type ReviewQueueItem,
 } from "@nirman/shared";
+import { canManageInUi, canReviewInUi, isOversightAdmin } from "@/lib/ui-permissions";
+import { redirect } from "next/navigation";
+import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
+import { homePathFor } from "@/components/layout/nav-items";
 import {
   DueTargets,
   FreshnessChart,
@@ -16,6 +21,7 @@ import {
   ImpactCard,
   NeedsYou,
   PartnersChart,
+  PortfolioFinding,
   RecentlyUpdated,
   ReportingCard,
   TargetsChart,
@@ -43,8 +49,32 @@ const NEEDS_YOU_LIMIT = 6;
  */
 export default async function DashboardPage() {
   const { user } = await requireServerSession();
-  const isReviewer = hasRole(user, REVIEWER_ROLES);
-  const isManager = hasRole(user, MANAGER_ROLES);
+  if (user.role === "field" || user.role === "donor") {
+    redirect(homePathFor(user.role));
+  }
+  const firstName = user.name.split(" ")[0] ?? user.name;
+  if (isOversightAdmin(user)) {
+    const [summary, ops, checksRes, people, audit] = await Promise.all([
+      apiGet<DashboardSummary>("/api/dashboard/summary"),
+      apiGet<OpsOverview>("/api/ops/overview").catch(() => null),
+      apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").catch(() => ({ queue: [] as CheckQueueItem[] })),
+      apiGet<PeopleOptions>("/api/people"),
+      apiGet<AuditLogResponse>("/api/audit?limit=6"),
+    ]);
+    return (
+      <AdminDashboard
+        firstName={firstName}
+        summary={summary}
+        ops={ops}
+        checks={checksRes.queue}
+        people={people}
+        auditEntries={audit.entries}
+      />
+    );
+  }
+
+  const isReviewer = canReviewInUi(user);
+  const isManager = canManageInUi(user);
   const [summary, queue, ops] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
     isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue").then((r) => r.queue) : Promise.resolve([] as ReviewQueueItem[]),
@@ -54,7 +84,6 @@ export default async function DashboardPage() {
   const rows = summary.projects;
   const health = countByHealth(rows);
   const attention = summary.needsAttention;
-  const firstName = user.name.split(" ")[0] ?? user.name;
   const onTrackShare = rows.length ? (health.on_track / rows.length) * 100 : 0;
 
   const header = (
@@ -111,6 +140,8 @@ export default async function DashboardPage() {
   return (
     <>
       {header}
+
+      <PortfolioFinding rows={rows} onTrackShare={onTrackShare} onTrackCount={health.on_track} attentionCount={attention.length} />
 
       <section aria-label="Headline figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

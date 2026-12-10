@@ -3,18 +3,60 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, ClipboardCheck, CornerDownLeft, FolderKanban, Handshake, LayoutDashboard, Plus, Search } from "lucide-react";
-import { MANAGER_ROLES, hasRole, type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ClipboardCheck,
+  CornerDownLeft,
+  FolderKanban,
+  Handshake,
+  History,
+  Inbox,
+  LayoutDashboard,
+  LayoutGrid,
+  MapPin,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { type AuthenticatedUser, type PartnerListItem, type ProjectListItem } from "@nirman/shared";
+import { canManageInUi } from "@/lib/ui-permissions";
 import { apiGet } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS, type NavIconKey } from "./nav-items";
 
 const OPEN_EVENT = "nirman:open-command-palette";
 const MAX_PER_GROUP = 6;
-const PAGE_ICONS = { dashboard: LayoutDashboard, projects: FolderKanban, reviews: ClipboardCheck, partners: Handshake };
+const PAGE_ICONS: Record<NavIconKey, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  ops: Inbox,
+  escalations: AlertTriangle,
+  reviews: ClipboardCheck,
+  projects: FolderKanban,
+  partners: Handshake,
+  programs: LayoutGrid,
+  people: Users,
+  audit: History,
+  field: MapPin,
+  portal: ShieldCheck,
+  settings: Settings,
+};
 
 /** "G then D" style shortcuts, checked against the role's pages. */
-const GO_KEYS: Record<string, string> = { d: "/dashboard", p: "/projects", r: "/reviews", a: "/partners" };
+const GO_KEYS: Record<string, string> = {
+  d: "/dashboard",
+  e: "/escalations",
+  o: "/ops",
+  p: "/projects",
+  r: "/reviews",
+  a: "/partners",
+  g: "/programs",
+  u: "/people",
+  l: "/audit",
+  f: "/field",
+};
 
 interface Command {
   id: string;
@@ -36,11 +78,11 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-function useData(open: boolean, canSeePartners: boolean) {
+function useData(open: boolean, isStaff: boolean, canSeePartners: boolean) {
   const [projects, setProjects] = useState<ProjectListItem[] | null>(null);
   const [partners, setPartners] = useState<PartnerListItem[]>([]);
   useEffect(() => {
-    if (!open || projects) return;
+    if (!open || !isStaff || projects) return;
     apiGet<{ projects: ProjectListItem[] }>("/api/projects")
       .then((r) => setProjects(r.projects))
       .catch(() => setProjects([]));
@@ -49,7 +91,7 @@ function useData(open: boolean, canSeePartners: boolean) {
         .then((r) => setPartners(r.partners))
         .catch(() => setPartners([]));
     }
-  }, [open, projects, canSeePartners]);
+  }, [open, isStaff, projects, canSeePartners]);
   return { projects, partners };
 }
 
@@ -62,7 +104,7 @@ function buildCommands(user: AuthenticatedUser, projects: ProjectListItem[], par
     icon: PAGE_ICONS[item.icon],
     keywords: item.label,
   }));
-  const actions: Command[] = hasRole(user, MANAGER_ROLES)
+  const actions: Command[] = canManageInUi(user)
     ? [{ id: "new-project", group: "Actions", label: "Create a new project", href: "/projects/new", icon: Plus, keywords: "new add create project" }]
     : [];
   const projectItems: Command[] = projects.map((p) => ({
@@ -108,8 +150,9 @@ export function CommandPalette({ user }: { user: AuthenticatedUser }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const listId = useId();
+  const isStaff = user.role !== "field" && user.role !== "donor";
   const canSeePartners = NAV_ITEMS.some((item) => item.href === "/partners" && (!item.roles || item.roles.includes(user.role)));
-  const { projects, partners } = useData(open, canSeePartners);
+  const { projects, partners } = useData(open, isStaff, canSeePartners);
 
   const results = useMemo(
     () => filterCommands(buildCommands(user, projects ?? [], partners), query),
