@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ColumnChart, StackedBars, type ColumnDatum, type StackRow } from "@/components/charts/charts";
 import { Meter, SegmentedBar } from "@/components/charts/figures";
+import { findingChips } from "./finding-chips";
 import { HEALTH_COLOR, HEALTH_META, HEALTH_ORDER, HealthChip } from "./health-chip";
 
 /*
@@ -551,6 +552,8 @@ export function PortfolioFinding({
   attentionCount: number;
   onTrackShare: number;
 }) {
+  const chips = findingChips(rows);
+  const summarised = chips.shown.length < rows.length;
   return (
     <section
       aria-label="Portfolio finding"
@@ -569,8 +572,9 @@ export function PortfolioFinding({
               {formatCount(attentionCount)} {attentionCount === 1 ? "requires" : "require"} attention.
             </span>
           </h2>
+          {summarised && chips.shown.length > 0 ? <p className="text-xs text-ink-3">Most serious first.</p> : null}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {rows.map((row) => (
+            {chips.shown.map((row) => (
               <Link
                 key={row.id}
                 href={`/projects/${row.id}`}
@@ -585,6 +589,22 @@ export function PortfolioFinding({
                 {row.status === "on_track" ? row.code : `${row.code} ·`}
               </Link>
             ))}
+            {chips.moreAttention > 0 ? (
+              <Link
+                href="/projects?health=attention"
+                className="flex h-6 items-center rounded border border-dashed border-line px-2 text-[11px] font-medium text-warn-ink hover:bg-surface-2"
+              >
+                +{formatCount(chips.moreAttention)} more need attention
+              </Link>
+            ) : null}
+            {chips.onTrackHidden > 0 ? (
+              <Link
+                href="/projects?health=on_track"
+                className="flex h-6 items-center rounded border border-dashed border-line px-2 text-[11px] font-medium text-ok-ink hover:bg-surface-2"
+              >
+                {formatCount(chips.onTrackHidden)} on track
+              </Link>
+            ) : null}
           </div>
           {attentionCount > 0 ? (
             <Link
