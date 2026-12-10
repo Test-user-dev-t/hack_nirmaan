@@ -13,8 +13,9 @@ import {
   type NotificationList,
   type ReviewQueueItem,
 } from "@nirman/shared";
-import { ActionInboxWorkspace } from "@/components/inbox/action-inbox-workspace";
+import { ActionInboxWorkspace, type InboxQueue } from "@/components/inbox/action-inbox-workspace";
 import { PageHeader } from "@/components/ui/page-header";
+import { handleAccessError } from "@/lib/access";
 import { apiGet } from "@/lib/api-server";
 import { requireServerSession } from "@/lib/session";
 
@@ -22,36 +23,18 @@ export default async function InboxPage() {
   const { user } = await requireServerSession();
   if (!isStaffRole(user.role)) redirect(homePathFor(user.role));
 
-  const isReviewer = hasRole(user, REVIEWER_ROLES);
-  const canCheckField = hasRole(user, [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES]);
-  const canCheckExpense = hasRole(user, EXPENSE_CHECK_ROLES);
-
-  const [summary, notifRes, reviewsRes, checksRes, expensesRes] = await Promise.all([
+  const [summary, notifications, reviews, checks, expenses] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),
-    apiGet<NotificationList>("/api/notifications?limit=50").catch(() => ({
-      notifications: [],
-      unreadCount: 0,
-      nextBefore: null,
-    })),
-    isReviewer ? apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue?limit=50").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
-    canCheckField ? apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
-    canCheckExpense ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue?limit=50").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
-  ]);
+    apiGet<NotificationList>("/api/notifications?limit=20"),
+    hasRole(user, REVIEWER_ROLES) ? apiGet<InboxQueue<ReviewQueueItem>>("/api/reviews/queue?limit=10") : null,
+    hasRole(user, [...CHECKER_ROLES, ...ESCALATED_CHECKER_ROLES]) ? apiGet<InboxQueue<CheckQueueItem>>("/api/checks/queue?limit=10") : null,
+    hasRole(user, EXPENSE_CHECK_ROLES) ? apiGet<InboxQueue<ExpenseQueueItem>>("/api/notifications/expense-queue?limit=10") : null,
+  ]).catch(handleAccessError);
 
   return (
     <>
-      <PageHeader
-        title="Action Inbox"
-        description="Unified triage for decisions, escalated checks, bill verification, project risks, and unread alerts."
-      />
-      <ActionInboxWorkspace
-        reviews={reviewsRes.queue}
-        checks={checksRes.queue}
-        expenses={expensesRes.queue}
-        risks={summary.needsAttention}
-        initialNotifications={notifRes.notifications}
-        initialUnreadCount={notifRes.unreadCount}
-      />
+      <PageHeader title="Action Inbox" description="See what needs your attention and take the next step across your projects." />
+      <ActionInboxWorkspace reviews={reviews} checks={checks} expenses={expenses} risks={summary.needsAttention} notifications={notifications} />
     </>
   );
 }

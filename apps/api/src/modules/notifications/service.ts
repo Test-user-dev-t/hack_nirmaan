@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   appPathSchema,
+  idSchema,
   notificationListQuerySchema,
   notificationPreferenceSchema,
   pushSubscribeSchema,
@@ -75,16 +76,22 @@ const toItem = (row: Prisma.NotificationGetPayload<object>): NotificationItem =>
   readAt: row.readAt?.toISOString() ?? null,
 });
 
+const inboxPageQuery = notificationListQuerySchema.extend({ beforeId: idSchema.optional() })
+  .refine(({ before, beforeId }) => !beforeId || Boolean(before), { path: ["before"], message: "A cursor date is required." });
+
 /** The caller's own inbox, newest first. */
 export async function listNotifications(user: AuthenticatedUser, query: unknown): Promise<NotificationList> {
-  const q = notificationListQuerySchema.parse(query);
+  const q = inboxPageQuery.parse(query);
+  const before = q.before ? new Date(q.before) : undefined;
   const rows = await prisma.notification.findMany({
     where: {
       userId: user.id,
       ...(q.unreadOnly ? { readAt: null } : {}),
-      ...(q.before || q.since
-        ? { createdAt: { ...(q.before ? { lt: new Date(q.before) } : {}), ...(q.since ? { gt: new Date(q.since) } : {}) } }
-        : {}),
+      ...(q.since ? { createdAt: { gt: new Date(q.since) } } : {}),
+      ...(before ? { OR: [
+        { createdAt: { lt: before } },
+        ...(q.beforeId ? [{ createdAt: before, id: { lt: q.beforeId } }] : []),
+      ] } : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: q.limit + 1,
@@ -105,10 +112,10 @@ export async function unreadCount(user: AuthenticatedUser): Promise<{ unreadCoun
 export async function markRead(user: AuthenticatedUser, id: string): Promise<{ readAt: string }> {
   const readAt = new Date();
   const result = await prisma.notification.updateMany({ where: { id, userId: user.id, readAt: null }, data: { readAt } });
-  if (result.count === 0 && !(await prisma.notification.count({ where: { id, userId: user.id } }))) {
-    throw new ApiError(404, "not_found", "Notification not found.");
-  }
-  return { readAt: readAt.toISOString() };
+  if (result.count > 0) return { readAt: readAt.toISOString() };
+  const existing = await prisma.notification.findFirst({ where: { id, userId: user.id }, select: { readAt: true } });
+  if (!existing?.readAt) throw new ApiError(404, "not_found", "Notification not found.");
+  return { readAt: existing.readAt.toISOString() };
 }
 
 export async function markAllRead(user: AuthenticatedUser): Promise<{ marked: number }> {

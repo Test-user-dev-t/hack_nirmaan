@@ -1,299 +1,225 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCheck,
-  ClipboardCheck,
-  MailOpen,
-  Receipt,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, ClipboardCheck, Receipt, ShieldCheck } from "lucide-react";
 import {
   PROJECT_HEALTH_LABELS,
   formatAmount,
   formatDate,
   type CheckQueueItem,
   type ExpenseQueueItem,
-  type NotificationItem,
+  type NotificationList,
+  type PageInfo,
   type ProjectHealthRow,
   type ReviewQueueItem,
 } from "@nirman/shared";
-import { apiPost } from "@/lib/api-client";
-import { ApiRequestError } from "@/lib/api-error";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { toast } from "@/components/ui/toast";
+import { FieldChecksQueuePanel } from "@/components/reviews/secondary-queues";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { apiGet } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { InboxNotifications } from "./inbox-notifications";
+import { ExpenseInboxDetail } from "./expense-inbox-detail";
 
+export type InboxQueue<T> = { queue: T[]; page: PageInfo };
 type InboxFilter = "all" | "reviews" | "checks" | "expenses" | "risks" | "alerts";
 
-export function ActionInboxWorkspace({
-  reviews,
-  checks,
-  expenses,
-  risks,
-  initialNotifications,
-  initialUnreadCount,
-}: {
-  reviews: ReviewQueueItem[];
-  checks: CheckQueueItem[];
-  expenses: ExpenseQueueItem[];
+function submissionHref(projectId: string, id: string) {
+  return `/projects/${encodeURIComponent(projectId)}/submissions/${encodeURIComponent(id)}`;
+}
+
+export function ActionInboxWorkspace({ reviews, checks, expenses, risks, notifications }: {
+  reviews: InboxQueue<ReviewQueueItem> | null;
+  checks: InboxQueue<CheckQueueItem> | null;
+  expenses: InboxQueue<ExpenseQueueItem> | null;
   risks: ProjectHealthRow[];
-  initialNotifications: NotificationItem[];
-  initialUnreadCount: number;
+  notifications: NotificationList;
 }) {
-  const router = useRouter();
   const [filter, setFilter] = useState<InboxFilter>("all");
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
-  const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const counts = { reviews: reviews?.page.total ?? 0, checks: checks?.page.total ?? 0, expenses: expenses?.page.total ?? 0, risks: risks.length };
+  const openActions = counts.reviews + counts.checks + counts.expenses + counts.risks;
+  const filters: { id: InboxFilter; label: string }[] = [
+    { id: "all", label: "All work" },
+    ...(reviews ? [{ id: "reviews" as const, label: `Final reviews (${counts.reviews})` }] : []),
+    ...(checks ? [{ id: "checks" as const, label: `Field checks (${counts.checks})` }] : []),
+    ...(expenses ? [{ id: "expenses" as const, label: `Expense bills (${counts.expenses})` }] : []),
+    { id: "risks", label: `Project risks (${counts.risks})` },
+    { id: "alerts", label: "Alerts feed" },
+  ];
 
-  const openDecisionsCount = reviews.length + checks.length + expenses.length + risks.length;
+  const showQueue = (id: Exclude<InboxFilter, "all" | "alerts">) => filter === id || (filter === "all" && counts[id] > 0);
 
-  async function markRead(id: string): Promise<void> {
-    setBusyId(id);
+  return (
+    <div className="space-y-5">
+      <Card className="p-4">
+        <div role="group" aria-label="Filter inbox" className="flex flex-wrap gap-2">
+          {filters.map(({ id, label }) => (
+            <Button key={id} size="sm" variant={filter === id ? "default" : "outline"} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+              {label}
+            </Button>
+          ))}
+        </div>
+      </Card>
+
+      {filter !== "alerts" ? (
+        <section aria-label="Open responsibilities" className="space-y-4">
+          <div>
+            <h2 className="font-semibold text-slate-900">Waiting for action{filter === "all" ? ` (${openActions})` : ""}</h2>
+            <p className="text-sm text-slate-600">Work clears from its queue when you record the decision or resolve the issue.</p>
+          </div>
+          {filter === "all" && openActions === 0 ? (
+            <EmptyState icon={ClipboardCheck} title="You’re caught up" description="New reviews, field updates, bills and project risks will appear here." />
+          ) : null}
+          {reviews && showQueue("reviews") ? (
+            <QueueSection
+              key={queueKey(reviews, (item) => item.submissionId)}
+              title="Final reviews" description="Review the figures and record a decision."
+              endpoint="/api/reviews/queue" initial={reviews} id={(item) => item.submissionId}
+              render={(item) => (
+                <div className="space-y-1">
+                  <Badge variant="warning"><ClipboardCheck aria-hidden="true" /> {item.isCorrection ? "Correction" : "Awaiting approval"}</Badge>
+                  <Link className={taskLink} href={submissionHref(item.projectId, item.submissionId)}>{item.projectCode} · {item.projectName}</Link>
+                  <p className="text-sm text-slate-600">{formatDate(item.periodStart)} to {formatDate(item.periodEnd)} · {item.submittedByName}</p>
+                </div>
+              )}
+            />
+          ) : null}
+          {checks && showQueue("checks") ? (
+            <QueueSection
+              key={queueKey(checks, (item) => item.submissionId)}
+              title="Field checks" description="Check the site’s update before it goes for final review."
+              endpoint="/api/checks/queue" initial={checks} id={(item) => item.submissionId}
+              render={(item) => <FieldTask item={item} />}
+            />
+          ) : null}
+          {expenses && showQueue("expenses") ? (
+            <QueueSection
+              key={queueKey(expenses, (item) => item.expenseId)}
+              title="Expense bills" description="Check the supporting bill or ask for a correction."
+              endpoint="/api/notifications/expense-queue" initial={expenses} id={(item) => item.expenseId}
+              render={(item) => <ExpenseTask item={item} />}
+            />
+          ) : null}
+          {showQueue("risks") ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Project risks</CardTitle>
+                <CardDescription>Open the project to see what is overdue or behind plan.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {risks.length === 0 ? <p className="text-sm text-slate-600">No project risks need your attention.</p> : (
+                  <ul className="divide-y divide-slate-200">
+                    {risks.map((project) => (
+                      <li key={project.id} className="space-y-1 py-3">
+                        <Badge variant={project.status === "overdue" ? "danger" : "warning"}>
+                          <AlertTriangle aria-hidden="true" /> {PROJECT_HEALTH_LABELS[project.status]}
+                        </Badge>
+                        <Link href={`/projects/${project.id}`} className={taskLink}>{project.code} · {project.name}</Link>
+                        {project.reasons[0] ? <p className="text-sm text-slate-600">{project.reasons[0]}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+        </section>
+      ) : null}
+
+      <div hidden={filter !== "alerts" && filter !== "all"}>
+        <InboxNotifications initial={notifications} />
+      </div>
+    </div>
+  );
+}
+
+const taskLink = "block break-words font-semibold text-indigo-700 underline-offset-4 hover:underline";
+
+function queueKey<T>(initial: InboxQueue<T>, id: (item: T) => string) {
+  return initial.page.total + ":" + initial.queue.map(id).join(",");
+}
+
+function QueueSection<T>({ title, description, endpoint, initial, id, render }: {
+  title: string; description: string; endpoint: string; initial: InboxQueue<T>;
+  id: (item: T) => string; render: (item: T) => ReactNode;
+}) {
+  const [more, setMore] = useState<InboxQueue<T> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const next = (more?.page ?? initial.page).nextCursor;
+  const items = [...new Map([...initial.queue, ...(more?.queue ?? [])].map((row) => [id(row), row])).values()];
+
+  async function loadMore() {
+    if (!next) return;
+    setLoading(true);
+    setError(false);
     try {
-      await apiPost(`/api/notifications/${id}/read`, {});
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
-      router.refresh();
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not mark alert as read.");
+      const params = new URLSearchParams({ limit: "10", cursor: next });
+      const result = await apiGet<InboxQueue<T>>(`${endpoint}?${params}`);
+      setMore((previous) => ({ queue: [...(previous?.queue ?? []), ...result.queue], page: result.page }));
+    } catch {
+      setError(true);
     } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function markAllRead(): Promise<void> {
-    setBusyId("all");
-    try {
-      await apiPost("/api/notifications/read-all", {});
-      const now = new Date().toISOString();
-      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? now })));
-      setUnreadCount(0);
-      toast.success("Notification feed marked as read (open action queues remain until resolved).");
-      router.refresh();
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not mark all as read.");
-    } finally {
-      setBusyId(null);
+      setLoading(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-card">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { key: "all", label: `All (${openDecisionsCount + unreadCount})` },
-              { key: "reviews", label: `Final reviews (${reviews.length})` },
-              { key: "checks", label: `Field checks (${checks.length})` },
-              { key: "expenses", label: `Expense bills (${expenses.length})` },
-              { key: "risks", label: `Project risks (${risks.length})` },
-              { key: "alerts", label: `Alerts feed (${notifications.length})` },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                filter === f.key
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+    <Card>
+      <CardHeader><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
+      <CardContent>
+        {items.length === 0 ? <p className="text-sm text-slate-600">Nothing is waiting in this queue.</p> : (
+          <ul className="divide-y divide-slate-200">{items.map((row) => <li className="py-3" key={id(row)}>{render(row)}</li>)}</ul>
+        )}
+        {error ? <Alert variant="error" role="alert" title="Could not load more items. Try again." /> : null}
+        {next ? <Button className="mt-3" size="sm" variant="outline" loading={loading} onClick={() => void loadMore()}>Load more {title.toLowerCase()}</Button> : null}
+      </CardContent>
+    </Card>
+  );
+}
 
-        {unreadCount > 0 ? (
-          <Button type="button" size="sm" variant="outline" loading={busyId === "all"} onClick={() => void markAllRead()}>
-            <CheckCheck aria-hidden="true" /> Mark alerts read ({unreadCount})
-          </Button>
-        ) : null}
+function FieldTask({ item }: { item: CheckQueueItem }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0 space-y-1">
+        <Badge variant={item.escalated ? "danger" : "secondary"}><ShieldCheck aria-hidden="true" /> {item.escalated ? "Escalated" : "Waiting for first check"}</Badge>
+        <Link className={taskLink} href={submissionHref(item.projectId, item.submissionId)}>{item.projectCode} · {item.projectName}</Link>
+        <p className="text-sm text-slate-600">{item.siteName ?? "Project-wide"} · {item.submittedByName} · {item.waitingDays} days waiting</p>
       </div>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Check update</Button>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent className="[&_textarea]:placeholder:text-slate-600" title="Check this field update" description="Open the submission to review it, then record the first check.">
+          <FieldChecksQueuePanel items={[item]} />
+        </DrawerContent>
+      </Drawer>
+    </div>
+  );
+}
 
-      {filter !== "alerts" ? (
-        <section aria-label="Open responsibilities" className="space-y-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-base font-semibold text-slate-900">
-              Unresolved responsibilities ({openDecisionsCount})
-            </h2>
-            <p className="text-xs text-slate-500">Reading an alert does not close an open operational item.</p>
-          </div>
-
-          {openDecisionsCount === 0 ? (
-            <EmptyState
-              icon={ClipboardCheck}
-              title="You are caught up on decisions"
-              description="No reviews, escalated field checks, queried bills, or overdue/at-risk project alerts need action right now."
-            />
-          ) : (
-            <div className="space-y-3">
-              {(filter === "all" || filter === "risks") &&
-                risks.map((p) => (
-                  <Card key={`risk-${p.id}`}>
-                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700">
-                          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link href={`/projects/${p.id}`} className="text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                              {p.code} · {p.name}
-                            </Link>
-                            <Badge variant={p.status === "overdue" ? "danger" : "warning"}>
-                              {PROJECT_HEALTH_LABELS[p.status]}
-                            </Badge>
-                          </div>
-                          <p className="mt-0.5 text-xs text-slate-600">{p.reasons[0] ?? "Delivery attention needed."}</p>
-                        </div>
-                      </div>
-                      <Link href={`/projects/${p.id}`} className="text-xs font-semibold text-indigo-700 hover:underline">
-                        Open workspace →
-                      </Link>
-                    </CardContent>
-                  </Card>
-                ))}
-
-              {(filter === "all" || filter === "reviews") &&
-                reviews.map((r) => (
-                  <Card key={`rev-${r.submissionId}`}>
-                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                          <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link href={`/reviews?id=${r.submissionId}`} className="text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                              Final review: {r.projectCode} · {r.projectName}
-                            </Link>
-                            {r.isCorrection ? <Badge variant="info">Correction</Badge> : <Badge variant="warning">Awaiting approval</Badge>}
-                          </div>
-                          <p className="mt-0.5 text-xs text-slate-600">
-                            {formatDate(r.periodStart)} to {formatDate(r.periodEnd)} · submitted by {r.submittedByName}
-                          </p>
-                        </div>
-                      </div>
-                      <Link href={`/reviews?id=${r.submissionId}`} className="text-xs font-semibold text-indigo-700 hover:underline">
-                        Review figures →
-                      </Link>
-                    </CardContent>
-                  </Card>
-                ))}
-
-              {(filter === "all" || filter === "checks") &&
-                checks.map((c) => (
-                  <Card key={`chk-${c.submissionId}`}>
-                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-                          <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link href="/reviews?view=checks" className="text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                              Field first-check: {c.projectCode} · {c.projectName}
-                            </Link>
-                            <Badge variant={c.escalated ? "danger" : "warning"}>
-                              {c.escalated ? `Escalated (${c.waitingDays}d)` : `${c.waitingDays}d waiting`}
-                            </Badge>
-                          </div>
-                          <p className="mt-0.5 text-xs text-slate-600">
-                            {c.siteName ?? "Project-wide"} · submitted by {c.submittedByName}
-                          </p>
-                        </div>
-                      </div>
-                      <Link href="/reviews?view=checks" className="text-xs font-semibold text-indigo-700 hover:underline">
-                        Check submission →
-                      </Link>
-                    </CardContent>
-                  </Card>
-                ))}
-
-              {(filter === "all" || filter === "expenses") &&
-                expenses.map((e) => (
-                  <Card key={`exp-${e.expenseId}`}>
-                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                          <Receipt className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link href="/reviews?view=expenses" className="text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                              Verify bill: {e.currency} {formatAmount(e.amount)} · {e.category}
-                            </Link>
-                            <Badge variant={e.hasBill ? "success" : "warning"}>
-                              {e.hasBill ? "Bill uploaded" : "Missing bill"}
-                            </Badge>
-                          </div>
-                          <p className="mt-0.5 text-xs text-slate-600">
-                            {e.projectCode} · {e.description}
-                          </p>
-                        </div>
-                      </div>
-                      <Link href="/reviews?view=expenses" className="text-xs font-semibold text-indigo-700 hover:underline">
-                        Check bill →
-                      </Link>
-                    </CardContent>
-                  </Card>
-                ))}
-            </div>
-          )}
-        </section>
-      ) : null}
-
-      {filter === "all" || filter === "alerts" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Chronological notifications ({notifications.length})</CardTitle>
-            <CardDescription>System events delivered to your account. Unread alerts remain highlighted until acknowledged.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {notifications.length === 0 ? (
-              <EmptyState icon={Bell} title="No notifications yet" description="Events across your assigned projects appear here." />
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {notifications.map((n) => (
-                  <li key={n.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        {!n.readAt ? <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-600" aria-label="Unread" /> : null}
-                        <Link href={n.url || "/dashboard"} className={cn("font-medium hover:text-indigo-700", n.readAt ? "text-slate-700" : "text-slate-900")}>
-                          {n.title}
-                        </Link>
-                        {!n.readAt ? <Badge variant="info">Unread</Badge> : null}
-                      </div>
-                      <p className="text-xs text-slate-600">{n.body}</p>
-                      <p className="text-xs text-slate-400 tabular-nums">{formatDate(n.createdAt)}</p>
-                    </div>
-                    {!n.readAt ? (
-                      <Button type="button" size="sm" variant="ghost" loading={busyId === n.id} onClick={() => void markRead(n.id)}>
-                        <MailOpen aria-hidden="true" /> Mark read
-                      </Button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
+function ExpenseTask({ item }: { item: ExpenseQueueItem }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0 space-y-1">
+        <Badge variant={item.state === "queried" || !item.hasBill ? "warning" : "secondary"}>
+          <Receipt aria-hidden="true" /> {item.state === "queried" ? "Queried" : item.hasBill ? "Bill attached" : "Missing bill"}
+        </Badge>
+        <p className="break-words font-semibold text-slate-900">{item.currency} {formatAmount(item.amount)} · {item.category}</p>
+        <p className="break-words text-sm text-slate-600">{item.projectCode} · {item.description}</p>
+      </div>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Check bill</Button>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent title="Check this expense bill" description={`${item.projectCode} · ${item.projectName}`}>
+          <ExpenseInboxDetail item={item} />
+          <Link className={cn(buttonVariants({ variant: "link" }), "mt-4")} href={`/projects/${item.projectId}?tab=funds`}>Open project funds</Link>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

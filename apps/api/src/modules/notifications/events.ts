@@ -36,7 +36,7 @@ export function firstCheckDone(input: { projectId: string; submissionId: string;
             kind: "update_ready_for_review" as const,
             title: "An update is ready for review",
             body: `A checked field update for ${(await projectLabel(input.projectId)).code} is waiting for your review.`,
-            url: "/reviews",
+            url: `/projects/${input.projectId}/submissions/${input.submissionId}`,
             projectId: input.projectId,
             dedupeKey: `ready:${input.submissionId}`,
           }
@@ -54,15 +54,18 @@ export function firstCheckDone(input: { projectId: string; submissionId: string;
 
 /** The final review: the person who sent the update is told how it went. */
 export function reviewDone(input: { projectId: string; submissionId: string; submittedById: string; approved: boolean }) {
-  return notifySafely({
-    userIds: [input.submittedById],
-    kind: input.approved ? "update_verified" : "changes_requested",
-    title: input.approved ? "Your update was verified" : "Changes asked for on your update",
-    body: input.approved ? "Thank you. It now counts towards the project." : "Open your update to see what to fix, then send a corrected one.",
-    url: "/field",
-    projectId: input.projectId,
-    dedupeKey: `review:${input.submissionId}`,
-  });
+  return notifySafely((async () => {
+    const author = await prisma.user.findUnique({ where: { id: input.submittedById }, select: { role: true } });
+    return {
+      userIds: [input.submittedById],
+      kind: input.approved ? "update_verified" : "changes_requested",
+      title: input.approved ? "Your update was verified" : "Changes asked for on your update",
+      body: input.approved ? "Thank you. It now counts towards the project." : "Open your update to see what to fix, then send a corrected one.",
+      url: author?.role === "field" ? "/field" : `/projects/${input.projectId}/submissions/${input.submissionId}`,
+      projectId: input.projectId,
+      dedupeKey: `review:${input.submissionId}`,
+    };
+  })());
 }
 
 /** A field agent raised a problem: operations and partnership on the project should see it. */
@@ -99,8 +102,8 @@ export function expenseQueried(projectId: string, expenseId: string, recordedByI
     userIds: [recordedById],
     kind: "expense_queried",
     title: "Spending was queried",
-    body: "A spending entry needs a bill or an explanation. Open the project to see which one.",
-    url: `/projects/${projectId}`,
+    body: "A spending entry needs a bill or an explanation. Open the project’s Funds tab to follow up.",
+    url: `/projects/${projectId}?tab=funds`,
     projectId,
     dedupeKey: `expense-queried:${expenseId}`,
   });
@@ -123,17 +126,22 @@ export function reportIssued(projectId: string, snapshotId: string) {
 
 /** A funder asked about a report: the project's partnership managers. */
 export function funderQuestion(projectId: string, messageId: string, funderName: string) {
-  return notifySafely(
-    (async () => ({
+  return notifySafely((async () => {
+    const message = await prisma.reportMessage.findFirst({
+      where: { id: messageId, snapshot: { projectId } },
+      select: { snapshotId: true },
+    });
+    if (!message) return null;
+    return {
       userIds: await projectTeam(prisma, projectId, ["PARTNERSHIP_MANAGER"]),
-      kind: "funder_question" as const,
+      kind: "funder_question",
       title: "A funder asked about a report",
       body: `${funderName} wrote about a report for ${(await projectLabel(projectId)).code}.`,
-      url: `/projects/${projectId}`,
+      url: `/projects/${projectId}/reports/${message.snapshotId}`,
       projectId,
       dedupeKey: `funder-question:${messageId}`,
-    }))()
-  );
+    };
+  })());
 }
 
 /** Nirmaan answered a funder: that funder's contacts. */
