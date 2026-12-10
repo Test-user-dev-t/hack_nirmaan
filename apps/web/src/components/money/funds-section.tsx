@@ -1,6 +1,7 @@
 import { formatAmount, formatDate, type ProjectMoney } from "@nirman/shared";
 import { Money } from "@/components/partners/money";
 import { ArrowDownToLine, ArrowUpFromLine, Wallet } from "lucide-react";
+import { Meter } from "@/components/charts/figures";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SplitLayout } from "@/components/ui/split-layout";
 import { StatCard } from "@/components/ui/stat-card";
@@ -29,7 +30,7 @@ export async function FundsSection({
             </CardHeader>
             <CardContent>
               {money.grantOptions.length === 0 ? (
-                <p className="text-sm text-slate-500">Link a grant to this project before recording receipts.</p>
+                <p className="text-sm text-ink-3">Link a grant to this project before recording receipts.</p>
               ) : (
                 <ReceiptForm projectId={projectId} grants={money.grantOptions} />
               )}
@@ -49,11 +50,31 @@ export async function FundsSection({
       </>
     ) : null;
 
+  const allocatedTotal = money.grants.reduce((sum, g) => sum + Number(g.allocated), 0);
+  const receivedTotal = Number(money.received);
+  const spentTotal = Number(money.spent);
+  const receivedPct = allocatedTotal > 0 ? Math.round((receivedTotal / allocatedTotal) * 100) : 0;
+  const spentPct = receivedTotal > 0 ? Math.round((spentTotal / receivedTotal) * 100) : 0;
+
   return (
     <div className="space-y-6">
       <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Received" value={`${c} ${formatAmount(money.received)}`} icon={ArrowDownToLine} tone="emerald" />
-        <StatCard label="Spent" value={`${c} ${formatAmount(money.spent)}`} icon={ArrowUpFromLine} tone="amber" />
+        <StatCard
+          label="Received"
+          value={`${c} ${formatAmount(money.received)}`}
+          icon={ArrowDownToLine}
+          tone="emerald"
+          footer={allocatedTotal > 0 ? <Meter percent={receivedPct} color="var(--ok)" /> : undefined}
+          hint={allocatedTotal > 0 ? `${receivedPct}% of allocated funds received` : undefined}
+        />
+        <StatCard
+          label="Spent"
+          value={`${c} ${formatAmount(money.spent)}`}
+          icon={ArrowUpFromLine}
+          tone="amber"
+          footer={receivedTotal > 0 ? <Meter percent={spentPct} color="var(--warn)" /> : undefined}
+          hint={receivedTotal > 0 ? `${spentPct}% of received cash utilized` : undefined}
+        />
         <StatCard label="Balance (received minus spent)" value={`${c} ${formatAmount(money.balance)}`} icon={Wallet} tone="indigo" />
       </section>
 
@@ -64,7 +85,7 @@ export async function FundsSection({
         </CardHeader>
         {money.grants.length === 0 ? (
           <CardContent>
-            <p className="text-sm text-slate-500">No grant funds this project yet.</p>
+            <p className="text-sm text-ink-3">No grant funds this project yet.</p>
           </CardContent>
         ) : (
           <>
@@ -80,7 +101,7 @@ export async function FundsSection({
               <TBody>
                 {money.grants.map((grant) => (
                   <TR key={grant.grantId}>
-                    <TD className="font-medium text-slate-900">{grant.partnerName}: {grant.title}</TD>
+                    <TD className="font-medium text-ink">{grant.partnerName}: {grant.title}</TD>
                     <TD className={numeric}><Money currency={c} value={grant.allocated} /></TD>
                     <TD className={numeric}><Money currency={c} value={grant.received} /></TD>
                     <TD className={numeric}><Money currency={c} value={grant.notYetReceived} /></TD>
@@ -97,18 +118,18 @@ export async function FundsSection({
       <Card>
         <CardHeader><CardTitle>Funds received</CardTitle><CardDescription>Money that has arrived from donors, newest first.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          {money.receipts.length === 0 ? <p className="text-sm text-slate-500">No receipts recorded yet.</p> : (
-            <ul className="divide-y divide-slate-200">
+          {money.receipts.length === 0 ? <p className="text-sm text-ink-3">No receipts recorded yet.</p> : (
+            <ul className="divide-y divide-line">
               {money.receipts.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className={row.reversedById ? "text-slate-500 line-through" : "font-medium"}>
+                    <p className={row.reversedById ? "text-ink-3 line-through" : "font-medium text-ink"}>
                       <Money currency={c} value={row.amount} />
                     </p>
-                    <p className="text-slate-600">
+                    <p className="text-ink-2">
                       {row.reversesId ? "Reversal (cancels an earlier receipt)" : `${row.grantTitle} · ${row.reference ?? "No reference"}`}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-ink-3">
                       {formatDate(row.receivedOn)} · recorded by {row.recordedByName}
                       {row.reversedById ? " · Cancelled" : ""}
                     </p>
@@ -124,19 +145,19 @@ export async function FundsSection({
       <Card>
         <CardHeader><CardTitle>Spending</CardTitle><CardDescription>Corrections add a new entry; the original stays visible.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          {money.expenses.length === 0 ? <p className="text-sm text-slate-500">No spending recorded yet.</p> : (
-            <ul className="divide-y divide-slate-200">
+          {money.expenses.length === 0 ? <p className="text-sm text-ink-3">No spending recorded yet.</p> : (
+            <ul className="divide-y divide-line">
               {money.expenses.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className={row.supersededById ? "text-slate-500 line-through" : "font-medium"}>
+                    <p className={row.supersededById ? "text-ink-3 line-through" : "font-medium text-ink"}>
                       <Money currency={c} value={row.amount} /> · {row.category}
                     </p>
-                    <p className="break-words text-slate-600">
+                    <p className="break-words text-ink-2">
                       {row.description}
                       {row.milestoneTitle ? ` (${row.milestoneTitle})` : ""}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-ink-3">
                       {formatDate(row.spentOn)} · recorded by {row.recordedByName}
                       {row.supersedesId ? " · Correction" : ""}
                       {row.supersededById ? " · Replaced by a correction" : ""}

@@ -31,25 +31,25 @@ export function OverviewSection({ project }: { project: ProjectDetail }) {
           <CardTitle>About this project</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-6 text-sm lg:grid-cols-3">
-          <p className="break-words leading-6 text-slate-700 lg:col-span-2">{project.description ?? <span className="text-slate-500">No description.</span>}</p>
+          <p className="break-words leading-6 text-ink-2 lg:col-span-2">{project.description ?? <span className="text-ink-3">No description.</span>}</p>
           <dl className="space-y-3">
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Start date</dt>
-              <dd className="font-medium text-slate-900">{formatDate(project.startDate)}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-3">Start date</dt>
+              <dd className="font-medium text-ink">{formatDate(project.startDate)}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">End date</dt>
-              <dd className="font-medium text-slate-900">{formatDate(project.endDate)}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-3">End date</dt>
+              <dd className="font-medium text-ink">{formatDate(project.endDate)}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Funding</dt>
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-3">Funding</dt>
               {project.funding.length === 0 ? (
-                <dd className="text-slate-500">No grant linked.</dd>
+                <dd className="text-ink-3">No grant linked.</dd>
               ) : (
                 project.funding.map((row) => (
-                  <dd key={row.grantId} className="break-words">
-                    <span className="font-medium text-slate-900">{row.partnerName}</span>: {row.grantTitle},{" "}
-                    <span className="tabular-nums">{row.currency} {formatAmount(row.amount)}</span>
+                  <dd key={row.grantId} className="mt-1 break-words rounded-md border border-line bg-surface-2/60 px-2.5 py-1.5">
+                    <span className="font-medium text-ink">{row.partnerName}</span> · {row.grantTitle}
+                    <span className="figures block text-xs font-semibold text-brand-ink">{row.currency} {formatAmount(row.amount)}</span>
                   </dd>
                 ))
               )}

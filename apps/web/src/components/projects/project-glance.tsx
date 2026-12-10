@@ -11,14 +11,14 @@ const NUMBER = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 
 function Tile({ icon: Icon, label, children, href, action }: { icon: LucideIcon; label: string; children: React.ReactNode; href?: string; action?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 bg-white p-5">
-      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+    <div className="flex min-w-0 flex-col gap-2 bg-surface p-5">
+      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink-3">
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         {label}
       </p>
-      <div className="min-w-0 flex-1 text-sm text-slate-700">{children}</div>
+      <div className="min-w-0 flex-1 text-sm text-ink-2">{children}</div>
       {href && action ? (
-        <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+        <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
           {action}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
@@ -33,7 +33,7 @@ function Ring({ percent }: { percent: number }) {
   const filled = Math.min(100, Math.max(0, percent));
   return (
     <svg viewBox="0 0 64 64" className="h-16 w-16 shrink-0 -rotate-90" aria-hidden="true">
-      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-slate-100" />
+      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-surface-3" />
       <circle
         cx="32"
         cy="32"
@@ -43,7 +43,7 @@ function Ring({ percent }: { percent: number }) {
         strokeLinecap="round"
         pathLength={100}
         strokeDasharray={`${filled} 100`}
-        className={cn("motion-ring", filled >= 100 ? "stroke-emerald-500" : "stroke-indigo-600")}
+        className={cn("motion-ring", filled >= 100 ? "stroke-ok" : "stroke-brand")}
       />
     </svg>
   );
@@ -71,7 +71,7 @@ export async function ProjectGlance({ project }: { project: ProjectDetail }) {
   return (
     <section
       aria-label="Project at a glance"
-      className="grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-card sm:grid-cols-2 xl:grid-cols-4"
+      className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 xl:grid-cols-4"
     >
       <Tile icon={Target} label="Health">
         {row ? (
@@ -80,35 +80,35 @@ export async function ProjectGlance({ project }: { project: ProjectDetail }) {
             <p className="mt-2">{row.reasons[0] ?? "Milestones, targets and updates are all on time."}</p>
           </>
         ) : (
-          <p className="text-slate-500">Not available.</p>
+          <p className="text-ink-3">Not available.</p>
         )}
       </Tile>
 
       <Tile icon={Flag} label="Next milestone" href={`${base}?tab=milestones`} action="All milestones">
         {milestone ? (
           <>
-            <p className="font-semibold text-slate-900">{milestone.title}</p>
-            <p className={cn("mt-1 flex items-center gap-1.5", milestone.status === "overdue" ? "font-medium text-red-700" : "text-slate-600")}>
+            <p className="font-semibold text-ink">{milestone.title}</p>
+            <p className={cn("mt-1 flex items-center gap-1.5", milestone.status === "overdue" ? "font-medium text-bad-ink" : "text-ink-3")}>
               <CalendarClock className="h-4 w-4" aria-hidden="true" />
               {milestone.status === "overdue" ? `Was due ${formatDate(milestone.targetDate)}` : `Due ${formatDate(milestone.targetDate)}`}
             </p>
           </>
         ) : (
-          <p className="text-slate-500">No milestones planned yet.</p>
+          <p className="text-ink-3">No milestones planned yet.</p>
         )}
       </Tile>
 
       <Tile icon={Send} label="Latest update" href={`${base}?tab=progress`} action="See progress">
         {row?.latestSubmissionAt ? (
           <>
-            <p className="font-semibold text-slate-900">{formatDate(row.latestSubmissionAt)}</p>
-            <p className={cn("mt-1", stale ? "font-medium text-amber-700" : "text-slate-600")}>
+            <p className="font-semibold text-ink">{formatDate(row.latestSubmissionAt)}</p>
+            <p className={cn("mt-1", stale ? "font-medium text-warn-ink" : "text-ink-3")}>
               {relativeDays(row.latestSubmissionAt, summary.today)}
               {stale ? ", time for a new update" : ""}
             </p>
           </>
         ) : (
-          <p className="text-slate-500">No update sent yet.</p>
+          <p className="text-ink-3">No update sent yet.</p>
         )}
       </Tile>
 
@@ -117,16 +117,16 @@ export async function ProjectGlance({ project }: { project: ProjectDetail }) {
           <div className="flex items-center gap-3">
             {outcome.percentOfTarget !== null ? <Ring percent={outcome.percentOfTarget} /> : null}
             <div className="min-w-0">
-              <p className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              <p className="text-2xl font-bold tracking-tight text-ink tabular-nums">
                 {NUMBER.format(Number(outcome.achieved))}
-                {outcome.target ? <span className="text-sm font-medium text-slate-500"> / {NUMBER.format(Number(outcome.target))}</span> : null}
+                {outcome.target ? <span className="text-sm font-medium text-ink-3"> / {NUMBER.format(Number(outcome.target))}</span> : null}
               </p>
-              <p className="truncate text-slate-600">{outcome.name}</p>
-              {outcome.percentOfTarget !== null ? <p className="text-xs text-slate-500">{outcome.percentOfTarget}% of target, approved only</p> : null}
+              <p className="truncate text-ink-2">{outcome.name}</p>
+              {outcome.percentOfTarget !== null ? <p className="text-xs text-ink-3">{outcome.percentOfTarget}% of target, approved only</p> : null}
             </div>
           </div>
         ) : (
-          <p className="text-slate-500">No KPIs yet.</p>
+          <p className="text-ink-3">No KPIs yet.</p>
         )}
       </Tile>
     </section>

@@ -17,8 +17,8 @@ import { ChangeTargetForm } from "./change-target-form";
 function Detail({ term, value }: { term: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{term}</dt>
-      <dd className="mt-0.5 text-sm font-medium break-words text-slate-900">{value}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-ink-3">{term}</dt>
+      <dd className="mt-0.5 text-sm font-medium break-words text-ink">{value}</dd>
     </div>
   );
 }
@@ -26,18 +26,18 @@ function Detail({ term, value }: { term: string; value: string }) {
 function VersionHistory({ kpi }: { kpi: KpiDto }) {
   return (
     <details open={kpi.commitments.length > 1}>
-      <summary className="cursor-pointer text-sm font-medium text-indigo-700 hover:text-indigo-900">
+      <summary className="cursor-pointer text-sm font-medium text-brand-ink hover:underline">
         Target history ({kpi.commitments.length})
       </summary>
       <ol className="mt-2 space-y-2">
         {kpi.commitments.map((commitment) => (
-          <li key={commitment.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-sm">
-            <p className="font-medium">
+          <li key={commitment.id} className="rounded-lg border border-line bg-surface-2/60 p-3 text-sm">
+            <p className="font-medium text-ink">
               Version {commitment.version}: {commitment.targetValue} {kpi.unit} by{" "}
               {formatDate(commitment.deadline)}
             </p>
-            <p className="break-words text-slate-700">Reason: {commitment.reason}</p>
-            <p className="text-xs text-slate-500">
+            <p className="break-words text-ink-2">Reason: {commitment.reason}</p>
+            <p className="text-xs text-ink-3">
               {commitment.changedByName}, {formatDate(commitment.createdAt)}
             </p>
           </li>
@@ -56,7 +56,7 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
         {kpi.milestoneTitle ? <CardDescription>Milestone: {kpi.milestoneTitle}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-4">
-        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-100 bg-slate-50/50 p-4 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-surface-2/50 p-4 sm:grid-cols-3">
           <Detail
             term="Current target"
             value={current ? `${current.targetValue} ${kpi.unit}` : "Not set"}
@@ -70,7 +70,7 @@ function KpiCard({ projectId, kpi, canManage }: { projectId: string; kpi: KpiDto
         <VersionHistory kpi={kpi} />
         {canManage ? (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-indigo-700 hover:text-indigo-900">Change target</summary>
+            <summary className="cursor-pointer text-sm font-medium text-brand-ink hover:underline">Change target</summary>
             <div className="mt-3">
               <ChangeTargetForm
                 projectId={projectId}
@@ -102,8 +102,14 @@ export function KpisSection({ project, canManage }: { project: ProjectDetail; ca
     <SplitLayout aside={aside} jumpLabel="Add a KPI">
       {project.kpis.length === 0 ? (
         <EmptyState icon={Target} title="No KPIs yet" description="KPIs are the numbers this project reports to donors." />
-      ) : (
+      ) : canManage ? (
         project.kpis.map((kpi) => <KpiCard key={kpi.id} projectId={project.id} kpi={kpi} canManage={canManage} />)
+      ) : (
+        <div className="grid gap-4 xl:grid-cols-2">
+          {project.kpis.map((kpi) => (
+            <KpiCard key={kpi.id} projectId={project.id} kpi={kpi} canManage={canManage} />
+          ))}
+        </div>
       )}
     </SplitLayout>
   );
