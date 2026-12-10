@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { currentUser, jsonBody, requireSession } from "@/http/middleware";
+import { listCalendar } from "./calendar";
+import { expenseBillLink, listInboxExpenses } from "./expense-inbox";
 import {
   getPreferences,
   getPushPublicKey,
@@ -13,14 +15,28 @@ import {
 } from "./service";
 
 /**
- * Mounted at /api/notifications. Every signed-in role has an inbox of its own, so each handler is
- * pinned to the caller: nobody can read, mark or register for anyone else.
+ * Mounted at /api/notifications. Messages and delivery settings belong to the caller. Staff work
+ * and calendar endpoints apply the project and role rules for the underlying records.
  */
 export const notificationsRouter = Router();
 notificationsRouter.use(requireSession);
 
 notificationsRouter.get("/", async (req, res) => {
   res.json(await listNotifications(currentUser(res), req.query));
+});
+
+notificationsRouter.get("/calendar{/:projectId}", async (req, res) => {
+  res.json(await listCalendar(currentUser(res), req.params.projectId));
+});
+
+notificationsRouter.get("/expense-queue", async (req, res) => {
+  res.json(await listInboxExpenses(currentUser(res), req.query));
+});
+
+notificationsRouter.get("/expense-bill/:projectId/:expenseId", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { url } = await expenseBillLink(currentUser(res), String(req.params.projectId), String(req.params.expenseId));
+  res.json({ url });
 });
 
 notificationsRouter.get("/unread-count", async (_req, res) => {

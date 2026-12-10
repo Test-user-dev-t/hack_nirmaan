@@ -1,31 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Archive,
-  CheckCircle2,
-  Eye,
   Plus,
   RotateCcw,
   ScrollText,
-  ShieldAlert,
   Tag,
   UserPlus,
   Users,
 } from "lucide-react";
 import {
-  ROLE_LABELS,
-  formatDate,
-  type AuditLogEntry,
-  type AuditLogResponse,
   type ExpenseCategoryRow,
   type PeopleOptions,
   type ReportKindRow,
   type Role,
-  type StaffRole,
 } from "@nirman/shared";
-import { apiGet, apiPatch, apiPost } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
 import { ApiRequestError } from "@/lib/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,14 +26,16 @@ import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { AuditPanel } from "./audit-panel";
+import { PeopleDirectory, type PersonAction } from "./people-directory";
+import { PersonActionDrawer } from "./person-action-drawer";
 
 const ADMIN_TABS = [
-  { id: "people", label: "People & Access", icon: Users },
-  { id: "catalog", label: "Catalog Masters", icon: Tag },
-  { id: "audit", label: "Immutable Audit Log", icon: ScrollText },
+  { id: "people", label: "People", icon: Users },
+  { id: "catalog", label: "Catalog", icon: Tag },
+  { id: "audit", label: "Audit", icon: ScrollText },
 ] as const;
 type AdminTab = (typeof ADMIN_TABS)[number]["id"];
 
@@ -72,9 +66,13 @@ export function AdminConsole({
   const [creatingUser, setCreatingUser] = useState(false);
   const [userError, setUserError] = useState<string | null>(null);
 
-  const [disableTargetId, setDisableTargetId] = useState<string | null>(null);
-  const [disableReason, setDisableReason] = useState("");
-  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [personAction, setPersonAction] = useState<PersonAction | null>(null);
+  const [auditOpened, setAuditOpened] = useState(false);
+
+  function selectTab(value: AdminTab) {
+    setTab(value);
+    if (value === "audit") setAuditOpened(true);
+  }
 
   // Catalog state
   const [categories, setCategories] = useState<ExpenseCategoryRow[]>(initialCategories);
@@ -82,15 +80,6 @@ export function AdminConsole({
   const [catName, setCatName] = useState("");
   const [kindLabel, setKindLabel] = useState("");
   const [catalogBusy, setCatalogBusy] = useState(false);
-
-  // Audit log state
-  const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
-  const [auditCursor, setAuditCursor] = useState<string | null>(null);
-  const [auditLoaded, setAuditLoaded] = useState(false);
-  const [auditLoading, setAuditLoading] = useState(false);
-  const [filterEntity, setFilterEntity] = useState("");
-  const [filterAction, setFilterAction] = useState("");
-  const [inspectedEntry, setInspectedEntry] = useState<AuditLogEntry | null>(null);
 
   async function refreshPeople(): Promise<void> {
     const res = await apiGet<PeopleOptions>("/api/people");
@@ -106,30 +95,6 @@ export function AdminConsole({
     setCategories(catRes.categories);
     setKinds(kindRes.kinds);
   }
-
-  const loadAudit = useCallback(async (cursor?: string | null, append = false): Promise<void> => {
-    setAuditLoading(true);
-    try {
-      const qs = new URLSearchParams({ limit: "30" });
-      if (filterEntity.trim()) qs.set("entityType", filterEntity.trim());
-      if (filterAction.trim()) qs.set("action", filterAction.trim());
-      if (cursor) qs.set("cursor", cursor);
-      const res = await apiGet<AuditLogResponse>(`/api/audit?${qs.toString()}`);
-      setAuditEntries((prev) => (append ? [...prev, ...res.entries] : res.entries));
-      setAuditCursor(res.nextCursor);
-      setAuditLoaded(true);
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not load audit trail.");
-    } finally {
-      setAuditLoading(false);
-    }
-  }, [filterEntity, filterAction]);
-
-  useEffect(() => {
-    if (tab === "audit" && !auditLoaded) {
-      void loadAudit(null, false);
-    }
-  }, [tab, auditLoaded, loadAudit]);
 
   async function createPerson(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -176,61 +141,6 @@ export function AdminConsole({
     }
   }
 
-  async function changeStaffRole(userId: string, role: StaffRole): Promise<void> {
-    setBusyUserId(userId);
-    try {
-      await apiPatch(`/api/people/${userId}/role`, { role });
-      toast.success(`Role updated to ${ROLE_LABELS[role]}.`);
-      await refreshPeople();
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not update role.");
-    } finally {
-      setBusyUserId(null);
-    }
-  }
-
-  async function disableUser(userId: string): Promise<void> {
-    if (!disableReason.trim()) return;
-    setBusyUserId(userId);
-    try {
-      await apiPost(`/api/people/${userId}/disable`, { reason: disableReason.trim() });
-      toast.success("Account suspended.");
-      setDisableTargetId(null);
-      setDisableReason("");
-      await refreshPeople();
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not disable account.");
-    } finally {
-      setBusyUserId(null);
-    }
-  }
-
-  async function enableUser(userId: string): Promise<void> {
-    setBusyUserId(userId);
-    try {
-      await apiPost(`/api/people/${userId}/enable`, {});
-      toast.success("Account re-enabled.");
-      await refreshPeople();
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not re-enable account.");
-    } finally {
-      setBusyUserId(null);
-    }
-  }
-
-  async function revokeContact(contactId: string, name: string): Promise<void> {
-    setBusyUserId(contactId);
-    try {
-      await apiPost(`/api/people/contacts/${contactId}/revoke`, {});
-      toast.success(`Portal access revoked for ${name}.`);
-      await refreshPeople();
-    } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not revoke access.");
-    } finally {
-      setBusyUserId(null);
-    }
-  }
-
   async function addCategory(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     if (!catName.trim()) return;
@@ -248,6 +158,7 @@ export function AdminConsole({
   }
 
   async function toggleCategory(row: ExpenseCategoryRow): Promise<void> {
+    setCatalogBusy(true);
     try {
       const action = row.archivedAt ? "restore" : "archive";
       await apiPost(`/api/catalog/expense-categories/${row.id}/${action}`, {});
@@ -255,6 +166,8 @@ export function AdminConsole({
       await refreshCatalog();
     } catch (err) {
       toast.error(err instanceof ApiRequestError ? err.message : "Could not update category.");
+    } finally {
+      setCatalogBusy(false);
     }
   }
 
@@ -275,6 +188,7 @@ export function AdminConsole({
   }
 
   async function toggleKind(row: ReportKindRow): Promise<void> {
+    setCatalogBusy(true);
     try {
       const action = row.archivedAt ? "restore" : "archive";
       await apiPost(`/api/catalog/report-kinds/${row.id}/${action}`, {});
@@ -282,6 +196,8 @@ export function AdminConsole({
       await refreshCatalog();
     } catch (err) {
       toast.error(err instanceof ApiRequestError ? err.message : "Could not update report kind.");
+    } finally {
+      setCatalogBusy(false);
     }
   }
 
@@ -297,7 +213,7 @@ export function AdminConsole({
     }
     event.preventDefault();
     const nextTab = ADMIN_TABS[nextIndex]!;
-    setTab(nextTab.id);
+    selectTab(nextTab.id);
     document.getElementById(`admin-tab-${nextTab.id}`)?.focus();
   }
 
@@ -317,7 +233,7 @@ export function AdminConsole({
                 aria-controls={`admin-panel-${t.id}`}
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
-                onClick={() => setTab(t.id)}
+                onClick={() => selectTab(t.id)}
                 onKeyDown={(event) => navigateTabs(event, index)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
@@ -333,216 +249,30 @@ export function AdminConsole({
 
         {tab === "people" ? (
           <Button type="button" onClick={() => setCreateOpen(true)}>
-            <UserPlus aria-hidden="true" /> Provision user
+            <UserPlus aria-hidden="true" /> Invite person
           </Button>
         ) : null}
       </div>
 
       <div>
         <div role="tabpanel" id="admin-panel-people" aria-labelledby="admin-tab-people" hidden={tab !== "people"} className="space-y-6">
-          <Card className="overflow-hidden">
-            <CardHeader>
-              <CardTitle>Nirmaan core staff ({peopleData.staff.length})</CardTitle>
-              <CardDescription>
-                Manage staff roles, project assignments, or suspend accounts immediately (sessions revoked on disable).
-              </CardDescription>
-            </CardHeader>
-            <Table caption="Nirmaan staff directory">
-              <THead>
-                <tr>
-                  <TH>Person</TH>
-                  <TH>Role</TH>
-                  <TH className={numeric}>Projects</TH>
-                  <TH>Status</TH>
-                  <TH className="text-right">Access control</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {peopleData.staff.map((member) => {
-                  const isSelf = member.id === currentUserId;
-                  return (
-                    <TR key={member.id}>
-                      <TD>
-                        <p className="font-medium text-slate-900">
-                          {member.name} {isSelf ? <span className="text-xs text-slate-500">(you)</span> : null}
-                        </p>
-                        <p className="text-xs text-slate-500">{member.email}</p>
-                        {member.disabledReason ? (
-                          <p className="mt-0.5 text-xs text-red-700">Reason: {member.disabledReason}</p>
-                        ) : null}
-                      </TD>
-                      <TD>
-                        <NativeSelect
-                          aria-label={`Role for ${member.name}`}
-                          value={member.role}
-                          disabled={isSelf || busyUserId === member.id}
-                          onChange={(e) => void changeStaffRole(member.id, e.target.value as StaffRole)}
-                          className="h-9 max-w-[13rem]"
-                        >
-                          <option value="admin">Admin</option>
-                          <option value="partnership">Partnership manager</option>
-                          <option value="ops">Operations manager</option>
-                        </NativeSelect>
-                      </TD>
-                      <TD className={numeric}>{member.projectCount}</TD>
-                      <TD>
-                        {member.disabledAt ? (
-                          <Badge variant="danger">Suspended</Badge>
-                        ) : (
-                          <Badge variant="success">Active</Badge>
-                        )}
-                      </TD>
-                      <TD className="text-right">
-                        {isSelf ? (
-                          <span className="text-xs text-slate-500">Protected</span>
-                        ) : member.disabledAt ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            loading={busyUserId === member.id}
-                            onClick={() => void enableUser(member.id)}
-                          >
-                            <CheckCircle2 aria-hidden="true" /> Re-enable
-                          </Button>
-                        ) : disableTargetId === member.id ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <Input
-                              value={disableReason}
-                              onChange={(e) => setDisableReason(e.target.value)}
-                              placeholder="Reason (e.g., Role transition)"
-                              aria-label={`Reason to disable ${member.name}`}
-                              className="w-48"
-                            />
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="destructive"
-                              loading={busyUserId === member.id}
-                              onClick={() => void disableUser(member.id)}
-                            >
-                              Suspend
-                            </Button>
-                            <Button type="button" size="sm" variant="ghost" onClick={() => setDisableTargetId(null)}>
-                              Cancel
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setDisableTargetId(member.id);
-                              setDisableReason("");
-                            }}
-                          >
-                            <ShieldAlert aria-hidden="true" /> Disable
-                          </Button>
-                        )}
-                      </TD>
-                    </TR>
-                  );
-                })}
-              </TBody>
-            </Table>
-          </Card>
-
-          <Card className="overflow-hidden">
-            <CardHeader>
-              <CardTitle>Field coordinators & donor portal contacts ({peopleData.people.length})</CardTitle>
-              <CardDescription>Scoped strictly to one site or their partner&apos;s issued reports.</CardDescription>
-            </CardHeader>
-            {peopleData.people.length === 0 ? (
-              <CardContent>
-                <p className="text-sm text-slate-500">No field coordinators or funder contacts provisioned yet.</p>
-              </CardContent>
-            ) : (
-              <Table caption="Field coordinators and funder contacts">
-                <THead>
-                  <tr>
-                    <TH>Person</TH>
-                    <TH>Role</TH>
-                    <TH>Scope</TH>
-                    <TH>Status</TH>
-                    <TH className="text-right">Action</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {peopleData.people.map((person) => (
-                    <TR key={`${person.id}-${person.contactId ?? person.role}`}>
-                      <TD>
-                        <p className="font-medium text-slate-900">{person.name}</p>
-                        <p className="text-xs text-slate-500">{person.email}</p>
-                      </TD>
-                      <TD>
-                        <Badge variant={person.role === "donor" ? "default" : "outline"}>
-                          {ROLE_LABELS[person.role]}
-                        </Badge>
-                      </TD>
-                      <TD className="text-xs text-slate-600">{person.scope}</TD>
-                      <TD>
-                        {person.disabledAt ? (
-                          <Badge variant="danger">Revoked / Suspended</Badge>
-                        ) : (
-                          <Badge variant="success">Active</Badge>
-                        )}
-                      </TD>
-                      <TD className="text-right">
-                        {person.role === "donor" && person.contactId && !person.disabledAt ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            loading={busyUserId === person.contactId}
-                            onClick={() => void revokeContact(person.contactId!, person.name)}
-                          >
-                            Revoke portal access
-                          </Button>
-                        ) : person.disabledAt ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            loading={busyUserId === person.id}
-                            onClick={() => void enableUser(person.id)}
-                          >
-                            Re-enable
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setDisableTargetId(person.id);
-                              setDisableReason("Site assignment ended");
-                            }}
-                          >
-                            Suspend
-                          </Button>
-                        )}
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            )}
-          </Card>
+          <PeopleDirectory data={peopleData} currentUserId={currentUserId} onAction={setPersonAction} />
         </div>
 
         <div role="tabpanel" id="admin-panel-catalog" aria-labelledby="admin-tab-catalog" hidden={tab !== "catalog"} className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Expense categories</CardTitle>
-              <CardDescription>Archived categories stay intact on historical spending rows.</CardDescription>
+              <CardDescription>Choose the categories people can use when recording spending.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={addCategory} className="flex gap-2">
                 <Input
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
-                  placeholder="New expense category..."
+                  required
+                  className="placeholder:text-slate-600"
+                  placeholder="New expense category…"
                   aria-label="New expense category"
                   maxLength={60}
                 />
@@ -550,13 +280,14 @@ export function AdminConsole({
                   <Plus aria-hidden="true" /> Add
                 </Button>
               </form>
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-slate-200 text-sm">
                 {categories.map((cat) => (
-                  <li key={cat.id} className="flex items-center justify-between py-2.5">
+                  <li key={cat.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span className={cat.archivedAt ? "text-slate-500 line-through" : "font-medium text-slate-900"}>
                       {cat.name}
                     </span>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => void toggleCategory(cat)}>
+                    {cat.archivedAt ? <Badge variant="secondary">Archived</Badge> : null}
+                    <Button type="button" size="sm" variant="ghost" disabled={catalogBusy} aria-label={`${cat.archivedAt ? "Restore" : "Archive"} ${cat.name}`} onClick={() => void toggleCategory(cat)}>
                       {cat.archivedAt ? (
                         <>
                           <RotateCcw aria-hidden="true" /> Restore
@@ -576,13 +307,15 @@ export function AdminConsole({
           <Card>
             <CardHeader>
               <CardTitle>Donor report kinds</CardTitle>
-              <CardDescription>Used when scheduling funder report due dates.</CardDescription>
+              <CardDescription>Choose the report types people can select when scheduling funder reports.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={addKind} className="flex gap-2">
                 <Input
                   value={kindLabel}
                   onChange={(e) => setKindLabel(e.target.value)}
+                  required
+                  className="placeholder:text-slate-600"
                   placeholder="e.g., Utilisation certificate"
                   aria-label="New report kind"
                   maxLength={80}
@@ -591,16 +324,16 @@ export function AdminConsole({
                   <Plus aria-hidden="true" /> Add
                 </Button>
               </form>
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-slate-200 text-sm">
                 {kinds.map((kind) => (
-                  <li key={kind.id} className="flex items-center justify-between py-2.5">
+                  <li key={kind.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <div>
                       <span className={kind.archivedAt ? "text-slate-500 line-through" : "font-medium text-slate-900"}>
                         {kind.label}
                       </span>
-                      <span className="ml-2 font-mono text-xs text-slate-500">{kind.key}</span>
+                      {kind.archivedAt ? <Badge className="ml-2" variant="secondary">Archived</Badge> : null}
                     </div>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => void toggleKind(kind)}>
+                    <Button type="button" size="sm" variant="ghost" disabled={catalogBusy} aria-label={`${kind.archivedAt ? "Restore" : "Archive"} ${kind.label}`} onClick={() => void toggleKind(kind)}>
                       {kind.archivedAt ? (
                         <>
                           <RotateCcw aria-hidden="true" /> Restore
@@ -618,101 +351,19 @@ export function AdminConsole({
           </Card>
         </div>
 
-        <Card role="tabpanel" id="admin-panel-audit" aria-labelledby="admin-tab-audit" hidden={tab !== "audit"} className="overflow-hidden">
-          <CardHeader>
-            <CardTitle>Governance audit log</CardTitle>
-            <CardDescription>Append-only cryptographic record of role changes, reviews, grants, and disbursements.</CardDescription>
-          </CardHeader>
-          <CardContent className="border-b border-slate-200 bg-slate-50/60">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void loadAudit(null, false);
-              }}
-              className="flex flex-wrap items-end gap-3"
-            >
-              <div className="space-y-1">
-                <Label htmlFor="audit-entity">Entity type</Label>
-                <Input
-                  id="audit-entity"
-                  value={filterEntity}
-                  onChange={(e) => setFilterEntity(e.target.value)}
-                  placeholder="e.g., project, user, report_due"
-                  className="w-48"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="audit-action">Action</Label>
-                <Input
-                  id="audit-action"
-                  value={filterAction}
-                  onChange={(e) => setFilterAction(e.target.value)}
-                  placeholder="e.g., create, approve, disable"
-                  className="w-44"
-                />
-              </div>
-              <Button type="submit" size="sm" variant="outline" loading={auditLoading}>
-                Apply filters
-              </Button>
-            </form>
-          </CardContent>
-          {auditEntries.length === 0 ? (
-            <CardContent>
-              <p className="text-sm text-slate-500">
-                {auditLoading ? "Loading audit trail..." : "No audit events match the selected filters."}
-              </p>
-            </CardContent>
-          ) : (
-            <>
-              <Table caption="Governance audit trail" density="compact">
-                <THead>
-                  <tr>
-                    <TH>Timestamp</TH>
-                    <TH>Actor</TH>
-                    <TH>Entity</TH>
-                    <TH>Action</TH>
-                    <TH className="text-right">Snapshot</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {auditEntries.map((entry) => (
-                    <TR key={entry.id}>
-                      <TD className="text-xs text-slate-500 tabular-nums">{formatDate(entry.createdAt)}</TD>
-                      <TD>
-                        <p className="text-xs font-medium text-slate-900">{entry.actorName ?? "System"}</p>
-                        {entry.actorRole ? <p className="text-xs text-slate-500">{ROLE_LABELS[entry.actorRole]}</p> : null}
-                      </TD>
-                      <TD className="font-mono text-xs text-slate-700">
-                        {entry.entityType} · {entry.entityId.slice(0, 10)}
-                      </TD>
-                      <TD>
-                        <Badge variant="outline">{entry.action}</Badge>
-                      </TD>
-                      <TD className="text-right">
-                        <Button type="button" size="sm" variant="ghost" onClick={() => setInspectedEntry(entry)}>
-                          <Eye aria-hidden="true" /> Inspect diff
-                        </Button>
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-              {auditCursor ? (
-                <CardContent className="border-t border-slate-200 flex justify-center py-3">
-                  <Button type="button" size="sm" variant="outline" loading={auditLoading} onClick={() => void loadAudit(auditCursor, true)}>
-                    Load older entries
-                  </Button>
-                </CardContent>
-              ) : null}
-            </>
-          )}
-        </Card>
+        <div role="tabpanel" id="admin-panel-audit" aria-labelledby="admin-tab-audit" hidden={tab !== "audit"}>
+          {auditOpened ? <AuditPanel people={peopleData} /> : null}
+        </div>
       </div>
+
+      {personAction ? (
+        <PersonActionDrawer action={personAction} onClose={() => setPersonAction(null)} onSave={refreshPeople} />
+      ) : null}
 
       <Drawer open={createOpen} onOpenChange={setCreateOpen}>
         <DrawerContent
-          title="Provision user account"
-          description="Staff, site-scoped field coordinators, and donor contacts each receive tailored workspace access."
+          title="Invite someone to Nirmaan"
+          description="Create an account, then share the temporary password with the person directly."
         >
         <form onSubmit={createPerson} className="space-y-4">
           <div className="space-y-1">
@@ -782,39 +433,6 @@ export function AdminConsole({
         </DrawerContent>
       </Drawer>
 
-      <Drawer open={inspectedEntry !== null} onOpenChange={(open) => { if (!open) setInspectedEntry(null); }}>
-        <DrawerContent
-          title={inspectedEntry ? `Audit: ${inspectedEntry.entityType} · ${inspectedEntry.action}` : "Audit detail"}
-          description={inspectedEntry ? `${inspectedEntry.actorName ?? "System"} · ${formatDate(inspectedEntry.createdAt)}` : undefined}
-        >
-        {inspectedEntry ? (
-          <div className="space-y-4 text-xs">
-            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div>
-                <dt className="text-slate-500">Entity ID</dt>
-                <dd className="font-mono text-slate-900">{inspectedEntry.entityId}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">IP address</dt>
-                <dd className="font-mono text-slate-900">{inspectedEntry.ipAddress ?? "—"}</dd>
-              </div>
-            </dl>
-            <div>
-              <p className="mb-1 font-semibold text-slate-700">Before</p>
-              <pre tabIndex={0} aria-label="Before changes" className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-700">
-                {JSON.stringify(inspectedEntry.beforeJson, null, 2) ?? "null"}
-              </pre>
-            </div>
-            <div>
-              <p className="mb-1 font-semibold text-slate-700">After</p>
-              <pre tabIndex={0} aria-label="After changes" className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900">
-                {JSON.stringify(inspectedEntry.afterJson, null, 2) ?? "null"}
-              </pre>
-            </div>
-          </div>
-        ) : null}
-        </DrawerContent>
-      </Drawer>
     </div>
   );
 }

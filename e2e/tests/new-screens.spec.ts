@@ -47,9 +47,9 @@ test("admin people exposes the provisioning form to keyboard users", async ({ pa
   await expect(page.getByRole("cell", { name: /compliance@nirman.org/ })).toBeVisible();
   await auditPage(page, "/admin people");
 
-  const provision = page.getByRole("button", { name: "Provision user" });
+  const provision = page.getByRole("button", { name: "Invite person" });
   await activate(page, provision);
-  const dialog = page.getByRole("dialog", { name: "Provision user account" });
+  const dialog = page.getByRole("dialog", { name: "Invite someone to Nirmaan" });
   await expect(dialog).toBeVisible();
   await tabTo(page, dialog.getByRole("textbox", { name: "Work email" }));
   await auditPage(page, "/admin provision user");
@@ -61,10 +61,10 @@ test("admin people exposes the provisioning form to keyboard users", async ({ pa
 test("admin catalog lets keyboard users reach both add fields", async ({ page }) => {
   await signIn(page, "admin");
   await page.goto("/admin");
-  await tabTo(page, page.getByRole("tab", { name: "People & Access" }));
+  await tabTo(page, page.getByRole("tab", { name: "People" }));
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Catalog Masters", selected: true })).toBeFocused();
-  const panel = page.getByRole("tabpanel", { name: "Catalog Masters" });
+  await expect(page.getByRole("tab", { name: "Catalog", selected: true })).toBeFocused();
+  const panel = page.getByRole("tabpanel", { name: "Catalog" });
   await expect(panel.getByRole("heading", { name: "Expense categories" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Donor report kinds" })).toBeVisible();
   await tabTo(page, page.getByRole("textbox", { name: "New expense category" }));
@@ -75,9 +75,9 @@ test("admin catalog lets keyboard users reach both add fields", async ({ page })
 test("admin audit opens record details with the keyboard", async ({ page }) => {
   await signIn(page, "admin");
   await page.goto("/admin");
-  await tabTo(page, page.getByRole("tab", { name: "People & Access" }));
+  await tabTo(page, page.getByRole("tab", { name: "People" }));
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: "Immutable Audit Log", selected: true })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Audit", selected: true })).toBeFocused();
   await expect(page.getByRole("heading", { name: "Governance audit log" })).toBeVisible();
   const action = page.getByRole("textbox", { name: "Action", exact: true });
   await tabTo(page, action);

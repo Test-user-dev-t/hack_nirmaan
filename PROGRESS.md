@@ -182,3 +182,11 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - "Preview PDF" draws the PDF with the edits without saving (`POST /api/projects/:id/reports/preview-pdf`). Unsaved edits are kept as a draft in the browser per project and period.
 - Generating freezes the edits in the snapshot (`dataJson.edits`, template version 3), so PDF, Excel (Summary, Comments and Photos sheets) and screen match. A frozen report has "Edit as a new version", which opens the generator with the same period and wording; the old version is unchanged.
 - No schema change. Tests: 3 API tests (edits frozen and cleaned, figures untouched, validation, preview permission) and a Playwright journey with axe.
+
+## Done (lane V6)
+
+- Administration has a searchable People directory with role and status filters, account invitations, guarded access changes, and project assignments. Catalog covers expense categories and report types. Audit supports date, actor, entity and action filters, changed-field details and filtered CSV download.
+- Project Team groups members by role and field coordinators by site. The existing candidate picker and membership guards drive assignment.
+- Action Inbox groups live queues and alerts, opens the relevant record, and records bill checks, field first-checks and alert reads. Calendar shows milestones, dated activities, report dues and grant instalments with project and type filters.
+- Dependency install, Prisma generation, typecheck, lint, production web build and PostgreSQL-backed workspace tests passed. Verified 203 API tests, 20 web tests, 12 shared tests, and all 33 Playwright tests against the seeded stack, including 390 px workflows and axe.
+- Next, publish the lane PR against `claude/ui-impacthub-final`. GitHub rejected the branch push with HTTP 403, and the connected GitHub write tool requires approval unavailable in this session. The shell lane is requested to sync unread state between the inbox and bell. The existing invite flow requires the admin to share temporary credentials directly.

@@ -106,6 +106,17 @@ describe("notifications (real Postgres)", () => {
       expect(await notify(prisma, { userIds: [ops.id], kind: "daily_digest", title: "t", body: "b", url: "/x", dedupeKey: "d" })).toBe(0);
     });
 
+    it("keeps alerts with the same timestamp across page boundaries", async () => {
+      const createdAt = new Date("2026-12-01T10:00:00Z");
+      await prisma.notification.createMany({ data: ["a", "b", "c"].map((id) => ({
+        id, userId: ops.id, kind: "daily_digest", title: id, body: "Body", url: "/dashboard", dedupeKey: id, createdAt,
+      })) });
+      const first = await listNotifications(ops, { limit: "2" });
+      expect(first.notifications.map(({ id }) => id)).toEqual(["c", "b"]);
+      const second = await listNotifications(ops, { before: first.nextBefore, beforeId: "b" });
+      expect(second.notifications.map(({ id }) => id)).toEqual(["a"]);
+    });
+
     it("pages with before and catches up with since", async () => {
       for (let i = 0; i < 3; i += 1) {
         await prisma.notification.create({
@@ -153,7 +164,7 @@ describe("notifications (real Postgres)", () => {
       });
       await createSubmissionCheck(ops, "nt-s", { decision: "PASSED" });
       await settle();
-      expect((await inbox(pm)).map((n) => n.kind)).toEqual(["update_ready_for_review"]);
+      expect(await inbox(pm)).toMatchObject([{ kind: "update_ready_for_review", url: `/projects/${P}/submissions/nt-s` }]);
       await createReview(pm, "nt-s", { decision: "APPROVED" });
       await settle();
       const mine = await inbox(field);
@@ -170,7 +181,7 @@ describe("notifications (real Postgres)", () => {
       });
       await askAboutReport(donor, "nt-snap", { body: "Why the dip?" });
       await settle();
-      expect((await inbox(pm)).map((n) => n.kind)).toEqual(["funder_question"]);
+      expect(await inbox(pm)).toMatchObject([{ kind: "funder_question", url: `/projects/${P}/reports/nt-snap` }]);
       await replyToFunder(pm, "nt-snap", { partnerId: "nt-fa", body: "Holiday." });
       await settle();
       expect((await inbox(donor)).map((n) => n.kind)).toEqual(["funder_reply"]);

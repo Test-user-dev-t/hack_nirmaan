@@ -41,6 +41,26 @@ describe("audit log (HTTP and Postgres)", () => {
     await admin.delete(`/api/audit/${entryId}`).expect(404);
   });
 
+  it("exports all entries matching the selected filters across page boundaries", async () => {
+    await prisma.auditLog.createMany({
+      data: Array.from({ length: 101 }, (_, index) => ({
+        actorId: adminId, entityType: "export-test", entityId: `matching-${index}`,
+        action: "disable", createdAt: new Date("2026-08-04T23:59:00Z"), afterJson: { reason: 'Leaving, "for good"' },
+      })).concat({
+        actorId: adminId, entityType: "export-test", entityId: "excluded-entry",
+        action: "disable", createdAt: new Date("2026-08-05T00:00:00Z"), afterJson: { reason: "Out of date" },
+      }),
+    });
+    const path = "/api/audit/export.csv?entityType=export-test&action=disable&from=2026-08-04&to=2026-08-04";
+    await outsider.get(path).expect(403);
+    await admin.get("/api/audit/export.csv?from=2026-08-05&to=2026-08-04").expect(400);
+    const response = await admin.get(path).expect(200).expect("Content-Type", /text\/csv/);
+    expect(response.headers["content-disposition"]).toContain("audit-log.csv");
+    expect(response.text.match(/"matching-\d+"/g)).toHaveLength(101);
+    expect(response.text).not.toContain("excluded-entry");
+    expect(response.text).toContain('""reason""');
+  });
+
   it("rejects UPDATE and DELETE in Postgres and keeps the original row", async () => {
     const where = { id: entryId };
     const entry = await prisma.auditLog.findUniqueOrThrow({ where });

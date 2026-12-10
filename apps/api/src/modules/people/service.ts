@@ -45,7 +45,7 @@ export async function getPeopleOptions(
   user: AuthenticatedUser | null | undefined
 ): Promise<PeopleOptions> {
   assertHasRole(user, ADMIN_ROLES);
-  const [sites, partners, field, contacts, staffRows] = await Promise.all([
+  const [sites, partners, field, contacts, staffRows, unassigned] = await Promise.all([
     prisma.site.findMany({
       where: { archivedAt: null },
       orderBy: [{ project: { name: "asc" } }, { name: "asc" }],
@@ -82,8 +82,18 @@ export async function getPeopleOptions(
         disabledAt: true,
         disabledReason: true,
         createdAt: true,
-        _count: { select: { projectMemberships: true } },
+        _count: { select: { projectMemberships: { where: { role: { not: "VIEWER" } } } } },
       },
+    }),
+    prisma.user.findMany({
+      where: {
+        OR: [
+          { role: "field", projectMemberships: { none: { role: "FIELD" } } },
+          { role: "donor", partnerContacts: { none: { revokedAt: null } } },
+        ],
+      },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, email: true, role: true, disabledAt: true },
     }),
   ]);
 
@@ -129,9 +139,42 @@ export async function getPeopleOptions(
         contactId: c.id,
         disabledAt: c.user.disabledAt?.toISOString() ?? null,
       })),
+      ...unassigned.map(({ disabledAt, role, ...row }) => ({
+        ...row,
+        role: role === "field" ? "field" as const : "donor" as const,
+        scope: role === "field" ? "No site assigned" : "No active funder contact",
+        disabledAt: disabledAt?.toISOString() ?? null,
+      })),
     ],
     staff,
   };
+}
+
+/** Explicit assignments for staff and field coordinators, or project links via active funder contacts. */
+export async function listPersonProjects(user: AuthenticatedUser, userId: unknown) {
+  assertHasRole(user, ADMIN_ROLES);
+  const id = idSchema.parse(userId);
+  const person = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+  if (!person) throw new ApiError(404, "not_found", "User not found.");
+
+  const projectFields = { id: true, code: true, name: true } satisfies Prisma.ProjectSelect;
+  if (person.role === "donor") {
+    const projects = await prisma.project.findMany({
+      where: { funding: { some: { grant: { partner: { contacts: { some: { userId: id, revokedAt: null } } } } } } },
+      select: projectFields,
+      orderBy: { code: "asc" },
+    });
+    return { projects: projects.map((project) => ({ ...project, role: null, siteName: null })) };
+  }
+
+  const assignments = await prisma.projectMember.findMany({
+    where: { userId: id, role: { not: "VIEWER" } },
+    select: { role: true, site: { select: { name: true } }, project: { select: projectFields } },
+    orderBy: { project: { code: "asc" } },
+  });
+  return { projects: assignments.map(({ project, role, site }) => ({
+    ...project, role, siteName: site?.name ?? null,
+  })) };
 }
 
 /**

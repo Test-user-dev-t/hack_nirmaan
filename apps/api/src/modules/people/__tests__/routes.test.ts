@@ -64,6 +64,33 @@ describe("people governance (HTTP and Postgres)", () => {
     ]));
   });
 
+  it("shows explicit project assignments to admins only", async () => {
+    const project = await prisma.project.create({
+      data: { code: "V6-ASSIGN", name: "Assigned project", startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-12-31"), createdById: adminId },
+    });
+    await prisma.projectMember.create({
+      data: { projectId: project.id, userId: "people-outsider", role: "PARTNERSHIP_MANAGER" },
+    });
+    const legacyProject = await prisma.project.create({
+      data: { code: "V6-LEGACY", name: "Legacy project", startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-12-31"), createdById: adminId },
+    });
+    await prisma.projectMember.create({
+      data: { projectId: legacyProject.id, userId: "people-outsider", role: "VIEWER" },
+    });
+    expect((await admin.get(people).expect(200)).body.staff).toContainEqual(
+      expect.objectContaining({ id: "people-outsider", projectCount: 1 }),
+    );
+    const path = `${people}/people-outsider/projects`;
+    const response = await admin.get(path).expect(200);
+    expect(response.body.projects).toEqual([{
+      id: project.id, code: project.code, name: project.name, role: "PARTNERSHIP_MANAGER", siteName: null,
+    }]);
+    await outsider.get(path).expect(403);
+    await admin.get(`${people}/missing-user/projects`).expect(404);
+  });
+
   it("rejects an admin changing their own role or disabling their own account", async () => {
     const change = await admin.patch(`${people}/${adminId}/role`).send({ role: "ops" }).expect(400);
     expect(change.body.error).toMatchObject({ code: "invalid_input", message: expect.stringMatching(/own role/) });
