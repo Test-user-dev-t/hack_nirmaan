@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDate, type SubmissionFormContext, type SubmissionListItem } from "@nirman/shared";
 import { Inbox } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
@@ -43,11 +44,11 @@ function History({ projectId, submissions }: { projectId: string; submissions: S
         {submissions.map((item) => (
           <TR key={item.id}>
             <TD>
-              <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+              <Link href={`/projects/${projectId}/submissions/${item.id}`} className="font-medium text-ink hover:text-brand-ink hover:underline">
                 {formatDate(item.periodStart)} to {formatDate(item.periodEnd)}
               </Link>
-              {item.supersedesId ? <span className="block text-xs text-slate-500">Correction of an earlier submission</span> : null}
-              {item.supersededById ? <span className="block text-xs text-amber-700">Corrected by a newer submission</span> : null}
+              {item.supersedesId ? <span className="block text-xs text-ink-3">Correction of an earlier submission</span> : null}
+              {item.supersededById ? <span className="block text-xs text-warn-ink">Corrected by a newer submission</span> : null}
             </TD>
             <TD className="hidden sm:table-cell">{item.submittedByName}</TD>
             <TD className="hidden md:table-cell tabular-nums">{formatDate(item.submittedAt)}</TD>
@@ -76,10 +77,24 @@ export async function ProgressSection({
     canSubmit ? loadForm(base, corrects) : null,
   ]);
 
+  const approvedCount = submissions.filter((s) => s.state === "approved").length;
+  const waitingCount = submissions.filter((s) => s.state === "submitted").length;
+  const returnedCount = submissions.filter((s) => s.state === "changes_requested").length;
+
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
+        <CardHeader
+          actions={
+            submissions.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {approvedCount > 0 ? <Badge variant="success">{approvedCount} approved</Badge> : null}
+                {waitingCount > 0 ? <Badge variant="warning">{waitingCount} waiting</Badge> : null}
+                {returnedCount > 0 ? <Badge variant="danger">{returnedCount} returned</Badge> : null}
+              </div>
+            ) : undefined
+          }
+        >
           <CardTitle>Submission history</CardTitle>
           <CardDescription>Only approved updates count towards KPIs and reports.</CardDescription>
         </CardHeader>
@@ -95,12 +110,12 @@ export async function ProgressSection({
           </CardHeader>
           <CardContent className="space-y-4">
             {form.context?.correcting ? (
-              <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">
+              <div className="rounded-lg border border-brand/30 bg-brand-soft p-3 text-sm text-ink">
                 <p>This sends a new submission. The earlier one stays in the history.</p>
                 {form.context.correcting.photoCount > 0 ? (
                   <p>Its photos stay with it. Add any photos the correction needs again.</p>
                 ) : null}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-brand-ink underline">
                   Cancel correction
                 </Link>
               </div>
@@ -108,9 +123,9 @@ export async function ProgressSection({
             {form.context ? (
               <SubmissionForm key={form.context.correcting?.id ?? "new"} projectId={projectId} context={form.context} />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-bad-ink">
                 {form.problem}{" "}
-                <Link href={`/projects/${projectId}?tab=progress`} className="text-indigo-800 underline">
+                <Link href={`/projects/${projectId}?tab=progress`} className="text-brand-ink underline">
                   Back to the form
                 </Link>
               </p>

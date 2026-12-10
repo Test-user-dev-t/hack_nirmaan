@@ -58,7 +58,7 @@ export async function ReportsSection({ projectId, canGenerate }: { projectId: st
                   return (
                     <TR key={report.id}>
                       <TD>
-                        <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
+                        <Link href={`/projects/${projectId}/reports/${report.id}`} className="font-medium text-ink hover:text-brand-ink hover:underline">
                           {period}
                         </Link>
                       </TD>
