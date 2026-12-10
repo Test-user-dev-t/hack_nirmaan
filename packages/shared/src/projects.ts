@@ -1,8 +1,19 @@
 import { z } from "zod";
 import { parseDateOnly } from "./dates";
-import { KPI_AGGREGATIONS, KPI_TYPES, REPORTING_FREQUENCIES } from "./enums";
+import { KPI_AGGREGATIONS, KPI_TYPES, PROJECT_HEALTH, PROJECT_STATUSES, REPORTING_FREQUENCIES } from "./enums";
+import { pageQuerySchema } from "./pagination";
 
 export const idSchema = z.string().trim().min(1).max(64);
+
+export const PROJECT_LIST_SORTS = ["code", "name", "health"] as const;
+export const projectListQuerySchema = pageQuerySchema.extend({
+  health: z.enum(PROJECT_HEALTH).or(z.literal("")).optional(),
+  programId: idSchema.or(z.literal("")).optional(),
+  status: z.enum(PROJECT_STATUSES).or(z.literal("")).optional(),
+  sort: z.enum(PROJECT_LIST_SORTS).or(z.literal("")).optional(),
+}).strict();
+
+export type ProjectListFilters = Pick<z.infer<typeof projectListQuerySchema>, "q" | "health" | "programId" | "status" | "sort">;
 
 export const PROJECT_TABS = ["overview", "milestones", "kpis", "progress", "funds", "reports", "team"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];

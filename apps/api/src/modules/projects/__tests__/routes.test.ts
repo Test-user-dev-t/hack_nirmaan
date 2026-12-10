@@ -147,6 +147,31 @@ describe("API routes (real Postgres, real sign-in)", () => {
     expect((await ops.get("/api/projects/options")).status).toBe(403);
   });
 
+  it("validates portfolio filters after checking the session and scopes all counts to visible projects", async () => {
+    const path = "/api/projects";
+    expect((await request(app).get(path).query({ health: "invalid" })).status).toBe(401);
+    for (const query of [{ health: "invalid" }, { sort: "invalid" }, { programId: "p".repeat(65) }, { cursor: "invalid" }]) {
+      const response = await ops.get(path).query(query);
+      expect(response.status).toBe(400);
+      expect(response.body.error.fieldErrors).toHaveProperty(Object.keys(query)[0]!);
+    }
+
+    const response = await ops.get(path).query({ q: "RT-1", sort: "health" });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      projects: [{ code: "RT-1", health: expect.any(String), programme: null }],
+      page: { total: 1, nextCursor: null },
+    });
+    const outside = await outsider.get(path).query({ q: "RT-1", limit: 1 });
+    expect(outside.status).toBe(200);
+    expect(outside.body).toEqual({
+      projects: [],
+      programmes: [],
+      page: { total: 0, limit: 1, nextCursor: null },
+      healthCounts: { overdue: 0, stale: 0, behind_plan: 0, on_track: 0 },
+    });
+  });
+
   it("submits and reads progress over HTTP with the right roles", async () => {
     const path = `/api/projects/${projectId}/submissions`;
     const body = {

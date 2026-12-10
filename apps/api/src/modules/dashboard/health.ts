@@ -1,4 +1,4 @@
-import { isLowerValue, type ProjectHealth } from "@nirman/shared";
+import { PROJECT_HEALTH, isLowerValue, type HealthCounts, type ProjectHealth } from "@nirman/shared";
 
 export const STALE_AFTER_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -57,4 +57,12 @@ export function computeProjectHealth(input: HealthInput): HealthResult {
   const status: ProjectHealth =
     late.length > 0 ? "overdue" : stale ? "stale" : behind.length > 0 ? "behind_plan" : "on_track";
   return { status, overdue: late.length > 0, stale, behindPlan: behind.length > 0, reasons };
+}
+
+export function healthSeverity(health: ProjectHealth): number {
+  return PROJECT_HEALTH.indexOf(health);
+}
+
+export function emptyHealthCounts(): HealthCounts {
+  return { overdue: 0, stale: 0, behind_plan: 0, on_track: 0 };
 }

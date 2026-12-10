@@ -18,6 +18,7 @@ import type { Role } from "./roles";
 import type { CommentTargetKind } from "./reviews";
 import type { ReportData } from "./reports";
 import type { Baseline } from "./submissions";
+import type { PageInfo } from "./pagination";
 
 export type ApiErrorCode =
   | "unauthenticated"
@@ -46,13 +47,30 @@ export interface MeResponse {
   sessionId: string;
 }
 
+export interface ProgrammeRef {
+  id: string;
+  name: string;
+}
+
+export type HealthCounts = Record<ProjectHealth, number>;
+
 export interface ProjectListItem {
   id: string;
   code: string;
   name: string;
   status: ProjectStatus;
+  health: ProjectHealth;
+  programme: ProgrammeRef | null;
   partners: string[];
   nextMilestoneDate: string | null;
+}
+
+export interface ProjectListResponse {
+  projects: ProjectListItem[];
+  page: PageInfo;
+  /** Counts across all visible rows matching search, programme and state, before health filtering. */
+  healthCounts: HealthCounts;
+  programmes: ProgrammeRef[];
 }
 
 export interface CommitmentDto {
@@ -210,6 +228,7 @@ export interface ProjectHealthRow {
   id: string;
   code: string;
   name: string;
+  programme: ProgrammeRef | null;
   partners: string[];
   status: ProjectHealth;
   /** Plain-language reasons, most severe first. Empty when on track. */
@@ -217,6 +236,11 @@ export interface ProjectHealthRow {
   latestSubmissionAt: string | null;
   /** Approved progress against target for each KPI, so the dashboard needs no call per project. */
   kpis: KpiProgress[];
+}
+
+export interface ProgrammeHealth {
+  programme: ProgrammeRef | null;
+  healthCounts: HealthCounts;
 }
 
 export interface DashboardSummary {
@@ -228,6 +252,7 @@ export interface DashboardSummary {
     staleProjects: number;
   };
   projects: ProjectHealthRow[];
+  programmeHealth: ProgrammeHealth[];
   /** Projects that are not on track, most severe first. */
   needsAttention: ProjectHealthRow[];
 }

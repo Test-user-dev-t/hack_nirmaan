@@ -144,3 +144,9 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 
 ## Next (after `feat/ui-impacthub` merge)
 - Re-run full Playwright + Axe suite (`npm run test:e2e`) when ready for final regression check before merging PR #61.
+
+## Done (lane U3)
+- Project pages return read-time health, programme, health counts and a next cursor. Search, programme, state, health and sort run on the API.
+- The dashboard uses the same health inputs and shows health counts by programme, including projects with no programme.
+- Verified against migrated PostgreSQL and checked filtering, cursor pagination and the programme drill-down in Chromium at 390 px. Full Playwright regression coverage is tracked in lane U6.
+- PR pending. GitHub denied the `claude/uif-u3` branch push with HTTP 403.
