@@ -25,10 +25,20 @@ export function DrawerContent({
   description?: string;
   footer?: React.ReactNode;
 }) {
+  const opener = React.useRef<HTMLElement | null>(null);
+
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="motion-fade fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[1px]" />
       <DialogPrimitive.Content
+        onOpenAutoFocus={() => {
+          const active = document.activeElement;
+          opener.current = active instanceof HTMLElement ? active : null;
+        }}
+        onCloseAutoFocus={() => {
+          // Controlled drawers can be opened by a row action outside a Radix trigger.
+          opener.current?.focus();
+        }}
         className={cn(
           "motion-drawer-in fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-2xl focus:outline-none",
           className

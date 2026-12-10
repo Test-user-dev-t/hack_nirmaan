@@ -468,7 +468,7 @@ export function FieldWorkspace({
               <CardDescription>Only mark consent when people in the photo agreed to donor sharing.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <label className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-4 text-center hover:border-indigo-400 hover:bg-indigo-50/30">
+              <label className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-4 text-center hover:border-indigo-400 hover:bg-indigo-50/30 has-focus-visible:ring-2 has-focus-visible:ring-indigo-600">
                 <Camera className="h-5 w-5 text-indigo-600" aria-hidden="true" />
                 <span className="text-sm font-medium text-slate-900">Tap to capture or choose site photos</span>
                 <span className="text-xs text-slate-500">Up to 10 MB each · Saved safely before submit</span>
@@ -529,11 +529,13 @@ export function FieldWorkspace({
                 <div key={idx} className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-3">
                   <Input
                     inputMode="decimal"
+                    aria-label="Amount (INR)"
                     placeholder="Amount (INR)"
                     value={exp.amount}
                     onChange={(e) => setExpenses((p) => p.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))}
                   />
                   <NativeSelect
+                    aria-label="Expense category"
                     value={exp.category}
                     onChange={(e) => setExpenses((p) => p.map((x, i) => (i === idx ? { ...x, category: e.target.value } : x)))}
                   >
@@ -543,6 +545,7 @@ export function FieldWorkspace({
                   </NativeSelect>
                   <div className="flex gap-1.5">
                     <Input
+                      aria-label="What was bought?"
                       placeholder="What was bought?"
                       value={exp.note}
                       onChange={(e) => setExpenses((p) => p.map((x, i) => (i === idx ? { ...x, note: e.target.value } : x)))}

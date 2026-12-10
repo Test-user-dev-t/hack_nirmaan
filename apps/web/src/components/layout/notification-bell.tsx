@@ -88,13 +88,14 @@ export function NotificationBell() {
       <DrawerTrigger asChild>
         <button
           type="button"
-          aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
           className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">Notifications</span>
           {unread > 0 ? (
             <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-semibold text-white tabular-nums">
               {unread > 99 ? "99+" : unread}
+              <span className="sr-only"> unread</span>
             </span>
           ) : null}
         </button>

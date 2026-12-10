@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-09 (by: AI)
+Last updated: 2026-12-10 (by: AI)
 
 ## Status snapshot
 Phase: Progress submission built on draft schema v0.1 (schema still pending Nirman review).
@@ -142,5 +142,9 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Fixed `/login` Show/Hide accessible mismatch, restored `Save decision` button label in `QueueDecision`, removed duplicate narrative note quote in `ReportStory`, and applied all pending local Prisma migrations.
 - Verified with `npm run lint` (0 errors, 0 warnings), `npm run typecheck`, `npm test -w @nirman/web` (5 files, 18 tests), and `npm run build -w apps/web` (22 routes compiled cleanly).
 
-## Next (after `feat/ui-impacthub` merge)
-- Re-run full Playwright + Axe suite (`npm run test:e2e`) when ready for final regression check before merging PR #61.
+## Done (lane U6)
+
+- Added keyboard and axe coverage for Action Inbox, Calendar, all three Administration tabs, Operations, Field at 390 px, the impact-only Funder Portal, and Programmes. Added direct-navigation refusal checks for all five roles.
+- Fixed contrast in the calendar and admin screens, keyboard navigation in admin tabs and audit details, field spending labels and photo-picker focus, notification badge naming, and drawer focus restoration.
+- Verified 29 Playwright tests against the seeded Express, Postgres, and Azurite stack, plus 155 API tests in a separate migrated database, 18 web tests, and 12 shared tests. Dependency install, Prisma generation, type checking, lint, and the web build passed.
+- Next, publish the lane branch and open its PR against `claude/ui-impacthub-final`. GitHub rejected the branch push from this session. Manual screen-reader and cross-browser checks remain open.

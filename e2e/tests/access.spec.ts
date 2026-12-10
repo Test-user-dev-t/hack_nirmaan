@@ -4,16 +4,39 @@ import { USERS, signIn, signOut, type DemoRole } from "./helpers";
 for (const role of Object.keys(USERS) as DemoRole[]) {
   test(`${role} can sign in and out`, async ({ page }) => {
     await signIn(page, role);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByText(USERS[role].email)).toBeVisible();
     await signOut(page);
+  });
+}
+
+const deniedScreens: Record<DemoRole, readonly [path: string, destination: string][]> = {
+  admin: [["/field", "/dashboard"], ["/portal", "/dashboard"]],
+  partnership: [["/admin", "/forbidden"]],
+  ops: [["/admin", "/forbidden"]],
+  field: [["/admin", "/forbidden"], ["/portal", "/field"], ["/inbox", "/field"], ["/calendar", "/field"]],
+  donor: [["/admin", "/forbidden"], ["/field", "/portal"], ["/ops", "/portal"], ["/programs", "/portal"]],
+};
+
+for (const role of Object.keys(USERS) as DemoRole[]) {
+  test(`${role} is refused on restricted screens`, async ({ page }) => {
+    await signIn(page, role);
+    for (const [path, destination] of deniedScreens[role]) {
+      await test.step(path, async () => {
+        await page.goto(path);
+        await expect(page).toHaveURL(destination);
+        const heading = destination === "/forbidden"
+          ? "You do not have access to this page"
+          : USERS[role].heading;
+        await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+      });
+    }
   });
 }
 
 test("a wrong password is refused with a visible message", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email address").fill(USERS.ops.email);
-  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByLabel("Password", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
