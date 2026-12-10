@@ -28,6 +28,7 @@ export type ApiErrorCode =
   | "bad_request"
   | "unsupported_media_type"
   | "payload_too_large"
+  | "length_required"
   | "conflict"
   | "rate_limited"
   | "internal_error";
@@ -38,6 +39,11 @@ export interface ApiErrorBody {
     code: ApiErrorCode;
     message: string;
     fieldErrors?: Record<string, string>;
+    /**
+     * Correlation id for this request, matching the `x-request-id` response header and the
+     * server log line. Quote it in a support request and the exact failure can be found.
+     */
+    requestId?: string;
   };
 }
 

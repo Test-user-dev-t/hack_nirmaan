@@ -12,7 +12,7 @@ import { currentUser, jsonBody, requireSession } from "@/http/middleware";
 import { prisma } from "@/lib/db";
 import { assertHasRole } from "@/lib/permissions";
 import { createReadSasUrl, createUploadSasUrl } from "./blob";
-import { countPhotosForUser, listPhotosForUser, toPhotoRecord } from "./queries";
+import { countPhotosForUser, listPhotosForUser, photoFilterFor, toPhotoRecord } from "./queries";
 import { assertCanReadPhoto } from "./service";
 import { sanitizeFileName } from "./validation";
 import { verifyUploadedPhoto } from "./verify";
@@ -23,7 +23,12 @@ storageRouter.get("/photos", requireSession, async (_req, res) => {
   assertHasRole(currentUser(res), ROLES);
   const page = parsePage(_req.query);
   const user = currentUser(res);
-  const [photos, total] = await Promise.all([listPhotosForUser(user, page), countPhotosForUser(user)]);
+  // One visibility filter for both queries: building it twice ran the evidence scan twice.
+  const where = await photoFilterFor(user);
+  const [photos, total] = await Promise.all([
+    listPhotosForUser(user, page, where),
+    countPhotosForUser(user, where),
+  ]);
   res.json({ photos, page: pageInfo(page, total, photos.length) });
 });
 

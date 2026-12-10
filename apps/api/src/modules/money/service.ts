@@ -22,7 +22,7 @@ import { today } from "@/modules/projects/today";
 import { activeExpenseCategoryNames, assertExpenseCategory } from "@/modules/catalog/service";
 import { assertInstalmentOpen } from "@/modules/partners/instalments";
 import { countableSubmissions } from "@/modules/progress/approved-data";
-import { currentExpenses, spendingByCategory, summarizeMoney } from "./balances";
+import { currentExpenses, spendingByCategory, summarizeMoney, type ReceiptInput } from "./balances";
 import { decodeExpense, encodeExpense, reversalReference, reversedReceiptId } from "./encoding";
 
 function notInFuture(date: Date, field: string): void {
@@ -60,13 +60,41 @@ async function verifiedFieldExpenses(
   return (row) => !row.submissionId || countable.has(row.submissionId);
 }
 
+/**
+ * Rows a caller has already read for its own use. Pass them and this function reads nothing:
+ * `getProjectMoney` fetches richer versions of all three for its response, and without this it
+ * queried `project_funding`, `fund_receipt` and `expense_entry` twice on every money page load.
+ * Both sets must be the project's complete, unfiltered rows — `until` is applied here instead.
+ */
+export interface MoneyRows {
+  funding: Awaited<ReturnType<typeof loadFunding>>;
+  receipts: readonly ({ receivedOn: Date } & ReceiptInput)[];
+  expenses: readonly {
+    id: string;
+    supersedesId: string | null;
+    submissionId: string | null;
+    spentOn: Date;
+    description: string;
+    amount: Prisma.Decimal.Value;
+  }[];
+}
+
 /** Funds and spending for one project, as of a date (inclusive) or now. */
-export async function loadMoneyTotals(projectId: string, until?: Date, periodStart?: Date) {
-  const [{ currency, funding }, receipts, expenses] = await Promise.all([
-    loadFunding(projectId),
-    prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
-    prisma.expenseEntry.findMany({ where: { projectId } }),
-  ]);
+export async function loadMoneyTotals(
+  projectId: string,
+  until?: Date,
+  periodStart?: Date,
+  rows?: MoneyRows
+) {
+  const [{ currency, funding }, allReceipts, expenses] = rows
+    ? [rows.funding, rows.receipts, rows.expenses]
+    : await Promise.all([
+        loadFunding(projectId),
+        prisma.fundReceipt.findMany({ where: { projectId, ...(until ? { receivedOn: { lte: until } } : {}) } }),
+        prisma.expenseEntry.findMany({ where: { projectId } }),
+      ]);
+  // Prefetched receipts are unfiltered, so the as-of date is applied here rather than in SQL.
+  const receipts = rows && until ? allReceipts.filter((r) => r.receivedOn.getTime() <= until.getTime()) : allReceipts;
   const counted = await verifiedFieldExpenses(projectId, expenses);
   // A correction replaces its original wherever it is dated, so filter by date after resolving.
   const current = currentExpenses(expenses.filter(counted)).filter((e) => !until || e.spentOn.getTime() <= until.getTime());
@@ -89,8 +117,7 @@ export async function getProjectMoney(
 ): Promise<ProjectMoney> {
   await assertProjectAccess(user, projectId, ROLES);
   const id = idSchema.parse(projectId);
-  const [totals, funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
-    loadMoneyTotals(id),
+  const [funding, receipts, expenses, milestones, expenseCategories] = await Promise.all([
     loadFunding(id),
     prisma.fundReceipt.findMany({
       where: { projectId: id },
@@ -114,6 +141,8 @@ export async function getProjectMoney(
     prisma.milestone.findMany({ where: { projectId: id }, orderBy: { targetDate: "asc" }, select: { id: true, title: true } }),
     activeExpenseCategoryNames(),
   ]);
+  // Totals are derived from the rows already read above, not fetched again.
+  const totals = await loadMoneyTotals(id, undefined, undefined, { funding, receipts, expenses });
 
   const reversedBy = new Map<string, string>();
   for (const row of receipts) {

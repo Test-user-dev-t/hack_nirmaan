@@ -5,9 +5,10 @@ updates with photo evidence, review and approval, a dashboard, donor reports (PD
 partners and grants, funds and spending, and daily reminders.
 
 - `apps/web`: Next.js screens (no database code)
-- `apps/api`: Express API, Prisma, Better Auth, and the reminders worker (`src/worker.ts`)
+- `apps/api`: Express API, Prisma, Better Auth, and the reminders worker (`src/worker.ts`) — see [apps/api/README.md](apps/api/README.md) for backend architecture, middleware order, probes, and logging
 - `packages/shared`: validation schemas, types and labels used by both
 - `e2e`: Playwright end-to-end tests
+- `docs`: [backend-architecture.html](docs/architecture/backend-architecture.html) (visual diagrams), [ERD.md](docs/ERD.md), [DEMO.md](docs/DEMO.md), [DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md), and OpenAPI specs in `docs/openapi/`
 
 ## Run locally (from a clean clone)
 
@@ -33,10 +34,15 @@ npm run db:migrate:deploy
 npm run db:seed        # demo users and project
 npm run db:seed:demo   # approved updates, an overdue and a stale project
 npm run dev            # web on http://localhost:3000, API on :4000
+npm run dev:api        # backend API only on http://localhost:4000
 ```
 
 Demo logins (password `NirmanDemo123!`): `admin@nirman.org`, `partnership@nirman.org`,
 `ops@nirman.org`. A five-minute walkthrough is in `docs/DEMO.md`.
+
+- **API health probes**: `/api/health/live` (process liveness), `/api/health/ready` (DB readiness), `/api/health` (combined).
+- **Live API docs (Swagger UI)**: set `ENABLE_API_DOCS="true"` in `.env` (non-production only) and open `http://localhost:4000/api/docs/` (`/api/openapi.json` serves the spec).
+- **Backend architecture & env vars**: see [apps/api/README.md](apps/api/README.md) and [.env.example](.env.example).
 
 Reminders run as a separate process: `npm run worker` (daily) or `npm run worker:once`.
 
@@ -78,6 +84,7 @@ npm run lint
 npm run typecheck
 npm test            # empties the database in DATABASE_URL; seed again afterwards
 npm run build
+npm run docs:openapi -w @nirman/api # regenerate docs/openapi/openapi.{json,yaml}
 npx playwright install chromium   # once
 npm run test:e2e    # against a running, freshly seeded app (E2E_BASE_URL, default :3000)
 ```

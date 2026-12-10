@@ -1,6 +1,7 @@
 import express, { type Request, type RequestHandler, type Response } from "express";
 import { assertProjectAccess, routeRefusal, type AuthenticatedUser } from "@/lib/permissions";
 import { ROLES } from "@nirman/shared";
+import { enrichContext } from "@/lib/logger";
 import { resolveSession } from "@/modules/auth/session";
 import { ApiError } from "./errors";
 
@@ -13,6 +14,7 @@ async function loadCaller(req: Request, res: Response): Promise<void> {
   if (session) {
     res.locals.user = session.user;
     res.locals.sessionId = session.sessionId;
+    enrichContext({ userId: session.user.id, role: session.user.role });
   }
 }
 
@@ -68,4 +70,51 @@ export const jsonBody: RequestHandler = (req, res, next) => {
     return;
   }
   parseJson(req, res, next);
+};
+
+/** Sign-in and the other auth writes are small; nothing legitimate comes close to this. */
+const AUTH_BODY_LIMIT_BYTES = 16 * 1024;
+
+/**
+ * Cap the request body on the Better Auth routes.
+ *
+ * Better Auth reads the raw request, so it is mounted ahead of `express.json({ limit: "100kb" })`
+ * and that limit never applies to it. Without this, a sign-in body is unbounded, and every attempt
+ * costs a password hash.
+ *
+ * This reads the declared length and nothing else. It deliberately does NOT attach a `data`
+ * listener to count a chunked body: doing so switches the request into flowing mode, and any
+ * asynchronous middleware added between here and `toNodeHandler` would then let chunks arrive
+ * before Better Auth attaches its own listener, silently truncating the body. A body with no
+ * declared length is refused with 411 instead, which is what that status exists for. Every HTTP
+ * client that posts a JSON string — browsers, fetch, curl, supertest — sets Content-Length, so
+ * this is not reachable in normal use.
+ */
+export const limitAuthBody: RequestHandler = (req, _res, next) => {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
+    next();
+    return;
+  }
+  const header = req.headers["content-length"];
+  if (header === undefined) {
+    // No body at all is fine; a streamed body we cannot measure is not.
+    if (req.headers["transfer-encoding"] === undefined) {
+      next();
+      return;
+    }
+    next(
+      new ApiError(411, "length_required", "Send this request with a Content-Length header.")
+    );
+    return;
+  }
+  const declared = Number(header);
+  if (!Number.isFinite(declared) || declared < 0) {
+    next(new ApiError(400, "bad_request", "Invalid Content-Length header."));
+    return;
+  }
+  if (declared > AUTH_BODY_LIMIT_BYTES) {
+    next(new ApiError(413, "payload_too_large", "The request is too large."));
+    return;
+  }
+  next();
 };

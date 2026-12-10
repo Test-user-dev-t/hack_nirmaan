@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler, Response } from "express";
 import { z } from "zod";
 import type { ApiErrorBody, ApiErrorCode } from "@nirman/shared";
+import { log } from "@/lib/logger";
 import { AuthorizationError } from "@/lib/permissions";
 import { ProjectInputError } from "@/modules/projects/errors";
 
@@ -18,8 +19,9 @@ export class ApiError extends Error {
 }
 
 export function sendError(res: Response, error: ApiError): void {
+  const requestId = typeof res.locals.requestId === "string" ? res.locals.requestId : undefined;
   const body: ApiErrorBody = {
-    error: { code: error.code, message: error.message, fieldErrors: error.fieldErrors },
+    error: { code: error.code, message: error.message, fieldErrors: error.fieldErrors, requestId },
   };
   res.status(error.status).json(body);
 }
@@ -79,6 +81,8 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     sendError(res, known);
     return;
   }
-  console.error("Unhandled API error:", error);
+  // The only place an unexpected error is recorded. The message sent to the caller stays generic;
+  // the stack goes to the log, correlated by request id so the two can be matched up.
+  log().error({ err: error }, "unhandled API error");
   sendError(res, new ApiError(500, "internal_error", "Something went wrong. Please try again."));
 };

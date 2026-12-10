@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { CHECK_REMINDER_DAYS, toDateOnly } from "@nirman/shared";
 import { prisma } from "@/lib/db";
+import { log } from "@/lib/logger";
 import { notify } from "./service";
 import { computeProjectHealth } from "@/modules/dashboard/health";
 import { isMilestoneDone, loadApprovedProgress } from "@/modules/progress/approved-data";
@@ -143,8 +144,11 @@ export function formatDigest(digest: Digest): string {
  * Deliver a digest: it goes into the person's inbox (and from there by push and email when those
  * are set up, via the delivery worker). Repeats for the same day are ignored.
  */
-export async function sendDigest(digest: Digest): Promise<boolean> {
-  await notify(prisma, {
+export async function sendDigest(
+  digest: Digest,
+  db: Parameters<typeof notify>[0] = prisma
+): Promise<boolean> {
+  await notify(db, {
     userIds: [digest.userId],
     kind: "daily_digest",
     title: "Today's reminders",
@@ -166,7 +170,10 @@ export interface ReminderRun {
  * The daily job. Each digest is stored as one audit_log row (entity "reminder_digest",
  * id "<userId>:<date>"), which is also what makes a second run on the same day do nothing.
  */
-export async function runReminders(today: Date, log: (line: string) => void = console.log): Promise<ReminderRun> {
+export async function runReminders(
+  today: Date,
+  trace: (line: string) => void = (line) => log().debug(line)
+): Promise<ReminderRun> {
   const date = toDateOnly(today);
   const digests = await buildDigests(today, await findProjectAlerts(today));
   let written = 0;
@@ -181,7 +188,7 @@ export async function runReminders(today: Date, log: (line: string) => void = co
         alreadyDone += 1;
         continue;
       }
-      const sent = await sendDigest(digest);
+      const sent = await sendDigest(digest, tx);
       await tx.auditLog.create({
         data: {
           actorId: null,
@@ -191,7 +198,7 @@ export async function runReminders(today: Date, log: (line: string) => void = co
           afterJson: { ...digest, sent } as unknown as Prisma.InputJsonObject,
         },
       });
-      log(formatDigest(digest) + (sent ? "\n  (sent to inbox)" : ""));
+      trace(formatDigest(digest) + (sent ? "\n  (sent to inbox)" : ""));
       written += 1;
     }
   });

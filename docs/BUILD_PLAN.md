@@ -1,5 +1,7 @@
 # Build plan
 
+> **Historical build log**: Slices 1–9 below are complete, and subsequent hardening added schema indexes, notifications delivery, and structured logging. For current backend architecture and schema documentation, see [apps/api/README.md](../apps/api/README.md) and [docs/ERD.md](ERD.md).
+
 Slices are built in order. Each one is a branch and a PR stacked on the previous slice
 (`main` <- #8 <- #9 <- ...), so merge them in order. Tick a slice when its PR is open.
 
