@@ -69,6 +69,7 @@ export default async function PartnersPage() {
   return (
     <>
       <PageHeader
+        eyebrow="FUNDING & PARTNERS"
         title="Partners"
         description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirmaan projects.`}
         actions={

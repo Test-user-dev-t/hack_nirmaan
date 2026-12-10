@@ -68,7 +68,7 @@ export default async function ProjectsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={oversightOnly ? "PORTFOLIO OVERSIGHT" : undefined}
+        eyebrow={oversightOnly ? "PORTFOLIO OVERSIGHT" : "PROJECT DELIVERY"}
         title="Projects"
         description={
           oversightOnly
