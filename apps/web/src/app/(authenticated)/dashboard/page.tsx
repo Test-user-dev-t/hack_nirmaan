@@ -3,12 +3,12 @@ import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, FolderKanba
 import {
   FIELD_SETUP_ROLES,
   MANAGER_ROLES,
-  REVIEWER_ROLES,
   hasRole,
   type DashboardSummary,
   type OpsOverview,
   type ReviewQueueItem,
 } from "@nirman/shared";
+import { canReviewInUi } from "@/lib/ui-permissions";
 import { redirect } from "next/navigation";
 import { homePathFor } from "@/components/layout/nav-items";
 import {
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
   if (user.role === "field" || user.role === "donor") {
     redirect(homePathFor(user.role));
   }
-  const isReviewer = hasRole(user, REVIEWER_ROLES);
+  const isReviewer = canReviewInUi(user);
   const isManager = hasRole(user, MANAGER_ROLES);
   const [summary, queue, ops] = await Promise.all([
     apiGet<DashboardSummary>("/api/dashboard/summary"),

@@ -4,16 +4,15 @@ import {
   MANAGER_ROLES,
   PROJECT_STATUS_LABELS,
   PROJECT_TABS,
-  EXPENSE_ROLES,
   RECEIPT_ROLES,
   REPORT_ROLES,
-  SUBMITTER_ROLES,
   formatDate,
   hasRole,
   projectTabSchema,
   type ProjectDetail,
   type ProjectTab,
 } from "@nirman/shared";
+import { canSpendInUi, canSubmitInUi } from "@/lib/ui-permissions";
 import { KpisSection } from "@/components/projects/kpis-section";
 import { MilestonesSection } from "@/components/projects/milestones-section";
 import { OverviewSection } from "@/components/projects/overview-section";
@@ -171,10 +170,10 @@ export default async function ProjectDetailPage({
           tab={tab}
           project={project}
           canManage={hasRole(user, MANAGER_ROLES)}
-          canSubmit={hasRole(user, SUBMITTER_ROLES)}
+          canSubmit={canSubmitInUi(user)}
           canReport={hasRole(user, REPORT_ROLES)}
           canReceive={hasRole(user, RECEIPT_ROLES)}
-          canSpend={hasRole(user, EXPENSE_ROLES)}
+          canSpend={canSpendInUi(user)}
           corrects={corrects}
         />
     </>

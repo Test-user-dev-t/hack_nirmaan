@@ -12,6 +12,7 @@ import {
   type ExpenseQueueItem,
   type OpsOverview,
 } from "@nirman/shared";
+import { canCheckExpensesInUi, canCheckFieldInUi, isOversightAdmin } from "@/lib/ui-permissions";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -38,13 +39,15 @@ export function OpsWorkspace({
   const [expenses, setExpenses] = useState(initialExpenses);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
-  const canCheckExpenses = hasRole(user, EXPENSE_CHECK_ROLES);
+  const canLoadExpenses = hasRole(user, EXPENSE_CHECK_ROLES);
+  const canDecideExpenses = canCheckExpensesInUi(user);
+  const readOnlyOversight = isOversightAdmin(user);
 
   async function refresh(): Promise<void> {
     const [nextOv, nextChecks, nextExp] = await Promise.all([
       apiGet<OpsOverview>("/api/ops/overview"),
       apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue?limit=50").then((r) => r.queue),
-      canCheckExpenses
+      canLoadExpenses
         ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue?limit=50").then((r) => r.queue)
         : Promise.resolve([] as ExpenseQueueItem[]),
     ]);
@@ -98,7 +101,12 @@ export function OpsWorkspace({
       <PageHeader
         eyebrow="OPERATIONS & VERIFICATION"
         title="Action centre"
-        description="First checks on field updates, finance verification on spending, and sites missing reports."
+        description={
+          readOnlyOversight
+            ? "Escalation oversight: track overdue field checks, pending bill verifications, and missing site reports."
+            : "First checks on field updates, finance verification on spending, and sites missing reports."
+        }
+        meta={readOnlyOversight ? <Badge variant="secondary">Oversight view · Read-only</Badge> : undefined}
       />
 
       <Card>
@@ -134,37 +142,45 @@ export function OpsWorkspace({
                     {item.isCorrection ? <Badge variant="info">Correction</Badge> : null}
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Input
-                    className="max-w-md"
-                    placeholder="Check note (required if asking for changes)"
-                    value={notes[item.submissionId] ?? ""}
-                    onChange={(e) => setNotes((prev) => ({ ...prev, [item.submissionId]: e.target.value }))}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busyId === item.submissionId}
-                    onClick={() => void decideSubmission(item, "CHANGES_REQUESTED")}
-                  >
-                    Request changes
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={busyId === item.submissionId}
-                    onClick={() => void decideSubmission(item, "PASSED")}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Pass check
-                  </Button>
-                </div>
+                {canCheckFieldInUi(user, item.escalated) ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Input
+                      className="max-w-md"
+                      placeholder="Check note (required if asking for changes)"
+                      value={notes[item.submissionId] ?? ""}
+                      onChange={(e) => setNotes((prev) => ({ ...prev, [item.submissionId]: e.target.value }))}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busyId === item.submissionId}
+                      onClick={() => void decideSubmission(item, "CHANGES_REQUESTED")}
+                    >
+                      Request changes
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={busyId === item.submissionId}
+                      onClick={() => void decideSubmission(item, "PASSED")}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Pass check
+                    </Button>
+                  </div>
+                ) : readOnlyOversight ? (
+                  <p className="mt-2 text-xs text-ink-3">
+                    {item.escalated
+                      ? "Escalated past 3 days — awaiting Operations or Partnership check."
+                      : "Awaiting Operations first check."}
+                  </p>
+                ) : null}
               </div>
             ))
           )}
         </CardContent>
       </Card>
 
-      {canCheckExpenses ? (
+      {canLoadExpenses ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -190,29 +206,31 @@ export function OpsWorkspace({
                     </div>
                     <Badge variant={item.state === "queried" ? "warning" : "secondary"}>{item.state}</Badge>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Input
-                      className="max-w-md"
-                      placeholder="Verification note (required if querying)"
-                      value={notes[item.expenseId] ?? ""}
-                      onChange={(e) => setNotes((prev) => ({ ...prev, [item.expenseId]: e.target.value }))}
-                    />
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busyId === item.expenseId}
-                      onClick={() => void decideExpense(item, "QUERIED")}
-                    >
-                      Query
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={busyId === item.expenseId}
-                      onClick={() => void decideExpense(item, "VERIFIED")}
-                    >
-                      Verify
-                    </Button>
-                  </div>
+                  {canDecideExpenses ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <Input
+                        className="max-w-md"
+                        placeholder="Verification note (required if querying)"
+                        value={notes[item.expenseId] ?? ""}
+                        onChange={(e) => setNotes((prev) => ({ ...prev, [item.expenseId]: e.target.value }))}
+                      />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busyId === item.expenseId}
+                        onClick={() => void decideExpense(item, "QUERIED")}
+                      >
+                        Query
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={busyId === item.expenseId}
+                        onClick={() => void decideExpense(item, "VERIFIED")}
+                      >
+                        Verify
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ))
             )}

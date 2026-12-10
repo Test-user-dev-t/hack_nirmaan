@@ -23,7 +23,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin", "partnership", "ops"] },
   { href: "/ops", label: "Action centre", icon: "ops", roles: ["admin", "partnership", "ops"] },
-  { href: "/reviews", label: "Review queue", icon: "reviews", roles: ["admin", "partnership"] },
+  { href: "/reviews", label: "Review queue", icon: "reviews", roles: ["partnership"] },
   { href: "/projects", label: "Projects", icon: "projects", roles: ["admin", "partnership", "ops"] },
   { href: "/partners", label: "Funding & partners", icon: "partners", roles: ["admin", "partnership"] },
   { href: "/programs", label: "Programmes", icon: "programs", roles: ["admin", "partnership"] },

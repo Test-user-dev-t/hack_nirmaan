@@ -21,7 +21,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { REVIEWER_ROLES, hasRole, type AuthenticatedUser } from "@nirman/shared";
+import { hasRole, type AuthenticatedUser } from "@nirman/shared";
+import { canReviewInUi } from "@/lib/ui-permissions";
 import { cn } from "@/lib/utils";
 import { apiGet } from "@/lib/api-client";
 import { NirmaanLogo, NirmaanMark } from "@/components/brand/logo";
@@ -131,7 +132,7 @@ export function ShellFrame({ user, initialCollapsed, children }: { user: Authent
 
 function Sidebar({ user, collapsed, onToggle }: { user: AuthenticatedUser; collapsed: boolean; onToggle: () => void }) {
   const pathname = usePathname();
-  const reviews = useReviewCount(hasRole(user, REVIEWER_ROLES));
+  const reviews = useReviewCount(canReviewInUi(user));
   const { unread, open: openInbox } = useNotifications();
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 

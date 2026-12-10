@@ -2,13 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ClipboardCheck } from "lucide-react";
 import {
-  REVIEWER_ROLES,
   formatDate,
-  hasRole,
   type ReviewQueueItem,
   type SubmissionDetail,
   type SubmissionListItem,
 } from "@nirman/shared";
+import { canReviewInUi } from "@/lib/ui-permissions";
 import { QueueDecision } from "@/components/reviews/queue-decision";
 import { QueueList, type QueueEntry } from "@/components/reviews/queue-list";
 import { compareValues, pickBaseline } from "@/components/reviews/review-comparison";
@@ -57,7 +56,7 @@ async function loadSelected(item: ReviewQueueItem) {
  */
 export default async function ReviewQueuePage({ searchParams }: { searchParams: Promise<{ id?: string | string[] }> }) {
   const { user } = await requireServerSession();
-  if (!hasRole(user, REVIEWER_ROLES)) redirect("/forbidden");
+  if (!canReviewInUi(user)) redirect("/forbidden");
   const query = await searchParams;
   const requestedId = typeof query.id === "string" ? query.id : undefined;
   const { queue } = await apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue");
