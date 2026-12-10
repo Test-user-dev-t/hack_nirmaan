@@ -84,6 +84,7 @@ export default async function ReviewQueuePage({
 
   const header = (
     <PageHeader
+      eyebrow="FINAL REVIEW"
       title="Review queue"
       description="Check each update against the last approved figures, then approve it or send it back."
       meta={
@@ -123,7 +124,7 @@ export default async function ReviewQueuePage({
   return (
     <>
       {header}
-      <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside aria-label="Queue" className={cn("lg:sticky lg:top-6", phoneShowsDetail && "hidden lg:block")}>
           <QueueList
             entries={queue.map((item) => toEntry(item, today))}
