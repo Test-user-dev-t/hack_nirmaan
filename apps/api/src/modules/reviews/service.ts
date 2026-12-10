@@ -1,5 +1,6 @@
+import { z } from "zod";
 import type { Prisma } from "@prisma/client";
-import type { PageRequest } from "@/lib/pagination";
+import { plainSearch, type PageRequest } from "@/lib/pagination";
 import {
   REVIEWER_ROLES,
   ROLES,
@@ -36,9 +37,9 @@ export async function createReview(
     select: {
       id: true,
       projectId: true,
-      submittedById: true,
+    submittedById: true,
       submittedBy: { select: { role: true } },
-      supersededBy: { select: { id: true } },
+    supersededBy: { select: { id: true } },
       checks: { where: { decision: "PASSED" }, take: 1, select: { id: true, checkerId: true } },
     },
   });
@@ -78,39 +79,73 @@ export async function createReview(
     await reviewDone({
       projectId: submission.projectId,
       submissionId: submission.id,
-      submittedById: submission.submittedById,
+    submittedById: submission.submittedById,
       approved: data.decision === "APPROVED",
     });
     return saved;
   });
 }
 
-function reviewQueueWhere(user: AuthenticatedUser): Prisma.SubmissionWhereInput {
+export const queueFiltersSchema = z.object({
+  project: idSchema.optional(),
+  programme: idSchema.optional(),
+  age: z.enum(["recent", "week", "fortnight"]).optional(),
+  q: z.string().trim().max(100).optional(),
+});
+
+type QueueFilters = z.infer<typeof queueFiltersSchema>;
+
+const DAY_MS = 86_400_000;
+
+function reviewQueueWhere(user: AuthenticatedUser, filters: QueueFilters = {}, now = Date.now()): Prisma.SubmissionWhereInput {
+  const weekAgo = new Date(now - 7 * DAY_MS);
+  const age = filters.age === "recent" ? { gt: weekAgo }
+    : filters.age === "week" ? { lte: weekAgo }
+    : filters.age === "fortnight" ? { lte: new Date(now - 14 * DAY_MS) }
+    : undefined;
+  const terms = (filters.q ?? "").split(/\s+/).filter(Boolean).map((term) => {
+    const contains = { contains: plainSearch(term), mode: "insensitive" } as const;
+    return { OR: [{ project: { name: contains } }, { project: { code: contains } }, { submittedBy: { name: contains } }] };
+  });
   return {
-      reviews: { none: {} },
-      supersededBy: { is: null },
-      submittedById: { not: user.id },
-      // Not updates this reviewer first-checked themselves.
-      checks: { none: { checkerId: user.id } },
-      // Field updates appear here only once they have passed the first check.
-      OR: [{ submittedBy: { role: { not: "field" } } }, { checks: { some: { decision: "PASSED" } } }],
-      project: staffProjectFilter(user),
+    AND: terms,
+    reviews: { none: {} },
+    supersededBy: { is: null },
+    submittedById: { not: user.id },
+    // Not updates this reviewer first-checked themselves.
+    checks: { none: { checkerId: user.id } },
+    // Field updates appear here only once they have passed the first check.
+    OR: [{ submittedBy: { role: { not: "field" } } }, { checks: { some: { decision: "PASSED" } } }],
+    project: { ...staffProjectFilter(user), id: filters.project, programTemplateId: filters.programme },
+    submittedAt: age,
   };
 }
 
-export async function countReviewQueue(user: AuthenticatedUser | null | undefined): Promise<number> {
+export async function reviewQueueProjects(user: AuthenticatedUser) {
+  return prisma.project.findMany({
+    where: { ...staffProjectFilter(user), submissions: { some: {} } },
+    orderBy: { code: "asc" },
+    select: { id: true, code: true, name: true, programTemplate: { select: { id: true, name: true } } },
+  });
+}
+
+export async function countReviewQueue(
+  user: AuthenticatedUser | null | undefined, filters?: QueueFilters, now?: number
+): Promise<number> {
   assertHasRole(user, REVIEWER_ROLES);
-  return prisma.submission.count({ where: reviewQueueWhere(user) });
+  return prisma.submission.count({ where: reviewQueueWhere(user, filters, now) });
 }
 
 /** Submissions nobody has reviewed yet, oldest first, in the projects the reviewer can see. */
 export async function listReviewQueue(
   user: AuthenticatedUser | null | undefined,
-  page?: PageRequest
-): Promise<ReviewQueueItem[]> {
+  page?: PageRequest,
+  filters?: QueueFilters,
+  now = Date.now()
+): Promise<(ReviewQueueItem & { waitingDays: number })[]> {
   assertHasRole(user, REVIEWER_ROLES);
   const rows = await prisma.submission.findMany({
-    where: reviewQueueWhere(user),
+    where: reviewQueueWhere(user, filters, now),
     orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
     ...(page ? { skip: page.offset, take: page.limit } : {}),
     include: {
@@ -126,6 +161,7 @@ export async function listReviewQueue(
     periodStart: toDateOnly(row.periodStart),
     periodEnd: toDateOnly(row.periodEnd),
     submittedAt: row.submittedAt.toISOString(),
+    waitingDays: Math.max(0, Math.floor((now - row.submittedAt.getTime()) / DAY_MS)),
     submittedByName: row.submittedBy.name,
     isCorrection: row.supersedesId !== null,
   }));

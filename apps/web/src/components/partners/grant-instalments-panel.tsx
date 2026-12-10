@@ -16,8 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 import { toast } from "@/components/ui/toast";
+import { InstalmentReceipt } from "./instalment-receipt";
 
 const INSTALMENT_BADGE: Record<InstalmentStatus, { label: string; variant: "default" | "info" | "success" | "danger" | "secondary" }> = {
   upcoming: { label: "Upcoming", variant: "default" },
@@ -62,11 +63,15 @@ export function UtilisationCertificatePanel({
   );
 }
 
-/** Grant disbursement tranche schedule backed by /api/grants/:grantId/instalments. */
-export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
+/** Grant disbursement instalment schedule backed by /api/grants/:grantId/instalments. */
+export function GrantInstalmentsPanel({ grantId, projects }: {
+  grantId: string;
+  projects: { id: string; label: string }[];
+}) {
   const router = useRouter();
   const [data, setData] = useState<GrantInstalments | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
   const [label, setLabel] = useState("");
@@ -79,11 +84,13 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
   const [cancelReason, setCancelReason] = useState("");
 
   const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const res = await apiGet<GrantInstalments>(`/api/grants/${grantId}/instalments`);
       setData(res);
-    } catch {
-      // handled silently
+    } catch (err) {
+      setLoadError(err instanceof ApiRequestError ? err.message : "Could not load the schedule.");
     } finally {
       setLoading(false);
     }
@@ -103,7 +110,7 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
         dueOn,
         amount,
       });
-      toast.success("Expected tranche added.");
+      toast.success("Expected instalment added.");
       setLabel("");
       setDueOn("");
       setAmount("");
@@ -111,7 +118,7 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
       await load();
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Could not add tranche.");
+      setError(err instanceof ApiRequestError ? err.message : "Could not add instalment.");
     } finally {
       setSaving(false);
     }
@@ -124,13 +131,13 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
       await apiPost(`/api/grants/${grantId}/instalments/${instalmentId}/cancel`, {
         reason: cancelReason.trim(),
       });
-      toast.success("Scheduled tranche cancelled.");
+      toast.success("Scheduled instalment cancelled.");
       setCancellingId(null);
       setCancelReason("");
       await load();
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiRequestError ? err.message : "Could not cancel tranche.");
+      toast.error(err instanceof ApiRequestError ? err.message : "Could not cancel instalment.");
     } finally {
       setSaving(false);
     }
@@ -141,11 +148,11 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
       <CardHeader
         actions={
           <Button type="button" size="sm" variant="outline" onClick={() => setShowAdd((v) => !v)}>
-            <Plus aria-hidden="true" /> {showAdd ? "Close" : "Add tranche"}
+            <Plus aria-hidden="true" /> {showAdd ? "Close" : "Add instalment"}
           </Button>
         }
       >
-        <CardTitle>Expected tranches & payment schedule</CardTitle>
+        <CardTitle>Instalment schedule</CardTitle>
         <CardDescription>
           {data
             ? `Scheduled: ${data.currency} ${data.scheduled} · Unscheduled balance: ${data.currency} ${data.unscheduled}.`
@@ -157,8 +164,8 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
         <CardContent className="border-b border-slate-200 bg-slate-50/70">
           <form onSubmit={addInstalment} className="grid gap-3 sm:grid-cols-4">
             <div className="space-y-1 sm:col-span-2">
-              <Label htmlFor="inst-label">Tranche label</Label>
-              <Input id="inst-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g., Tranche 2 — Midline milestone" required />
+              <Label htmlFor="inst-label">Instalment label</Label>
+              <Input id="inst-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g., Instalment 2 — Midline milestone" required />
             </div>
             <div className="space-y-1">
               <Label htmlFor="inst-due">Expected on</Label>
@@ -170,7 +177,7 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
             </div>
             {error ? <p role="alert" className="text-xs text-red-700 sm:col-span-4">{error}</p> : null}
             <div className="flex justify-end sm:col-span-4">
-              <Button type="submit" size="sm" loading={saving}>Save tranche</Button>
+              <Button type="submit" size="sm" loading={saving}>Save instalment</Button>
             </div>
           </form>
         </CardContent>
@@ -178,89 +185,69 @@ export function GrantInstalmentsPanel({ grantId }: { grantId: string }) {
 
       {loading ? (
         <CardContent>
-          <p className="text-sm text-slate-500">Loading disbursement schedule...</p>
+          <p role="status" className="text-sm text-slate-600">Loading instalment schedule…</p>
         </CardContent>
+      ) : loadError ? (
+        <CardContent><Alert variant="error" role="alert">
+          <p>{loadError}</p><Button type="button" size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+        </Alert></CardContent>
       ) : !data || data.instalments.length === 0 ? (
         <CardContent>
           <p className="text-sm text-slate-500">
-            No scheduled instalments yet. Add expected tranches above so overdue payments surface automatically.
+            No scheduled instalments yet. Add expected instalments above so overdue payments surface automatically.
           </p>
         </CardContent>
       ) : (
-        <Table caption="Expected grant tranches">
-          <THead>
-            <tr>
-              <TH>Tranche</TH>
-              <TH>Due date</TH>
-              <TH>Status</TH>
-              <TH className={numeric}>Scheduled</TH>
-              <TH className={numeric}>Received</TH>
-              <TH className={numeric}>Outstanding</TH>
-              <TH className="text-right">Action</TH>
-            </tr>
-          </THead>
-          <TBody>
+        <CardContent>
+          <ul className="grid gap-3 xl:grid-cols-2">
             {data.instalments.map((row) => {
               const badge = INSTALMENT_BADGE[row.status];
               return (
-                <TR key={row.id}>
-                  <TD className={row.cancelledAt ? "text-slate-400 line-through" : "font-medium text-slate-900"}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <CalendarClock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                      {row.label}
-                    </span>
-                    {row.cancelReason ? <span className="block text-xs text-slate-500 no-underline">{row.cancelReason}</span> : null}
-                  </TD>
-                  <TD className="tabular-nums">
-                    {formatDate(row.dueOn)}
-                    {row.daysOverdue ? <span className="block text-xs text-red-700">{row.daysOverdue}d overdue</span> : null}
-                  </TD>
-                  <TD>
+                <li key={row.id} className="min-w-0 space-y-3 rounded-xl border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-slate-900">{row.label}</p>
                     <Badge variant={badge.variant}>{badge.label}</Badge>
-                  </TD>
-                  <TD className={numeric}><Money currency={data.currency} value={row.amount} /></TD>
-                  <TD className={numeric}><Money currency={data.currency} value={row.received} /></TD>
-                  <TD className={numeric}><Money currency={data.currency} value={row.outstanding} /></TD>
-                  <TD className="text-right">
-                    {!row.cancelledAt && row.status !== "received" ? (
-                      cancellingId === row.id ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <Input
-                            value={cancelReason}
-                            onChange={(e) => setCancelReason(e.target.value)}
-                            placeholder="Reason..."
-                            aria-label="Reason for cancelling tranche"
-                            className="w-36"
-                          />
-                          <Button type="button" size="sm" variant="destructive" loading={saving} onClick={() => void cancelInstalment(row.id)}>
-                            Confirm
-                          </Button>
-                          <Button type="button" size="sm" variant="ghost" onClick={() => setCancellingId(null)}>
-                            Keep
-                          </Button>
+                  </div>
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                    <CalendarClock className="h-4 w-4" aria-hidden="true" /> Due {formatDate(row.dueOn)}
+                    {row.daysOverdue ? <span className="text-red-700">· {row.daysOverdue} days overdue</span> : null}
+                  </p>
+                  <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+                    <div><dt className="text-slate-600">Scheduled</dt><dd><Money currency={data.currency} value={row.amount} /></dd></div>
+                    <div><dt className="text-slate-600">Received</dt><dd><Money currency={data.currency} value={row.received} /></dd></div>
+                    <div><dt className="text-slate-600">Outstanding</dt><dd><Money currency={data.currency} value={row.outstanding} /></dd></div>
+                  </dl>
+                  {row.cancelReason ? <p className="text-sm text-slate-600">{row.cancelReason}</p> : null}
+                  <div className="flex flex-wrap gap-2">
+                  {!row.cancelledAt && row.status !== "received" && projects.length > 0 ? (
+                    <InstalmentReceipt row={row} projects={projects} currency={data.currency} onRecorded={load} />
+                  ) : null}
+                  {!row.cancelledAt && row.status !== "received" && projects.length === 0 ? (
+                    <p className="text-sm text-slate-600">Link a project you manage to record its payment.</p>
+                  ) : null}
+                  {!row.cancelledAt && row.status !== "received" ? (
+                    cancellingId === row.id ? (
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div className="w-full space-y-1 sm:w-auto">
+                          <Label htmlFor={`cancel-${row.id}`}>Reason for cancelling instalment</Label>
+                          <Input id={`cancel-${row.id}`} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
                         </div>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setCancellingId(row.id);
-                            setCancelReason("");
-                          }}
-                        >
-                          <XCircle aria-hidden="true" /> Cancel
-                        </Button>
-                      )
+                        <Button type="button" size="sm" variant="destructive" loading={saving} disabled={!cancelReason.trim()}
+                          onClick={() => void cancelInstalment(row.id)}>Confirm cancellation</Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setCancellingId(null)}>Keep</Button>
+                      </div>
                     ) : (
-                      <span className="text-xs text-slate-400">—</span>
-                    )}
-                  </TD>
-                </TR>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => { setCancellingId(row.id); setCancelReason(""); }}>
+                        <XCircle aria-hidden="true" /> Cancel instalment <span className="sr-only">{row.label}</span>
+                      </Button>
+                    )
+                  ) : null}
+                  </div>
+                </li>
               );
             })}
-          </TBody>
-        </Table>
+          </ul>
+        </CardContent>
       )}
     </Card>
   );

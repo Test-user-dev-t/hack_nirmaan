@@ -6,6 +6,7 @@ import {
   type ProgramRollup,
   type ProgramRollupFunder,
   type ProgramRollupKpi,
+  type KpiType,
 } from "@nirman/shared";
 import { ApiError } from "@/http/errors";
 import { prisma } from "@/lib/db";
@@ -14,17 +15,24 @@ import { loadMoneyTotals } from "@/modules/money/service";
 import { loadApprovedProgress } from "@/modules/progress/approved-data";
 import { detailInclude, toSummary } from "./service";
 
+type TypedRollupKpi = ProgramRollupKpi & { type: KpiType };
+type TypedProgramRollup = Omit<ProgramRollup, "kpis"> & { kpis: TypedRollupKpi[] };
+
+export function rollupKpiKey(kpi: Pick<TypedRollupKpi, "name" | "unit" | "aggregation" | "type">) {
+  return JSON.stringify([kpi.type, kpi.name.toLowerCase(), kpi.unit.toLowerCase(), kpi.aggregation]);
+}
+
 const ZERO = new Prisma.Decimal(0);
 
 /**
  * One programme across all its projects: where it runs, what has been achieved, who funds it and
- * what has been spent. KPIs with the same name and unit are added together; KPIs that differ are
+ * what has been spent. KPIs with the same type, name, unit and aggregation are added together; KPIs that differ are
  * never combined. Only approved progress counts. Read only.
  */
 export async function getProgramRollup(
   user: AuthenticatedUser | null | undefined,
   programId: string
-): Promise<ProgramRollup> {
+): Promise<TypedProgramRollup> {
   assertHasRole(user, PROGRAM_VIEW_ROLES);
   const id = idSchema.parse(programId);
   const program = await prisma.programTemplate.findUnique({ where: { id }, include: detailInclude });
@@ -53,7 +61,7 @@ export async function getProgramRollup(
   const receivedFor = (projectId: string, grantId: string) =>
     receipts.find((row) => row.projectId === projectId && row.grantId === grantId)?._sum.amount ?? ZERO;
 
-  const kpiRows = new Map<string, ProgramRollupKpi & { achievedSum: Prisma.Decimal; targetSum: Prisma.Decimal }>();
+  const kpiRows = new Map<string, TypedRollupKpi & { achievedSum: Prisma.Decimal; targetSum: Prisma.Decimal }>();
   const funderRows = new Map<string, ProgramRollupFunder & { allocatedSum: Prisma.Decimal; receivedSum: Prisma.Decimal }>();
   const moneyRows = new Map<string, { allocated: Prisma.Decimal; received: Prisma.Decimal; spent: Prisma.Decimal }>();
   const allStates = new Set<string>();
@@ -65,9 +73,10 @@ export async function getProgramRollup(
 
     const achieved = progressByProject.get(project.id)?.achieved ?? new Map<string, Prisma.Decimal>();
     for (const kpi of project.kpis) {
-      const key = `${kpi.name.toLowerCase()}|${kpi.unit.toLowerCase()}|${kpi.aggregation}`;
+      const key = rollupKpiKey(kpi);
       const row = kpiRows.get(key) ?? {
         name: kpi.name,
+        type: kpi.type,
         unit: kpi.unit,
         aggregation: kpi.aggregation,
         achieved: "0",

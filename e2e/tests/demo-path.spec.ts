@@ -53,7 +53,7 @@ test("ops submits, partnership approves, dashboard and report follow", async ({ 
   await expect(page).toHaveURL(new RegExp(`id=${submissionId}`));
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Digital Learning Centres - Pune", level: 2 })).toBeVisible();
-  await page.getByLabel(/^Approve/).check();
+  await page.getByLabel(/^Accept for donor report/).check();
   await page.getByRole("button", { name: "Save decision" }).click();
   await expect(page.getByText("Decision saved")).toBeVisible();
   // The decided update leaves the queue; its own page shows the decision.

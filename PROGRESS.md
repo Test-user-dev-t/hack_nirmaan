@@ -220,3 +220,10 @@ See "Open questions for Nirman" in `docs/BLUEPRINT.md`.
 - Progress has a guided browser draft, the last approved KPI values, an explanation for lower cumulative figures, and photo consent and upload progress. Funds uses the live category catalog, private bills, finance-check status and append-only corrections.
 - Verified dependency install, Prisma generation, type checking, lint, the web build, 201 API tests against migrated Postgres, 18 web tests, 12 shared tests and all 33 Playwright tests against a separate seeded Postgres and Azurite stack. The operations browser journeys include 390 px layouts, keyboard controls and axe checks.
 - Uses the existing schema and dependencies. GitHub returned HTTP 403 for the branch push and PR creation. Next, publish the lane against `claude/ui-impacthub-final` with repository write access.
+## Done (lane V2)
+
+- Added the funder timeline, grant instalment receipts, and a cross-project Reports due list. A deadline opens the existing wording editor for its period, and the timeline links issued reports and unanswered funder questions to their next action.
+- Final reviews filter by project, programme and age. Keyboard shortcuts choose one update and one decision at a time. Figures compare with the last approved value for each KPI and site.
+- Programme templates have labelled KPI and milestone sections. Roll-ups show achieved and target figures by KPI type.
+- Verified 32 Playwright tests against the seeded standalone web, Postgres and Azurite stack, including the 390 px workflow and axe checks. All 204 API tests passed against a separate migrated Postgres database. Dependency install, Prisma generation, type checking, lint, web unit tests and the web build also passed.
+- Next, publish the lane PR against `claude/ui-impacthub-final`. GitHub denied the branch push with HTTP 403. The Reports due page is linked from Partners and project Reports for the shell lane to pick up.

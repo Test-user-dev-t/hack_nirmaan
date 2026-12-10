@@ -1,209 +1,172 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ClipboardCheck, Receipt, ShieldCheck } from "lucide-react";
 import {
-  CHECKER_ROLES,
-  ESCALATED_CHECKER_ROLES,
-  EXPENSE_CHECK_ROLES,
-  REVIEWER_ROLES,
-  formatDate,
-  hasRole,
-  type CheckQueueItem,
-  type ExpenseQueueItem,
-  type ReviewQueueItem,
-  type SubmissionDetail,
-  type SubmissionListItem,
+  CHECKER_ROLES, ESCALATED_CHECKER_ROLES, EXPENSE_CHECK_ROLES, REVIEWER_ROLES,
+  formatDate, hasRole, decodeCursor, encodeCursor, idSchema,
+  type CheckQueueItem, type ExpenseQueueItem, type PageInfo, type ReviewQueueItem, type SubmissionDetail,
 } from "@nirman/shared";
 import { QueueDecision } from "@/components/reviews/queue-decision";
-import { QueueList, type QueueEntry } from "@/components/reviews/queue-list";
-import { compareValues, pickBaseline } from "@/components/reviews/review-comparison";
-import { ReviewDetail } from "@/components/reviews/review-detail";
+import { QueueFilters, type QueueProject } from "@/components/reviews/queue-filters";
+import { QueueList } from "@/components/reviews/queue-list";
+import { QueueShortcuts } from "@/components/reviews/queue-shortcuts";
+import { ReviewDetail, type ComparedValue } from "@/components/reviews/review-detail";
 import { ExpenseChecksQueuePanel, FieldChecksQueuePanel } from "@/components/reviews/secondary-queues";
-import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiGet } from "@/lib/api-server";
-import { daysSince } from "@/lib/format";
+import { ApiRequestError } from "@/lib/api-error";
 import { requireServerSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const submissionsPath = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/submissions`;
+type Query = Record<string, string | string[] | undefined>;
+const value = (query: Query, key: string) => typeof query[key] === "string" ? query[key] : undefined;
+type ReviewItem = ReviewQueueItem & { waitingDays: number };
 
-async function loadDetail(projectId: string, submissionId: string): Promise<SubmissionDetail> {
-  return (await apiGet<{ submission: SubmissionDetail }>(`${submissionsPath(projectId)}/${encodeURIComponent(submissionId)}`)).submission;
+function queueFilters(query: Query) {
+  const params = new URLSearchParams();
+  for (const key of ["project", "programme"]) {
+    const parsed = idSchema.safeParse(value(query, key));
+    if (parsed.success) params.set(key, parsed.data);
+  }
+  const search = value(query, "q")?.trim().slice(0, 100);
+  if (search) params.set("q", search);
+  const age = value(query, "age");
+  if (age === "recent" || age === "week" || age === "fortnight") params.set("age", age);
+  return params;
 }
 
-function toEntry(item: ReviewQueueItem, today: string): QueueEntry {
-  return {
-    submissionId: item.submissionId,
-    projectName: item.projectName,
-    projectCode: item.projectCode,
-    period: `${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}`,
-    submittedByName: item.submittedByName,
-    waitingDays: daysSince(item.submittedAt, today),
-    isCorrection: item.isCorrection,
-  };
+function queueHref(filters: URLSearchParams, cursor?: string | null, id?: string) {
+  const params = new URLSearchParams(filters);
+  if (cursor) params.set("cursor", cursor);
+  if (id) params.set("id", id);
+  return params.size ? `/reviews?${params}` : "/reviews";
 }
 
-/** Everything the open update needs: its detail, the last approved update and the comparison. */
-async function loadSelected(item: ReviewQueueItem) {
-  const [submission, { submissions }] = await Promise.all([
-    loadDetail(item.projectId, item.submissionId),
-    apiGet<{ submissions: SubmissionListItem[] }>(submissionsPath(item.projectId)),
-  ]);
-  const baselineItem = pickBaseline(submission, submissions);
-  const baseline = baselineItem ? await loadDetail(item.projectId, baselineItem.id) : null;
-  return { submission, baseline, compared: compareValues(submission, baseline) };
-}
-
-/**
- * Review queue. Wide screens: the queue on the left and the open update on the right.
- * Phones: the list, then one update at a time (with a way back).
- */
-export default async function ReviewQueuePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ id?: string | string[]; view?: string | string[] }>;
+async function SelectedReview({ item, nextHref, remainingAfter }: {
+  item: ReviewQueueItem; nextHref: string; remainingAfter: number;
 }) {
+  const id = encodeURIComponent(item.submissionId);
+  const result = await Promise.all([
+    apiGet<{ submission: SubmissionDetail }>(`/api/projects/${encodeURIComponent(item.projectId)}/submissions/${id}`),
+    apiGet<{ compared: ComparedValue[] }>(`/api/reviews/${id}/comparison`),
+  ]).catch((error: unknown) => {
+    if (error instanceof ApiRequestError && error.status === 403) redirect("/forbidden");
+    return null;
+  });
+  if (!result) return <Alert variant="error" role="alert" title="Could not open this update">
+    Choose another update or <Link className="underline" href={nextHref}>return to the queue</Link>.
+  </Alert>;
+
+  const [{ submission }, { compared }] = result;
+  return (
+    <ReviewDetail projectId={item.projectId} projectName={item.projectName} projectCode={item.projectCode}
+      submission={submission} compared={compared}>
+      <QueueDecision key={id} submissionId={item.submissionId} nextHref={nextHref} remainingAfter={remainingAfter} />
+    </ReviewDetail>
+  );
+}
+
+export default async function ReviewQueuePage({ searchParams }: { searchParams: Promise<Query> }) {
   const { user } = await requireServerSession();
   if (!hasRole(user, REVIEWER_ROLES)) redirect("/forbidden");
-  const query = await searchParams;
-  const requestedId = typeof query.id === "string" ? query.id : undefined;
-  const rawView = typeof query.view === "string" ? query.view : "final";
-  const view = rawView === "checks" || rawView === "expenses" ? rawView : "final";
 
+  const query = await searchParams;
+  const id = value(query, "id");
+  const rawView = value(query, "view");
+  const view = rawView === "checks" || rawView === "expenses" ? rawView : "final";
   const canCheckField = hasRole(user, CHECKER_ROLES) || hasRole(user, ESCALATED_CHECKER_ROLES);
   const canCheckExpense = hasRole(user, EXPENSE_CHECK_ROLES);
+  if ((view === "checks" && !canCheckField) || (view === "expenses" && !canCheckExpense)) redirect("/forbidden");
 
-  const [{ queue }, checksRes, expensesRes] = await Promise.all([
-    apiGet<{ queue: ReviewQueueItem[] }>("/api/reviews/queue"),
-    canCheckField ? apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
-    canCheckExpense ? apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue").catch(() => ({ queue: [] })) : Promise.resolve({ queue: [] }),
-  ]);
-  const today = new Date().toISOString().slice(0, 10);
-
-  const viewTabs = (
-    <nav aria-label="Verification queues" className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-      <Link
-        href="/reviews"
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-          view === "final" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-        )}
-      >
-        <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-        Final reviews ({queue.length})
-      </Link>
-      {canCheckField ? (
-        <Link
-          href="/reviews?view=checks"
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            view === "checks" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          )}
-        >
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Field first-checks ({checksRes.queue.length})
-        </Link>
-      ) : null}
-      {canCheckExpense ? (
-        <Link
-          href="/reviews?view=expenses"
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            view === "expenses" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          )}
-        >
-          <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
-          Expense bills ({expensesRes.queue.length})
-        </Link>
-      ) : null}
-    </nav>
-  );
+  const sections = [
+    { id: "final", label: "Final reviews", href: "/reviews", icon: ClipboardCheck },
+    ...(canCheckField ? [{ id: "checks", label: "Field first-checks", href: "/reviews?view=checks", icon: ShieldCheck }] : []),
+    ...(canCheckExpense ? [{ id: "expenses", label: "Expense bills", href: "/reviews?view=expenses", icon: Receipt }] : []),
+  ];
 
   const header = (
-    <PageHeader
-      title="Review queue"
-      description="Check each update against the last approved figures, verify escalated field submissions, or audit bills."
-      meta={
-        <Badge variant={queue.length > 0 ? "warning" : "success"}>
-          {queue.length > 0 ? <ClipboardCheck aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
-          {queue.length} waiting
-        </Badge>
+    <PageHeader title="Review queue" description="Check updates and decide which figures can go into donor reports."
+      actions={
+        <nav aria-label="Verification queues" className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
+          {sections.map(({ id, label, href, icon: Icon }) => (
+            <Link key={id} href={href} aria-current={id === view ? "page" : undefined}
+              className={buttonVariants({ variant: id === view ? "default" : "ghost", size: "sm" })}>
+              <Icon aria-hidden="true" /> {label}
+            </Link>
+          ))}
+        </nav>
       }
-      actions={viewTabs}
     />
   );
 
   if (view === "checks") {
-    return (
-      <>
-        {header}
-        <FieldChecksQueuePanel items={checksRes.queue} />
-      </>
-    );
+    const { queue } = await apiGet<{ queue: CheckQueueItem[] }>("/api/checks/queue");
+    return <>{header}<FieldChecksQueuePanel items={queue} /></>;
   }
-
   if (view === "expenses") {
-    return (
-      <>
-        {header}
-        <ExpenseChecksQueuePanel items={expensesRes.queue} />
-      </>
-    );
+    const { queue } = await apiGet<{ queue: ExpenseQueueItem[] }>("/api/expense-checks/queue");
+    return <>{header}<ExpenseChecksQueuePanel items={queue} /></>;
   }
 
-  if (queue.length === 0) {
-    return (
-      <>
-        {header}
-        <EmptyState
-          icon={CheckCircle2}
-          title="Nothing is waiting for review"
-          description="Every progress update has a decision. New updates from the field will appear here."
-          action={
-            <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
-              Back to dashboard
-            </Link>
-          }
-        />
-      </>
-    );
-  }
-
-  const index = Math.max(0, queue.findIndex((item) => item.submissionId === requestedId));
-  const selected = queue[index]!;
-  const next = queue[index + 1] ?? queue[index - 1];
-  const nextHref = next ? `/reviews?id=${encodeURIComponent(next.submissionId)}` : "/reviews";
-  const { submission, baseline, compared } = await loadSelected(selected);
-  // On phones, show the list until an update is chosen; wide screens always show both.
-  const phoneShowsDetail = requestedId !== undefined;
+  const filters = queueFilters(query);
+  const rawCursor = value(query, "cursor");
+  const offset = decodeCursor(rawCursor) ?? 0;
+  const cursor = offset > 0 ? rawCursor : undefined;
+  const request = new URLSearchParams(filters);
+  if (cursor) request.set("cursor", cursor);
+  const { queue, page, projects } = await apiGet<{ queue: ReviewItem[]; page: PageInfo; projects: QueueProject[] }>(`/api/reviews/queue?${request}`);
+  const index = Math.max(0, queue.findIndex((item) => item.submissionId === id));
+  const selected = queue[index];
+  const first = queueHref(filters);
+  const listHref = queueHref(filters, cursor);
+  const nextPage = page.nextCursor ? queueHref(filters, page.nextCursor) : undefined;
+  const prevPage = offset > 0 ? queueHref(filters, offset > page.limit ? encodeCursor(offset - page.limit) : undefined) : undefined;
+  const next = queue[index + 1] ? queueHref(filters, cursor, queue[index + 1]!.submissionId) : nextPage;
+  const previous = queue[index - 1] ? queueHref(filters, cursor, queue[index - 1]!.submissionId) : prevPage;
+  const afterDecision = queue[index + 1] ?? queue[index - 1];
+  const nextAfterDecision = afterDecision ? queueHref(filters, cursor, afterDecision.submissionId) : first;
 
   return (
     <>
       {header}
-      <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <aside aria-label="Queue" className={cn("lg:sticky lg:top-6", phoneShowsDetail && "hidden lg:block")}>
-          <QueueList entries={queue.map((item) => toEntry(item, today))} selectedId={selected.submissionId} />
-        </aside>
-        <section aria-label="Open update" className={cn(!phoneShowsDetail && "hidden lg:block")}>
-          <Link href="/reviews" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 lg:hidden">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to the queue
-          </Link>
-          <ReviewDetail
-            projectId={selected.projectId}
-            projectName={selected.projectName}
-            projectCode={selected.projectCode}
-            submission={submission}
-            baseline={baseline}
-            compared={compared}
-          >
-            <QueueDecision key={selected.submissionId} submissionId={selected.submissionId} nextHref={nextHref} remainingAfter={queue.length - 1} />
-          </ReviewDetail>
-        </section>
-      </div>
+      <div className={cn(id && selected && "hidden lg:block")}><QueueFilters projects={projects} filters={filters} /></div>
+      {!selected ? (
+        <EmptyState icon={CheckCircle2} title={filters.size ? "No updates match these filters" : "Nothing is waiting for review"}
+          description={offset ? "Return to the start of the queue." : "Updates that need a decision appear here."}
+          action={filters.size || offset ? <Link className={buttonVariants({ variant: "outline" })} href="/reviews">Show all updates</Link> : undefined} />
+      ) : (
+        <QueueShortcuts selectedId={selected.submissionId} next={next} previous={previous}>
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,2fr)]">
+            <aside aria-label="Queue" className={cn("min-w-0 space-y-3", id && "hidden lg:block")}>
+              <p className="text-sm font-medium text-slate-700">{page.total} waiting · oldest first</p>
+              <QueueList selectedId={selected.submissionId} entries={queue.map((item) => ({
+                ...item,
+                href: queueHref(filters, cursor, item.submissionId),
+                period: `${formatDate(item.periodStart)} to ${formatDate(item.periodEnd)}`,
+              }))} />
+              {prevPage || nextPage ? <nav aria-label="Queue pages" className="flex flex-wrap gap-2">
+                {prevPage ? <Link href={prevPage} className={buttonVariants({ variant: "outline", size: "sm" })}>Previous page</Link> : null}
+                {nextPage ? <Link href={nextPage} className={buttonVariants({ variant: "outline", size: "sm" })}>Next page</Link> : null}
+              </nav> : null}
+            </aside>
+            <section aria-label="Open update" className={cn("min-w-0", !id && "hidden lg:block")}>
+              <Link href={listHref} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 lg:hidden">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to the queue
+              </Link>
+              <Suspense key={selected.submissionId} fallback={<div role="status" className="space-y-3">
+                <p className="text-sm text-slate-600">Loading the update…</p><Skeleton className="h-40" />
+              </div>}>
+                <SelectedReview item={selected} nextHref={nextAfterDecision} remainingAfter={page.total - 1} />
+              </Suspense>
+            </section>
+          </div>
+        </QueueShortcuts>
+      )}
     </>
   );
 }

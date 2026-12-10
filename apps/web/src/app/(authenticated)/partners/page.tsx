@@ -1,161 +1,95 @@
 import Link from "next/link";
-import { Building2, FolderKanban, Handshake, Landmark } from "lucide-react";
+import { CalendarClock, Handshake } from "lucide-react";
 import {
-  FUND_ORIGIN_LABELS,
-  PARTNER_KIND_LABELS,
-  formatDate,
-  type FunderPortfolio,
-  type PartnerDetail,
-  type PartnerListItem,
+  FUND_ORIGIN_LABELS, PARTNER_KIND_LABELS, decodeCursor, encodeCursor, formatDate,
+  type FunderPortfolio, type PageInfo, type PartnerDetail, type PartnerListItem,
 } from "@nirman/shared";
 import { formatCurrencyTotals } from "@/components/partners/money";
 import { PartnerForm } from "@/components/partners/partner-forms";
 import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormDrawerButton } from "@/components/ui/form-drawer-button";
-import { ListFilter, type FilterableRow } from "@/components/ui/list-filter";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard } from "@/components/ui/stat-card";
-import { TD, TH, TR, numeric } from "@/components/ui/table";
 import { apiGet } from "@/lib/api-server";
 import { requireManagerSession } from "@/lib/manager-page";
-import { cn } from "@/lib/utils";
 
-export default async function PartnersPage() {
+export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ q?: string; cursor?: string }> }) {
   await requireManagerSession();
-  const [{ partners }, portfolio] = await Promise.all([
-    apiGet<{ partners: PartnerListItem[] }>("/api/partners?limit=100"),
-    apiGet<FunderPortfolio>("/api/partners/portfolio").catch(() => ({ funders: [] })),
+  const query = await searchParams;
+  const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
+  const cursor = typeof query.cursor === "string" && decodeCursor(query.cursor) !== null ? query.cursor : undefined;
+  const offset = decodeCursor(cursor) ?? 0;
+  const params = new URLSearchParams({ limit: "24", ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) });
+  const [{ partners, page }, portfolio] = await Promise.all([
+    apiGet<{ partners: PartnerListItem[]; page: PageInfo }>(`/api/partners?${params}`),
+    apiGet<FunderPortfolio>("/api/partners/portfolio"),
   ]);
-  const portfolioMap = new Map(portfolio.funders.map((f) => [f.partnerId, f]));
-  // Fetches per-partner details for grant totals while the partner count is small.
-  const details = await Promise.all(
-    partners.map((partner) =>
-      apiGet<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(partner.id)}`).then((r) => r.partner)
-    )
-  );
-  const allGrants = details.flatMap((partner) => partner.grants);
-  const totalGrants = details.reduce((sum, partner) => sum + partner.grantCount, 0);
-  const totalProjects = details.reduce((sum, partner) => sum + partner.projectCount, 0);
-  const committedSummary = formatCurrencyTotals(
-    allGrants.map((grant) => ({ currency: grant.currency, amount: grant.totalAmount }))
-  );
+  const portfolioMap = new Map(portfolio.funders.map((funder) => [funder.partnerId, funder]));
+  const details = await Promise.all(partners.map(({ id }) =>
+    apiGet<{ partner: PartnerDetail }>(`/api/partners/${encodeURIComponent(id)}`).then(({ partner }) => partner)
+  ));
 
-  const rows: FilterableRow[] = details.map((partner) => {
-    const contact = [partner.contactName, partner.contactEmail].filter(Boolean).join(" · ");
-    const committed = formatCurrencyTotals(
-      partner.grants.map((grant) => ({ currency: grant.currency, amount: grant.totalAmount }))
-    );
-    const pf = portfolioMap.get(partner.id);
-    const origins = [...new Set(partner.grants.map((g) => g.fundOrigin))];
-    return {
-      id: partner.id,
-      searchText: [partner.name, PARTNER_KIND_LABELS[partner.kind], partner.contactName ?? "", partner.contactEmail ?? ""].join(" "),
-      row: (
-        <TR key={partner.id}>
-          <TD>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/partners/${partner.id}`} className="font-medium text-slate-900 hover:text-indigo-700">
-                {partner.name}
-              </Link>
-              <Badge variant="outline">{PARTNER_KIND_LABELS[partner.kind]}</Badge>
-              {origins.includes("FCRA") ? (
-                <Badge variant="default">{FUND_ORIGIN_LABELS.FCRA}</Badge>
-              ) : null}
-              {pf && pf.overdueInstalments > 0 ? (
-                <Badge variant="danger">{pf.overdueInstalments} overdue tranche{pf.overdueInstalments === 1 ? "" : "s"}</Badge>
-              ) : null}
-              {pf && pf.overdueReports > 0 ? (
-                <Badge variant="warning">{pf.overdueReports} overdue report{pf.overdueReports === 1 ? "" : "s"}</Badge>
-              ) : null}
-            </div>
-            {pf?.nextReport ? (
-              <span className="mt-0.5 block text-xs text-slate-500">
-                Next report: {pf.nextReport.kindLabel} ({formatDate(pf.nextReport.dueOn)})
-              </span>
-            ) : null}
-            {contact ? (
-              <span className="mt-0.5 block text-xs text-slate-500 md:hidden">{contact}</span>
-            ) : null}
-          </TD>
-          <TD className="hidden md:table-cell">
-            {contact || <span className="text-slate-400">No contact details</span>}
-          </TD>
-          <TD className={cn(numeric, "hidden sm:table-cell")}>
-            <Badge variant="secondary">
-              <Landmark aria-hidden="true" />
-              {partner.grantCount}
-            </Badge>
-          </TD>
-          <TD className={cn(numeric, "hidden sm:table-cell")}>{partner.projectCount}</TD>
-          <TD className={cn(numeric, "font-medium text-slate-900")}>{committed}</TD>
-        </TR>
-      ),
-    };
-  });
+  function pageHref(nextCursor: string | null) {
+    const params = new URLSearchParams({ ...(q ? { q } : {}), ...(nextCursor ? { cursor: nextCursor } : {}) });
+    return params.size ? `/partners?${params}` : "/partners";
+  }
 
   return (
     <>
-      <PageHeader
-        title="Partners"
-        description={`${partners.length} ${partners.length === 1 ? "partner" : "partners"} supporting Nirmaan projects.`}
-        actions={
-          <FormDrawerButton
-            buttonLabel="Add partner"
-            title="Add a partner"
-            description="Record the CSR or institutional funder and primary contact details."
-          >
-            <PartnerForm description="Partners hold grants and report obligations." />
-          </FormDrawerButton>
-        }
+      <PageHeader title="Partners" description="Open a funder to see their grants, upcoming deadlines and questions."
+        actions={<>
+          <Link href="/partners/reports" className={buttonVariants()}><CalendarClock aria-hidden="true" /> Reports due</Link>
+          <FormDrawerButton variant="outline" buttonLabel="Add partner" title="Add a partner"
+            description="Record the funder and their primary contact."><PartnerForm /></FormDrawerButton>
+        </>}
       />
-
-      {details.length > 0 ? (
-        <section aria-label="Partner summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <StatCard label="Partners" value={details.length} icon={Handshake} tone="indigo" />
-          <StatCard label="Grants" value={totalGrants} icon={Landmark} tone="slate" />
-          <StatCard label="Funded projects" value={totalProjects} icon={FolderKanban} tone="slate" />
-          <StatCard label="Total committed" value={committedSummary} icon={Building2} tone="emerald" />
-        </section>
-      ) : null}
-
+      <form action="/partners" className="flex flex-wrap items-end gap-2">
+        <div className="w-full space-y-1 sm:w-80">
+          <Label htmlFor="partner-search">Search partners</Label>
+          <Input id="partner-search" name="q" type="search" placeholder="Name or contact" defaultValue={q} />
+        </div>
+        <Button type="submit" variant="outline">Search</Button>
+        {q ? <Link href="/partners" className={buttonVariants({ variant: "ghost" })}>Clear search</Link> : null}
+      </form>
       {details.length === 0 ? (
-        <EmptyState
-          icon={Handshake}
-          title="No partners yet"
-          description="No partners yet. Add your first CSR or institutional partner."
-          action={
-            <FormDrawerButton
-              buttonLabel="Add partner"
-              title="Add a partner"
-              variant="outline"
-              description="Record the CSR or institutional funder and primary contact details."
-            >
-              <PartnerForm />
-            </FormDrawerButton>
-          }
-        />
+        <EmptyState icon={Handshake} title={q ? "No partners match" : "No partners yet"}
+          description={q ? "Try a different name or contact." : "Add a partner to start tracking their grants and reports."} />
       ) : (
-        <ListFilter
-          title="All partners"
-          description="Open a partner to manage its grants and project allocations."
-          caption="Partners and committed grant funding"
-          headers={
-            <tr>
-              <TH>Partner</TH>
-              <TH className="hidden md:table-cell">Contact</TH>
-              <TH className={cn(numeric, "hidden sm:table-cell")}>Grants</TH>
-              <TH className={cn(numeric, "hidden sm:table-cell")}>Projects</TH>
-              <TH className={numeric}>Total committed</TH>
-            </tr>
-          }
-          rows={rows}
-          itemLabel="partners"
-          searchLabel="Search partners"
-          searchPlaceholder="Name or contact..."
-          emptyTitle="No partners match"
-        />
+        <ul aria-label="Funders" className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {details.map((partner) => {
+            const funder = portfolioMap.get(partner.id);
+            const committed = formatCurrencyTotals(partner.grants.map(({ currency, totalAmount }) => ({ currency, amount: totalAmount })));
+            return (
+              <li key={partner.id}>
+                <Card><CardContent className="space-y-2 pt-5">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <h2 className="font-semibold"><Link href={`/partners/${partner.id}`} className="text-indigo-700 underline">{partner.name}</Link></h2>
+                    <Badge variant="outline">{PARTNER_KIND_LABELS[partner.kind]}</Badge>
+                    {partner.grants.some((grant) => grant.fundOrigin === "FCRA") ? <Badge variant="default">{FUND_ORIGIN_LABELS.FCRA}</Badge> : null}
+                  </div>
+                  <p className="text-sm text-slate-700">{committed} committed · {partner.grantCount} {partner.grantCount === 1 ? "grant" : "grants"} · {partner.projectCount} {partner.projectCount === 1 ? "project" : "projects"}</p>
+                  <p className="break-words text-sm text-slate-600">{[partner.contactName, partner.contactEmail].filter(Boolean).join(" · ") || "No contact details"}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {funder?.overdueInstalments ? <Badge variant="danger">{funder.overdueInstalments} overdue {funder.overdueInstalments === 1 ? "instalment" : "instalments"}</Badge> : null}
+                    {funder?.overdueReports ? <Badge variant="warning">{funder.overdueReports} overdue {funder.overdueReports === 1 ? "report" : "reports"}</Badge> : null}
+                  </div>
+                  {funder?.nextReport ? <p className="text-sm text-slate-600">Next report · {formatDate(funder.nextReport.dueOn)}</p> : null}
+                </CardContent></Card>
+              </li>
+            );
+          })}
+        </ul>
       )}
+      {offset || page.nextCursor ? (
+        <nav aria-label="Partner pages" className="flex flex-wrap gap-2">
+          {offset > 0 ? <Link href={pageHref(offset > page.limit ? encodeCursor(offset - page.limit) : null)} className={buttonVariants({ variant: "outline" })}>Previous page</Link> : null}
+          {page.nextCursor ? <Link href={pageHref(page.nextCursor)} className={buttonVariants({ variant: "outline" })}>Next page</Link> : null}
+        </nav>
+      ) : null}
     </>
   );
 }

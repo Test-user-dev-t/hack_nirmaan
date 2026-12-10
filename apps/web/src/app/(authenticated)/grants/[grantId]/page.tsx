@@ -17,14 +17,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FormDrawerButton } from "@/components/ui/form-drawer-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import { TBody, TD, TH, THead, TR, Table, numeric } from "@/components/ui/table";
 import { getOr404, requireManagerSession } from "@/lib/manager-page";
-import { cn } from "@/lib/utils";
 
 export default async function GrantPage({ params }: { params: Promise<{ grantId: string }> }) {
   const { user } = await requireManagerSession();
   const { grantId } = await params;
   const { grant } = await getOr404<{ grant: GrantDetail }>(`/api/grants/${encodeURIComponent(grantId)}`);
+  const receiptProjects = grant.funding.flatMap((row) => row.projectId ? [{ id: row.projectId, label: row.label }] : []);
   const remainingAmount = Number(grant.remaining);
   const isOverAllocated = remainingAmount < 0;
   const hasRemaining = remainingAmount > 0;
@@ -163,7 +162,9 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
         </Card>
       ) : null}
 
-      <GrantInstalmentsPanel grantId={grant.id} />
+      <section id="instalments" aria-label="Grant instalments" className="scroll-mt-4">
+        <GrantInstalmentsPanel grantId={grant.id} projects={receiptProjects} />
+      </section>
       {canDownloadCertificate ? (
         <UtilisationCertificatePanel grantId={grant.id} financialYears={financialYears} defaultYear={financialYearLabel(currentYear)} />
       ) : null}
@@ -207,38 +208,21 @@ export default async function GrantPage({ params }: { params: Promise<{ grantId:
             />
           </CardContent>
         ) : (
-          <>
-            <Table caption={`Projects funded by ${grant.title}`}>
-              <THead>
-                <tr>
-                  <TH>Project</TH>
-                  <TH className={numeric}>Allocated</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {grant.funding.map((row, index) => (
-                  <TR key={row.projectId ?? `hidden-${index}`}>
-                    <TD>
-                      {row.projectId ? (
-                        <Link href={`/projects/${row.projectId}`} className="font-medium text-slate-900 hover:text-indigo-700">
-                          {row.label}
-                        </Link>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-slate-500">
-                          <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                          {row.label}
-                        </span>
-                      )}
-                    </TD>
-                    <TD className={cn(numeric, "font-medium text-slate-900")}>
-                      <Money currency={grant.currency} value={row.amount} />
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-            <div className="h-2" />
-          </>
+          <CardContent>
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {grant.funding.map((row, index) => (
+                <li key={row.projectId ?? `hidden-${index}`} className="min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
+                  {row.projectId ? <Link href={`/projects/${row.projectId}`} className="font-semibold text-indigo-700 underline">{row.label}</Link>
+                    : <p className="flex items-center gap-1.5 text-slate-600"><Lock className="size-4 shrink-0" aria-hidden="true" />{row.label}</p>}
+                  <p className="text-sm text-slate-600"><Money currency={grant.currency} value={row.amount} /> allocated</p>
+                  {row.projectId ? <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                    <Link href={`/projects/${row.projectId}?tab=funds`} className="text-indigo-700 underline">Record a receipt <span className="sr-only">for {row.label}</span></Link>
+                    <Link href={`/projects/${row.projectId}?tab=reports`} className="text-indigo-700 underline">Project reports <span className="sr-only">for {row.label}</span></Link>
+                  </div> : null}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
         )}
       </Card>
     </>

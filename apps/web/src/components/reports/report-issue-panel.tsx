@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, MessageSquare, Send, ShieldCheck } from "lucide-react";
 import {
@@ -13,6 +14,7 @@ import { ApiRequestError } from "@/lib/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 
@@ -28,16 +30,23 @@ export function ReportIssueControls({
   snapshotId,
   periodLabel,
   versionNo,
-  issuedAt,
+  issuedAt: initialIssuedAt,
   canManage,
+  threadPartnerId,
+  onReplySaved,
 }: {
   snapshotId: string;
   periodLabel: string;
   versionNo: number;
   issuedAt: string | null;
   canManage: boolean;
+  threadPartnerId?: string;
+  onReplySaved?: () => void;
 }) {
   const router = useRouter();
+  const [issued, setIssued] = useState<string | null>(null);
+  const issuedAt = issued ?? initialIssuedAt;
+  const refreshOnClose = useRef(false);
   const [open, setOpen] = useState(false);
   const [audience, setAudience] = useState<ReportIssueAudience | null>(null);
   const [threads, setThreads] = useState<StaffThread[]>([]);
@@ -52,17 +61,17 @@ export function ReportIssueControls({
     setError(null);
     try {
       const [aud, th] = await Promise.all([
-        apiGet<ReportIssueAudience>(`/api/reports/${snapshotId}/issue`),
+        threadPartnerId ? Promise.resolve(null) : apiGet<ReportIssueAudience>(`/api/reports/${snapshotId}/issue`),
         apiGet<{ threads: StaffThread[] }>(`/api/reports/${snapshotId}/threads`),
       ]);
       setAudience(aud);
-      setThreads(th.threads);
+      setThreads(threadPartnerId ? th.threads.filter((thread) => thread.partnerId === threadPartnerId) : th.threads);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not load funder sharing details.");
     } finally {
       setLoading(false);
     }
-  }, [snapshotId]);
+  }, [snapshotId, threadPartnerId]);
 
   useEffect(() => {
     if (open) void load();
@@ -72,7 +81,8 @@ export function ReportIssueControls({
     setIssuing(true);
     setError(null);
     try {
-      await apiPost(`/api/reports/${snapshotId}/issue`, {});
+      const result = await apiPost<{ issuedAt: string }>(`/api/reports/${snapshotId}/issue`, {});
+      setIssued(result.issuedAt);
       toast.success("Report issued to funder portal contacts.");
       await load();
       router.refresh();
@@ -91,6 +101,7 @@ export function ReportIssueControls({
     try {
       await apiPost(`/api/reports/${snapshotId}/replies`, { partnerId, body });
       toast.success("Reply sent to funder thread.");
+      refreshOnClose.current = true;
       setReplyText((prev) => ({ ...prev, [partnerId]: "" }));
       await load();
     } catch (err) {
@@ -115,10 +126,12 @@ export function ReportIssueControls({
       <Button
         type="button"
         size="sm"
-        variant={issuedAt ? "outline" : "secondary"}
-        onClick={() => setOpen(true)}
+        variant={threadPartnerId ? "default" : issuedAt ? "outline" : "secondary"}
+        onClick={() => { setLoading(true); setError(null); setOpen(true); }}
       >
-        {issuedAt ? (
+        {threadPartnerId ? (
+          <><MessageSquare aria-hidden="true" /> Reply to funder</>
+        ) : issuedAt ? (
           <>
             <MessageSquare aria-hidden="true" /> Issued · Funder Q&A
           </>
@@ -129,19 +142,29 @@ export function ReportIssueControls({
         )}
       </Button>
 
-      <Drawer open={open} onOpenChange={setOpen}>
+      <Drawer open={open} onOpenChange={(next) => {
+        if (!next && (issuing || replyingPartner)) return;
+        setOpen(next);
+        if (!next && refreshOnClose.current) {
+          refreshOnClose.current = false;
+          onReplySaved?.();
+          router.refresh();
+        }
+      }}>
         <DrawerContent
-          title={`Version ${versionNo} · Funder distribution`}
-          description={`${periodLabel} · Shared only with authorized active partner contacts.`}
+          title={`Version ${versionNo} · ${threadPartnerId ? "Funder question" : "Funder distribution"}`}
+          description={`${periodLabel} · Visible to active portal contacts of this project’s funders.`}
         >
         {loading ? (
-          <p className="text-sm text-slate-500">Loading audience & threads...</p>
+          <p role="status" className="text-sm text-slate-600">Loading funder details…</p>
         ) : (
           <div className="space-y-6">
-            {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+            {error ? <div className="space-y-2"><p role="alert" className="text-sm text-red-700">{error}</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => void load()}>Reload funder details</Button>
+            </div> : null}
 
-            <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="flex items-center justify-between gap-2">
+            {!threadPartnerId ? <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">Distribution status</h3>
                 {issuedAt ? (
                   <Badge variant="success">Issued {formatDate(issuedAt)}</Badge>
@@ -165,12 +188,22 @@ export function ReportIssueControls({
                 <p className="text-xs text-slate-500">No funding grants are linked to this project.</p>
               )}
 
-              {!issuedAt ? (
+              {!issuedAt && audience ? (
                 <Button type="button" loading={issuing} onClick={() => void handleIssue()}>
                   <Send aria-hidden="true" /> Issue snapshot to funder portal
                 </Button>
               ) : null}
-            </section>
+              {issuedAt && threads.length ? (
+                <ul className="space-y-1 text-sm">
+                  {threads.map((thread) => (
+                    <li key={thread.partnerId}>
+                      <Link href={`/partners/${encodeURIComponent(thread.partnerId)}#funder-timeline`}
+                        className="text-indigo-700 underline">Funder timeline for {thread.funderName}</Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section> : null}
 
             <section className="space-y-4">
               <h3 className="text-sm font-semibold text-slate-900">Funder acknowledgements & Q&A</h3>
@@ -181,7 +214,7 @@ export function ReportIssueControls({
               ) : (
                 threads.map((thread) => (
                   <div key={thread.partnerId} className="space-y-3 rounded-xl border border-slate-200 p-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-semibold text-slate-900">{thread.funderName}</p>
                       {thread.acknowledgements.length > 0 ? (
                         <Badge variant="success">
@@ -206,7 +239,7 @@ export function ReportIssueControls({
                             <p className="font-semibold text-slate-900">
                               {m.fromFunder ? thread.funderName : "Nirmaan team"} · {formatDate(m.createdAt)}
                             </p>
-                            <p className="mt-0.5 text-slate-700 whitespace-pre-wrap">{m.body}</p>
+                            <p className="mt-0.5 text-slate-700 whitespace-pre-wrap break-words">{m.body}</p>
                           </li>
                         ))}
                       </ul>
@@ -215,16 +248,19 @@ export function ReportIssueControls({
                     )}
 
                     <div className="space-y-2 border-t border-slate-100 pt-2">
+                      <Label htmlFor={`reply-${snapshotId}-${thread.partnerId}`}>Reply to {thread.funderName}</Label>
                       <Textarea
+                        id={`reply-${snapshotId}-${thread.partnerId}`}
                         rows={2}
+                        maxLength={2000}
                         value={replyText[thread.partnerId] ?? ""}
                         onChange={(e) => setReplyText((prev) => ({ ...prev, [thread.partnerId]: e.target.value }))}
                         placeholder={`Reply to ${thread.funderName}...`}
-                        aria-label={`Reply to ${thread.funderName}`}
                       />
                       <Button
                         type="button"
                         size="sm"
+                        disabled={replyingPartner !== null || !(replyText[thread.partnerId] ?? "").trim()}
                         loading={replyingPartner === thread.partnerId}
                         onClick={() => void handleReply(thread.partnerId)}
                       >
