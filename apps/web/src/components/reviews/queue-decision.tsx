@@ -12,8 +12,8 @@ import { EMPTY_FORM_STATE } from "@/lib/form-state";
 import { reviewAction } from "@/lib/review-actions";
 
 /**
- * The decision for the update open in the review queue. After saving it moves straight on
- * to the next update waiting (or to the empty queue), so a reviewer can work through the list.
+ * The decision for the update open in the review queue. After saving, the queue reloads from its
+ * oldest remaining update so paging offsets cannot skip or repeat work after the queue changes.
  */
 export function QueueDecision({
   submissionId,
@@ -36,7 +36,7 @@ export function QueueDecision({
     if (state.ok) {
       toast.success(
         "Decision saved",
-        remainingAfter > 0 ? `Showing the next update. ${remainingAfter} still waiting.` : "That was the last update waiting."
+        remainingAfter > 0 ? `Showing the oldest update still waiting. ${remainingAfter} remain.` : "That was the last update waiting."
       );
       router.push(nextHref);
       return;
@@ -118,7 +118,7 @@ export function QueueDecision({
           {busy ? "Saving..." : choice === "APPROVED" ? "Approve update" : choice === "CHANGES_REQUESTED" ? "Send back for changes" : "Save decision"}
         </Button>
         <p className="text-xs text-ink-3">
-          {remainingAfter > 0 ? "Then opens the next update in the queue." : "This is the last update waiting."}
+          {remainingAfter > 0 ? "Then opens the oldest update still waiting." : "This is the last update waiting."}
         </p>
       </div>
     </form>

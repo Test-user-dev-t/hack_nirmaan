@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Clock, Keyboard, RotateCcw, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 
 export interface QueueEntry {
@@ -17,7 +18,13 @@ export interface QueueEntry {
   isCorrection: boolean;
 }
 
-const hrefFor = (id: string) => `/reviews?id=${encodeURIComponent(id)}`;
+const PAGE_SIZE = 25;
+const hrefFor = (id: string, pageNumber: number) => {
+  const params = new URLSearchParams();
+  if (pageNumber > 1) params.set("page", String(pageNumber));
+  params.set("id", id);
+  return `/reviews?${params.toString()}`;
+};
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -27,7 +34,17 @@ function isTyping(target: EventTarget | null): boolean {
  * The queue beside the open update. J / K move through it, A picks "Approve" and moves to the
  * Save button so one more Enter confirms. Keys are ignored while typing in a field.
  */
-export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; selectedId: string }) {
+export function QueueList({
+  entries,
+  selectedId,
+  pageNumber,
+  total,
+}: {
+  entries: QueueEntry[];
+  selectedId: string;
+  pageNumber: number;
+  total: number;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const firstRender = useRef(true);
@@ -56,7 +73,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
         const next = visible[key === "j" ? index + 1 : index - 1];
         if (next) {
           event.preventDefault();
-          router.push(hrefFor(next.submissionId), { scroll: false });
+          router.push(hrefFor(next.submissionId, pageNumber), { scroll: false });
         }
       } else if (key === "a") {
         const approve = document.querySelector<HTMLInputElement>("#review-decision input[value='APPROVED']");
@@ -69,7 +86,14 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visible, selectedId, router]);
+  }, [visible, selectedId, pageNumber, router]);
+
+  function changePage(targetPage: number): void {
+    const params = new URLSearchParams();
+    if (targetPage > 1) params.set("page", String(targetPage));
+    const queryString = params.toString();
+    router.push(`/reviews${queryString ? `?${queryString}` : ""}`, { scroll: false });
+  }
 
   return (
     <div className="space-y-3">
@@ -79,13 +103,15 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Search review queue"
-          placeholder="Project, code or person"
+          aria-label="Filter this review page"
+          placeholder="Filter this page"
           className="h-10 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm shadow-sm placeholder:text-ink-3 focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
         />
       </div>
       <p className="text-xs text-ink-3" aria-live="polite">
-        {visible.length === entries.length ? `${entries.length} waiting, oldest first` : `${visible.length} of ${entries.length} shown`}
+        {visible.length === entries.length
+          ? `${entries.length} on this page · ${total} waiting, oldest first`
+          : `${visible.length} of ${entries.length} on this page · ${total} total`}
       </p>
 
       <ul className="space-y-2" aria-label="Updates waiting for review">
@@ -94,7 +120,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           return (
             <li key={entry.submissionId}>
               <Link
-                href={hrefFor(entry.submissionId)}
+                href={hrefFor(entry.submissionId, pageNumber)}
                 scroll={false}
                 aria-current={selected ? "true" : undefined}
                 className={cn(
@@ -130,6 +156,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
         })}
       </ul>
       {visible.length === 0 ? <p className="py-4 text-center text-sm text-ink-3">No updates match &ldquo;{query}&rdquo;.</p> : null}
+      <Pagination page={pageNumber} pageSize={PAGE_SIZE} total={total} onPageChange={changePage} noun="updates" />
 
       <details className="hidden rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-3 lg:block">
         <summary className="flex cursor-pointer items-center gap-2 font-medium text-ink-2">
@@ -142,7 +169,7 @@ export function QueueList({ entries, selectedId }: { entries: QueueEntry[]; sele
           <dt><kbd className="rounded border border-line px-1">A</kbd></dt>
           <dd>Choose Approve, then Enter saves</dd>
           <dt><kbd className="rounded border border-line px-1">Ctrl K</kbd></dt>
-          <dd>Search everything</dd>
+          <dd>Filter this page</dd>
         </dl>
       </details>
     </div>
